@@ -12,18 +12,19 @@
   <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=7" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=7" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=7" />
+  <link rel="manifest" href="./manifest.json?v=8" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=8" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area tint strip -->
   <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
   <div id="statusBarTint" class="status-bar-tint" aria-hidden="true"></div>
+
   <!-- Splash Loading Screen -->
   <div id="splash" class="splash" aria-label="Lam's Widgets">
     <span class="splash-brand">Lam's Widgets</span>
@@ -94,6 +95,42 @@
         <div id="todoList" class="todo-list" aria-label="Danh sách việc cần làm"></div>
       </section>
 
+      <!-- ==================== CARD 3: ALL I CAN EAT ==================== -->
+      <section id="cardEat" class="card-pane is-hidden-right" data-card-index="2" aria-label="All I Can Eat">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-eat-title">All I Can Eat</h1>
+          <div id="eatCount" class="places-count is-eat-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddEat" type="button" class="tactile-circle-btn is-eat-circle" aria-label="Thêm quán ăn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="eatGrid" class="places-grid" aria-label="Danh sách quán ăn"></div>
+      </section>
+
+      <!-- ==================== CARD 4: ALL I CAN DRINK ==================== -->
+      <section id="cardDrink" class="card-pane is-hidden-right" data-card-index="3" aria-label="All I Can Drink">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-drink-title">All I Can Drink</h1>
+          <div id="drinkCount" class="places-count is-drink-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddDrink" type="button" class="tactile-circle-btn is-drink-circle" aria-label="Thêm quán đồ uống">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="drinkGrid" class="places-grid" aria-label="Danh sách quán đồ uống"></div>
+      </section>
+
     </div>
 
     <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
@@ -108,7 +145,7 @@
     </footer>
   </main>
 
-  <!-- Full-Screen Modal (Budget Stats / To-do Stats / Your Achievement) -->
+  <!-- Full-Screen Modal (Stats / Your Achievement / My Collections / Place Detail) -->
   <section id="modalView" class="modal-view" aria-hidden="true">
     <div class="modal-inner">
       <header class="modal-header">
@@ -123,7 +160,25 @@
     </div>
   </section>
 
-  <!-- Bottom Sheet Overlay (+, -, Add To-do, Card Menu) -->
+  <!-- Pure Minimal Concentric Orbit Spinner (NO TITLE, NO CAPTION) -->
+  <section id="orbitView" class="orbit-view" aria-hidden="true">
+    <button id="btnCloseOrbit" type="button" class="orbit-close-btn" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+    <div class="orbit-stage">
+      <svg id="orbitSvg" class="orbit-svg" viewBox="0 0 360 360"></svg>
+      <button id="btnSurpriseMe" type="button" class="surprise-btn">surprise me</button>
+    </div>
+  </section>
+
+  <!-- Wheel Winner Pop-up -->
+  <div id="winnerOverlay" class="winner-overlay" aria-hidden="true">
+    <div id="winnerCard" class="winner-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Bottom Sheet Overlay (+, -, Add To-do, Add/Edit Place, Card Menu) -->
   <div id="overlay" class="overlay" aria-hidden="true">
     <div id="sheetPanel" class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-grabber"></div>
@@ -131,9 +186,16 @@
     </div>
   </div>
 
+  <!-- Pinch-In Widgets Overview Screen (3 cards per row) -->
+  <section id="overviewScreen" class="overview-screen" aria-hidden="true">
+    <div class="overview-inner">
+      <div id="overviewGrid" class="overview-grid"></div>
+    </div>
+  </section>
+
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
