@@ -272,7 +272,6 @@
     splash: document.getElementById('splash'),
     app: document.getElementById('app'),
     themeColorMeta: document.getElementById('themeColorMeta'),
-    statusBarTint: document.getElementById('statusBarTint'),
     cardDeck: document.getElementById('cardDeck'),
     budgetAmount: document.getElementById('budgetAmount'),
     ledger: document.getElementById('ledger'),
@@ -415,47 +414,33 @@
     toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 1700);
   }
 
-  /* ==================== iOS STATUS BAR COLOR SYNC ==================== */
-  let statusBarSyncTimer = null;
-  function setIosStatusBarColor(hexColor, nudgeHex) {
-    document.documentElement.style.backgroundColor = hexColor;
-    document.body.style.backgroundColor = hexColor;
-    if (els.statusBarTint) {
-      els.statusBarTint.style.backgroundColor = hexColor;
-    }
+  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH SINGLE-PASS) ==================== */
+  let lastStatusBarColor = null;
+  function setIosStatusBarColor(hexColor) {
+    if (!hexColor) return;
+    const normalized = hexColor.toUpperCase();
+    if (lastStatusBarColor === normalized) return;
+    lastStatusBarColor = normalized;
 
-    let meta = document.querySelector('meta[name="theme-color"]');
+    // Update <meta name="theme-color"> ONCE cleanly so iOS cross-fades smoothly without double-flashing
+    let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement('meta');
       meta.setAttribute('name', 'theme-color');
       meta.id = 'themeColorMeta';
       document.head.appendChild(meta);
     }
-    meta.setAttribute('content', nudgeHex || (hexColor.toUpperCase() === '#FFFFFF' ? '#FFFFFE' : '#FBF6E1'));
-    requestAnimationFrame(() => {
-      meta.setAttribute('content', hexColor);
-      els.themeColorMeta = meta;
-    });
+    meta.setAttribute('content', hexColor);
+    els.themeColorMeta = meta;
   }
 
-  function resyncActiveCardStatusBar(delayMs = 0) {
+  function resyncActiveCardStatusBar() {
     if (state.isOverviewOpen) {
-      setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+      setIosStatusBarColor('#FFFFFF');
       return;
     }
     const card = CARDS[state.activeCard];
-    setIosStatusBarColor(card.themeColor, card.nudgeColor);
-    if (delayMs > 0) {
-      clearTimeout(statusBarSyncTimer);
-      statusBarSyncTimer = setTimeout(() => {
-        if (state.isOverviewOpen) {
-          setIosStatusBarColor('#FFFFFF', '#FFFFFE');
-        } else {
-          const c = CARDS[state.activeCard];
-          setIosStatusBarColor(c.themeColor, c.nudgeColor);
-        }
-      }, delayMs);
-    }
+    if (card) setIosStatusBarColor(card.themeColor);
   }
 
   /* ==================== CARD NAVIGATION (4-CARD CYCLIC BLUR) ==================== */

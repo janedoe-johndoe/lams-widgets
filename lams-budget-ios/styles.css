@@ -47,6 +47,7 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.26s ease-out;
 }
 
 html.theme-todo, body.theme-todo { background: var(--bg-todo); color: var(--ink-todo); }
@@ -62,28 +63,12 @@ html.theme-drink, body.theme-drink { background: var(--bg-drink); color: var(--i
   z-index: 0;
   background: var(--bg);
   pointer-events: none;
-  transition: background-color 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.26s ease-out;
 }
 
 body.theme-todo .bg-layer { background: var(--bg-todo); }
 body.theme-eat .bg-layer { background: var(--bg-eat); }
 body.theme-drink .bg-layer { background: var(--bg-drink); }
-
-/* Instant solid top safe-area tint so iOS never samples stale transitional frames */
-.status-bar-tint {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(env(safe-area-inset-top) + 2px);
-  z-index: 40;
-  background: var(--bg);
-  pointer-events: none;
-}
-
-body.theme-todo .status-bar-tint { background: var(--bg-todo); }
-body.theme-eat .status-bar-tint { background: var(--bg-eat); }
-body.theme-drink .status-bar-tint { background: var(--bg-drink); }
 
 .is-hidden {
   display: none !important;
@@ -1170,9 +1155,7 @@ body.theme-drink .status-bar-tint { background: var(--bg-drink); }
   position: fixed;
   inset: 0;
   z-index: 82;
-  background: rgba(0, 0, 0, 0.44);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1385,9 +1368,7 @@ body.theme-drink .page-dot.is-active { background: var(--ink-drink); }
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.32);
   display: flex;
   align-items: flex-end;
   justify-content: center;
