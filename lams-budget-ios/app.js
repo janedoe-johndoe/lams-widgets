@@ -98,6 +98,7 @@
     splash: document.getElementById('splash'),
     app: document.getElementById('app'),
     themeColorMeta: document.getElementById('themeColorMeta'),
+    statusBarTint: document.getElementById('statusBarTint'),
     cardDeck: document.getElementById('cardDeck'),
     budgetAmount: document.getElementById('budgetAmount'),
     ledger: document.getElementById('ledger'),
@@ -220,20 +221,41 @@
     }
   }
 
+  let statusBarSyncTimer = null;
   function setIosStatusBarColor(hexColor) {
-    // Immediately sync root surfaces so iOS status bar never latches stale transition frames
+    // 1. Immediately sync root surfaces + dedicated safe-area strip (no transition lag)
     document.documentElement.style.backgroundColor = hexColor;
     document.body.style.backgroundColor = hexColor;
+    if (els.statusBarTint) {
+      els.statusBarTint.style.backgroundColor = hexColor;
+    }
 
-    // Replace meta[name="theme-color"] node to force iOS WebKit to repaint top safe-area bar
-    const oldMeta = document.querySelector('meta[name="theme-color"]');
-    if (oldMeta) oldMeta.remove();
-    const newMeta = document.createElement('meta');
-    newMeta.setAttribute('name', 'theme-color');
-    newMeta.setAttribute('content', hexColor);
-    newMeta.id = 'themeColorMeta';
-    document.head.appendChild(newMeta);
-    els.themeColorMeta = newMeta;
+    // 2. Force iOS WebKit native status bar repaint via 1-bit nudge -> exact hex on next frame
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      meta.id = 'themeColorMeta';
+      document.head.appendChild(meta);
+    }
+    const nudgeColor = hexColor.toUpperCase() === '#FFFFFF' ? '#FFFFFE' : '#FBF6E1';
+    meta.setAttribute('content', nudgeColor);
+
+    requestAnimationFrame(() => {
+      meta.setAttribute('content', hexColor);
+      els.themeColorMeta = meta;
+    });
+  }
+
+  function resyncActiveCardStatusBar(delayMs = 0) {
+    const color = CARDS[state.activeCard].themeColor;
+    setIosStatusBarColor(color);
+    if (delayMs > 0) {
+      clearTimeout(statusBarSyncTimer);
+      statusBarSyncTimer = setTimeout(() => {
+        setIosStatusBarColor(CARDS[state.activeCard].themeColor);
+      }, delayMs);
+    }
   }
 
   function switchCard(targetIndex, direction = 1) {
@@ -257,7 +279,7 @@
     const isTodo = CARDS[next].id === 'todo';
     document.documentElement.classList.toggle('theme-todo', isTodo);
     document.body.classList.toggle('theme-todo', isTodo);
-    setIosStatusBarColor(CARDS[next].themeColor);
+    resyncActiveCardStatusBar(380);
 
     renderDots();
     updateBottomStamp();
@@ -665,6 +687,7 @@
     els.overlay.classList.remove('is-open');
     els.overlay.setAttribute('aria-hidden', 'true');
     state.sheetMode = null;
+    resyncActiveCardStatusBar(260);
   }
 
   function bindBudgetSheetEvents() {
@@ -913,11 +936,13 @@
     els.modalView.classList.add('is-open');
     els.modalView.setAttribute('aria-hidden', 'false');
     els.modalBody.scrollTop = 0;
+    setIosStatusBarColor(isTodoTheme ? '#FBF6E2' : '#FFFFFF');
   }
 
   function closeModal() {
     els.modalView.classList.remove('is-open');
     els.modalView.setAttribute('aria-hidden', 'true');
+    resyncActiveCardStatusBar(360);
   }
 
   /* --- Budget Monthly Stats (Only months with data) --- */
@@ -1202,10 +1227,15 @@
     });
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resyncActiveCardStatusBar(100);
+  });
+
   bindCardSwipe();
   renderDots();
   renderBudget();
   renderTodos();
   updateBottomStamp();
+  resyncActiveCardStatusBar(0);
   runSplashSequence();
 })();
