@@ -3,16 +3,69 @@
 
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
+  const TODO_DAILY_KEY = 'lams_todos_daily_v1';
+  const CARD_ORDER_KEY = 'lams_card_order_v1';
+  const PLACE_CATS_KEY = 'lams_place_cats_v1';
   const PLACES_FALLBACK_KEY = 'lams_places_v1';
   const IDB_NAME = 'lams_widgets_media_db';
   const IDB_STORE = 'kv';
 
-  const CARDS = [
+  const DEFAULT_PLACE_CATS = ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Ăn vặt'];
+
+  const BASE_CARDS = [
     { id: 'budget', label: 'Budget',          elId: 'cardBudget', themeClass: '',            themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
     { id: 'todo',   label: 'To-do',           elId: 'cardTodo',   themeClass: 'theme-todo',  themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
     { id: 'eat',    label: 'All I Can Eat',   elId: 'cardEat',    themeClass: 'theme-eat',   themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
     { id: 'drink',  label: 'All I Can Drink', elId: 'cardDrink',  themeClass: 'theme-drink', themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' }
   ];
+
+  function loadOrderedCards() {
+    try {
+      const raw = localStorage.getItem(CARD_ORDER_KEY);
+      if (!raw) return [...BASE_CARDS];
+      const ids = JSON.parse(raw);
+      if (!Array.isArray(ids)) return [...BASE_CARDS];
+      const byId = new Map(BASE_CARDS.map((c) => [c.id, c]));
+      const ordered = [];
+      ids.forEach((id) => {
+        if (byId.has(id)) {
+          ordered.push(byId.get(id));
+          byId.delete(id);
+        }
+      });
+      byId.forEach((c) => ordered.push(c));
+      return ordered;
+    } catch {
+      return [...BASE_CARDS];
+    }
+  }
+
+  let CARDS = loadOrderedCards();
+
+  function saveCardOrder() {
+    try { localStorage.setItem(CARD_ORDER_KEY, JSON.stringify(CARDS.map((c) => c.id))); } catch {}
+  }
+
+  function loadPlaceCats() {
+    try {
+      const raw = localStorage.getItem(PLACE_CATS_KEY);
+      if (!raw) return { eat: [...DEFAULT_PLACE_CATS], drink: [...DEFAULT_PLACE_CATS] };
+      const parsed = JSON.parse(raw);
+      const merge = (arr) => {
+        const list = Array.isArray(arr) ? arr.filter((x) => typeof x === 'string' && x.trim()) : [];
+        const out = [...DEFAULT_PLACE_CATS];
+        list.forEach((c) => { if (!out.includes(c)) out.push(c); });
+        return out;
+      };
+      return { eat: merge(parsed.eat), drink: merge(parsed.drink) };
+    } catch {
+      return { eat: [...DEFAULT_PLACE_CATS], drink: [...DEFAULT_PLACE_CATS] };
+    }
+  }
+
+  function savePlaceCats() {
+    try { localStorage.setItem(PLACE_CATS_KEY, JSON.stringify(state.placeCats)); } catch {}
+  }
 
   const PLACE_THEMES = {
     eat: {
@@ -61,11 +114,19 @@
   const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
   const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>`;
+  const ICON_PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+  const ICON_FOOD_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22h26a13 13 0 0 1-26 0Z"/><path d="M12 33h16"/><path d="M17.2 15.2a2.9 2.9 0 1 1 4.4 2.4c-.9.6-1.4 1.1-1.4 2.1"/><circle cx="20.2" cy="23.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_DRINK_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h18l-2.2 21a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8L11 11Z"/><path d="M9 11h22"/><path d="M17.5 18.2a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="26.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
 
   /* ==================== DATE HELPERS ==================== */
   function pad2(n) { return String(n).padStart(2, '0'); }
   function toDateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
   function getTodayKey() { return toDateKey(new Date()); }
+  function getTomorrowKey() {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return toDateKey(d);
+  }
   function getCurrentMonthInfo() {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1, key: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}` };
@@ -178,6 +239,8 @@
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     todoItems: loadTodoItems(),
+    dailyTemplates: loadDailyTemplates(),
+    placeCats: loadPlaceCats(),
     places: { eat: [], drink: [] },
     expandedBudgetId: null,
     expandedTodoId: null,
@@ -187,8 +250,20 @@
     statsMonthKey: null,
     todoStatsRange: 'day',
     isDraggingTodo: false,
+    lastTodoDragEnd: 0,
+    isDraggingPlace: false,
+    lastPlaceDragEnd: 0,
+    isDraggingOverview: false,
+    lastOverviewDragEnd: 0,
     isOverviewOpen: false,
+    activeModalType: null,
+    planYear: new Date().getFullYear(),
+    planMonth: new Date().getMonth(),
+    planSelectedDate: getTodayKey(),
+    planViewMode: 'days',
     orbitKind: 'eat',
+    orbitSelectedCats: [],
+    isOrbitCatMenuOpen: false,
     orbitRotations: [0, 0, 0],
     isOrbitSpinning: false
   };
@@ -222,6 +297,7 @@
     btnCloseModal: document.getElementById('btnCloseModal'),
     orbitView: document.getElementById('orbitView'),
     orbitSvg: document.getElementById('orbitSvg'),
+    orbitCatBar: document.getElementById('orbitCatBar'),
     btnCloseOrbit: document.getElementById('btnCloseOrbit'),
     btnSurpriseMe: document.getElementById('btnSurpriseMe'),
     winnerOverlay: document.getElementById('winnerOverlay'),
@@ -265,6 +341,47 @@
 
   function saveTodoItems() {
     try { localStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(state.todoItems)); } catch {}
+  }
+
+  function loadDailyTemplates() {
+    try {
+      const raw = localStorage.getItem(TODO_DAILY_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveDailyTemplates() {
+    try { localStorage.setItem(TODO_DAILY_KEY, JSON.stringify(state.dailyTemplates)); } catch {}
+  }
+
+  function ensureDailyTodosForToday() {
+    if (!state.dailyTemplates || state.dailyTemplates.length === 0) return false;
+    const todayKey = getTodayKey();
+    let changed = false;
+
+    state.dailyTemplates.forEach((tpl) => {
+      if (tpl.skipDateKey === todayKey) return;
+      const existsToday = state.todoItems.some((t) => t.dailyId === tpl.id && t.dateKey === todayKey);
+      if (!existsToday) {
+        state.todoItems.unshift({
+          id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: tpl.text,
+          time: tpl.time || '',
+          done: false,
+          doing: false,
+          dateKey: todayKey,
+          completedAt: null,
+          order: tpl.order ?? 0,
+          dailyId: tpl.id
+        });
+        changed = true;
+      }
+    });
+
+    if (changed) saveTodoItems();
+    return changed;
   }
 
   async function initPlacesStorage() {
@@ -439,6 +556,7 @@
 
     els.overviewGrid.querySelectorAll('.overview-tile').forEach((tile) => {
       tile.addEventListener('click', () => {
+        if (state.isDraggingOverview || (Date.now() - state.lastOverviewDragEnd < 320)) return;
         const idx = parseInt(tile.dataset.ovCard, 10);
         const dir = idx >= state.activeCard ? 1 : -1;
         state.isOverviewOpen = false;
@@ -459,12 +577,12 @@
 
     const getDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
 
-    // Prevent Safari native pinch-zoom so 2-finger gesture triggers Overview smoothly
+    // Prevent Safari native pinch-zoom so 2-finger gesture triggers Overview / to-plan zoom smoothly
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 
     document.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) {
+      if (e.touches.length === 2 && !state.isDraggingOverview && !state.isDraggingTodo && !state.isDraggingPlace) {
         pinchStartDist = getDist(e.touches[0], e.touches[1]);
         pinchHandled = false;
       } else {
@@ -478,6 +596,20 @@
       const curDist = getDist(e.touches[0], e.touches[1]);
       const delta = curDist - pinchStartDist;
       const ratio = curDist / Math.max(pinchStartDist, 1);
+
+      // Inside to-plan modal: pinch-in zooms out to 12-month grid, pinch-out zooms back to days
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'plan') {
+        if (state.planViewMode === 'days' && (delta < -40 || ratio < 0.80)) {
+          pinchHandled = true;
+          state.planViewMode = 'months';
+          renderTodoPlanBody();
+        } else if (state.planViewMode === 'months' && (delta > 40 || ratio > 1.22)) {
+          pinchHandled = true;
+          state.planViewMode = 'days';
+          renderTodoPlanBody();
+        }
+        return;
+      }
 
       if (!state.isOverviewOpen && (delta < -46 || ratio < 0.78)) {
         pinchHandled = true;
@@ -506,14 +638,19 @@
     let startX = null;
     let startY = null;
 
+    const isAnyDragBlocking = () => (
+      state.isDraggingTodo || state.isDraggingPlace || state.isDraggingOverview ||
+      (Date.now() - Math.max(state.lastTodoDragEnd, state.lastPlaceDragEnd, state.lastOverviewDragEnd) < 300)
+    );
+
     const onStart = (x, y) => {
-      if (state.isDraggingTodo || state.isOverviewOpen) return;
+      if (isAnyDragBlocking() || state.isOverviewOpen) return;
       startX = x;
       startY = y;
     };
 
     const onEnd = (x, y) => {
-      if (startX === null || state.isDraggingTodo || state.isOverviewOpen) {
+      if (startX === null || isAnyDragBlocking() || state.isOverviewOpen) {
         startX = null;
         startY = null;
         return;
@@ -637,10 +774,21 @@
   function normalizeTodayOrder(orderedIds) {
     const orderMap = new Map();
     orderedIds.forEach((id, idx) => orderMap.set(id, idx));
+    let dailyChanged = false;
     state.todoItems.forEach((item) => {
-      if (orderMap.has(item.id)) item.order = orderMap.get(item.id);
+      if (orderMap.has(item.id)) {
+        item.order = orderMap.get(item.id);
+        if (item.dailyId) {
+          const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+          if (tpl && tpl.order !== item.order) {
+            tpl.order = item.order;
+            dailyChanged = true;
+          }
+        }
+      }
     });
     saveTodoItems();
+    if (dailyChanged) saveDailyTemplates();
   }
 
   function updateTodoOverflowMask() {
@@ -651,6 +799,7 @@
   }
 
   function renderTodos() {
+    ensureDailyTodosForToday();
     els.todoFilterChipWrap.classList.toggle('is-hidden', !state.todoFilterDoneOnly);
     const todayItems = getTodayTodos();
     const visible = state.todoFilterDoneOnly ? todayItems.filter((t) => t.done) : todayItems;
@@ -664,12 +813,20 @@
 
     els.todoList.innerHTML = visible.map((item) => {
       const isExpanded = state.expandedTodoId === item.id;
+      const isDoing = Boolean(item.doing && !item.done);
+      const isDaily = Boolean(item.dailyId);
+      const hasMeta = Boolean(item.time || isDaily);
       return `
-        <div class="todo-card ${item.done ? 'is-done' : ''}" data-todo-id="${item.id}">
+        <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${item.done ? 'done' : 'active'}">
           <div class="todo-card-main">
             <div class="todo-card-content" data-toggle-detail="${item.id}">
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
-              ${item.time ? `<div class="todo-card-time">${escapeHtml(item.time)}</div>` : ''}
+              ${hasMeta ? `
+                <div class="todo-card-meta">
+                  ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
+                  ${isDaily ? `<span class="todo-daily-tag">daily</span>` : ''}
+                </div>
+              ` : ''}
             </div>
             <button type="button" class="todo-check-btn" data-check="${item.id}" aria-label="Hoàn thành">
               <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
@@ -677,8 +834,10 @@
           </div>
           ${isExpanded ? `
             <div class="todo-card-actions">
-              <span>giữ 1s để kéo sắp xếp</span>
-              <button type="button" class="todo-del-btn" data-todo-del="${item.id}">Xóa</button>
+              <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
+              <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
+              <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
+              <button type="button" class="todo-opt-btn is-delete" data-todo-opt="delete" data-todo-id="${item.id}">xóa</button>
             </div>
           ` : ''}
         </div>
@@ -692,6 +851,7 @@
         const item = state.todoItems.find((t) => t.id === id);
         if (!item) return;
         item.done = !item.done;
+        if (item.done) item.doing = false;
         item.completedAt = item.done ? new Date().toISOString() : null;
         if (item.done) {
           const maxOrder = getTodayTodos().reduce((m, x) => Math.max(m, x.order ?? 0), 0);
@@ -704,107 +864,417 @@
 
     els.todoList.querySelectorAll('.todo-card-content').forEach((el) => {
       el.addEventListener('click', () => {
-        if (state.isDraggingTodo) return;
+        if (state.isDraggingTodo || (Date.now() - state.lastTodoDragEnd < 320)) return;
         const id = el.dataset.toggleDetail;
         state.expandedTodoId = state.expandedTodoId === id ? null : id;
         renderTodos();
       });
     });
 
-    els.todoList.querySelectorAll('.todo-del-btn').forEach((btn) => {
+    els.todoList.querySelectorAll('.todo-opt-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const id = btn.dataset.todoDel;
-        state.todoItems = state.todoItems.filter((t) => t.id !== id);
-        state.expandedTodoId = null;
-        saveTodoItems();
-        renderTodos();
-        showToast('Đã xóa to-do');
+        const opt = btn.dataset.todoOpt;
+        const id = btn.dataset.todoId;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (!item) return;
+
+        if (opt === 'doing') {
+          if (item.done) {
+            item.done = false;
+            item.completedAt = null;
+            item.doing = true;
+          } else {
+            item.doing = !item.doing;
+          }
+          state.expandedTodoId = null;
+          saveTodoItems();
+          renderTodos();
+        } else if (opt === 'daily') {
+          if (item.dailyId) {
+            const oldDailyId = item.dailyId;
+            state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== oldDailyId);
+            item.dailyId = null;
+            saveDailyTemplates();
+            saveTodoItems();
+            state.expandedTodoId = null;
+            renderTodos();
+            showToast('Đã tắt daily');
+          } else {
+            const dailyId = `dl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            item.dailyId = dailyId;
+            state.dailyTemplates.push({
+              id: dailyId,
+              text: item.text,
+              time: item.time || '',
+              order: item.order ?? 0,
+              skipDateKey: null
+            });
+            saveDailyTemplates();
+            saveTodoItems();
+            state.expandedTodoId = null;
+            renderTodos();
+            showToast('Đã bật daily');
+          }
+        } else if (opt === 'tomorrow') {
+          const todayKey = getTodayKey();
+          const tomorrowKey = getTomorrowKey();
+          if (item.dailyId) {
+            const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+            if (tpl) {
+              tpl.skipDateKey = todayKey;
+              saveDailyTemplates();
+            }
+            state.todoItems = state.todoItems.filter((t) => t.id !== id);
+          } else {
+            item.dateKey = tomorrowKey;
+            item.doing = false;
+            item.done = false;
+            item.completedAt = null;
+          }
+          state.expandedTodoId = null;
+          saveTodoItems();
+          renderTodos();
+          showToast('Đã chuyển sang ngày mai');
+        } else if (opt === 'delete') {
+          if (item.dailyId) {
+            state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== item.dailyId);
+            saveDailyTemplates();
+          }
+          state.todoItems = state.todoItems.filter((t) => t.id !== id);
+          state.expandedTodoId = null;
+          saveTodoItems();
+          renderTodos();
+          showToast('Đã xóa to-do');
+        }
       });
     });
 
-    bindTodoHoldDrag();
     if (state.activeCard === 1) updateBottomStamp();
     requestAnimationFrame(updateTodoOverflowMask);
   }
 
-  function bindTodoHoldDrag() {
+  /* ==================== LIQUID HOLD-AND-DRAG TO-DO ENGINE ==================== */
+  function initTodoDragEngine() {
     const listEl = els.todoList;
+    const ITEM_GAP = 10;
     let holdTimer = null;
-    let draggingCard = null;
-    let startX = 0;
-    let startY = 0;
+    let pendingCard = null;
+    let drag = null;
+    let autoScrollRaf = null;
 
-    function activateDrag(card) {
-      draggingCard = card;
-      state.isDraggingTodo = true;
-      card.classList.add('is-dragging');
-      if (navigator.vibrate) navigator.vibrate(14);
+    function clearPending() {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      pendingCard = null;
     }
 
-    function moveDrag(clientY) {
-      if (!draggingCard) return;
-      const siblings = Array.from(listEl.querySelectorAll('.todo-card:not(.is-dragging)'));
-      for (const sib of siblings) {
-        const rect = sib.getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        if (clientY < mid && draggingCard.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_PRECEDING) {
-          listEl.insertBefore(draggingCard, sib);
-          break;
-        } else if (clientY > mid && draggingCard.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
-          listEl.insertBefore(draggingCard, sib.nextSibling);
-          break;
-        }
+    function stopAutoScroll() {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
       }
     }
 
-    function finishDrag() {
-      clearTimeout(holdTimer);
-      if (!draggingCard) return;
-      draggingCard.classList.remove('is-dragging');
-      draggingCard = null;
-      const orderedIds = Array.from(listEl.querySelectorAll('.todo-card')).map((el) => el.dataset.todoId);
-      normalizeTodayOrder(orderedIds);
-      setTimeout(() => {
-        state.isDraggingTodo = false;
-        renderTodos();
-      }, 40);
+    function computeSlotTop(index, items, originIdx, dragHeight, scrollDelta) {
+      let y = items[0].baseTop - scrollDelta;
+      let slot = 0;
+      for (let i = 0; i < items.length; i++) {
+        if (i === originIdx) continue;
+        if (slot === index) return y;
+        y += items[i].height + ITEM_GAP;
+        slot++;
+      }
+      return y;
     }
 
-    listEl.querySelectorAll('.todo-card').forEach((card) => {
-      card.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1 || e.target.closest('.todo-check-btn') || e.target.closest('.todo-del-btn')) return;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        clearTimeout(holdTimer);
-        holdTimer = setTimeout(() => activateDrag(card), 800);
-      }, { passive: true });
+    function updateLayoutFromPointer(clientX, clientY) {
+      if (!drag) return;
+      const dx = clientX - drag.startX;
+      const dy = clientY - drag.startY;
+      drag.lastX = clientX;
+      drag.lastY = clientY;
+      drag.dx = dx;
+      drag.dy = dy;
 
-      card.addEventListener('touchmove', (e) => {
-        if (e.touches.length !== 1) return;
-        const t = e.touches[0];
-        if (!draggingCard) {
-          if (Math.hypot(t.clientX - startX, t.clientY - startY) > 9) clearTimeout(holdTimer);
-          return;
+      // Floating card follows finger 1:1 in both X and Y
+      drag.wrap.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+      // Check if dragged too far outside the valid list bounds
+      const lr = drag.listRect;
+      const maxHorizontalDrift = Math.max(lr.width * 0.40, 118);
+      const isOutOfBounds =
+        Math.abs(dx) > maxHorizontalDrift ||
+        clientX < lr.left - 34 ||
+        clientX > lr.right + 34 ||
+        clientY < lr.top - 52 ||
+        clientY > lr.bottom + 52;
+
+      drag.isOutOfBounds = isOutOfBounds;
+      drag.inner.classList.toggle('is-oob', isOutOfBounds);
+
+      const scrollDelta = listEl.scrollTop - drag.initialScrollTop;
+      const ghostCenterY = drag.originRect.top + dy + drag.originRect.height / 2 + scrollDelta;
+
+      let newTargetIdx = drag.originIdx;
+      if (!isOutOfBounds) {
+        newTargetIdx = 0;
+        let cursorY = drag.items[0].baseTop;
+        let slot = 0;
+        for (let i = 0; i < drag.items.length; i++) {
+          if (i === drag.originIdx) continue;
+          const item = drag.items[i];
+          if (ghostCenterY > cursorY + item.height / 2) {
+            slot++;
+            newTargetIdx = slot;
+            cursorY += item.height + ITEM_GAP;
+          } else {
+            break;
+          }
         }
-        e.preventDefault();
-        moveDrag(t.clientY);
-      }, { passive: false });
+      }
 
-      card.addEventListener('touchend', finishDrag);
-      card.addEventListener('touchcancel', finishDrag);
+      if (newTargetIdx !== drag.targetIdx) {
+        drag.targetIdx = newTargetIdx;
+        applySiblingShifts();
+      }
+    }
 
-      card.addEventListener('mousedown', (e) => {
-        if (e.button !== 0 || e.target.closest('.todo-check-btn') || e.target.closest('.todo-del-btn')) return;
-        startX = e.clientX;
-        startY = e.clientY;
-        clearTimeout(holdTimer);
-        holdTimer = setTimeout(() => activateDrag(card), 650);
+    function applySiblingShifts() {
+      if (!drag) return;
+      const { items, originIdx, targetIdx, dragSpan } = drag;
+      for (let i = 0; i < items.length; i++) {
+        if (i === originIdx) continue;
+        let shiftY = 0;
+        if (targetIdx > originIdx && i > originIdx && i <= targetIdx) {
+          shiftY = -dragSpan;
+        } else if (targetIdx < originIdx && i >= targetIdx && i < originIdx) {
+          shiftY = dragSpan;
+        }
+        items[i].el.style.transform = shiftY === 0 ? 'translate3d(0, 0, 0)' : `translate3d(0, ${shiftY}px, 0)`;
+      }
+    }
+
+    function runAutoScrollLoop() {
+      if (!drag) { stopAutoScroll(); return; }
+      const lr = drag.listRect;
+      const edgeZone = 48;
+      let scrollStep = 0;
+
+      if (!drag.isOutOfBounds && listEl.scrollHeight > listEl.clientHeight + 4) {
+        if (drag.lastY < lr.top + edgeZone && listEl.scrollTop > 0) {
+          const ratio = Math.min(1, (lr.top + edgeZone - drag.lastY) / edgeZone);
+          scrollStep = -Math.ceil(ratio * 7);
+        } else if (drag.lastY > lr.bottom - edgeZone && listEl.scrollTop + listEl.clientHeight < listEl.scrollHeight) {
+          const ratio = Math.min(1, (drag.lastY - (lr.bottom - edgeZone)) / edgeZone);
+          scrollStep = Math.ceil(ratio * 7);
+        }
+      }
+
+      if (scrollStep !== 0) {
+        listEl.scrollTop += scrollStep;
+        updateLayoutFromPointer(drag.lastX, drag.lastY);
+      }
+
+      autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+    }
+
+    function activateDrag(card, startX, startY) {
+      if (drag) return;
+      clearPending();
+
+      // Collapse any expanded action tray cleanly before measuring
+      if (state.expandedTodoId) {
+        listEl.querySelectorAll('.todo-card-actions').forEach((a) => a.remove());
+        state.expandedTodoId = null;
+      }
+
+      const group = card.dataset.todoGroup || 'active';
+      const groupEls = Array.from(listEl.querySelectorAll(`.todo-card[data-todo-group="${group}"]`));
+      const originIdx = groupEls.indexOf(card);
+      if (originIdx === -1) return;
+
+      const listRect = listEl.getBoundingClientRect();
+      const items = groupEls.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { el, id: el.dataset.todoId, rect: r, height: r.height, baseTop: r.top };
       });
+      const originRect = items[originIdx].rect;
+      const dragSpan = originRect.height + ITEM_GAP;
+
+      // Build floating clone mounted outside overflow/mask container
+      const wrap = document.createElement('div');
+      wrap.className = 'todo-drag-wrap';
+      wrap.style.left = `${originRect.left}px`;
+      wrap.style.top = `${originRect.top}px`;
+      wrap.style.width = `${originRect.width}px`;
+      wrap.style.transform = 'translate3d(0, 0, 0)';
+
+      const inner = card.cloneNode(true);
+      inner.classList.add('todo-drag-inner');
+      inner.style.margin = '0';
+      wrap.appendChild(inner);
+      document.body.appendChild(wrap);
+
+      // Hide original card as exact spacer + mark siblings for liquid glide
+      card.classList.add('is-drag-placeholder');
+      items.forEach((it, idx) => {
+        if (idx !== originIdx) {
+          it.el.classList.add('is-drag-sibling');
+          it.el.style.transform = 'translate3d(0, 0, 0)';
+        }
+      });
+
+      state.isDraggingTodo = true;
+      drag = {
+        group,
+        items,
+        originIdx,
+        targetIdx: originIdx,
+        originRect,
+        dragSpan,
+        listRect,
+        initialScrollTop: listEl.scrollTop,
+        startX,
+        startY,
+        lastX: startX,
+        lastY: startY,
+        dx: 0,
+        dy: 0,
+        isOutOfBounds: false,
+        wrap,
+        inner,
+        finishing: false
+      };
+
+      // Force initial style commit so iOS Safari animates the spring popup smoothly
+      void inner.offsetWidth;
+      requestAnimationFrame(() => {
+        if (drag && drag.inner) drag.inner.classList.add('is-lifted');
+      });
+
+      if (navigator.vibrate) navigator.vibrate(14);
+      autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+    }
+
+    function finishDrag() {
+      clearPending();
+      if (!drag || drag.finishing) return;
+      drag.finishing = true;
+      stopAutoScroll();
+
+      const d = drag;
+      const scrollDelta = listEl.scrollTop - d.initialScrollTop;
+      const finalIdx = d.isOutOfBounds ? d.originIdx : d.targetIdx;
+
+      if (d.isOutOfBounds) {
+        d.targetIdx = d.originIdx;
+        applySiblingShifts();
+      }
+
+      const destTop = computeSlotTop(finalIdx, d.items, d.originIdx, d.originRect.height, scrollDelta);
+      const landDy = destTop - d.originRect.top;
+
+      // Smooth spring landing into either the new slot or the original position
+      d.wrap.classList.add('is-landing');
+      d.inner.classList.remove('is-lifted', 'is-oob');
+      d.wrap.style.transform = `translate3d(0px, ${landDy}px, 0)`;
+
+      setTimeout(() => {
+        d.wrap.remove();
+        d.items.forEach((it) => {
+          it.el.classList.remove('is-drag-placeholder', 'is-drag-sibling');
+          it.el.style.transform = '';
+        });
+
+        const shouldCommit = !d.isOutOfBounds && finalIdx !== d.originIdx;
+        if (shouldCommit) {
+          const allCards = Array.from(listEl.querySelectorAll('.todo-card'));
+          const activeIds = allCards.filter((el) => el.dataset.todoGroup === 'active').map((el) => el.dataset.todoId);
+          const doneIds = allCards.filter((el) => el.dataset.todoGroup === 'done').map((el) => el.dataset.todoId);
+          const targetList = d.group === 'done' ? doneIds : activeIds;
+          const [moved] = targetList.splice(d.originIdx, 1);
+          targetList.splice(finalIdx, 0, moved);
+          normalizeTodayOrder([...activeIds, ...doneIds]);
+        }
+
+        drag = null;
+        state.lastTodoDragEnd = Date.now();
+        state.isDraggingTodo = false;
+        renderTodos();
+      }, 310);
+    }
+
+    function startHold(card, x, y, delayMs) {
+      clearPending();
+      pendingCard = { card, x, y };
+      holdTimer = setTimeout(() => {
+        if (!pendingCard) return;
+        activateDrag(pendingCard.card, pendingCard.x, pendingCard.y);
+      }, delayMs);
+    }
+
+    listEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { clearPending(); return; }
+      const card = e.target.closest('.todo-card');
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn')) return;
+      const t = e.touches[0];
+      startHold(card, t.clientX, t.clientY, 400);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) {
+        if (pendingCard) clearPending();
+        if (drag) finishDrag();
+        return;
+      }
+      const t = e.touches[0];
+      if (pendingCard && !drag) {
+        if (Math.hypot(t.clientX - pendingCard.x, t.clientY - pendingCard.y) > 8) {
+          clearPending();
+        }
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateLayoutFromPointer(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (drag) finishDrag();
+      else clearPending();
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      if (drag) finishDrag();
+      else clearPending();
+    }, { passive: true });
+
+    listEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const card = e.target.closest('.todo-card');
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn')) return;
+      startHold(card, e.clientX, e.clientY, 300);
     });
 
-    window.addEventListener('mousemove', (e) => { if (draggingCard) moveDrag(e.clientY); });
-    window.addEventListener('mouseup', finishDrag);
+    window.addEventListener('mousemove', (e) => {
+      if (pendingCard && !drag) {
+        if (Math.hypot(e.clientX - pendingCard.x, e.clientY - pendingCard.y) > 8) {
+          clearPending();
+        }
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateLayoutFromPointer(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (drag) finishDrag();
+      else clearPending();
+    });
   }
 
   /* ==================== CARD 3 & 4: ALL I CAN EAT / DRINK ==================== */
@@ -848,10 +1318,336 @@
     }).join('');
 
     gridEl.querySelectorAll('.place-card').forEach((btn) => {
-      btn.addEventListener('click', () => openPlaceDetail(kind, btn.dataset.placeOpen));
+      btn.addEventListener('click', () => {
+        if (state.isDraggingPlace || (Date.now() - state.lastPlaceDragEnd < 320)) return;
+        openPlaceDetail(kind, btn.dataset.placeOpen);
+      });
     });
 
     requestAnimationFrame(() => updatePlacesOverflowMask(kind));
+  }
+
+  /* ==================== REUSABLE 2D LIQUID GRID DRAG ENGINE (EAT / DRINK / OVERVIEW) ==================== */
+  function createGridDragEngine({ containerEl, itemSelector, isScrollable = true, onStateChange, onCommit }) {
+    let holdTimer = null;
+    let pending = null;
+    let drag = null;
+    let autoScrollRaf = null;
+
+    function clearPending() {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      pending = null;
+    }
+
+    function stopAutoScroll() {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    }
+
+    function applyGridSiblingShifts() {
+      if (!drag) return;
+      const { items, slots, originIdx, targetIdx } = drag;
+      for (let i = 0; i < items.length; i++) {
+        if (i === originIdx) continue;
+        let newSlot = i;
+        if (targetIdx > originIdx && i > originIdx && i <= targetIdx) newSlot = i - 1;
+        else if (targetIdx < originIdx && i >= targetIdx && i < originIdx) newSlot = i + 1;
+
+        const tx = slots[newSlot].left - slots[i].left;
+        const ty = slots[newSlot].top - slots[i].top;
+        items[i].el.style.transform = (tx === 0 && ty === 0) ? 'translate3d(0, 0, 0)' : `translate3d(${tx}px, ${ty}px, 0)`;
+      }
+    }
+
+    function updateFromPointer(clientX, clientY) {
+      if (!drag) return;
+      const dx = clientX - drag.startX;
+      const dy = clientY - drag.startY;
+      drag.lastX = clientX;
+      drag.lastY = clientY;
+
+      drag.wrap.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+      const br = drag.boundsRect;
+      const isOutOfBounds =
+        clientX < br.left - 44 ||
+        clientX > br.right + 44 ||
+        clientY < br.top - 58 ||
+        clientY > br.bottom + 58;
+
+      drag.isOutOfBounds = isOutOfBounds;
+      drag.inner.classList.toggle('is-oob', isOutOfBounds);
+
+      let newTargetIdx = drag.originIdx;
+      if (!isOutOfBounds) {
+        const scrollDelta = isScrollable ? (containerEl.scrollTop - drag.initialScrollTop) : 0;
+        const cx = drag.originRect.left + dx + drag.originRect.width / 2;
+        const cy = drag.originRect.top + dy + drag.originRect.height / 2 + scrollDelta;
+
+        let bestDist = Infinity;
+        for (let k = 0; k < drag.slots.length; k++) {
+          const s = drag.slots[k];
+          const scx = s.left + s.width / 2;
+          const scy = s.top + s.height / 2;
+          const dist = Math.hypot(cx - scx, cy - scy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            newTargetIdx = k;
+          }
+        }
+      }
+
+      if (newTargetIdx !== drag.targetIdx) {
+        drag.targetIdx = newTargetIdx;
+        applyGridSiblingShifts();
+      }
+    }
+
+    function runAutoScroll() {
+      if (!drag || !isScrollable) { stopAutoScroll(); return; }
+      const br = drag.boundsRect;
+      const edgeZone = 48;
+      let step = 0;
+
+      if (!drag.isOutOfBounds && containerEl.scrollHeight > containerEl.clientHeight + 4) {
+        if (drag.lastY < br.top + edgeZone && containerEl.scrollTop > 0) {
+          step = -Math.ceil(Math.min(1, (br.top + edgeZone - drag.lastY) / edgeZone) * 7);
+        } else if (drag.lastY > br.bottom - edgeZone && containerEl.scrollTop + containerEl.clientHeight < containerEl.scrollHeight) {
+          step = Math.ceil(Math.min(1, (drag.lastY - (br.bottom - edgeZone)) / edgeZone) * 7);
+        }
+      }
+
+      if (step !== 0) {
+        containerEl.scrollTop += step;
+        updateFromPointer(drag.lastX, drag.lastY);
+      }
+
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    }
+
+    function activate(card, startX, startY) {
+      if (drag) return;
+      clearPending();
+
+      const itemEls = Array.from(containerEl.querySelectorAll(itemSelector));
+      const originIdx = itemEls.indexOf(card);
+      if (originIdx === -1) return;
+
+      const items = itemEls.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { el, rect: r };
+      });
+      const slots = items.map((it) => ({
+        left: it.rect.left,
+        top: it.rect.top,
+        width: it.rect.width,
+        height: it.rect.height
+      }));
+      const originRect = items[originIdx].rect;
+      const boundsRect = containerEl.getBoundingClientRect();
+
+      const wrap = document.createElement('div');
+      wrap.className = 'place-drag-wrap';
+      wrap.style.left = `${originRect.left}px`;
+      wrap.style.top = `${originRect.top}px`;
+      wrap.style.width = `${originRect.width}px`;
+      wrap.style.height = `${originRect.height}px`;
+      wrap.style.transform = 'translate3d(0, 0, 0)';
+
+      const inner = card.cloneNode(true);
+      inner.classList.add('place-drag-inner');
+      inner.style.width = '100%';
+      inner.style.height = '100%';
+      inner.style.margin = '0';
+      wrap.appendChild(inner);
+      document.body.appendChild(wrap);
+
+      card.classList.add('is-drag-placeholder');
+      items.forEach((it, idx) => {
+        if (idx !== originIdx) {
+          it.el.classList.add('is-drag-sibling');
+          it.el.style.transform = 'translate3d(0, 0, 0)';
+        }
+      });
+
+      onStateChange(true);
+      drag = {
+        items,
+        slots,
+        originIdx,
+        targetIdx: originIdx,
+        originRect,
+        boundsRect,
+        initialScrollTop: isScrollable ? containerEl.scrollTop : 0,
+        startX,
+        startY,
+        lastX: startX,
+        lastY: startY,
+        isOutOfBounds: false,
+        wrap,
+        inner,
+        finishing: false
+      };
+
+      void inner.offsetWidth;
+      requestAnimationFrame(() => {
+        if (drag && drag.inner) drag.inner.classList.add('is-lifted');
+      });
+
+      if (navigator.vibrate) navigator.vibrate(14);
+      if (isScrollable) autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    }
+
+    function finish() {
+      clearPending();
+      if (!drag || drag.finishing) return;
+      drag.finishing = true;
+      stopAutoScroll();
+
+      const d = drag;
+      const scrollDelta = isScrollable ? (containerEl.scrollTop - d.initialScrollTop) : 0;
+      const finalIdx = d.isOutOfBounds ? d.originIdx : d.targetIdx;
+
+      if (d.isOutOfBounds) {
+        d.targetIdx = d.originIdx;
+        applyGridSiblingShifts();
+      }
+
+      const targetSlot = d.slots[finalIdx];
+      const landDx = targetSlot.left - d.originRect.left;
+      const landDy = (targetSlot.top - scrollDelta) - d.originRect.top;
+
+      d.wrap.classList.add('is-landing');
+      d.inner.classList.remove('is-lifted', 'is-oob');
+      d.wrap.style.transform = `translate3d(${landDx}px, ${landDy}px, 0)`;
+
+      setTimeout(() => {
+        d.wrap.remove();
+        d.items.forEach((it) => {
+          it.el.classList.remove('is-drag-placeholder', 'is-drag-sibling');
+          it.el.style.transform = '';
+        });
+
+        const shouldCommit = !d.isOutOfBounds && finalIdx !== d.originIdx;
+        drag = null;
+        onStateChange(false);
+        if (shouldCommit) onCommit(d.originIdx, finalIdx);
+      }, 310);
+    }
+
+    function beginHold(card, x, y, delayMs) {
+      clearPending();
+      pending = { card, x, y };
+      holdTimer = setTimeout(() => {
+        if (!pending) return;
+        activate(pending.card, pending.x, pending.y);
+      }, delayMs);
+    }
+
+    containerEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { clearPending(); return; }
+      const card = e.target.closest(itemSelector);
+      if (!card) return;
+      const t = e.touches[0];
+      beginHold(card, t.clientX, t.clientY, 400);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) {
+        if (pending) clearPending();
+        if (drag) finish();
+        return;
+      }
+      const t = e.touches[0];
+      if (pending && !drag) {
+        if (Math.hypot(t.clientX - pending.x, t.clientY - pending.y) > 8) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (drag) finish();
+      else clearPending();
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      if (drag) finish();
+      else clearPending();
+    }, { passive: true });
+
+    containerEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const card = e.target.closest(itemSelector);
+      if (!card) return;
+      beginHold(card, e.clientX, e.clientY, 300);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (pending && !drag) {
+        if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 8) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (drag) finish();
+      else clearPending();
+    });
+  }
+
+  function initPlacesAndOverviewDrag() {
+    ['eat', 'drink'].forEach((kind) => {
+      const gridEl = kind === 'eat' ? els.eatGrid : els.drinkGrid;
+      createGridDragEngine({
+        containerEl: gridEl,
+        itemSelector: '.place-card',
+        isScrollable: true,
+        onStateChange: (active) => {
+          state.isDraggingPlace = active;
+          if (!active) state.lastPlaceDragEnd = Date.now();
+        },
+        onCommit: (fromIdx, toIdx) => {
+          const list = state.places[kind];
+          if (!list || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return;
+          const [moved] = list.splice(fromIdx, 1);
+          list.splice(toIdx, 0, moved);
+          savePlaces(kind);
+          renderPlaces(kind);
+        }
+      });
+    });
+
+    createGridDragEngine({
+      containerEl: els.overviewGrid,
+      itemSelector: '.overview-tile',
+      isScrollable: false,
+      onStateChange: (active) => {
+        state.isDraggingOverview = active;
+        if (!active) state.lastOverviewDragEnd = Date.now();
+      },
+      onCommit: (fromIdx, toIdx) => {
+        if (fromIdx < 0 || toIdx < 0 || fromIdx >= CARDS.length || toIdx >= CARDS.length) return;
+        const activeId = CARDS[state.activeCard]?.id;
+        const [moved] = CARDS.splice(fromIdx, 1);
+        CARDS.splice(toIdx, 0, moved);
+        const nextActive = CARDS.findIndex((c) => c.id === activeId);
+        if (nextActive !== -1) state.activeCard = nextActive;
+        saveCardOrder();
+        renderOverviewGrid();
+        renderDots();
+      }
+    });
   }
 
   /* ==================== SHEETS (+, -, ADD TO-DO, ADD/EDIT PLACE, MENUS) ==================== */
@@ -897,7 +1693,10 @@
       `;
       bindBudgetSheetEvents();
     } else if (mode === 'add-todo') {
+      const targetDateKey = (payload && payload.dateKey) ? payload.dateKey : getTodayKey();
+      const isCustomDate = targetDateKey !== getTodayKey();
       els.sheetBody.innerHTML = `
+        ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(targetDateKey)}</div>` : ''}
         <input id="todoInput" class="field-todo" type="text" placeholder="to-do" autocomplete="off" />
         <div class="time-row">
           <span class="time-label">bắt đầu (tùy chọn)</span>
@@ -908,7 +1707,7 @@
           <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Thêm to-do">${ICON_PLUS}</button>
         </div>
       `;
-      bindAddTodoSheetEvents();
+      bindAddTodoSheetEvents(targetDateKey);
     } else if (mode === 'place-eat' || mode === 'place-drink') {
       const kind = mode === 'place-eat' ? 'eat' : 'drink';
       renderPlaceFormSheet(kind, payload);
@@ -933,14 +1732,30 @@
     resyncActiveCardStatusBar(260);
   }
 
-  /* --- Place Add / Edit Sheet (2 Separate Photo Buttons: tải ảnh | chụp ảnh) --- */
+  /* --- Place Add / Edit Sheet (Category Dropdown + 2 Separate Photo Buttons) --- */
   function renderPlaceFormSheet(kind, existingPlace = null) {
     const cfg = PLACE_THEMES[kind];
     let draftPhotos = existingPlace && Array.isArray(existingPlace.photos) ? [...existingPlace.photos] : [];
     let draftThumb = existingPlace ? (existingPlace.thumbIndex || 0) : 0;
+    let draftCategory = existingPlace?.category || state.placeCats[kind][0] || DEFAULT_PLACE_CATS[0];
+    if (draftCategory && !state.placeCats[kind].includes(draftCategory)) {
+      state.placeCats[kind].push(draftCategory);
+      savePlaceCats();
+    }
+    let isCatDdOpen = false;
+    let isAddingCustomCat = false;
 
     els.sheetBody.innerHTML = `
       <input id="pName" class="field-place" type="text" placeholder="tên quán" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
+
+      <div id="pCatWrap" class="cat-dd-wrap">
+        <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
+          <span id="pCatLabel">hạng mục: <strong>${escapeHtml(draftCategory)}</strong></span>
+          <span class="cat-dd-caret">▾</span>
+        </button>
+        <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
+      </div>
+
       <input id="pAddr" class="field-place" type="text" placeholder="địa chỉ" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
       <input id="pPrice" class="field-place" type="text" placeholder="giá" value="${escapeHtml(existingPlace?.price || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
       <textarea id="pNote" class="field-place" placeholder="note" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.note || '')}</textarea>
@@ -963,6 +1778,85 @@
         <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="Lưu quán">${ICON_PLUS}</button>
       </div>
     `;
+
+    const catWrap = document.getElementById('pCatWrap');
+    const catTrigger = document.getElementById('pCatTrigger');
+    const catLabel = document.getElementById('pCatLabel');
+    const catPanel = document.getElementById('pCatPanel');
+
+    function renderCategoryDropdown() {
+      catWrap.classList.toggle('is-open', isCatDdOpen);
+      catLabel.innerHTML = `hạng mục: <strong>${escapeHtml(draftCategory)}</strong>`;
+      const cats = state.placeCats[kind];
+
+      catPanel.innerHTML = `
+        ${cats.map((c) => `
+          <button type="button" class="cat-dd-item ${c === draftCategory ? 'is-selected' : ''}" data-pick-cat="${escapeHtml(c)}">
+            <span>${escapeHtml(c)}</span>
+            ${c === draftCategory ? `<span>✓</span>` : ''}
+          </button>
+        `).join('')}
+        <button type="button" id="pCatOtherBtn" class="cat-dd-item cat-dd-item-other">
+          ${ICON_PENCIL}
+          <span>Khác</span>
+        </button>
+        ${isAddingCustomCat ? `
+          <div class="cat-dd-custom-row">
+            <input id="pCatCustomInput" class="cat-dd-custom-input" type="text" placeholder="tên hạng mục mới..." autocomplete="off" />
+            <button type="button" id="pCatCustomAdd" class="cat-dd-custom-add" style="background:${cfg.btnGrad};">thêm</button>
+          </div>
+        ` : ''}
+      `;
+
+      catPanel.querySelectorAll('[data-pick-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draftCategory = btn.dataset.pickCat;
+          isCatDdOpen = false;
+          isAddingCustomCat = false;
+          renderCategoryDropdown();
+        });
+      });
+
+      const otherBtn = document.getElementById('pCatOtherBtn');
+      if (otherBtn) {
+        otherBtn.addEventListener('click', () => {
+          isAddingCustomCat = !isAddingCustomCat;
+          renderCategoryDropdown();
+          if (isAddingCustomCat) {
+            setTimeout(() => document.getElementById('pCatCustomInput')?.focus(), 40);
+          }
+        });
+      }
+
+      const customInput = document.getElementById('pCatCustomInput');
+      const customAdd = document.getElementById('pCatCustomAdd');
+      const commitCustomCat = () => {
+        const val = (customInput?.value || '').trim();
+        if (!val) { customInput?.focus(); return; }
+        if (!state.placeCats[kind].includes(val)) {
+          state.placeCats[kind].push(val);
+          savePlaceCats();
+        }
+        draftCategory = val;
+        isAddingCustomCat = false;
+        isCatDdOpen = false;
+        renderCategoryDropdown();
+        showToast(`Đã thêm: ${val}`);
+      };
+      if (customAdd) customAdd.addEventListener('click', commitCustomCat);
+      if (customInput) {
+        customInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitCustomCat(); }
+        });
+      }
+    }
+
+    catTrigger.addEventListener('click', () => {
+      isCatDdOpen = !isCatDdOpen;
+      if (!isCatDdOpen) isAddingCustomCat = false;
+      renderCategoryDropdown();
+    });
+    renderCategoryDropdown();
 
     function renderDrafts() {
       const row = document.getElementById('draftPhotosRow');
@@ -1041,6 +1935,7 @@
 
       const data = {
         name,
+        category: draftCategory,
         address: document.getElementById('pAddr').value.trim(),
         price: document.getElementById('pPrice').value.trim(),
         note: document.getElementById('pNote').value.trim(),
@@ -1132,27 +2027,29 @@
   }
 
   /* --- To-do Add Sheet Events --- */
-  function bindAddTodoSheetEvents() {
+  function bindAddTodoSheetEvents(targetDateKey = getTodayKey()) {
     const todoInput = document.getElementById('todoInput');
     const timeInput = document.getElementById('todoTimeInput');
 
     const save = () => {
       const text = todoInput.value.trim();
       if (!text) { todoInput.focus(); return; }
-      const todayKey = getTodayKey();
-      const activeToday = getTodayTodos().filter((t) => !t.done);
-      const minOrder = activeToday.reduce((m, t) => Math.min(m, t.order ?? 0), 0);
+      const dayItems = state.todoItems.filter((t) => t.dateKey === targetDateKey && !t.done);
+      const minOrder = dayItems.reduce((m, t) => Math.min(m, t.order ?? 0), 0);
 
       state.todoItems.unshift({
         id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        text, time: timeInput.value || '', done: false,
-        dateKey: todayKey, completedAt: null, order: minOrder - 1
+        text, time: timeInput.value || '', done: false, doing: false, dailyId: null,
+        dateKey: targetDateKey, completedAt: null, order: minOrder - 1
       });
-      state.todoFilterDoneOnly = false;
+      if (targetDateKey === getTodayKey()) state.todoFilterDoneOnly = false;
       saveTodoItems();
       closeSheet();
       renderTodos();
-      showToast('Đã thêm to-do');
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'plan') {
+        renderTodoPlanBody();
+      }
+      showToast(targetDateKey === getTodayKey() ? 'Đã thêm to-do' : `Đã lên lịch ${formatDayLabel(targetDateKey)}`);
     };
 
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
@@ -1232,6 +2129,10 @@
           <span class="menu-item-name">to-did</span>
           <span class="menu-item-desc">${todayDone} xong</span>
         </button>
+        <button type="button" id="todoMenuPlan" class="menu-item is-todo-menu">
+          <span class="menu-item-name">to-plan</span>
+          <span class="menu-item-desc">lịch ngày · tháng</span>
+        </button>
         <button type="button" id="todoMenuStats" class="menu-item is-todo-menu">
           <span class="menu-item-name">to-done</span>
           <span class="menu-item-desc">ngày · tuần · tháng</span>
@@ -1244,6 +2145,7 @@
     `;
     document.getElementById('todoMenuAll').addEventListener('click', () => { state.todoFilterDoneOnly = false; closeSheet(); renderTodos(); });
     document.getElementById('todoMenuDone').addEventListener('click', () => { state.todoFilterDoneOnly = true; closeSheet(); renderTodos(); });
+    document.getElementById('todoMenuPlan').addEventListener('click', () => { closeSheet(); openTodoPlan(); });
     document.getElementById('todoMenuStats').addEventListener('click', () => { closeSheet(); openTodoStats(); });
     document.getElementById('todoMenuAch').addEventListener('click', () => { closeSheet(); openYourAchievement(); });
   }
@@ -1286,15 +2188,17 @@
   }
 
   function closeModal() {
+    state.activeModalType = null;
     els.modalView.classList.remove('is-open');
     els.modalView.setAttribute('aria-hidden', 'true');
     resyncActiveCardStatusBar(360);
   }
 
-  /* --- My Collections (5 per row) --- */
+  /* --- My Collections (Grouped by Category · 5 per row · Gray Placeholder Tiles) --- */
   function openCollectionsModal(kind) {
     const cfg = PLACE_THEMES[kind];
     const items = state.places[kind];
+    state.activeModalType = 'collections';
 
     if (items.length === 0) {
       els.modalBody.innerHTML = `<div class="stats-empty">chưa có quán nào</div>`;
@@ -1302,9 +2206,25 @@
       return;
     }
 
-    els.modalBody.innerHTML = `
-      <div class="collections-grid">
-        ${items.map((p) => {
+    const lineColor = kind === 'drink' ? 'rgba(45, 143, 216, 0.24)' : 'rgba(226, 91, 100, 0.24)';
+    const placeholderIcon = kind === 'drink' ? ICON_DRINK_PLACEHOLDER : ICON_FOOD_PLACEHOLDER;
+
+    // Order categories by saved category list + any extra / uncategorized items
+    const grouped = new Map();
+    state.placeCats[kind].forEach((c) => grouped.set(c, []));
+    items.forEach((p) => {
+      const cat = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat).push(p);
+    });
+
+    const sectionsHtml = Array.from(grouped.entries())
+      .filter(([, list]) => list.length > 0)
+      .map(([catName, list]) => {
+        const rem = list.length % 5;
+        const placeholderCount = rem === 0 ? 0 : (5 - rem);
+
+        const realCards = list.map((p) => {
           const thumb = getPlaceThumb(p);
           const media = thumb
             ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
@@ -1315,9 +2235,26 @@
               <div class="collection-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
             </button>
           `;
-        }).join('')}
-      </div>
-    `;
+        }).join('');
+
+        const emptyCards = Array.from({ length: placeholderCount }).map(() => `
+          <div class="collection-placeholder" aria-hidden="true">
+            <div class="collection-placeholder-box">${placeholderIcon}</div>
+          </div>
+        `).join('');
+
+        return `
+          <section class="col-section">
+            <div class="col-sec-head">
+              <div class="col-sec-title" style="color:${cfg.ink};">${escapeHtml(catName)}</div>
+              <div class="col-sec-line" style="background:${lineColor};"></div>
+            </div>
+            <div class="collections-grid">${realCards}${emptyCards}</div>
+          </section>
+        `;
+      }).join('');
+
+    els.modalBody.innerHTML = `<div class="collections-sections">${sectionsHtml}</div>`;
 
     els.modalBody.querySelectorAll('.collection-card').forEach((btn) => {
       btn.addEventListener('click', () => openPlaceDetail(kind, btn.dataset.colOpen));
@@ -1364,6 +2301,7 @@
               <span class="detail-name">${escapeHtml(p.name)}</span>
               ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(p.price)}</span>` : ''}
             </div>
+            ${p.category ? `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(p.category)}</span>` : ''}
             ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
             ${p.note ? `<div class="detail-note">${escapeHtml(p.note)}</div>` : ''}
           </div>
@@ -1410,23 +2348,21 @@
     showModal(p.name, kind);
   }
 
-  /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME) ==================== */
-  function openOrbitSpinner(kind) {
-    const items = state.places[kind];
-    if (items.length === 0) {
-      showToast('chưa lưu quán nào');
-      return;
-    }
+  /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME + CATEGORY FILTER) ==================== */
+  function getOrbitFilteredPlaces(kind) {
+    const all = state.places[kind] || [];
+    if (!state.orbitSelectedCats || state.orbitSelectedCats.length === 0) return all;
+    return all.filter((p) => {
+      const cat = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
+      return state.orbitSelectedCats.includes(cat);
+    });
+  }
 
-    state.orbitKind = kind;
-    state.isOrbitSpinning = false;
-    const isDrink = kind === 'drink';
-    els.orbitView.classList.toggle('is-drink-orbit', isDrink);
-
+  function renderOrbitRings(kind) {
     const cfg = PLACE_THEMES[kind];
-    setIosStatusBarColor(cfg.bg, isDrink ? '#EDF6FB' : '#FDF0EB');
+    const items = getOrbitFilteredPlaces(kind);
+    const names = (items.length > 0 ? items : state.places[kind]).map((p) => p.name.toUpperCase());
 
-    const names = items.map((p) => p.name.toUpperCase());
     function makeRingText(offset, targetLen) {
       const rot = [...names.slice(offset), ...names.slice(0, offset)];
       let str = rot.join(' | ') + ' | ';
@@ -1455,12 +2391,109 @@
         </g>
       `).join('')}
     `;
+  }
+
+  function getOrbitTriggerLabel() {
+    if (!state.orbitSelectedCats || state.orbitSelectedCats.length === 0) return 'Tất cả';
+    if (state.orbitSelectedCats.length <= 2) return state.orbitSelectedCats.join(', ');
+    return `${state.orbitSelectedCats.slice(0, 2).join(', ')} +${state.orbitSelectedCats.length - 2}`;
+  }
+
+  function renderOrbitCatBar(kind) {
+    if (!els.orbitCatBar) return;
+    const all = state.places[kind] || [];
+    const presentCats = [];
+    state.placeCats[kind].forEach((c) => {
+      if (all.some((p) => ((p.category && p.category.trim()) || 'Khác') === c)) presentCats.push(c);
+    });
+    all.forEach((p) => {
+      const c = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
+      if (!presentCats.includes(c)) presentCats.push(c);
+    });
+
+    const isAll = state.orbitSelectedCats.length === 0;
+    const labelText = getOrbitTriggerLabel();
+    const chevronUpSvg = `<svg class="orbit-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
+
+    els.orbitCatBar.classList.toggle('is-open', state.isOrbitCatMenuOpen);
+    els.orbitCatBar.innerHTML = `
+      <div class="orbit-cat-menu" role="listbox" aria-multiselectable="true">
+        <button type="button" class="orbit-cat-option ${isAll ? 'is-selected' : ''}" data-orbit-cat="__all__">
+          <span>Tất cả</span>
+          <span class="orbit-cat-check">✓</span>
+        </button>
+        ${presentCats.length > 0 ? `<div class="orbit-cat-sep"></div>` : ''}
+        ${presentCats.map((c) => `
+          <button type="button" class="orbit-cat-option ${state.orbitSelectedCats.includes(c) ? 'is-selected' : ''}" data-orbit-cat="${escapeHtml(c)}">
+            <span>${escapeHtml(c)}</span>
+            <span class="orbit-cat-check">✓</span>
+          </button>
+        `).join('')}
+      </div>
+      <button type="button" id="orbitCatTrigger" class="orbit-cat-trigger" aria-expanded="${state.isOrbitCatMenuOpen ? 'true' : 'false'}">
+        <span class="orbit-cat-trigger-label">${escapeHtml(labelText)}</span>
+        ${chevronUpSvg}
+      </button>
+    `;
+
+    const triggerBtn = document.getElementById('orbitCatTrigger');
+    if (triggerBtn) {
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.isOrbitSpinning) return;
+        state.isOrbitCatMenuOpen = !state.isOrbitCatMenuOpen;
+        els.orbitCatBar.classList.toggle('is-open', state.isOrbitCatMenuOpen);
+        triggerBtn.setAttribute('aria-expanded', state.isOrbitCatMenuOpen ? 'true' : 'false');
+      });
+    }
+
+    els.orbitCatBar.querySelectorAll('.orbit-cat-option').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.isOrbitSpinning) return;
+        const val = btn.dataset.orbitCat;
+        if (val === '__all__') {
+          state.orbitSelectedCats = [];
+        } else {
+          if (state.orbitSelectedCats.includes(val)) {
+            state.orbitSelectedCats = state.orbitSelectedCats.filter((x) => x !== val);
+          } else {
+            state.orbitSelectedCats = [...state.orbitSelectedCats, val];
+          }
+        }
+        renderOrbitCatBar(kind);
+        renderOrbitRings(kind);
+      });
+    });
+  }
+
+  function openOrbitSpinner(kind) {
+    const items = state.places[kind];
+    if (items.length === 0) {
+      showToast('chưa lưu quán nào');
+      return;
+    }
+
+    state.orbitKind = kind;
+    state.orbitSelectedCats = [];
+    state.isOrbitCatMenuOpen = false;
+    state.isOrbitSpinning = false;
+    const isDrink = kind === 'drink';
+    els.orbitView.classList.toggle('is-drink-orbit', isDrink);
+
+    const cfg = PLACE_THEMES[kind];
+    setIosStatusBarColor(cfg.bg, isDrink ? '#EDF6FB' : '#FDF0EB');
+
+    renderOrbitCatBar(kind);
+    renderOrbitRings(kind);
 
     els.orbitView.classList.add('is-open');
     els.orbitView.setAttribute('aria-hidden', 'false');
   }
 
   function closeOrbitSpinner() {
+    state.isOrbitCatMenuOpen = false;
+    if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
     els.orbitView.classList.remove('is-open');
     els.orbitView.setAttribute('aria-hidden', 'true');
     closeWinnerPopup();
@@ -1469,8 +2502,12 @@
 
   function spinOrbit() {
     const kind = state.orbitKind;
-    const items = state.places[kind];
+    const items = getOrbitFilteredPlaces(kind);
     if (state.isOrbitSpinning || items.length === 0) return;
+    if (state.isOrbitCatMenuOpen) {
+      state.isOrbitCatMenuOpen = false;
+      if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
+    }
     state.isOrbitSpinning = true;
 
     const dirs = [1, -1, 1];
@@ -1643,9 +2680,11 @@
       return;
     }
 
+    const todayKey = getTodayKey();
     const buckets = new Map();
     state.todoItems.forEach((item) => {
-      const dk = item.dateKey || getTodayKey();
+      const dk = item.dateKey || todayKey;
+      if (dk > todayKey) return;
       let bucketKey = dk;
       let label = formatDayLabel(dk);
       if (range === 'week') { bucketKey = getISOWeekKey(dk); label = formatWeekLabel(bucketKey); }
@@ -1724,6 +2763,239 @@
     showModal('Your Achievement', 'todo');
   }
 
+  /* --- To-do Plan Calendar (Day / Month Zoom + Pre-Schedule) --- */
+  function openTodoPlan() {
+    const now = new Date();
+    state.planYear = now.getFullYear();
+    state.planMonth = now.getMonth();
+    state.planSelectedDate = getTodayKey();
+    state.planViewMode = 'days';
+    state.activeModalType = 'plan';
+    renderTodoPlanBody();
+    showModal('to-plan', 'todo');
+  }
+
+  function renderTodoPlanBody() {
+    const todayKey = getTodayKey();
+    const tomorrowKey = getTomorrowKey();
+    const y = state.planYear;
+    const m = state.planMonth; // 0-11
+    const selKey = state.planSelectedDate;
+
+    // Collect count of todos per dateKey and per YYYY-MM
+    const dayCounts = new Map();
+    const monthCounts = new Map();
+    state.todoItems.forEach((t) => {
+      const dk = t.dateKey || todayKey;
+      dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
+      const mk = dk.slice(0, 7);
+      monthCounts.set(mk, (monthCounts.get(mk) || 0) + 1);
+    });
+
+    let calendarStageHtml = '';
+    let headerLabel = '';
+
+    if (state.planViewMode === 'days') {
+      headerLabel = `Tháng ${m + 1} · ${y}`;
+      const firstDay = new Date(y, m, 1);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      // Monday-first offset: Mon=0 ... Sun=6
+      const leadBlanks = (firstDay.getDay() + 6) % 7;
+
+      const cells = [];
+      for (let b = 0; b < leadBlanks; b++) {
+        cells.push(`<div class="plan-day-cell is-empty"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+        const isToday = dk === todayKey;
+        const isSel = dk === selKey;
+        const hasItems = (dayCounts.get(dk) || 0) > 0;
+        cells.push(`
+          <button type="button" class="plan-day-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''} ${hasItems ? 'has-items' : ''}" data-plan-day="${dk}">
+            <span>${d}</span>
+            <span class="plan-day-dot"></span>
+          </button>
+        `);
+      }
+
+      calendarStageHtml = `
+        <div class="plan-stage">
+          <div class="plan-weekdays">
+            ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="plan-weekday">${w}</div>`).join('')}
+          </div>
+          <div class="plan-days-grid">${cells.join('')}</div>
+        </div>
+      `;
+    } else {
+      headerLabel = `${y}`;
+      const now = new Date();
+      const tiles = [];
+      for (let mo = 0; mo < 12; mo++) {
+        const mk = `${y}-${pad2(mo + 1)}`;
+        const cnt = monthCounts.get(mk) || 0;
+        const isCur = (y === now.getFullYear() && mo === now.getMonth());
+        const isActive = mo === m;
+        tiles.push(`
+          <button type="button" class="plan-month-tile ${isCur ? 'is-current-month' : ''} ${isActive ? 'is-active-month' : ''}" data-plan-month="${mo}">
+            <span>Tháng ${mo + 1}</span>
+            <span class="plan-month-sub">${cnt > 0 ? `${cnt} việc` : '—'}</span>
+          </button>
+        `);
+      }
+      calendarStageHtml = `
+        <div class="plan-stage is-months">
+          <div class="plan-months-grid">${tiles.join('')}</div>
+        </div>
+      `;
+    }
+
+    // Selected day's to-dos (+ daily preview for future dates)
+    const savedForDay = state.todoItems
+      .filter((t) => t.dateKey === selKey)
+      .sort((a, b) => (a.done === b.done ? (a.order ?? 0) - (b.order ?? 0) : (a.done ? 1 : -1)));
+
+    const futureDailyPreviews = selKey > todayKey
+      ? state.dailyTemplates.filter((tpl) => !savedForDay.some((t) => t.dailyId === tpl.id))
+      : [];
+
+    const dayTag = selKey === todayKey ? 'hôm nay' : (selKey === tomorrowKey ? 'ngày mai' : '');
+
+    const rowsHtml = [
+      ...savedForDay.map((item) => `
+        <div class="plan-todo-row ${item.done ? 'is-done' : ''} ${item.doing && !item.done ? 'is-doing' : ''}">
+          <button type="button" class="todo-check-btn" data-plan-check="${item.id}" aria-label="Hoàn thành">
+            <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
+          </button>
+          <div class="plan-todo-info">
+            <div class="plan-todo-text">${escapeHtml(item.text)}</div>
+            ${(item.time || item.dailyId) ? `
+              <div class="todo-card-meta">
+                ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
+                ${item.dailyId ? `<span class="todo-daily-tag">daily</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+          <button type="button" class="plan-todo-del" data-plan-del="${item.id}">xóa</button>
+        </div>
+      `),
+      ...futureDailyPreviews.map((tpl) => `
+        <div class="plan-todo-row is-daily-preview">
+          <div class="plan-todo-info">
+            <div class="plan-todo-text">${escapeHtml(tpl.text)}</div>
+            <div class="todo-card-meta">
+              ${tpl.time ? `<span class="todo-card-time">${escapeHtml(tpl.time)}</span>` : ''}
+              <span class="todo-daily-tag">daily</span>
+            </div>
+          </div>
+        </div>
+      `)
+    ].join('');
+
+    els.modalBody.innerHTML = `
+      <div class="plan-wrap">
+        <div class="plan-cal-box">
+          <div class="plan-cal-head">
+            <button type="button" id="planPrevBtn" class="plan-nav-btn" aria-label="Trước">‹</button>
+            <button type="button" id="planZoomBtn" class="plan-zoom-btn">
+              <span>${escapeHtml(headerLabel)}</span>
+              <span class="plan-zoom-caret">${state.planViewMode === 'days' ? '▾' : '▴'}</span>
+            </button>
+            <button type="button" id="planNextBtn" class="plan-nav-btn" aria-label="Sau">›</button>
+          </div>
+          ${calendarStageHtml}
+        </div>
+
+        <div class="plan-day-panel">
+          <div class="plan-day-bar">
+            <div class="plan-day-heading">
+              <span>${formatDayLabel(selKey)}</span>
+              ${dayTag ? `<span class="plan-day-badge">${dayTag}</span>` : ''}
+            </div>
+            <button type="button" id="planAddBtn" class="plan-add-btn" aria-label="Thêm to-do cho ngày này">${ICON_PLUS}</button>
+          </div>
+          <div class="plan-day-list">
+            ${rowsHtml || `<div class="plan-day-empty">chưa có to-do cho ngày này</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('planPrevBtn').addEventListener('click', () => {
+      if (state.planViewMode === 'days') {
+        state.planMonth -= 1;
+        if (state.planMonth < 0) { state.planMonth = 11; state.planYear -= 1; }
+      } else {
+        state.planYear -= 1;
+      }
+      renderTodoPlanBody();
+    });
+
+    document.getElementById('planNextBtn').addEventListener('click', () => {
+      if (state.planViewMode === 'days') {
+        state.planMonth += 1;
+        if (state.planMonth > 11) { state.planMonth = 0; state.planYear += 1; }
+      } else {
+        state.planYear += 1;
+      }
+      renderTodoPlanBody();
+    });
+
+    document.getElementById('planZoomBtn').addEventListener('click', () => {
+      state.planViewMode = state.planViewMode === 'days' ? 'months' : 'days';
+      renderTodoPlanBody();
+    });
+
+    els.modalBody.querySelectorAll('[data-plan-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.planSelectedDate = btn.dataset.planDay;
+        renderTodoPlanBody();
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-plan-month]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.planMonth = parseInt(btn.dataset.planMonth, 10);
+        state.planViewMode = 'days';
+        renderTodoPlanBody();
+      });
+    });
+
+    document.getElementById('planAddBtn').addEventListener('click', () => {
+      openSheet('add-todo', { dateKey: state.planSelectedDate });
+    });
+
+    els.modalBody.querySelectorAll('[data-plan-check]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.planCheck;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (!item) return;
+        item.done = !item.done;
+        if (item.done) item.doing = false;
+        item.completedAt = item.done ? new Date().toISOString() : null;
+        saveTodoItems();
+        renderTodos();
+        renderTodoPlanBody();
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-plan-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.planDel;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (item && item.dailyId) {
+          state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== item.dailyId);
+          saveDailyTemplates();
+        }
+        state.todoItems = state.todoItems.filter((t) => t.id !== id);
+        saveTodoItems();
+        renderTodos();
+        renderTodoPlanBody();
+        showToast('Đã xóa to-do');
+      });
+    });
+  }
+
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
     setTimeout(() => {
@@ -1748,6 +3020,12 @@
   els.drinkGrid.addEventListener('scroll', () => updatePlacesOverflowMask('drink'), { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
+  els.orbitView.addEventListener('click', (e) => {
+    if (state.isOrbitCatMenuOpen && !e.target.closest('#orbitCatBar')) {
+      state.isOrbitCatMenuOpen = false;
+      if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
+    }
+  });
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -1756,12 +3034,17 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) resyncActiveCardStatusBar(100);
+    if (!document.hidden) {
+      resyncActiveCardStatusBar(100);
+      if (ensureDailyTodosForToday()) renderTodos();
+    }
   });
 
   bindCardSwipe();
   bindGlobalPinchGesture();
-  renderDots();
+  initTodoDragEngine();
+  initPlacesAndOverviewDrag();
+  switchCard(0, 1);
   renderBudget();
   renderTodos();
   initPlacesStorage();
