@@ -10,13 +10,23 @@
   const IDB_NAME = 'lams_widgets_media_db';
   const IDB_STORE = 'kv';
 
-  const DEFAULT_PLACE_CATS = ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Ăn vặt'];
+  const PLACE_KINDS = ['eat', 'drink', 'watch', 'listen'];
+  const UNKNOW_CAT = 'Unknow';
+
+  const DEFAULT_CATS_BY_KIND = {
+    eat: ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Ăn vặt'],
+    drink: ['Cà phê', 'Trà sữa', 'Trà trái cây', 'Bar / Chill'],
+    watch: ['Phim lẻ', 'Phim bộ', 'Anime', 'Hài / Chill', 'Hành động'],
+    listen: ['Chill', 'Pop', 'Ballad', 'Indie', 'Rap / Hip-hop']
+  };
 
   const BASE_CARDS = [
-    { id: 'budget', label: 'Budget',          elId: 'cardBudget', themeClass: '',            themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
-    { id: 'todo',   label: 'To-do',           elId: 'cardTodo',   themeClass: 'theme-todo',  themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
-    { id: 'eat',    label: 'All I Can Eat',   elId: 'cardEat',    themeClass: 'theme-eat',   themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
-    { id: 'drink',  label: 'All I Can Drink', elId: 'cardDrink',  themeClass: 'theme-drink', themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' }
+    { id: 'budget', label: 'Budget',           elId: 'cardBudget', themeClass: '',             themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
+    { id: 'todo',   label: 'To-do',            elId: 'cardTodo',   themeClass: 'theme-todo',   themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
+    { id: 'eat',    label: 'All I Can Eat',    elId: 'cardEat',    themeClass: 'theme-eat',    themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
+    { id: 'drink',  label: 'All I Can Drink',  elId: 'cardDrink',  themeClass: 'theme-drink',  themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' },
+    { id: 'watch',  label: 'All I Can Watch',  elId: 'cardWatch',  themeClass: 'theme-watch',  themeColor: '#F3EFFC', nudgeColor: '#F3EFFB', ink: '#221836' },
+    { id: 'listen', label: 'All I Can Listen', elId: 'cardListen', themeClass: 'theme-listen', themeColor: '#EEF8F2', nudgeColor: '#EEF8F1', ink: '#132A1F' }
   ];
 
   function loadOrderedCards() {
@@ -47,25 +57,71 @@
   }
 
   function loadPlaceCats() {
+    const fallback = () => ({
+      eat: [...DEFAULT_CATS_BY_KIND.eat],
+      drink: [...DEFAULT_CATS_BY_KIND.drink],
+      watch: [...DEFAULT_CATS_BY_KIND.watch],
+      listen: [...DEFAULT_CATS_BY_KIND.listen]
+    });
     try {
       const raw = localStorage.getItem(PLACE_CATS_KEY);
-      if (!raw) return { eat: [...DEFAULT_PLACE_CATS], drink: [...DEFAULT_PLACE_CATS] };
+      if (!raw) return fallback();
       const parsed = JSON.parse(raw);
-      const merge = (arr) => {
-        const list = Array.isArray(arr) ? arr.filter((x) => typeof x === 'string' && x.trim()) : [];
-        const out = [...DEFAULT_PLACE_CATS];
-        list.forEach((c) => { if (!out.includes(c)) out.push(c); });
-        return out;
-      };
-      return { eat: merge(parsed.eat), drink: merge(parsed.drink) };
+      const out = {};
+      PLACE_KINDS.forEach((k) => {
+        if (parsed && Array.isArray(parsed[k])) {
+          const clean = [];
+          parsed[k].forEach((x) => {
+            if (typeof x === 'string') {
+              const t = x.trim();
+              if (t && t.toLowerCase() !== UNKNOW_CAT.toLowerCase() && !clean.includes(t)) {
+                clean.push(t);
+              }
+            }
+          });
+          out[k] = clean;
+        } else {
+          out[k] = [...DEFAULT_CATS_BY_KIND[k]];
+        }
+      });
+      return out;
     } catch {
-      return { eat: [...DEFAULT_PLACE_CATS], drink: [...DEFAULT_PLACE_CATS] };
+      return fallback();
     }
   }
 
   function savePlaceCats() {
     try { localStorage.setItem(PLACE_CATS_KEY, JSON.stringify(state.placeCats)); } catch {}
   }
+
+  function getPlaceCategories(place) {
+    if (!place) return [];
+    if (Array.isArray(place.categories)) {
+      const out = [];
+      place.categories.forEach((c) => {
+        if (typeof c === 'string') {
+          const t = c.trim();
+          if (t && t.toLowerCase() !== UNKNOW_CAT.toLowerCase() && !out.includes(t)) out.push(t);
+        }
+      });
+      return out;
+    }
+    if (typeof place.category === 'string') {
+      const t = place.category.trim();
+      if (t && t.toLowerCase() !== UNKNOW_CAT.toLowerCase()) return [t];
+    }
+    return [];
+  }
+
+  const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+  const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>`;
+  const ICON_PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+  const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
+  const ICON_FOOD_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22h26a13 13 0 0 1-26 0Z"/><path d="M12 33h16"/><path d="M17.2 15.2a2.9 2.9 0 1 1 4.4 2.4c-.9.6-1.4 1.1-1.4 2.1"/><circle cx="20.2" cy="23.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_DRINK_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h18l-2.2 21a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8L11 11Z"/><path d="M9 11h22"/><path d="M17.5 18.2a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="26.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_WATCH_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="10" width="26" height="20" rx="3.5"/><path d="M7 15h26"/><path d="M13 10l2.5 5M21 10l2.5 5M29 10l2 4"/><path d="M17.8 20.4a2.4 2.4 0 1 1 3.7 2c-.7.45-1.1.85-1.1 1.65"/><circle cx="20.4" cy="27" r="0.85" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_LISTEN_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="13"/><path d="M11.5 16.5a9.2 9.2 0 0 1 5-5"/><path d="M28.5 23.5a9.2 9.2 0 0 1-5 5"/><path d="M17.5 17.6a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="25.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
 
   const PLACE_THEMES = {
     eat: {
@@ -77,12 +133,23 @@
       ink: '#2B1814',
       muted: 'rgba(43, 24, 20, 0.48)',
       accent: '#E25B64',
+      lineColor: 'rgba(226, 91, 100, 0.24)',
       btnGrad: 'linear-gradient(115deg, #F4835C 0%, #E75B6B 60%, #D94E7A 100%)',
       sheetClass: 'is-eat-sheet',
       modalClass: 'is-eat-modal',
+      orbitClass: '',
       cancelClass: 'is-eat-cancel',
       saveClass: 'is-eat-save',
-      menuClass: 'is-eat-menu'
+      menuClass: 'is-eat-menu',
+      placeholderIcon: ICON_FOOD_PLACEHOLDER,
+      isSquare: false,
+      namePlaceholder: 'tên quán',
+      addrPlaceholder: 'địa chỉ',
+      pricePlaceholder: 'giá',
+      notePlaceholder: 'note',
+      emptyColText: 'chưa có quán nào',
+      emptyOrbitToast: 'chưa lưu quán nào',
+      saveAriaLabel: 'Lưu quán'
     },
     drink: {
       title: 'All I Can Drink',
@@ -93,12 +160,77 @@
       ink: '#142330',
       muted: 'rgba(20, 35, 48, 0.48)',
       accent: '#2D8FD8',
+      lineColor: 'rgba(45, 143, 216, 0.24)',
       btnGrad: 'linear-gradient(115deg, #4BA3E8 0%, #2C8AD6 60%, #38B2C8 100%)',
       sheetClass: 'is-drink-sheet',
       modalClass: 'is-drink-modal',
+      orbitClass: 'is-drink-orbit',
       cancelClass: 'is-drink-cancel',
       saveClass: 'is-drink-save',
-      menuClass: 'is-drink-menu'
+      menuClass: 'is-drink-menu',
+      placeholderIcon: ICON_DRINK_PLACEHOLDER,
+      isSquare: false,
+      namePlaceholder: 'tên quán',
+      addrPlaceholder: 'địa chỉ',
+      pricePlaceholder: 'giá',
+      notePlaceholder: 'note',
+      emptyColText: 'chưa có quán nào',
+      emptyOrbitToast: 'chưa lưu quán nào',
+      saveAriaLabel: 'Lưu quán'
+    },
+    watch: {
+      title: 'All I Can Watch',
+      helpLabel: 'Help-me IDK what to watch',
+      bg: '#F3EFFC',
+      sheetBg: '#FAF8FF',
+      chip: '#E6DDF8',
+      ink: '#221836',
+      muted: 'rgba(34, 24, 54, 0.48)',
+      accent: '#7C5CE6',
+      lineColor: 'rgba(124, 92, 230, 0.24)',
+      btnGrad: 'linear-gradient(115deg, #9B72F2 0%, #7C5CE6 60%, #5E60CE 100%)',
+      sheetClass: 'is-watch-sheet',
+      modalClass: 'is-watch-modal',
+      orbitClass: 'is-watch-orbit',
+      cancelClass: 'is-watch-cancel',
+      saveClass: 'is-watch-save',
+      menuClass: 'is-watch-menu',
+      placeholderIcon: ICON_WATCH_PLACEHOLDER,
+      isSquare: false,
+      namePlaceholder: 'tên phim',
+      addrPlaceholder: 'nền tảng / nơi xem',
+      pricePlaceholder: 'năm / thời lượng',
+      notePlaceholder: 'note / cảm nhận',
+      emptyColText: 'chưa có phim nào',
+      emptyOrbitToast: 'chưa lưu phim nào',
+      saveAriaLabel: 'Lưu phim'
+    },
+    listen: {
+      title: 'All I Can Listen',
+      helpLabel: 'Help-me IDK what to listen',
+      bg: '#EEF8F2',
+      sheetBg: '#F8FCF9',
+      chip: '#D9F0E2',
+      ink: '#132A1F',
+      muted: 'rgba(19, 42, 31, 0.48)',
+      accent: '#1FA866',
+      lineColor: 'rgba(31, 168, 102, 0.24)',
+      btnGrad: 'linear-gradient(115deg, #34C77B 0%, #1FA866 60%, #169B7B 100%)',
+      sheetClass: 'is-listen-sheet',
+      modalClass: 'is-listen-modal',
+      orbitClass: 'is-listen-orbit',
+      cancelClass: 'is-listen-cancel',
+      saveClass: 'is-listen-save',
+      menuClass: 'is-listen-menu',
+      placeholderIcon: ICON_LISTEN_PLACEHOLDER,
+      isSquare: true,
+      namePlaceholder: 'tên bài hát / album',
+      addrPlaceholder: 'nghệ sĩ / ca sĩ',
+      pricePlaceholder: 'album / năm',
+      notePlaceholder: 'note / mood',
+      emptyColText: 'chưa có bài nhạc nào',
+      emptyOrbitToast: 'chưa lưu bài nhạc nào',
+      saveAriaLabel: 'Lưu nhạc'
     }
   };
 
@@ -110,13 +242,6 @@
     income: 'Thêm quỹ'
   };
   const SPEND_CATS = ['food', 'fuel', 'shopping', 'other'];
-
-  const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
-  const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
-  const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>`;
-  const ICON_PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-  const ICON_FOOD_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22h26a13 13 0 0 1-26 0Z"/><path d="M12 33h16"/><path d="M17.2 15.2a2.9 2.9 0 1 1 4.4 2.4c-.9.6-1.4 1.1-1.4 2.1"/><circle cx="20.2" cy="23.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
-  const ICON_DRINK_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h18l-2.2 21a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8L11 11Z"/><path d="M9 11h22"/><path d="M17.5 18.2a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="26.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
 
   /* ==================== DATE HELPERS ==================== */
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -241,7 +366,7 @@
     todoItems: loadTodoItems(),
     dailyTemplates: loadDailyTemplates(),
     placeCats: loadPlaceCats(),
-    places: { eat: [], drink: [] },
+    places: { eat: [], drink: [], watch: [], listen: [] },
     expandedBudgetId: null,
     expandedTodoId: null,
     todoFilterDoneOnly: false,
@@ -257,6 +382,7 @@
     lastOverviewDragEnd: 0,
     isOverviewOpen: false,
     activeModalType: null,
+    activeCollectionsKind: null,
     planYear: new Date().getFullYear(),
     planMonth: new Date().getMonth(),
     planSelectedDate: getTodayKey(),
@@ -287,12 +413,19 @@
     drinkCount: document.getElementById('drinkCount'),
     drinkGrid: document.getElementById('drinkGrid'),
     btnAddDrink: document.getElementById('btnAddDrink'),
+    watchCount: document.getElementById('watchCount'),
+    watchGrid: document.getElementById('watchGrid'),
+    btnAddWatch: document.getElementById('btnAddWatch'),
+    listenCount: document.getElementById('listenCount'),
+    listenGrid: document.getElementById('listenGrid'),
+    btnAddListen: document.getElementById('btnAddListen'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
     pageDots: document.getElementById('pageDots'),
     modalView: document.getElementById('modalView'),
     modalTitle: document.getElementById('modalTitle'),
     modalBody: document.getElementById('modalBody'),
+    btnManageCats: document.getElementById('btnManageCats'),
     btnCloseModal: document.getElementById('btnCloseModal'),
     orbitView: document.getElementById('orbitView'),
     orbitSvg: document.getElementById('orbitSvg'),
@@ -303,6 +436,7 @@
     winnerCard: document.getElementById('winnerCard'),
     overviewScreen: document.getElementById('overviewScreen'),
     overviewGrid: document.getElementById('overviewGrid'),
+    btnOverviewSettings: document.getElementById('btnOverviewSettings'),
     overlay: document.getElementById('overlay'),
     sheetPanel: document.getElementById('sheetPanel'),
     sheetBody: document.getElementById('sheetBody'),
@@ -384,11 +518,11 @@
   }
 
   async function initPlacesStorage() {
-    const [eat, drink] = await Promise.all([idbGet('eat'), idbGet('drink')]);
-    state.places.eat = Array.isArray(eat) ? eat : [];
-    state.places.drink = Array.isArray(drink) ? drink : [];
-    renderPlaces('eat');
-    renderPlaces('drink');
+    const results = await Promise.all(PLACE_KINDS.map((k) => idbGet(k)));
+    PLACE_KINDS.forEach((k, idx) => {
+      state.places[k] = Array.isArray(results[idx]) ? results[idx] : [];
+      renderPlaces(k);
+    });
   }
 
   function savePlaces(kind) {
@@ -471,7 +605,7 @@
   }
 
   function applyCardThemeClass(card) {
-    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink'];
+    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card.themeClass) {
@@ -500,14 +634,13 @@
 
     const activeObj = CARDS[next];
     applyCardThemeClass(activeObj);
-    resyncActiveCardStatusBar(380);
+    resyncActiveCardStatusBar();
     renderDots();
     updateBottomStamp();
 
     requestAnimationFrame(() => {
       if (activeObj.id === 'todo') updateTodoOverflowMask();
-      if (activeObj.id === 'eat') updatePlacesOverflowMask('eat');
-      if (activeObj.id === 'drink') updatePlacesOverflowMask('drink');
+      if (PLACE_KINDS.includes(activeObj.id)) updatePlacesOverflowMask(activeObj.id);
     });
   }
 
@@ -595,6 +728,8 @@
         }
         return;
       }
+
+      if (els.overlay.classList.contains('is-open')) return;
 
       if (!state.isOverviewOpen && (delta < -46 || ratio < 0.78)) {
         pinchHandled = true;
@@ -1262,9 +1397,17 @@
     });
   }
 
-  /* ==================== CARD 3 & 4: ALL I CAN EAT / DRINK ==================== */
+  /* ==================== CARDS 3..6: ALL I CAN EAT / DRINK / WATCH / LISTEN ==================== */
+  function getPlaceRefs(kind) {
+    if (kind === 'eat') return { countEl: els.eatCount, gridEl: els.eatGrid };
+    if (kind === 'drink') return { countEl: els.drinkCount, gridEl: els.drinkGrid };
+    if (kind === 'watch') return { countEl: els.watchCount, gridEl: els.watchGrid };
+    return { countEl: els.listenCount, gridEl: els.listenGrid };
+  }
+
   function updatePlacesOverflowMask(kind) {
-    const el = kind === 'eat' ? els.eatGrid : els.drinkGrid;
+    const { gridEl: el } = getPlaceRefs(kind);
+    if (!el) return;
     const overflows = el.scrollHeight > el.clientHeight + 8;
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 10;
     el.classList.toggle('has-overflow', overflows && !atBottom);
@@ -1272,9 +1415,9 @@
 
   function renderPlaces(kind) {
     const cfg = PLACE_THEMES[kind];
-    const items = state.places[kind];
-    const countEl = kind === 'eat' ? els.eatCount : els.drinkCount;
-    const gridEl = kind === 'eat' ? els.eatGrid : els.drinkGrid;
+    const items = state.places[kind] || [];
+    const { countEl, gridEl } = getPlaceRefs(kind);
+    if (!countEl || !gridEl) return;
 
     countEl.textContent = String(items.length);
 
@@ -1290,13 +1433,16 @@
         ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
         : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
 
+      const primarySub = kind === 'listen' ? (p.address || p.price) : p.price;
+      const secondarySub = kind === 'listen' ? (p.address ? (p.note || p.price) : p.note) : p.note;
+
       return `
         <button type="button" class="place-card" data-place-open="${p.id}">
-          <div class="place-thumb-wrap">${media}</div>
+          <div class="place-thumb-wrap ${cfg.isSquare ? 'is-square' : ''}">${media}</div>
           <div class="place-meta">
             <div class="place-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
-            ${p.price ? `<div class="place-price" style="color:${cfg.accent};">${escapeHtml(p.price)}</div>` : ''}
-            ${p.note ? `<div class="place-note" style="color:${cfg.muted};">${escapeHtml(p.note)}</div>` : ''}
+            ${primarySub ? `<div class="place-price" style="color:${cfg.accent};">${escapeHtml(primarySub)}</div>` : ''}
+            ${secondarySub ? `<div class="place-note" style="color:${cfg.muted};">${escapeHtml(secondarySub)}</div>` : ''}
           </div>
         </button>
       `;
@@ -1592,8 +1738,9 @@
   }
 
   function initPlacesAndOverviewDrag() {
-    ['eat', 'drink'].forEach((kind) => {
-      const gridEl = kind === 'eat' ? els.eatGrid : els.drinkGrid;
+    PLACE_KINDS.forEach((kind) => {
+      const { gridEl } = getPlaceRefs(kind);
+      if (!gridEl) return;
       createGridDragEngine({
         containerEl: gridEl,
         itemSelector: '.place-card',
@@ -1640,15 +1787,16 @@
 
   function openSheet(mode, payload = null) {
     state.sheetMode = mode;
-    els.sheetPanel.classList.remove('is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet');
+    els.sheetPanel.classList.remove('is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet');
 
     const activeId = CARDS[state.activeCard].id;
+    const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'place-eat' || (mode === 'menu' && activeId === 'eat')) {
-      els.sheetPanel.classList.add('is-eat-sheet');
-    } else if (mode === 'place-drink' || (mode === 'menu' && activeId === 'drink')) {
-      els.sheetPanel.classList.add('is-drink-sheet');
+    } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
+      els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
+    } else if (mode === 'menu' && PLACE_THEMES[activeId]) {
+      els.sheetPanel.classList.add(PLACE_THEMES[activeId].sheetClass);
     }
 
     if (mode === 'income') {
@@ -1693,13 +1841,16 @@
         </div>
       `;
       bindAddTodoSheetEvents(targetDateKey);
-    } else if (mode === 'place-eat' || mode === 'place-drink') {
-      const kind = mode === 'place-eat' ? 'eat' : 'drink';
-      renderPlaceFormSheet(kind, payload);
+    } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
+      renderPlaceFormSheet(mode.slice(6), payload);
+    } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
+      renderManageCategoriesSheet(payload.kind);
+    } else if (mode === 'backup') {
+      renderBackupSheet();
     } else if (mode === 'menu') {
       if (activeId === 'budget') renderBudgetMenuSheet();
       else if (activeId === 'todo') renderTodoMenuSheet();
-      else renderPlacesMenuSheet(activeId);
+      else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
     els.overlay.classList.add('is-open');
@@ -1714,36 +1865,42 @@
     els.overlay.classList.remove('is-open');
     els.overlay.setAttribute('aria-hidden', 'true');
     state.sheetMode = null;
-    resyncActiveCardStatusBar(260);
+    if (!els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+      resyncActiveCardStatusBar();
+    }
   }
 
-  /* --- Place Add / Edit Sheet (Category Dropdown + 2 Separate Photo Buttons) --- */
+  /* --- Place / Movie / Music Add & Edit Sheet (Multi-Category Dropdown + 2 Separate Photo Buttons) --- */
   function renderPlaceFormSheet(kind, existingPlace = null) {
     const cfg = PLACE_THEMES[kind];
     let draftPhotos = existingPlace && Array.isArray(existingPlace.photos) ? [...existingPlace.photos] : [];
     let draftThumb = existingPlace ? (existingPlace.thumbIndex || 0) : 0;
-    let draftCategory = existingPlace?.category || state.placeCats[kind][0] || DEFAULT_PLACE_CATS[0];
-    if (draftCategory && !state.placeCats[kind].includes(draftCategory)) {
-      state.placeCats[kind].push(draftCategory);
-      savePlaceCats();
-    }
+    let draftCategories = existingPlace ? getPlaceCategories(existingPlace) : [];
+    let catsChanged = false;
+    draftCategories.forEach((c) => {
+      if (!state.placeCats[kind].includes(c)) {
+        state.placeCats[kind].push(c);
+        catsChanged = true;
+      }
+    });
+    if (catsChanged) savePlaceCats();
     let isCatDdOpen = false;
     let isAddingCustomCat = false;
 
     els.sheetBody.innerHTML = `
-      <input id="pName" class="field-place" type="text" placeholder="tên quán" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
+      <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
 
       <div id="pCatWrap" class="cat-dd-wrap">
         <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
-          <span id="pCatLabel">hạng mục: <strong>${escapeHtml(draftCategory)}</strong></span>
+          <span id="pCatLabel" class="cat-dd-label"></span>
           <span class="cat-dd-caret">▾</span>
         </button>
         <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
       </div>
 
-      <input id="pAddr" class="field-place" type="text" placeholder="địa chỉ" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
-      <input id="pPrice" class="field-place" type="text" placeholder="giá" value="${escapeHtml(existingPlace?.price || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
-      <textarea id="pNote" class="field-place" placeholder="note" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.note || '')}</textarea>
+      <input id="pAddr" class="field-place" type="text" placeholder="${escapeHtml(cfg.addrPlaceholder)}" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+      <input id="pPrice" class="field-place" type="text" placeholder="${escapeHtml(cfg.pricePlaceholder)}" value="${escapeHtml(existingPlace?.price || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+      <textarea id="pNote" class="field-place" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.note || '')}</textarea>
 
       <div class="photo-btn-row">
         <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
@@ -1760,7 +1917,7 @@
 
       <div class="sheet-actions">
         <button type="button" id="cancelPlaceBtn" class="btn-icon-cancel ${cfg.cancelClass}" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="Lưu quán">${ICON_PLUS}</button>
+        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(cfg.saveAriaLabel)}">${ICON_PLUS}</button>
       </div>
     `;
 
@@ -1771,16 +1928,23 @@
 
     function renderCategoryDropdown() {
       catWrap.classList.toggle('is-open', isCatDdOpen);
-      catLabel.innerHTML = `hạng mục: <strong>${escapeHtml(draftCategory)}</strong>`;
+      if (draftCategories.length === 0) {
+        catLabel.innerHTML = `hạng mục: <span style="opacity:0.55;">chưa chọn (${UNKNOW_CAT})</span>`;
+      } else {
+        catLabel.innerHTML = `hạng mục: <strong>${escapeHtml(draftCategories.join(', '))}</strong>`;
+      }
       const cats = state.placeCats[kind];
 
       catPanel.innerHTML = `
-        ${cats.map((c) => `
-          <button type="button" class="cat-dd-item ${c === draftCategory ? 'is-selected' : ''}" data-pick-cat="${escapeHtml(c)}">
-            <span>${escapeHtml(c)}</span>
-            ${c === draftCategory ? `<span>✓</span>` : ''}
-          </button>
-        `).join('')}
+        ${cats.map((c) => {
+          const isSel = draftCategories.includes(c);
+          return `
+            <button type="button" class="cat-dd-item ${isSel ? 'is-selected' : ''}" data-pick-cat="${escapeHtml(c)}">
+              <span>${escapeHtml(c)}</span>
+              <span>${isSel ? '✓' : ''}</span>
+            </button>
+          `;
+        }).join('')}
         <button type="button" id="pCatOtherBtn" class="cat-dd-item cat-dd-item-other">
           ${ICON_PENCIL}
           <span>Khác</span>
@@ -1795,9 +1959,12 @@
 
       catPanel.querySelectorAll('[data-pick-cat]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          draftCategory = btn.dataset.pickCat;
-          isCatDdOpen = false;
-          isAddingCustomCat = false;
+          const picked = btn.dataset.pickCat;
+          if (draftCategories.includes(picked)) {
+            draftCategories = draftCategories.filter((x) => x !== picked);
+          } else {
+            draftCategories = [...draftCategories, picked];
+          }
           renderCategoryDropdown();
         });
       });
@@ -1818,13 +1985,19 @@
       const commitCustomCat = () => {
         const val = (customInput?.value || '').trim();
         if (!val) { customInput?.focus(); return; }
+        if (val.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
+          showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+          customInput?.focus();
+          return;
+        }
         if (!state.placeCats[kind].includes(val)) {
           state.placeCats[kind].push(val);
           savePlaceCats();
         }
-        draftCategory = val;
+        if (!draftCategories.includes(val)) {
+          draftCategories = [...draftCategories, val];
+        }
         isAddingCustomCat = false;
-        isCatDdOpen = false;
         renderCategoryDropdown();
         showToast(`Đã thêm: ${val}`);
       };
@@ -1851,7 +2024,7 @@
         return;
       }
       row.innerHTML = draftPhotos.map((src, idx) => `
-        <div class="draft-photo-item ${idx === draftThumb ? 'is-thumb' : ''}" data-pick-thumb="${idx}">
+        <div class="draft-photo-item ${cfg.isSquare ? 'is-square' : ''} ${idx === draftThumb ? 'is-thumb' : ''}" data-pick-thumb="${idx}">
           <img src="${src}" alt="ảnh ${idx + 1}" />
           ${idx === draftThumb ? `<span class="draft-thumb-tag">thumb</span>` : ''}
           <button type="button" class="draft-rm-btn" data-rm-photo="${idx}" aria-label="Xóa ảnh">×</button>
@@ -1918,9 +2091,11 @@
       const name = nameEl.value.trim();
       if (!name) { nameEl.focus(); return; }
 
+      const cleanCats = [...draftCategories];
       const data = {
         name,
-        category: draftCategory,
+        categories: cleanCats,
+        category: cleanCats[0] || '',
         address: document.getElementById('pAddr').value.trim(),
         price: document.getElementById('pPrice').value.trim(),
         note: document.getElementById('pNote').value.trim(),
@@ -1935,7 +2110,8 @@
         renderPlaces(kind);
         showToast('Đã cập nhật');
         if (els.modalView.classList.contains('is-open')) {
-          openPlaceDetail(kind, existingPlace.id);
+          if (state.activeModalType === 'collections') openCollectionsModal(kind);
+          else openPlaceDetail(kind, existingPlace.id);
         }
       } else {
         state.places[kind].unshift({
@@ -1951,6 +2127,448 @@
 
     renderDrafts();
     setTimeout(() => document.getElementById('pName')?.focus(), 140);
+  }
+
+  /* --- Category Manager Sheet (Rename / Delete / Add Categories in My Collections) --- */
+  function renderManageCategoriesSheet(kind) {
+    const cfg = PLACE_THEMES[kind];
+    let editingIdx = -1;
+
+    function countItemsInCat(catName) {
+      return (state.places[kind] || []).filter((p) => getPlaceCategories(p).includes(catName)).length;
+    }
+
+    function refreshCollectionsIfOpen() {
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'collections') {
+        openCollectionsModal(kind);
+      }
+    }
+
+    function renameCategory(idx, nextRaw) {
+      const oldName = state.placeCats[kind][idx];
+      const nextName = (nextRaw || '').trim();
+      if (!oldName || !nextName) return;
+      if (nextName.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
+        showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+        return;
+      }
+      if (nextName === oldName) {
+        editingIdx = -1;
+        renderManager();
+        return;
+      }
+
+      const duplicateIdx = state.placeCats[kind].findIndex((c, i) => i !== idx && c === nextName);
+      if (duplicateIdx !== -1) {
+        state.placeCats[kind].splice(idx, 1);
+      } else {
+        state.placeCats[kind][idx] = nextName;
+      }
+
+      let itemsModified = false;
+      (state.places[kind] || []).forEach((p) => {
+        const cats = getPlaceCategories(p);
+        if (cats.includes(oldName)) {
+          const updated = [];
+          cats.forEach((c) => {
+            const mapped = c === oldName ? nextName : c;
+            if (!updated.includes(mapped)) updated.push(mapped);
+          });
+          p.categories = updated;
+          p.category = updated[0] || '';
+          itemsModified = true;
+        }
+      });
+
+      savePlaceCats();
+      if (itemsModified) savePlaces(kind);
+      editingIdx = -1;
+      renderManager();
+      refreshCollectionsIfOpen();
+      showToast('Đã đổi tên hạng mục');
+    }
+
+    function deleteCategory(idx) {
+      const target = state.placeCats[kind][idx];
+      if (!target) return;
+      state.placeCats[kind].splice(idx, 1);
+
+      let itemsModified = false;
+      (state.places[kind] || []).forEach((p) => {
+        const cats = getPlaceCategories(p);
+        if (cats.includes(target)) {
+          const remaining = cats.filter((c) => c !== target);
+          p.categories = remaining;
+          p.category = remaining[0] || '';
+          itemsModified = true;
+        }
+      });
+
+      savePlaceCats();
+      if (itemsModified) savePlaces(kind);
+      editingIdx = -1;
+      renderManager();
+      refreshCollectionsIfOpen();
+      showToast(`Đã xóa: ${target}`);
+    }
+
+    function renderManager() {
+      const cats = state.placeCats[kind];
+      els.sheetBody.innerHTML = `
+        <div class="cat-mgr-head" style="color:${cfg.ink};">
+          <h3 class="cat-mgr-title">tùy chỉnh hạng mục</h3>
+          <div class="cat-mgr-sub">sửa tên hoặc xóa · mục không có hạng mục sẽ tự xếp vào ${UNKNOW_CAT}</div>
+        </div>
+        <div class="cat-mgr-list" style="color:${cfg.ink};">
+          ${cats.length === 0
+            ? `<div class="cat-mgr-empty">chưa có hạng mục nào</div>`
+            : cats.map((c, idx) => {
+                if (idx === editingIdx) {
+                  return `
+                    <div class="cat-mgr-row" style="background:${cfg.chip};">
+                      <input id="catMgrEditInput" class="cat-mgr-edit-input" type="text" value="${escapeHtml(c)}" autocomplete="off" />
+                      <div class="cat-mgr-actions">
+                        <button type="button" class="cat-mgr-icon-btn is-save" data-mgr-save="${idx}" style="background:${cfg.btnGrad};" aria-label="Lưu tên">${ICON_CHECK}</button>
+                        <button type="button" class="cat-mgr-icon-btn" data-mgr-cancel aria-label="Hủy">${ICON_CLOSE}</button>
+                      </div>
+                    </div>
+                  `;
+                }
+                const cnt = countItemsInCat(c);
+                return `
+                  <div class="cat-mgr-row" style="background:${cfg.chip};">
+                    <div class="cat-mgr-name-wrap">
+                      <span class="cat-mgr-name">${escapeHtml(c)}</span>
+                      <span class="cat-mgr-count">(${cnt})</span>
+                    </div>
+                    <div class="cat-mgr-actions">
+                      <button type="button" class="cat-mgr-icon-btn" data-mgr-edit="${idx}" aria-label="Sửa tên">${ICON_PENCIL}</button>
+                      <button type="button" class="cat-mgr-icon-btn is-danger" data-mgr-del="${idx}" aria-label="Xóa hạng mục">${ICON_TRASH}</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+          }
+        </div>
+        <div class="cat-mgr-add-row">
+          <input id="catMgrAddInput" class="cat-mgr-add-input" type="text" placeholder="thêm hạng mục mới..." autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+          <button type="button" id="catMgrAddBtn" class="cat-mgr-add-btn" style="background:${cfg.btnGrad};">thêm</button>
+        </div>
+      `;
+
+      els.sheetBody.querySelectorAll('[data-mgr-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingIdx = parseInt(btn.dataset.mgrEdit, 10);
+          renderManager();
+          setTimeout(() => {
+            const inp = document.getElementById('catMgrEditInput');
+            if (inp) { inp.focus(); inp.select(); }
+          }, 30);
+        });
+      });
+
+      els.sheetBody.querySelectorAll('[data-mgr-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          deleteCategory(parseInt(btn.dataset.mgrDel, 10));
+        });
+      });
+
+      const saveEditBtn = els.sheetBody.querySelector('[data-mgr-save]');
+      const cancelEditBtn = els.sheetBody.querySelector('[data-mgr-cancel]');
+      const editInput = document.getElementById('catMgrEditInput');
+      if (saveEditBtn && editInput) {
+        const commitRename = () => renameCategory(parseInt(saveEditBtn.dataset.mgrSave, 10), editInput.value);
+        saveEditBtn.addEventListener('click', commitRename);
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitRename(); }
+          else if (e.key === 'Escape') { editingIdx = -1; renderManager(); }
+        });
+      }
+      if (cancelEditBtn) {
+        cancelEditBtn.addEventListener('click', () => {
+          editingIdx = -1;
+          renderManager();
+        });
+      }
+
+      const addInput = document.getElementById('catMgrAddInput');
+      const addBtn = document.getElementById('catMgrAddBtn');
+      const commitAdd = () => {
+        const val = (addInput?.value || '').trim();
+        if (!val) { addInput?.focus(); return; }
+        if (val.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
+          showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+          addInput?.focus();
+          return;
+        }
+        if (state.placeCats[kind].includes(val)) {
+          showToast('Hạng mục đã tồn tại');
+          addInput?.focus();
+          return;
+        }
+        state.placeCats[kind].push(val);
+        savePlaceCats();
+        renderManager();
+        refreshCollectionsIfOpen();
+        showToast(`Đã thêm: ${val}`);
+      };
+      if (addBtn) addBtn.addEventListener('click', commitAdd);
+      if (addInput) {
+        addInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitAdd(); }
+        });
+      }
+    }
+
+    renderManager();
+  }
+
+  /* --- Full Backup Export & Restore (iCloud Drive / Files .json) --- */
+  function readFileAsText(file) {
+    if (file && typeof file.text === 'function') return file.text();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('read-failed'));
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  function buildBackupPayload() {
+    return {
+      app: "Lam's Widgets",
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      data: {
+        budgetItems: state.budgetItems,
+        todoItems: state.todoItems,
+        dailyTemplates: state.dailyTemplates,
+        cardOrder: CARDS.map((c) => c.id),
+        placeCats: state.placeCats,
+        places: {
+          eat: state.places.eat || [],
+          drink: state.places.drink || [],
+          watch: state.places.watch || [],
+          listen: state.places.listen || []
+        }
+      }
+    };
+  }
+
+  async function exportAllDataToFile() {
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+    const filename = `lams-widgets-backup-${stamp}.json`;
+    const jsonStr = JSON.stringify(buildBackupPayload());
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+
+    // Prefer native iOS Share Sheet ("Lưu vào Tệp / iCloud Drive") when supported
+    if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: 'application/json' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "Lam's Widgets Backup"
+          });
+          closeSheet();
+          showToast('Đã xuất tệp sao lưu');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // Fall through to standard download if share fails
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    closeSheet();
+    showToast('Đã tải tệp sao lưu');
+  }
+
+  function extractBackupData(rawObj) {
+    if (!rawObj || typeof rawObj !== 'object') return null;
+    const d = (rawObj.data && typeof rawObj.data === 'object') ? rawObj.data : rawObj;
+    const hasKnownKey = (
+      Array.isArray(d.budgetItems) ||
+      Array.isArray(d.todoItems) ||
+      Array.isArray(d.dailyTemplates) ||
+      Array.isArray(d.cardOrder) ||
+      (d.placeCats && typeof d.placeCats === 'object') ||
+      (d.places && typeof d.places === 'object')
+    );
+    if (!hasKnownKey) return null;
+    return { exportedAt: rawObj.exportedAt || null, data: d };
+  }
+
+  async function applyRestoredBackup(data) {
+    const fallbackMonth = getCurrentMonthInfo().key;
+
+    if (Array.isArray(data.budgetItems)) {
+      state.budgetItems = data.budgetItems.map((item) => ({
+        ...item,
+        monthKey: item.monthKey || fallbackMonth,
+        countsTowardBudget: item.countsTowardBudget !== false
+      }));
+      saveBudgetItems();
+    }
+
+    if (Array.isArray(data.todoItems)) {
+      state.todoItems = data.todoItems;
+      saveTodoItems();
+    }
+
+    if (Array.isArray(data.dailyTemplates)) {
+      state.dailyTemplates = data.dailyTemplates;
+      saveDailyTemplates();
+    }
+
+    if (data.placeCats && typeof data.placeCats === 'object') {
+      const nextCats = {};
+      PLACE_KINDS.forEach((k) => {
+        if (Array.isArray(data.placeCats[k])) {
+          const clean = [];
+          data.placeCats[k].forEach((x) => {
+            if (typeof x === 'string') {
+              const t = x.trim();
+              if (t && t.toLowerCase() !== UNKNOW_CAT.toLowerCase() && !clean.includes(t)) clean.push(t);
+            }
+          });
+          nextCats[k] = clean;
+        } else {
+          nextCats[k] = [...DEFAULT_CATS_BY_KIND[k]];
+        }
+      });
+      state.placeCats = nextCats;
+      savePlaceCats();
+    }
+
+    if (data.places && typeof data.places === 'object') {
+      await Promise.all(PLACE_KINDS.map((k) => {
+        state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
+        return idbSet(k, state.places[k]);
+      }));
+    }
+
+    if (Array.isArray(data.cardOrder)) {
+      const byId = new Map(BASE_CARDS.map((c) => [c.id, c]));
+      const ordered = [];
+      data.cardOrder.forEach((id) => {
+        if (byId.has(id)) {
+          ordered.push(byId.get(id));
+          byId.delete(id);
+        }
+      });
+      byId.forEach((c) => ordered.push(c));
+      CARDS = ordered;
+      saveCardOrder();
+    }
+
+    state.expandedBudgetId = null;
+    state.expandedTodoId = null;
+    state.todoFilterDoneOnly = false;
+
+    renderBudget();
+    renderTodos();
+    PLACE_KINDS.forEach((k) => renderPlaces(k));
+    renderOverviewGrid();
+    renderDots();
+    updateBottomStamp();
+  }
+
+  function renderImportConfirmSheet(parsed, filename) {
+    const d = parsed.data;
+    const budgetCnt = Array.isArray(d.budgetItems) ? d.budgetItems.length : 0;
+    const todoCnt = Array.isArray(d.todoItems) ? d.todoItems.length : 0;
+    const pObj = (d.places && typeof d.places === 'object') ? d.places : {};
+    const eatCnt = Array.isArray(pObj.eat) ? pObj.eat.length : 0;
+    const drinkCnt = Array.isArray(pObj.drink) ? pObj.drink.length : 0;
+    const watchCnt = Array.isArray(pObj.watch) ? pObj.watch.length : 0;
+    const listenCnt = Array.isArray(pObj.listen) ? pObj.listen.length : 0;
+
+    let timeText = '';
+    if (parsed.exportedAt) {
+      const dt = new Date(parsed.exportedAt);
+      if (!Number.isNaN(dt.getTime())) {
+        timeText = `xuất lúc ${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+      }
+    }
+
+    els.sheetBody.innerHTML = `
+      <div class="confirm-box">
+        <p class="confirm-text">
+          Khôi phục dữ liệu từ tệp?
+          <span class="confirm-sub">${escapeHtml(filename || 'backup.json')}${timeText ? ` · ${escapeHtml(timeText)}` : ''}</span>
+          <span class="backup-confirm-meta">
+            Budget: ${budgetCnt} · To-do: ${todoCnt}<br/>
+            Eat: ${eatCnt} · Drink: ${drinkCnt} · Watch: ${watchCnt} · Listen: ${listenCnt}
+          </span>
+        </p>
+        <div class="sheet-actions">
+          <button type="button" id="impCancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="impConfirmBtn" class="btn-icon-save is-income" style="font-family: var(--font-mono); font-size: 12.5px; font-weight: 700;">khôi phục</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('impCancelBtn').addEventListener('click', renderBackupSheet);
+    document.getElementById('impConfirmBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('impConfirmBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'đang chép...'; }
+      try {
+        await applyRestoredBackup(d);
+        closeSheet();
+        showToast('Đã khôi phục 100% dữ liệu');
+      } catch {
+        showToast('Lỗi khi khôi phục dữ liệu');
+        renderBackupSheet();
+      }
+    });
+  }
+
+  function renderBackupSheet() {
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" id="btnExportBackup" class="menu-item">
+          <span class="menu-item-name">tải thông tin</span>
+          <span class="menu-item-desc">lưu tệp vào Tệp / iCloud</span>
+        </button>
+        <label class="menu-item">
+          <span class="menu-item-name">dán thông tin</span>
+          <span class="menu-item-desc">chọn tệp khôi phục 100%</span>
+          <input id="backupImportInput" class="backup-file-input" type="file" accept=".json,application/json,text/plain" />
+        </label>
+      </div>
+    `;
+
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      exportAllDataToFile();
+    });
+
+    document.getElementById('backupImportInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await readFileAsText(file);
+        const raw = JSON.parse(text);
+        const parsed = extractBackupData(raw);
+        if (!parsed) {
+          showToast('Tệp không đúng định dạng sao lưu');
+          return;
+        }
+        renderImportConfirmSheet(parsed, file.name);
+      } catch {
+        showToast('Không đọc được tệp sao lưu');
+      }
+    });
   }
 
   /* --- Budget Sheet Events --- */
@@ -2152,56 +2770,71 @@
   }
 
   /* ==================== FULL-SCREEN MODALS ==================== */
-  function showModal(title, modalTheme = 'budget') {
+  function showModal(title, modalTheme = 'budget', options = {}) {
     els.modalTitle.textContent = title;
-    els.modalView.classList.remove('is-todo-modal', 'is-eat-modal', 'is-drink-modal');
+    els.modalView.classList.remove('is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal');
+    if (els.btnManageCats) {
+      els.btnManageCats.classList.toggle('is-hidden', !options.showManageCats);
+    }
     if (modalTheme === 'todo') {
       els.modalView.classList.add('is-todo-modal');
-      setIosStatusBarColor('#FBF6E2', '#FBF6E1');
-    } else if (modalTheme === 'eat') {
-      els.modalView.classList.add('is-eat-modal');
-      setIosStatusBarColor('#FDF0EC', '#FDF0EB');
-    } else if (modalTheme === 'drink') {
-      els.modalView.classList.add('is-drink-modal');
-      setIosStatusBarColor('#EDF6FC', '#EDF6FB');
+      setIosStatusBarColor('#FBF6E2');
+    } else if (PLACE_THEMES[modalTheme]) {
+      els.modalView.classList.add(PLACE_THEMES[modalTheme].modalClass);
+      setIosStatusBarColor(PLACE_THEMES[modalTheme].bg);
     } else {
-      setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+      setIosStatusBarColor('#FFFFFF');
     }
     els.modalView.classList.add('is-open');
     els.modalView.setAttribute('aria-hidden', 'false');
-    els.modalBody.scrollTop = 0;
+    if (!options.preserveScroll) els.modalBody.scrollTop = 0;
   }
 
   function closeModal() {
     state.activeModalType = null;
+    state.activeCollectionsKind = null;
+    if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
     els.modalView.classList.remove('is-open');
     els.modalView.setAttribute('aria-hidden', 'true');
-    resyncActiveCardStatusBar(360);
+    resyncActiveCardStatusBar();
   }
 
-  /* --- My Collections (Grouped by Category · 5 per row · Gray Placeholder Tiles) --- */
+  /* --- My Collections (Multi-Category · 5 per row · Gray Placeholder Tiles · Unknow Fallback) --- */
   function openCollectionsModal(kind) {
     const cfg = PLACE_THEMES[kind];
-    const items = state.places[kind];
+    const items = state.places[kind] || [];
+    const wasSameCollections = els.modalView.classList.contains('is-open') &&
+      state.activeModalType === 'collections' && state.activeCollectionsKind === kind;
     state.activeModalType = 'collections';
+    state.activeCollectionsKind = kind;
 
     if (items.length === 0) {
-      els.modalBody.innerHTML = `<div class="stats-empty">chưa có quán nào</div>`;
-      showModal('My Collections', kind);
+      els.modalBody.innerHTML = `<div class="stats-empty">${escapeHtml(cfg.emptyColText)}</div>`;
+      showModal('My Collections', kind, { showManageCats: true, preserveScroll: wasSameCollections });
       return;
     }
 
-    const lineColor = kind === 'drink' ? 'rgba(45, 143, 216, 0.24)' : 'rgba(226, 91, 100, 0.24)';
-    const placeholderIcon = kind === 'drink' ? ICON_DRINK_PLACEHOLDER : ICON_FOOD_PLACEHOLDER;
-
-    // Order categories by saved category list + any extra / uncategorized items
     const grouped = new Map();
     state.placeCats[kind].forEach((c) => grouped.set(c, []));
+    const unknowList = [];
+
     items.forEach((p) => {
-      const cat = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
-      if (!grouped.has(cat)) grouped.set(cat, []);
-      grouped.get(cat).push(p);
+      const cats = getPlaceCategories(p);
+      if (cats.length === 0) {
+        unknowList.push(p);
+      } else {
+        cats.forEach((cat) => {
+          if (!grouped.has(cat)) grouped.set(cat, []);
+          grouped.get(cat).push(p);
+        });
+      }
     });
+
+    if (unknowList.length > 0) {
+      grouped.set(UNKNOW_CAT, unknowList);
+    }
+
+    const sqClass = cfg.isSquare ? 'is-square' : '';
 
     const sectionsHtml = Array.from(grouped.entries())
       .filter(([, list]) => list.length > 0)
@@ -2216,7 +2849,7 @@
             : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:12px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
           return `
             <button type="button" class="collection-card" data-col-open="${p.id}">
-              <div class="collection-thumb">${media}</div>
+              <div class="collection-thumb ${sqClass}">${media}</div>
               <div class="collection-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
             </button>
           `;
@@ -2224,7 +2857,7 @@
 
         const emptyCards = Array.from({ length: placeholderCount }).map(() => `
           <div class="collection-placeholder" aria-hidden="true">
-            <div class="collection-placeholder-box">${placeholderIcon}</div>
+            <div class="collection-placeholder-box ${sqClass}">${cfg.placeholderIcon}</div>
           </div>
         `).join('');
 
@@ -2232,7 +2865,7 @@
           <section class="col-section">
             <div class="col-sec-head">
               <div class="col-sec-title" style="color:${cfg.ink};">${escapeHtml(catName)}</div>
-              <div class="col-sec-line" style="background:${lineColor};"></div>
+              <div class="col-sec-line" style="background:${cfg.lineColor};"></div>
             </div>
             <div class="collections-grid">${realCards}${emptyCards}</div>
           </section>
@@ -2244,22 +2877,27 @@
     els.modalBody.querySelectorAll('.collection-card').forEach((btn) => {
       btn.addEventListener('click', () => openPlaceDetail(kind, btn.dataset.colOpen));
     });
-    showModal('My Collections', kind);
+    showModal('My Collections', kind, { showManageCats: true, preserveScroll: wasSameCollections });
   }
 
-  /* --- Place Detail Modal --- */
+  /* --- Place / Movie / Music Detail Modal --- */
   function openPlaceDetail(kind, id) {
-    const p = state.places[kind].find((x) => x.id === id);
+    const p = (state.places[kind] || []).find((x) => x.id === id);
     if (!p) return;
     const cfg = PLACE_THEMES[kind];
+    const sqClass = cfg.isSquare ? 'is-square' : '';
     let activeIdx = p.thumbIndex || 0;
+    state.activeModalType = 'detail';
 
     function renderDetail() {
       const photos = Array.isArray(p.photos) ? p.photos : [];
       const curPhoto = photos[activeIdx] || null;
+      const cats = getPlaceCategories(p);
+      const displayCats = cats.length > 0 ? cats : [UNKNOW_CAT];
+
       els.modalBody.innerHTML = `
         <div class="detail-wrap">
-          <div class="detail-photo-hero">
+          <div class="detail-photo-hero ${sqClass}">
             ${curPhoto
               ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
               : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:32px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`
@@ -2274,7 +2912,7 @@
           ${photos.length > 1 ? `
             <div class="detail-strip">
               ${photos.map((src, i) => `
-                <button type="button" class="detail-strip-item ${i === activeIdx ? 'is-active' : ''}" data-photo-idx="${i}">
+                <button type="button" class="detail-strip-item ${sqClass} ${i === activeIdx ? 'is-active' : ''}" data-photo-idx="${i}">
                   <img src="${src}" alt="ảnh ${i + 1}" />
                 </button>
               `).join('')}
@@ -2286,7 +2924,9 @@
               <span class="detail-name">${escapeHtml(p.name)}</span>
               ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(p.price)}</span>` : ''}
             </div>
-            ${p.category ? `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(p.category)}</span>` : ''}
+            <div class="detail-cat-list">
+              ${displayCats.map((c) => `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(c)}</span>`).join('')}
+            </div>
             ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
             ${p.note ? `<div class="detail-note">${escapeHtml(p.note)}</div>` : ''}
           </div>
@@ -2317,7 +2957,7 @@
       }
 
       document.getElementById('editPlaceBtn').addEventListener('click', () => {
-        openSheet(kind === 'eat' ? 'place-eat' : 'place-drink', p);
+        openSheet(`place-${kind}`, p);
       });
 
       document.getElementById('delPlaceBtn').addEventListener('click', () => {
@@ -2333,13 +2973,14 @@
     showModal(p.name, kind);
   }
 
-  /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME + CATEGORY FILTER) ==================== */
+  /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME + MULTI-CATEGORY FILTER) ==================== */
   function getOrbitFilteredPlaces(kind) {
     const all = state.places[kind] || [];
     if (!state.orbitSelectedCats || state.orbitSelectedCats.length === 0) return all;
     return all.filter((p) => {
-      const cat = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
-      return state.orbitSelectedCats.includes(cat);
+      const cats = getPlaceCategories(p);
+      if (cats.length === 0) return state.orbitSelectedCats.includes(UNKNOW_CAT);
+      return cats.some((c) => state.orbitSelectedCats.includes(c));
     });
   }
 
@@ -2388,13 +3029,24 @@
     if (!els.orbitCatBar) return;
     const all = state.places[kind] || [];
     const presentCats = [];
+    let hasUnknow = false;
+
     state.placeCats[kind].forEach((c) => {
-      if (all.some((p) => ((p.category && p.category.trim()) || 'Khác') === c)) presentCats.push(c);
+      if (all.some((p) => getPlaceCategories(p).includes(c))) presentCats.push(c);
     });
     all.forEach((p) => {
-      const c = (p.category && p.category.trim()) ? p.category.trim() : 'Khác';
-      if (!presentCats.includes(c)) presentCats.push(c);
+      const cats = getPlaceCategories(p);
+      if (cats.length === 0) {
+        hasUnknow = true;
+      } else {
+        cats.forEach((c) => {
+          if (!presentCats.includes(c)) presentCats.push(c);
+        });
+      }
     });
+    if (hasUnknow && !presentCats.includes(UNKNOW_CAT)) {
+      presentCats.push(UNKNOW_CAT);
+    }
 
     const isAll = state.orbitSelectedCats.length === 0;
     const labelText = getOrbitTriggerLabel();
@@ -2453,9 +3105,10 @@
   }
 
   function openOrbitSpinner(kind) {
-    const items = state.places[kind];
+    const cfg = PLACE_THEMES[kind];
+    const items = state.places[kind] || [];
     if (items.length === 0) {
-      showToast('chưa lưu quán nào');
+      showToast(cfg.emptyOrbitToast);
       return;
     }
 
@@ -2463,11 +3116,10 @@
     state.orbitSelectedCats = [];
     state.isOrbitCatMenuOpen = false;
     state.isOrbitSpinning = false;
-    const isDrink = kind === 'drink';
-    els.orbitView.classList.toggle('is-drink-orbit', isDrink);
+    els.orbitView.classList.remove('is-drink-orbit', 'is-watch-orbit', 'is-listen-orbit');
+    if (cfg.orbitClass) els.orbitView.classList.add(cfg.orbitClass);
 
-    const cfg = PLACE_THEMES[kind];
-    setIosStatusBarColor(cfg.bg, isDrink ? '#EDF6FB' : '#FDF0EB');
+    setIosStatusBarColor(cfg.bg);
 
     renderOrbitCatBar(kind);
     renderOrbitRings(kind);
@@ -2482,7 +3134,7 @@
     els.orbitView.classList.remove('is-open');
     els.orbitView.setAttribute('aria-hidden', 'true');
     closeWinnerPopup();
-    resyncActiveCardStatusBar(360);
+    resyncActiveCardStatusBar();
   }
 
   function spinOrbit() {
@@ -2519,7 +3171,7 @@
 
     els.winnerCard.innerHTML = `
       <button type="button" id="winnerOpenBtn" class="winner-open-btn">
-        <div class="winner-photo">
+        <div class="winner-photo ${cfg.isSquare ? 'is-square' : ''}">
           ${thumb
             ? `<img src="${thumb}" alt="${escapeHtml(place.name)}" />`
             : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:28px;">${escapeHtml(place.name.slice(0, 1).toUpperCase())}</div>`
@@ -2995,7 +3647,19 @@
   els.btnAddTodo.addEventListener('click', () => openSheet('add-todo'));
   els.btnAddEat.addEventListener('click', () => openSheet('place-eat', null));
   els.btnAddDrink.addEventListener('click', () => openSheet('place-drink', null));
+  els.btnAddWatch.addEventListener('click', () => openSheet('place-watch', null));
+  els.btnAddListen.addEventListener('click', () => openSheet('place-listen', null));
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
+  if (els.btnOverviewSettings) {
+    els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
+  }
+  if (els.btnManageCats) {
+    els.btnManageCats.addEventListener('click', () => {
+      if (state.activeCollectionsKind && PLACE_THEMES[state.activeCollectionsKind]) {
+        openSheet('manage-cats', { kind: state.activeCollectionsKind });
+      }
+    });
+  }
   els.btnCloseModal.addEventListener('click', closeModal);
   els.btnCloseOrbit.addEventListener('click', closeOrbitSpinner);
   els.btnSurpriseMe.addEventListener('click', spinOrbit);
@@ -3003,6 +3667,8 @@
   els.todoList.addEventListener('scroll', updateTodoOverflowMask, { passive: true });
   els.eatGrid.addEventListener('scroll', () => updatePlacesOverflowMask('eat'), { passive: true });
   els.drinkGrid.addEventListener('scroll', () => updatePlacesOverflowMask('drink'), { passive: true });
+  els.watchGrid.addEventListener('scroll', () => updatePlacesOverflowMask('watch'), { passive: true });
+  els.listenGrid.addEventListener('scroll', () => updatePlacesOverflowMask('listen'), { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
   els.orbitView.addEventListener('click', (e) => {

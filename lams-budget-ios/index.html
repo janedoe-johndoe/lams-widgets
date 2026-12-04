@@ -12,13 +12,13 @@
   <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=10" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=10" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=10" />
+  <link rel="manifest" href="./manifest.json?v=11" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=11" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop -->
@@ -130,6 +130,42 @@
         <div id="drinkGrid" class="places-grid" aria-label="Danh sách quán đồ uống"></div>
       </section>
 
+      <!-- ==================== CARD 5: ALL I CAN WATCH ==================== -->
+      <section id="cardWatch" class="card-pane is-hidden-right" data-card-index="4" aria-label="All I Can Watch">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-watch-title">All I Can Watch</h1>
+          <div id="watchCount" class="places-count is-watch-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddWatch" type="button" class="tactile-circle-btn is-watch-circle" aria-label="Thêm phim">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="watchGrid" class="places-grid" aria-label="Danh sách phim"></div>
+      </section>
+
+      <!-- ==================== CARD 6: ALL I CAN LISTEN ==================== -->
+      <section id="cardListen" class="card-pane is-hidden-right" data-card-index="5" aria-label="All I Can Listen">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-listen-title">All I Can Listen</h1>
+          <div id="listenCount" class="places-count is-listen-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddListen" type="button" class="tactile-circle-btn is-listen-circle" aria-label="Thêm nhạc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="listenGrid" class="places-grid is-square-grid" aria-label="Danh sách nhạc"></div>
+      </section>
+
     </div>
 
     <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
@@ -149,11 +185,19 @@
     <div class="modal-inner">
       <header class="modal-header">
         <h2 id="modalTitle" class="modal-title">Thống kê</h2>
-        <button id="btnCloseModal" type="button" class="icon-close-btn" aria-label="Đóng">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <div class="modal-header-actions">
+          <button id="btnManageCats" type="button" class="icon-circle-btn is-hidden" aria-label="Tùy chỉnh hạng mục" title="Tùy chỉnh hạng mục">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+          <button id="btnCloseModal" type="button" class="icon-close-btn" aria-label="Đóng">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
       </header>
       <div id="modalBody" class="modal-body"></div>
     </div>
@@ -191,11 +235,17 @@
     <div class="overview-inner">
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
+    <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Sao lưu & khôi phục dữ liệu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+      </svg>
+    </button>
   </section>
 
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>
