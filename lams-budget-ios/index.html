@@ -12,15 +12,17 @@
   <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=5" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=5" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=5" />
+  <link rel="manifest" href="./manifest.json?v=6" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=6" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
+  <!-- Smooth Full-Bleed Paper Backdrop (separates transition from iOS status bar sampling) -->
+  <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
   <!-- Splash Loading Screen -->
   <div id="splash" class="splash" aria-label="Lam's Widgets">
     <span class="splash-brand">Lam's Widgets</span>
@@ -84,7 +86,7 @@
           </div>
 
           <div id="todoFilterChipWrap" class="todo-filter-wrap is-hidden">
-            <button id="btnClearTodoFilter" type="button" class="todo-filter-chip">đang xem: đã làm ×</button>
+            <button id="btnClearTodoFilter" type="button" class="todo-filter-chip">to-did ×</button>
           </div>
         </div>
 
@@ -131,6 +133,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

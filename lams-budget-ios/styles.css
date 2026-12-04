@@ -32,13 +32,28 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.44s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.theme-todo,
 body.theme-todo {
   background: var(--bg-todo);
   color: var(--ink-todo);
+}
+
+.bg-layer {
+  position: fixed;
+  top: -60px;
+  right: 0;
+  bottom: -60px;
+  left: 0;
+  z-index: 0;
+  background: var(--bg);
+  pointer-events: none;
+  transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.theme-todo .bg-layer {
+  background: var(--bg-todo);
 }
 
 .is-hidden {
@@ -96,6 +111,8 @@ body.theme-todo {
 
 /* ==================== APP SHELL ==================== */
 .app {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
   height: 100%;

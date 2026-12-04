@@ -220,6 +220,22 @@
     }
   }
 
+  function setIosStatusBarColor(hexColor) {
+    // Immediately sync root surfaces so iOS status bar never latches stale transition frames
+    document.documentElement.style.backgroundColor = hexColor;
+    document.body.style.backgroundColor = hexColor;
+
+    // Replace meta[name="theme-color"] node to force iOS WebKit to repaint top safe-area bar
+    const oldMeta = document.querySelector('meta[name="theme-color"]');
+    if (oldMeta) oldMeta.remove();
+    const newMeta = document.createElement('meta');
+    newMeta.setAttribute('name', 'theme-color');
+    newMeta.setAttribute('content', hexColor);
+    newMeta.id = 'themeColorMeta';
+    document.head.appendChild(newMeta);
+    els.themeColorMeta = newMeta;
+  }
+
   function switchCard(targetIndex, direction = 1) {
     const count = CARDS.length;
     const next = ((targetIndex % count) + count) % count;
@@ -241,7 +257,7 @@
     const isTodo = CARDS[next].id === 'todo';
     document.documentElement.classList.toggle('theme-todo', isTodo);
     document.body.classList.toggle('theme-todo', isTodo);
-    els.themeColorMeta.setAttribute('content', CARDS[next].themeColor);
+    setIosStatusBarColor(CARDS[next].themeColor);
 
     renderDots();
     updateBottomStamp();
@@ -849,15 +865,15 @@
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="todoMenuAll" class="menu-item is-todo-menu">
-          <span class="menu-item-name">Xem toàn bộ to-do</span>
+          <span class="menu-item-name">to-all</span>
           <span class="menu-item-desc">${todayAll.length} việc</span>
         </button>
         <button type="button" id="todoMenuDone" class="menu-item is-todo-menu">
-          <span class="menu-item-name">Việc đã làm</span>
+          <span class="menu-item-name">to-did</span>
           <span class="menu-item-desc">${todayDone} xong</span>
         </button>
         <button type="button" id="todoMenuStats" class="menu-item is-todo-menu">
-          <span class="menu-item-name">Thống kê</span>
+          <span class="menu-item-name">to-done</span>
           <span class="menu-item-desc">ngày · tuần · tháng</span>
         </button>
         <button type="button" id="todoMenuAch" class="menu-item is-todo-menu">
@@ -1032,7 +1048,7 @@
   /* --- To-do Stats (Day / Week / Month) --- */
   function openTodoStats() {
     renderTodoStatsBody();
-    showModal('Thống kê To-do', true);
+    showModal('to-done', true);
   }
 
   function renderTodoStatsBody() {
