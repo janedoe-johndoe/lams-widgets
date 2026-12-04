@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Budget — Lam's Widgets</title>
+  <title>Lam's Widgets</title>
 
   <!-- iOS Home Screen Standalone App Meta -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Budget" />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-title" content="Lam's Widget" />
+  <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=4" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=4" />
+  <link rel="manifest" href="./manifest.json?v=5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=5" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <!-- Splash Loading Screen -->
@@ -26,74 +26,103 @@
     <span class="splash-brand">Lam's Widgets</span>
   </div>
 
-  <!-- Main App Screen -->
+  <!-- Main Multi-Card App Shell -->
   <main id="app" class="app">
-    <section class="hero">
-      <h1 id="heroTitle" class="hero-title">Budget</h1>
-      <div id="budgetAmount" class="hero-amount">0</div>
+    <div id="cardDeck" class="card-deck">
 
-      <div class="actions">
-        <button id="btnPlus" type="button" class="tactile-btn" aria-label="Thêm budget">
-          <svg viewBox="0 0 24 24" fill="none">
-            <defs>
-              <linearGradient id="plusGrad" x1="4" y1="12" x2="20" y2="12" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#16C65B" />
-                <stop offset="100%" stop-color="#0891B2" />
-              </linearGradient>
-            </defs>
-            <path d="M12 5v14M5 12h14" stroke="url(#plusGrad)" stroke-width="2.8" stroke-linecap="round" />
-          </svg>
-        </button>
+      <!-- ==================== CARD 1: BUDGET ==================== -->
+      <section id="cardBudget" class="card-pane is-active" data-card-index="0" aria-label="Budget">
+        <div class="hero">
+          <h1 class="hero-title">Budget</h1>
+          <div id="budgetAmount" class="hero-amount">0</div>
 
-        <button id="btnMinus" type="button" class="tactile-btn" aria-label="Ghi chi tiêu">
-          <svg viewBox="0 0 24 24" fill="none">
-            <defs>
-              <linearGradient id="minusGrad" x1="5" y1="12" x2="19" y2="12" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#F97316" />
-                <stop offset="100%" stop-color="#E11D48" />
-              </linearGradient>
-            </defs>
-            <path d="M5 12h14" stroke="url(#minusGrad)" stroke-width="2.8" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-    </section>
+          <div class="actions">
+            <button id="btnPlus" type="button" class="tactile-btn" aria-label="Thêm budget">
+              <svg viewBox="0 0 24 24" fill="none">
+                <defs>
+                  <linearGradient id="plusGrad" x1="4" y1="12" x2="20" y2="12" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#16C65B" />
+                    <stop offset="100%" stop-color="#0891B2" />
+                  </linearGradient>
+                </defs>
+                <path d="M12 5v14M5 12h14" stroke="url(#plusGrad)" stroke-width="2.8" stroke-linecap="round" />
+              </svg>
+            </button>
 
-    <div class="divider-wrap">
-      <div class="divider"></div>
+            <button id="btnMinus" type="button" class="tactile-btn" aria-label="Ghi chi tiêu">
+              <svg viewBox="0 0 24 24" fill="none">
+                <defs>
+                  <linearGradient id="minusGrad" x1="5" y1="12" x2="19" y2="12" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F97316" />
+                    <stop offset="100%" stop-color="#E11D48" />
+                  </linearGradient>
+                </defs>
+                <path d="M5 12h14" stroke="url(#minusGrad)" stroke-width="2.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="divider-wrap">
+          <div class="divider"></div>
+        </div>
+
+        <div id="ledger" class="ledger" aria-label="Lịch sử thu chi"></div>
+      </section>
+
+      <!-- ==================== CARD 2: TO-DO ==================== -->
+      <section id="cardTodo" class="card-pane is-hidden-right" data-card-index="1" aria-label="To-do">
+        <div class="hero">
+          <h1 class="hero-title is-todo-title">To-do</h1>
+
+          <div class="todo-add-wrap">
+            <button id="btnAddTodo" type="button" class="tactile-circle-btn" aria-label="Thêm to-do">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="todoFilterChipWrap" class="todo-filter-wrap is-hidden">
+            <button id="btnClearTodoFilter" type="button" class="todo-filter-chip">đang xem: đã làm ×</button>
+          </div>
+        </div>
+
+        <div id="todoList" class="todo-list" aria-label="Danh sách việc cần làm"></div>
+      </section>
+
     </div>
 
-    <section id="ledger" class="ledger" aria-label="Lịch sử thu chi"></section>
-
-    <!-- Bottom Month Stamp + Minimalist 3-Line Menu Trigger -->
+    <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
     <footer class="bottom-bar">
-      <div id="monthStamp" class="month-stamp">12</div>
+      <div id="bottomStamp" class="bottom-stamp">12</div>
       <button id="btnMenu" type="button" class="menu-trigger" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
+      <nav id="pageDots" class="page-dots" aria-label="Chuyển thẻ"></nav>
     </footer>
   </main>
 
-  <!-- Full-Screen Minimalist Statistics View -->
-  <section id="statsView" class="stats-view" aria-hidden="true">
-    <div class="stats-inner">
-      <header class="stats-header">
-        <h2 class="stats-title">Thống kê</h2>
-        <button id="btnCloseStats" type="button" class="icon-close-btn" aria-label="Đóng thống kê">
+  <!-- Full-Screen Modal (Budget Stats / To-do Stats / Your Achievement) -->
+  <section id="modalView" class="modal-view" aria-hidden="true">
+    <div class="modal-inner">
+      <header class="modal-header">
+        <h2 id="modalTitle" class="modal-title">Thống kê</h2>
+        <button id="btnCloseModal" type="button" class="icon-close-btn" aria-label="Đóng">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </header>
-      <div id="statsBody" class="stats-body"></div>
+      <div id="modalBody" class="modal-body"></div>
     </div>
   </section>
 
-  <!-- Bottom Sheet Overlay (for +, -, and Menu) -->
+  <!-- Bottom Sheet Overlay (+, -, Add To-do, Card Menu) -->
   <div id="overlay" class="overlay" aria-hidden="true">
-    <div class="sheet" role="dialog" aria-modal="true">
+    <div id="sheetPanel" class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-grabber"></div>
       <div id="sheetBody"></div>
     </div>
@@ -102,6 +131,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

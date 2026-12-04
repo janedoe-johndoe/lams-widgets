@@ -1,9 +1,13 @@
 :root {
   --bg: #FFFFFF;
+  --bg-todo: #FBF6E2;
   --ink: #141416;
+  --ink-todo: #292316;
   --muted: rgba(20, 20, 22, 0.44);
+  --muted-todo: rgba(41, 35, 22, 0.48);
   --pipe: rgba(20, 20, 22, 0.18);
   --hairline: rgba(20, 20, 22, 0.06);
+  --hairline-todo: rgba(41, 35, 22, 0.08);
   --green: #059669;
   --red: #DC2626;
   --font-mono: 'Courier New', Courier, ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -28,6 +32,17 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-todo,
+body.theme-todo {
+  background: var(--bg-todo);
+  color: var(--ink-todo);
+}
+
+.is-hidden {
+  display: none !important;
 }
 
 /* ==================== SPLASH SCREEN ==================== */
@@ -89,8 +104,8 @@ html, body {
   display: flex;
   flex-direction: column;
   padding-top: calc(env(safe-area-inset-top) + 34px);
-  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
-  background: var(--bg);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  background: transparent;
   opacity: 0;
   filter: blur(14px);
   transform: scale(0.985);
@@ -106,7 +121,51 @@ html, body {
   transform: scale(1);
 }
 
-/* ==================== HERO ==================== */
+/* ==================== MULTI-CARD DECK (BLUR TRANSITION) ==================== */
+.card-deck {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.card-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, filter, transform;
+}
+
+.card-pane.is-active {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.card-pane.is-hidden-left {
+  opacity: 0;
+  filter: blur(15px);
+  transform: translateX(-24px) scale(0.975);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.card-pane.is-hidden-right {
+  opacity: 0;
+  filter: blur(15px);
+  transform: translateX(24px) scale(0.975);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==================== SHARED HERO TITLE POSITION ==================== */
 .hero {
   flex-shrink: 0;
   padding: 16px 28px 6px;
@@ -123,6 +182,11 @@ html, body {
   margin: 0;
 }
 
+.hero-title.is-todo-title {
+  color: var(--ink-todo);
+}
+
+/* ==================== CARD 1: BUDGET ==================== */
 .hero-amount {
   font-family: var(--font-display);
   font-size: clamp(50px, 14.5vw, 64px);
@@ -145,7 +209,6 @@ html, body {
   color: transparent;
 }
 
-/* ==================== OPTION 2: SOFT TACTILE BUTTONS ==================== */
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -180,7 +243,6 @@ html, body {
   height: 26px;
 }
 
-/* ==================== DIVIDER & LEDGER ==================== */
 .divider-wrap {
   flex-shrink: 0;
   padding: 34px 24px 8px;
@@ -292,30 +354,231 @@ html, body {
   background: rgba(220, 38, 38, 0.1);
 }
 
-/* ==================== BOTTOM 3-LINE MENU BAR ==================== */
+/* ==================== CARD 2: TO-DO (STYLE 1 SOFT PAPER CARD) ==================== */
+.todo-add-wrap {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.tactile-circle-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #FFFDF4;
+  border: 1px solid rgba(112, 92, 38, 0.12);
+  box-shadow: 0 6px 16px rgba(112, 92, 38, 0.08), inset 0 1px 0 #FFFFFF;
+  color: #5C4B1F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.14s ease,
+              background-color 0.14s ease;
+}
+
+.tactile-circle-btn:active {
+  transform: scale(0.93);
+  background: #F6F0D8;
+  box-shadow: 0 2px 6px rgba(112, 92, 38, 0.07);
+}
+
+.tactile-circle-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.todo-filter-wrap {
+  margin-top: 12px;
+}
+
+.todo-filter-chip {
+  border: none;
+  border-radius: 999px;
+  background: rgba(41, 35, 22, 0.09);
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.todo-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 22px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: none;
+}
+
+.todo-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soft bottom fade mask when list overflows */
+.todo-list.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+}
+
+/* Style 1: Soft Paper Card */
+.todo-card {
+  background: #FFFDF6;
+  border: 1px solid rgba(120, 96, 40, 0.11);
+  border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(120, 96, 40, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.24s ease,
+              box-shadow 0.18s ease;
+}
+
+.todo-card.is-done {
+  opacity: 0.44;
+}
+
+.todo-card.is-done .todo-card-text {
+  text-decoration: line-through;
+}
+
+.todo-card.is-dragging {
+  transform: scale(1.03);
+  box-shadow: 0 14px 28px rgba(90, 72, 24, 0.18);
+  opacity: 0.97;
+  z-index: 20;
+  position: relative;
+}
+
+.todo-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.todo-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-card-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: var(--ink-todo);
+  word-break: break-word;
+}
+
+.todo-card-time {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #7D6B3E;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-check-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.todo-check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(41, 35, 22, 0.32);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FBF6E2;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.todo-check-btn:active .todo-check-box {
+  transform: scale(0.9);
+}
+
+.todo-card.is-done .todo-check-box {
+  background: var(--ink-todo);
+  border-color: var(--ink-todo);
+}
+
+.todo-check-box svg {
+  width: 12px;
+  height: 12px;
+}
+
+.todo-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid rgba(120, 96, 40, 0.08);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-todo);
+}
+
+.todo-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--red);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ==================== SHARED BOTTOM BAR ==================== */
 .bottom-bar {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   padding: 6px 0 4px;
 }
 
-.month-stamp {
+.bottom-stamp {
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: rgba(20, 20, 22, 0.28);
   font-variant-numeric: tabular-nums;
   user-select: none;
+  transition: color 0.3s ease;
+}
+
+body.theme-todo .bottom-stamp {
+  color: rgba(41, 35, 22, 0.34);
 }
 
 .menu-trigger {
   width: 48px;
-  height: 36px;
+  height: 34px;
   border: none;
   border-radius: 14px;
   background: transparent;
@@ -327,6 +590,10 @@ html, body {
   transition: color 0.15s ease, background-color 0.15s ease, transform 0.14s ease;
 }
 
+body.theme-todo .menu-trigger {
+  color: rgba(41, 35, 22, 0.45);
+}
+
 .menu-trigger:active {
   color: var(--ink);
   background: rgba(0, 0, 0, 0.04);
@@ -336,6 +603,42 @@ html, body {
 .menu-trigger svg {
   width: 21px;
   height: 21px;
+}
+
+/* Pagination Dots */
+.page-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 3px 0 2px;
+}
+
+.page-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(20, 20, 22, 0.22);
+  cursor: pointer;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.28s ease;
+}
+
+.page-dot.is-active {
+  width: 8.5px;
+  height: 8.5px;
+  background: #141416;
+}
+
+body.theme-todo .page-dot {
+  background: rgba(41, 35, 22, 0.22);
+}
+
+body.theme-todo .page-dot.is-active {
+  background: #292316;
 }
 
 /* ==================== BOTTOM SHEET ==================== */
@@ -367,7 +670,11 @@ html, body {
   padding: 12px 24px calc(env(safe-area-inset-bottom) + 26px);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.12);
   transform: translateY(100%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.sheet.is-todo-sheet {
+  background: #FFFDF5;
 }
 
 .overlay.is-open .sheet {
@@ -419,6 +726,51 @@ html, body {
   font-size: 13px;
 }
 
+.field-todo {
+  width: 100%;
+  border: none;
+  outline: none;
+  border-radius: 16px;
+  background: #F3EDD6;
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink-todo);
+}
+
+.field-todo::placeholder {
+  color: rgba(41, 35, 22, 0.36);
+  font-size: 13.5px;
+}
+
+.time-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 14px;
+  background: #F3EDD6;
+  padding: 10px 16px;
+}
+
+.time-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(41, 35, 22, 0.5);
+  white-space: nowrap;
+}
+
+.field-time {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink-todo);
+  text-align: right;
+}
+
 .cat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -466,9 +818,14 @@ html, body {
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
+.btn-icon-cancel.is-todo-cancel {
+  background: #EFE9D1;
+  border-color: rgba(41, 35, 22, 0.06);
+  color: rgba(41, 35, 22, 0.6);
+}
+
 .btn-icon-cancel:active {
   transform: scale(0.96);
-  background: #E4E4E7;
 }
 
 .btn-icon-save {
@@ -495,6 +852,12 @@ html, body {
 .btn-icon-save.is-expense {
   background: linear-gradient(110deg, #F97316 0%, #E11D48 100%);
   box-shadow: 0 6px 16px rgba(225, 29, 72, 0.22);
+}
+
+.btn-icon-save.is-todo-save {
+  background: #292316;
+  color: #FBF6E2;
+  box-shadow: 0 6px 16px rgba(41, 35, 22, 0.18);
 }
 
 .btn-icon-cancel svg,
@@ -526,15 +889,23 @@ html, body {
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
+.menu-item.is-todo-menu {
+  background: #F6F0D8;
+  border-color: rgba(112, 92, 38, 0.09);
+}
+
 .menu-item:active {
   transform: scale(0.98);
-  background: #F4F4F5;
 }
 
 .menu-item-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
+}
+
+.menu-item.is-todo-menu .menu-item-name {
+  color: var(--ink-todo);
 }
 
 .menu-item-desc {
@@ -567,12 +938,13 @@ html, body {
   margin-top: 4px;
 }
 
-/* ==================== FULL-SCREEN MINIMALIST STATS ==================== */
-.stats-view {
+/* ==================== FULL-SCREEN MODAL (STATS / ACHIEVEMENT) ==================== */
+.modal-view {
   position: fixed;
   inset: 0;
   z-index: 70;
   background: #FFFFFF;
+  color: var(--ink);
   opacity: 0;
   filter: blur(12px);
   pointer-events: none;
@@ -582,14 +954,19 @@ html, body {
               transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.stats-view.is-open {
+.modal-view.is-todo-modal {
+  background: var(--bg-todo);
+  color: var(--ink-todo);
+}
+
+.modal-view.is-open {
   opacity: 1;
   filter: blur(0px);
   pointer-events: auto;
   transform: scale(1);
 }
 
-.stats-inner {
+.modal-inner {
   width: 100%;
   max-width: 440px;
   height: 100%;
@@ -601,7 +978,7 @@ html, body {
   padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
 }
 
-.stats-header {
+.modal-header {
   flex-shrink: 0;
   padding: 6px 24px 14px;
   display: flex;
@@ -610,12 +987,15 @@ html, body {
   border-bottom: 1px solid var(--hairline);
 }
 
-.stats-title {
+.modal-view.is-todo-modal .modal-header {
+  border-bottom-color: var(--hairline-todo);
+}
+
+.modal-title {
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 700;
   margin: 0;
-  color: var(--ink);
 }
 
 .icon-close-btn {
@@ -623,8 +1003,8 @@ html, body {
   height: 36px;
   border: none;
   border-radius: 12px;
-  background: #F4F4F5;
-  color: var(--ink);
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -640,15 +1020,15 @@ html, body {
   height: 18px;
 }
 
-.stats-body {
+.modal-body {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 18px 24px 24px;
+  padding: 18px 24px 28px;
   scrollbar-width: none;
 }
 
-.stats-body::-webkit-scrollbar {
+.modal-body::-webkit-scrollbar {
   display: none;
 }
 
@@ -676,8 +1056,8 @@ html, body {
   flex-shrink: 0;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: transparent;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -690,6 +1070,12 @@ html, body {
   background: #141416;
   color: #FFFFFF;
   border-color: #141416;
+}
+
+.modal-view.is-todo-modal .month-tab.is-active {
+  background: #292316;
+  color: #FBF6E2;
+  border-color: #292316;
 }
 
 .stats-summary {
@@ -753,15 +1139,20 @@ html, body {
 .cat-breakdown {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--hairline);
+}
+
+.modal-view.is-todo-modal .cat-breakdown {
+  border-bottom: none;
+  padding-top: 8px;
 }
 
 .cat-stat-row {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .cat-stat-top {
@@ -769,11 +1160,11 @@ html, body {
   align-items: center;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .cat-stat-name {
-  color: var(--ink);
+  font-weight: 700;
 }
 
 .cat-stat-meta {
@@ -782,14 +1173,14 @@ html, body {
 }
 
 .cat-stat-meta strong {
-  color: var(--ink);
+  color: inherit;
 }
 
 .cat-bar-track {
   width: 100%;
   height: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.07);
   overflow: hidden;
 }
 
@@ -799,8 +1190,48 @@ html, body {
   background: #141416;
 }
 
+.modal-view.is-todo-modal .cat-bar-fill {
+  background: #292316;
+}
+
 .stats-ledger {
   margin-top: 4px;
+}
+
+/* ==================== YOUR ACHIEVEMENT: 5 GIANT YELLOW CIRCLES ==================== */
+.ach-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 0 36px;
+}
+
+.ach-circle {
+  width: min(78vw, 300px);
+  height: min(78vw, 300px);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 14px 32px rgba(120, 88, 20, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.ach-num {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 22vw, 96px);
+  line-height: 0.96;
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  margin-top: 12px;
 }
 
 /* ==================== TOAST ==================== */
