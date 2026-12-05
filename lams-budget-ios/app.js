@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V29';
+  const APP_VERSION = 'V30';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -6257,22 +6257,55 @@
     const fillRatio = Math.min(1, Math.max(0, canWater) / 4);
     const waterH = Math.round(fillRatio * 28);
     const waterY = 66 - waterH;
+    const bodyPath = 'M 47 35 C 44 47 45 62 49 72 C 61 76 78 76 90 71 C 94 60 94 46 90 35 C 79 32 58 32 47 35 Z';
     return `
       <svg class="soul-can-svg" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <clipPath id="soulCanClip"><rect x="48" y="34" width="44" height="34" rx="8" /></clipPath>
+          <filter id="crayonCan" x="-12%" y="-12%" width="124%" height="124%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="3" seed="17" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <clipPath id="soulCanClip"><path d="${bodyPath}" /></clipPath>
         </defs>
-        <!-- Spout -->
-        <path d="M 48 56 L 18 38 L 14 44 L 46 64 Z" fill="#89BEDF" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
-        <ellipse cx="14" cy="40" rx="4.5" ry="7.5" transform="rotate(-32 14 40)" fill="#B5D8EE" stroke="${stroke}" stroke-width="2.2" />
-        <!-- Handle -->
-        <path d="M 90 40 C 108 38 110 64 90 64" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M 56 34 C 58 20 82 20 84 34" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
-        <!-- Can Body -->
-        <rect x="46" y="34" width="46" height="36" rx="9" fill="#D5EAF7" stroke="${stroke}" stroke-width="2.5" />
-        <rect id="soulCanWaterRect" x="47" y="${waterY}" width="44" height="${waterH > 0 ? waterH + 6 : 0}" fill="#59B2E8" opacity="0.76" clip-path="url(#soulCanClip)" />
-        <rect x="46" y="34" width="46" height="36" rx="9" fill="none" stroke="${stroke}" stroke-width="2.5" />
-        <path d="M 54 42 L 54 62" stroke="rgba(255,255,255,0.65)" stroke-width="2.6" stroke-linecap="round" />
+        <g filter="url(#crayonCan)">
+          <!-- Vintage curved back & top handle (colored-pencil style) -->
+          <path d="M 55 34 C 55 18 76 15 88 26 C 103 38 111 54 102 65 C 98 70 92 69 89 65" fill="none" stroke="${stroke}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M 55 34 C 55 18 76 15 88 26 C 103 38 111 54 102 65 C 98 70 92 69 89 65" fill="none" stroke="#9EC8E4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Hand-sketched tapered spout -->
+          <path d="M 48 56 C 36 50 26 43 17 36 L 12 43 C 22 52 34 60 47 66 Z" fill="#9EC8E4" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+          <path d="M 22 43 L 43 58" stroke="rgba(255,253,246,0.58)" stroke-width="2.1" stroke-linecap="round" />
+          <!-- Rose sprinkler head with hand-drawn holes -->
+          <path d="M 18 33 C 12 31 7 37 9 43 C 11 49 17 50 20 45 C 22 41 21 35 18 33 Z" fill="#C4E1F4" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+          <circle cx="12.5" cy="38.5" r="1" fill="${stroke}" opacity="0.65" />
+          <circle cx="15.5" cy="37" r="0.95" fill="${stroke}" opacity="0.65" />
+          <circle cx="14" cy="42" r="1" fill="${stroke}" opacity="0.65" />
+          <circle cx="17" cy="41.5" r="0.9" fill="${stroke}" opacity="0.65" />
+
+          <!-- Organic watering-can body + colored-pencil hatching & dynamic water level -->
+          <path d="${bodyPath}" fill="#DCEEF9" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <g clip-path="url(#soulCanClip)">
+            <!-- Soft colored-pencil diagonal shading strokes -->
+            <path d="M 44 46 L 62 33 M 45 55 L 74 33 M 47 64 L 86 34 M 53 74 L 94 42 M 66 75 L 95 52 M 79 75 L 95 62" stroke="rgba(128,179,214,0.28)" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Live water fill level -->
+            <rect id="soulCanWaterRect" x="42" y="${waterY}" width="54" height="${waterH > 0 ? waterH + 10 : 0}" fill="#59B2E8" opacity="0.72" />
+            <!-- Chalky colored-pencil highlight + subtle shadow side -->
+            <path d="M 52 40 C 51 50 51 60 54 68" fill="none" stroke="rgba(255,253,246,0.78)" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M 57 42 C 56 49 56 56 58 63" fill="none" stroke="rgba(255,253,246,0.44)" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M 86 38 C 89 48 88 60 85 70" fill="none" stroke="rgba(45,42,36,0.12)" stroke-width="4" stroke-linecap="round" />
+            <!-- Cute tiny hand-drawn cream-pencil band & heart motif -->
+            <path d="M 46 53 Q 69 57 93 52" fill="none" stroke="rgba(255,253,246,0.52)" stroke-width="2.2" stroke-linecap="round" />
+          </g>
+
+          <!-- Top opening lip + half-cover guard -->
+          <ellipse cx="69" cy="34.5" rx="21.5" ry="5" fill="#B5D8EE" stroke="${stroke}" stroke-width="2.2" />
+          <path d="M 48 34.5 C 53 38 64 39.5 72 39 C 72 34.5 66 30.5 55 31 C 51 31.3 48.5 32.8 48 34.5 Z" fill="#9EC8E4" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+          <ellipse cx="77" cy="34.5" rx="9" ry="2.6" fill="#6F9AB8" opacity="0.58" />
+
+          <!-- Hand-drawn pencil double-outline finish -->
+          <path d="${bodyPath}" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M 48 36 C 46 48 47 61 50 71 C 62 75 77 75 89 70" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.34" stroke-linecap="round" />
+        </g>
       </svg>
     `;
   }
