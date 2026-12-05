@@ -3654,6 +3654,38 @@ textarea.field-place { resize: none; min-height: 64px; }
   transform: scale(0.97);
   background: rgba(225, 29, 72, 0.16);
 }
+.soul-name-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed rgba(34, 48, 28, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.56);
+  color: var(--muted-soul);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  cursor: pointer;
+  max-width: 100%;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.soul-name-btn.has-name {
+  border-style: solid;
+  border-color: rgba(34, 48, 28, 0.08);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink-soul);
+  font-size: 14px;
+  padding: 6px 14px;
+}
+.soul-name-btn:active { transform: scale(0.96); }
+.soul-name-btn svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.62;
+  flex-shrink: 0;
+}
 
 /* ==================== RECENTLY DELETED TRASH (ALL I CAN ...) ==================== */
 .trash-list {

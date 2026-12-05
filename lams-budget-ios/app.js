@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V24';
+  const APP_VERSION = 'V25';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -2517,7 +2517,7 @@
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-plant' || (mode === 'menu' && activeId === 'soul')) {
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
     } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
@@ -2579,6 +2579,8 @@
       renderSoulEditMomentSheet(payload);
     } else if (mode === 'soul-delete-plant' && payload) {
       renderSoulDeletePlantConfirmSheet(payload);
+    } else if (mode === 'soul-rename-plant' && payload) {
+      renderSoulRenamePlantSheet(payload);
     } else if (mode === 'think-form') {
       renderThinkFormSheet(payload);
     } else if (mode === 'backup') {
@@ -5380,6 +5382,7 @@
       id: `sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       number,
       name: `Cây #${number}`,
+      customName: '',
       dna: generateUniquePlantDna(existingPlants),
       targetWaters: 6 + Math.floor(Math.random() * 3), // random 6..8 waters
       waterCount: 0,
@@ -5405,6 +5408,7 @@
     if (!pl || !pl.dna) return createNewSoulPlant(fallbackNum, existingPlants);
     return {
       ...pl,
+      customName: typeof pl.customName === 'string' ? pl.customName.trim() : '',
       targetWaters: Number(pl.targetWaters) || 7,
       waterCount: Number(pl.waterCount) || 0,
       canWater: Number(pl.canWater) || 0,
@@ -6417,6 +6421,7 @@
           ${gallery.map((pl, idx) => `
             <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
               <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
+              ${pl.customName ? `<div class="soul-gal-tile-name">${escapeHtml(pl.customName)}</div>` : ''}
               <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
             </button>
           `).join('')}
@@ -6471,6 +6476,47 @@
     renderSoulCard(true);
     updateBottomStamp();
     showToast('Đã chuyển sang tưới tiếp cây này');
+  }
+
+  function renderSoulRenamePlantSheet({ plantId }) {
+    const plant = (state.soul.currentPlant.id === plantId)
+      ? state.soul.currentPlant
+      : state.soul.gallery.find((g) => g.id === plantId);
+    if (!plant) { closeSheet(); return; }
+
+    els.sheetBody.innerHTML = `
+      <div class="cat-mgr-head" style="color:var(--ink-soul);">
+        <h3 class="cat-mgr-title">đặt tên chậu cây</h3>
+        <div class="cat-mgr-sub">tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)</div>
+      </div>
+      <input id="soulPlantNameInput" class="field-place" type="text" maxlength="40" placeholder="nhập tên chậu cây..." value="${escapeHtml(plant.customName || '')}" autocomplete="off" style="background:var(--chip-soul);color:var(--ink-soul);font-weight:700;" />
+      <div class="sheet-actions">
+        <button type="button" id="soulRenameCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="soulRenameSave" class="btn-icon-save is-soul-save" aria-label="Lưu tên">${ICON_CHECK}</button>
+      </div>
+    `;
+
+    const inp = document.getElementById('soulPlantNameInput');
+    const commitRename = () => {
+      const nextName = (inp?.value || '').trim();
+      plant.customName = nextName;
+      const mirror = state.soul.gallery.find((g) => g.id === plantId);
+      if (mirror && mirror !== plant) mirror.customName = nextName;
+      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId && state.soul.currentPlant !== plant) {
+        state.soul.currentPlant.customName = nextName;
+      }
+      saveSoulState();
+      closeSheet();
+      openSoulPlantDetail(plantId);
+      showToast(nextName ? 'Đã lưu tên chậu cây' : 'Đã bỏ tên chậu cây');
+    };
+
+    document.getElementById('soulRenameCancel').addEventListener('click', closeSheet);
+    document.getElementById('soulRenameSave').addEventListener('click', commitRename);
+    inp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commitRename(); }
+    });
+    setTimeout(() => { inp?.focus(); inp?.select(); }, 120);
   }
 
   function renderSoulDeletePlantConfirmSheet({ plantId }) {
@@ -6545,7 +6591,11 @@
           ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'detail')}
         </div>
         <div style="text-align:center;font-family:var(--font-mono);">
-          <div style="font-size:11px;color:var(--muted-soul);">
+          <button type="button" id="btnRenameSoulPlant" class="soul-name-btn ${plant.customName ? 'has-name' : ''}">
+            <span>${plant.customName ? escapeHtml(plant.customName) : 'đặt tên chậu cây'}</span>
+            ${ICON_PENCIL}
+          </button>
+          <div style="font-size:11px;color:var(--muted-soul);margin-top:4px;">
             ${plant.grownAt ? `nở hoa ${formatIsoStamp(plant.grownAt)} · ${moments.length} khoảnh khắc` : `${moments.length} khoảnh khắc đã tưới`}
           </div>
         </div>
@@ -6554,6 +6604,13 @@
         <button type="button" id="btnDeleteSoulPlant" class="soul-del-plant-btn">xóa chậu cây</button>
       </div>
     `;
+
+    const renameBtn = document.getElementById('btnRenameSoulPlant');
+    if (renameBtn) {
+      renameBtn.addEventListener('click', () => {
+        openSheet('soul-rename-plant', { plantId: plant.id });
+      });
+    }
 
     const resumeBtn = document.getElementById('btnResumeSoulPlant');
     if (resumeBtn) {
