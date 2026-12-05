@@ -11,15 +11,43 @@
   <meta name="apple-mobile-web-app-title" content="Lam's Widget" />
   <meta name="color-scheme" content="light" />
   <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
+  <script>
+    (function () {
+      try {
+        var map = {
+          budget: ['#FFFFFF', ''],
+          todo: ['#FBF6E2', 'theme-todo'],
+          eat: ['#FDF0EC', 'theme-eat'],
+          drink: ['#EDF6FC', 'theme-drink'],
+          watch: ['#F3EFFC', 'theme-watch'],
+          listen: ['#EEF8F2', 'theme-listen'],
+          soul: ['#F2F6EA', 'theme-soul'],
+          read: ['#F9F3E8', 'theme-read'],
+          remember: ['#FAF0F4', 'theme-remember'],
+          think: ['#F2F4F8', 'theme-think']
+        };
+        var raw = localStorage.getItem('lams_card_order_v1');
+        var ids = raw ? JSON.parse(raw) : null;
+        var first = (Array.isArray(ids) && ids[0] && map[ids[0]]) ? map[ids[0]] : map.budget;
+        var color = first[0];
+        var cls = first[1];
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', color);
+        document.documentElement.style.backgroundColor = color;
+        document.documentElement.style.setProperty('--splash-bg', color);
+        if (cls) document.documentElement.classList.add(cls);
+      } catch (e) {}
+    })();
+  </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=25" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=25" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=25" />
+  <link rel="manifest" href="./manifest.json?v=26" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=26" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=26" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=25" />
+  <link rel="stylesheet" href="./styles.css?v=26" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop -->
@@ -332,7 +360,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V25</div>
+      <div id="appVersionTag" class="overview-version">V26</div>
       <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Sao lưu & khôi phục dữ liệu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.2" />
@@ -345,6 +373,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=25"></script>
+  <script src="./app.js?v=26"></script>
 </body>
 </html>

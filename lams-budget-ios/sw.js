@@ -1,13 +1,13 @@
-const CACHE_NAME = 'lams-budget-v25';
+const CACHE_NAME = 'lams-budget-v26';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=25',
-  './app.js?v=25',
-  './manifest.json?v=25',
-  './icons/icon-192.png?v=25',
-  './icons/icon-512.png?v=25',
-  './icons/apple-touch-icon.png?v=25'
+  './styles.css?v=26',
+  './app.js?v=26',
+  './manifest.json?v=26',
+  './icons/icon-192.png?v=26',
+  './icons/icon-512.png?v=26',
+  './icons/apple-touch-icon.png?v=26'
 ];
 
 self.addEventListener('install', (event) => {

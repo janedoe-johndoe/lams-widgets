@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V25';
+  const APP_VERSION = 'V26';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -1180,16 +1180,24 @@
   let statusBarNudgeRaf = null;
   let isSplashActive = true;
 
-  function applyThemeColorMeta(hexColor) {
+  function applyThemeColorMeta(hexColor, replaceNode = false) {
     let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
+    if (replaceNode && meta) {
+      meta.remove();
+      meta = null;
+    }
     if (!meta) {
       meta = document.createElement('meta');
       meta.setAttribute('name', 'theme-color');
       meta.id = 'themeColorMeta';
+      meta.setAttribute('content', hexColor);
       document.head.appendChild(meta);
+    } else {
+      meta.setAttribute('content', hexColor);
     }
-    meta.setAttribute('content', hexColor);
     els.themeColorMeta = meta;
+    document.documentElement.style.backgroundColor = hexColor;
+    if (document.body) document.body.style.backgroundColor = hexColor;
   }
 
   function computeNudgeHex(hexColor) {
@@ -1212,22 +1220,18 @@
       const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
         ? nudgeOrForce
         : computeNudgeHex(normalized);
-      applyThemeColorMeta(nudge);
+      applyThemeColorMeta(nudge, true);
       statusBarNudgeRaf = requestAnimationFrame(() => {
         statusBarNudgeRaf = requestAnimationFrame(() => {
-          applyThemeColorMeta(normalized);
+          applyThemeColorMeta(normalized, true);
         });
       });
     } else {
-      applyThemeColorMeta(normalized);
+      applyThemeColorMeta(normalized, false);
     }
   }
 
   function resyncActiveCardStatusBar(force = false) {
-    if (isSplashActive) {
-      setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
-      return;
-    }
     if (state.isOverviewOpen) {
       setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
       return;
@@ -1296,10 +1300,8 @@
     });
 
     const activeObj = CARDS[next];
-    if (!isSplashActive) {
-      applyCardThemeClass(activeObj);
-      resyncActiveCardStatusBar();
-    }
+    applyCardThemeClass(activeObj);
+    resyncActiveCardStatusBar();
     renderDots();
     updateBottomStamp();
 
@@ -6592,7 +6594,7 @@
         </div>
         <div style="text-align:center;font-family:var(--font-mono);">
           <button type="button" id="btnRenameSoulPlant" class="soul-name-btn ${plant.customName ? 'has-name' : ''}">
-            <span>${plant.customName ? escapeHtml(plant.customName) : 'đặt tên chậu cây'}</span>
+            <span>${plant.customName ? escapeHtml(plant.customName) : 'đặt tên'}</span>
             ${ICON_PENCIL}
           </button>
           <div style="font-size:11px;color:var(--muted-soul);margin-top:4px;">
@@ -6898,6 +6900,12 @@
 
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
+    const firstCard = CARDS[state.activeCard];
+    if (firstCard) {
+      document.documentElement.style.setProperty('--splash-bg', firstCard.themeColor);
+      applyCardThemeClass(firstCard);
+      setIosStatusBarColor(firstCard.themeColor, firstCard.nudgeColor || true);
+    }
     setTimeout(() => {
       isSplashActive = false;
       const activeObj = CARDS[state.activeCard];
@@ -6907,7 +6915,7 @@
       els.app.classList.add('is-ready');
       setTimeout(() => {
         els.splash.classList.add('is-gone');
-        // Force iOS WebKit to repaint top status bar after the z-120 fixed splash layer is removed
+        // Force iOS WebKit to recreate meta[name=theme-color] after the z-120 splash layer is removed
         resyncActiveCardStatusBar(true);
       }, 740);
     }, 1250);

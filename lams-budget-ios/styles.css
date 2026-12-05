@@ -120,9 +120,12 @@ body.theme-think .bg-layer { background: var(--bg-think); }
 /* ==================== SPLASH SCREEN ==================== */
 .splash {
   position: fixed;
-  inset: 0;
+  top: -60px;
+  right: 0;
+  bottom: -60px;
+  left: 0;
   z-index: 120;
-  background: var(--bg);
+  background: var(--splash-bg, var(--bg));
   display: flex;
   align-items: center;
   justify-content: center;
