@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V27';
+  const APP_VERSION = 'V28';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -1190,11 +1190,7 @@
     statusBarPostTimers = [];
   }
 
-  function applyThemeColorMeta(hexColor, replaceNode = false) {
-    if (replaceNode) {
-      document.querySelectorAll('meta[name="theme-color"]').forEach((n) => n.remove());
-      els.themeColorMeta = null;
-    }
+  function applyThemeColorMeta(hexColor) {
     let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement('meta');
@@ -1229,19 +1225,20 @@
     clearTimeout(statusBarNudgeTimer);
     statusBarNudgeTimer = null;
 
+    // Always apply target color IMMEDIATELY in-place on the user gesture frame (zero lag, no meta.remove flash!)
+    applyThemeColorMeta(normalized);
+
     if (force) {
       const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
         ? nudgeOrForce
         : computeNudgeHex(normalized);
-      applyThemeColorMeta(nudge, true);
-      statusBarNudgeTimer = setTimeout(() => {
-        statusBarNudgeTimer = null;
-        if (lastStatusBarColor === normalized) {
-          applyThemeColorMeta(normalized, true);
-        }
-      }, 65);
-    } else {
-      applyThemeColorMeta(normalized, false);
+      statusBarNudgeRaf = requestAnimationFrame(() => {
+        if (lastStatusBarColor !== normalized) return;
+        applyThemeColorMeta(nudge);
+        statusBarNudgeRaf = requestAnimationFrame(() => {
+          if (lastStatusBarColor === normalized) applyThemeColorMeta(normalized);
+        });
+      });
     }
   }
 
@@ -1335,28 +1332,39 @@
     clearOverviewStatusTimers();
     state.isOverviewOpen = true;
     renderOverviewGrid();
+    els.overviewScreen.style.backgroundColor = '#FFFFFF';
     els.overviewScreen.classList.remove('is-gone');
     void els.overviewScreen.offsetWidth;
     els.overviewScreen.classList.add('is-open');
     els.overviewScreen.setAttribute('aria-hidden', 'false');
-    setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+    setIosStatusBarColor('#FFFFFF', false);
   }
 
   function closeOverview(targetIdx = null) {
     if (!state.isOverviewOpen && targetIdx === null) return;
     clearOverviewStatusTimers();
     state.isOverviewOpen = false;
+
+    // Immediately drop the white backdrop on overviewScreen & snap root bg so y=0 matches target card on frame 1!
+    document.documentElement.classList.add('no-bg-transition');
+    document.body.classList.add('no-bg-transition');
+    els.overviewScreen.style.backgroundColor = 'transparent';
     els.overviewScreen.classList.remove('is-open');
     els.overviewScreen.setAttribute('aria-hidden', 'true');
 
     if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx) && targetIdx !== state.activeCard) {
       const dir = targetIdx >= state.activeCard ? 1 : -1;
-      switchCard(targetIdx, dir, true);
+      switchCard(targetIdx, dir, false);
     } else {
       const activeObj = CARDS[state.activeCard];
       if (activeObj) applyCardThemeClass(activeObj);
-      resyncActiveCardStatusBar(true);
+      resyncActiveCardStatusBar(false);
     }
+
+    requestAnimationFrame(() => {
+      document.documentElement.classList.remove('no-bg-transition');
+      document.body.classList.remove('no-bg-transition');
+    });
 
     overviewHideTimer = setTimeout(() => {
       overviewHideTimer = null;
@@ -1364,13 +1372,7 @@
         els.overviewScreen.classList.add('is-gone');
         resyncActiveCardStatusBar(true);
       }
-    }, 360);
-
-    statusBarPostTimers.push(setTimeout(() => {
-      if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
-        resyncActiveCardStatusBar(true);
-      }
-    }, 520));
+    }, 340);
   }
 
   function renderOverviewGrid() {

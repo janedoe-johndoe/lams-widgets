@@ -90,6 +90,12 @@ html.theme-read, body.theme-read { background: var(--bg-read); color: var(--ink-
 html.theme-remember, body.theme-remember { background: var(--bg-remember); color: var(--ink-remember); }
 html.theme-think, body.theme-think { background: var(--bg-think); color: var(--ink-think); }
 
+html.no-bg-transition,
+body.no-bg-transition,
+body.no-bg-transition .bg-layer {
+  transition: none !important;
+}
+
 .bg-layer {
   position: fixed;
   top: -60px;
