@@ -24,7 +24,8 @@
           soul: ['#F2F6EA', 'theme-soul'],
           read: ['#F9F3E8', 'theme-read'],
           remember: ['#FAF0F4', 'theme-remember'],
-          think: ['#F2F4F8', 'theme-think']
+          think: ['#F2F4F8', 'theme-think'],
+          garden: ['#EAF3F0', 'theme-garden']
         };
         var raw = localStorage.getItem('lams_card_order_v1');
         var ids = raw ? JSON.parse(raw) : null;
@@ -41,13 +42,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=32" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=32" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=32" />
+  <link rel="manifest" href="./manifest.json?v=33" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=33" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=33" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=32" />
+  <link rel="stylesheet" href="./styles.css?v=33" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop -->
@@ -257,6 +258,27 @@
         <div id="thinkList" class="think-list" aria-label="Danh sách suy nghĩ"></div>
       </section>
 
+      <!-- ==================== CARD 11: THE SOUL GARDENIN' ==================== -->
+      <section id="cardGarden" class="card-pane is-hidden-right" data-card-index="10" aria-label="the Soul Gardenin’">
+        <div class="hero">
+          <h1 class="hero-title is-garden-title">the Soul Gardenin’</h1>
+
+          <div class="todo-add-wrap">
+            <button id="btnAddGarden" type="button" class="tactile-circle-btn is-garden-circle" aria-label="Thêm lời nhắc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="gardenNotifWrap" class="todo-filter-wrap is-hidden">
+            <button id="btnGardenEnableNotif" type="button" class="todo-filter-chip is-garden-chip">bật thông báo điện thoại</button>
+          </div>
+        </div>
+
+        <div id="gardenList" class="garden-list" aria-label="Danh sách lời nhắc"></div>
+      </section>
+
     </div>
 
     <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
@@ -356,7 +378,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V32</div>
+      <div id="appVersionTag" class="overview-version">V33</div>
       <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Sao lưu & khôi phục dữ liệu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.2" />
@@ -369,6 +391,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=32"></script>
+  <script src="./app.js?v=33"></script>
 </body>
 </html>

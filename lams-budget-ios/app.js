@@ -1,13 +1,14 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V32';
+  const APP_VERSION = 'V33';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
+  const GARDEN_STORAGE_KEY = 'lams_garden_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
   const PLACE_CATS_KEY = 'lams_place_cats_v1';
   const TMDB_KEY_STORAGE = 'lams_tmdb_key_v1';
@@ -52,7 +53,8 @@
     { id: 'soul',     label: 'Water My Soul',      elId: 'cardSoul',     themeClass: 'theme-soul',     themeColor: '#F2F6EA', nudgeColor: '#F2F6E9', ink: '#22301C' },
     { id: 'read',     label: 'All I Can Read',     elId: 'cardRead',     themeClass: 'theme-read',     themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216' },
     { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
-    { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' }
+    { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' },
+    { id: 'garden',   label: 'the Soul Gardenin’', elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' }
   ];
 
   function loadOrderedCards() {
@@ -140,7 +142,8 @@
     soul:     { bi: 'Water My Soul',      vi: 'Tưới mát tâm hồn', en: 'Water My Soul' },
     read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read' },
     remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember' },
-    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think' }
+    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think' },
+    garden:   { bi: 'the Soul Gardenin’', vi: 'Chăm sóc tâm hồn', en: 'the Soul Gardenin’' }
   };
 
   function getCardLabel(cardId) {
@@ -169,6 +172,7 @@
     'All I Can Read': ['Sách & trích dẫn', 'All I Can Read'],
     'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember'],
     'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think'],
+    'the Soul Gardenin’': ['Chăm sóc tâm hồn', 'the Soul Gardenin’'],
 
     // Budget
     'Thêm budget': ['Thêm ngân sách', 'Add budget'],
@@ -362,6 +366,45 @@
     'Ghi chú': ['Ghi chú', 'Notes'],
     'Đã xóa ghi chú': ['Đã xóa ghi chú', 'Note deleted'],
 
+    // the Soul Gardenin'
+    'bật thông báo điện thoại': ['bật thông báo điện thoại', 'enable phone notifications'],
+    'lời nhắc cho bản thân...': ['lời nhắc cho bản thân...', 'write a reminder to yourself...'],
+    '1 lần': ['1 lần', 'once'],
+    'theo giờ': ['theo giờ', 'hourly'],
+    'hàng ngày': ['hàng ngày', 'daily'],
+    'hàng tuần': ['hàng tuần', 'weekly'],
+    'hàng tháng': ['hàng tháng', 'monthly'],
+    'hàng năm': ['hàng năm', 'yearly'],
+    'giờ nhắc': ['giờ nhắc', 'time'],
+    'ngày nhắc': ['ngày nhắc', 'date'],
+    'mỗi (giờ)': ['mỗi (giờ)', 'every (hours)'],
+    'ngày trong tháng': ['ngày trong tháng', 'day of month'],
+    'tháng': ['tháng', 'month'],
+    'ngày': ['ngày', 'day'],
+    'lịch iPhone': ['lịch iPhone', 'iPhone calendar'],
+    'Thông báo điện thoại': ['Thông báo điện thoại', 'Phone notifications'],
+    'đã bật ✓': ['đã bật ✓', 'enabled ✓'],
+    'bị chặn trong Cài đặt iPhone': ['bị chặn trong Cài đặt iPhone', 'blocked in iPhone Settings'],
+    'chưa bật · chạm để cấp quyền': ['chưa bật · chạm để cấp quyền', 'off · tap to allow'],
+    'cần thêm ra Màn hình chính (iOS 16.4+)': ['cần thêm ra Màn hình chính (iOS 16.4+)', 'add to Home Screen first (iOS 16.4+)'],
+    'Thử gửi thông báo ngay': ['Thử gửi thông báo ngay', 'Send test notification'],
+    'kiểm tra thông báo trên điện thoại': ['kiểm tra thông báo trên điện thoại', 'test alert on your phone'],
+    'Xuất sang Lịch iPhone (.ics)': ['Xuất sang Lịch iPhone (.ics)', 'Export to iPhone Calendar (.ics)'],
+    'báo chuẩn cả khi tắt hẳn app': ['báo chuẩn cả khi tắt hẳn app', 'fires even when app is closed'],
+    'Đã bật thông báo điện thoại': ['Đã bật thông báo điện thoại', 'Phone notifications enabled'],
+    'Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính': ['Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính', 'Notifications require Home Screen PWA (iOS 16.4+)'],
+    'Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại': ['Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại', 'Notifications blocked — enable in phone Settings'],
+    'Đã gửi thông báo thử': ['Đã gửi thông báo thử', 'Test notification sent'],
+    'Chưa có lời nhắc nào đang bật': ['Chưa có lời nhắc nào đang bật', 'No active reminders'],
+    'Đã tạo tệp Lịch (.ics)': ['Đã tạo tệp Lịch (.ics)', 'Calendar file (.ics) created'],
+    'Đã lưu lời nhắc': ['Đã lưu lời nhắc', 'Reminder saved'],
+    'Đã xóa lời nhắc': ['Đã xóa lời nhắc', 'Reminder deleted'],
+    'Đã bật lời nhắc': ['Đã bật lời nhắc', 'Reminder enabled'],
+    'Đã tạm tắt lời nhắc': ['Đã tạm tắt lời nhắc', 'Reminder paused'],
+    'tạm tắt': ['tạm tắt', 'paused'],
+    'đã qua': ['đã qua', 'passed'],
+    'Hít thở thật sâu nhé — lời nhắc đã hoạt động!': ['Hít thở thật sâu nhé — lời nhắc đã hoạt động!', 'Take a deep breath — your notifications are working!'],
+
     // Settings, Backup & Language
     'Language': ['Ngôn ngữ', 'Language'],
     'chọn ngôn ngữ hiển thị': ['chọn ngôn ngữ hiển thị', 'choose display language'],
@@ -425,6 +468,7 @@
         .replace(/^chưa chọn \(Unknow\)$/, 'chưa chọn (Chưa rõ)')
         .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, 'Ngân sách: $1 · Việc: $2 · Suy nghĩ: $3 · Cây: $4')
         .replace(/^Eat: (\d+) · Drink: (\d+) · Watch: (\d+) · Listen: (\d+)$/, 'Ăn: $1 · Uống: $2 · Phim: $3 · Nhạc: $4')
+        .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2 · Lời nhắc: $3')
         .replace(/^Read: (\d+) · Remember: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2');
     } else if (lang === 'en') {
       out = out
@@ -465,7 +509,19 @@
         .replace(/^\[Thêm quỹ\](.*)$/, '[Income]$1')
         .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, 'Budget: $1 · To-do: $2 · Think: $3 · Plants: $4')
         .replace(/^1 ảnh khoảnh khắc$/, '1 moment photo')
-        .replace(/^(\d+) ảnh khoảnh khắc$/, '$1 moment photos');
+        .replace(/^(\d+) ảnh khoảnh khắc$/, '$1 moment photos')
+        .replace(/^(\d+) lời nhắc$/, (_, n) => `${n} ${n === '1' ? 'reminder' : 'reminders'}`)
+        .replace(/^(\d+) đang bật$/, '$1 active')
+        .replace(/^mỗi (\d+) giờ · từ (\d{2}:\d{2})$/, 'every $1h · from $2')
+        .replace(/^mỗi ngày · (\d{2}:\d{2})$/, 'daily · $1')
+        .replace(/^hàng tuần \((.+)\) · (\d{2}:\d{2})$/, (_, days, t) => {
+          const map = { T2: 'Mon', T3: 'Tue', T4: 'Wed', T5: 'Thu', T6: 'Fri', T7: 'Sat', CN: 'Sun' };
+          return `weekly (${days.split(', ').map((d) => map[d] || d).join(', ')}) · ${t}`;
+        })
+        .replace(/^ngày (\d+) hàng tháng · (\d{2}:\d{2})$/, 'monthly day $1 · $2')
+        .replace(/^hàng năm (\d{2}\.\d{2}) · (\d{2}:\d{2})$/, 'yearly $1 · $2')
+        .replace(/^1 lần · (.+)$/, 'once · $1')
+        .replace(/^tiếp: (.+)$/, 'next: $1');
     }
 
     return out === trimmed ? str : str.replace(trimmed, out);
@@ -474,7 +530,7 @@
   const I18N_SKIP_SELECTOR = [
     '.tx-note', '.todo-card-text', '.plan-todo-text', '.place-name', '.place-price',
     '.detail-name', '.detail-addr', '.detail-note', '.think-text', '.thought-gal-text',
-    '.thought-detail-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
+    '.thought-detail-text', '.garden-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
     '.collection-name', '.trash-name', '.cat-mgr-name', '.orbit-ring', '.media-res-title',
     '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name'
   ].join(',');
@@ -517,13 +573,14 @@
     });
     if (els.btnSurpriseMe) els.btnSurpriseMe.textContent = tr('surprise me');
     if (els.btnClearTodoFilter) els.btnClearTodoFilter.textContent = tr('to-did ×');
+    if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.textContent = tr('bật thông báo điện thoại');
   }
 
   function initLanguageObserver() {
     if (typeof MutationObserver === 'undefined') return;
     const targets = [
       els.sheetBody, els.modalBody, els.winnerCard, els.shareCard,
-      els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList
+      els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList, els.gardenList
     ].filter(Boolean);
     const observer = new MutationObserver((mutations) => {
       if ((state?.lang || 'bi') === 'bi' || isTranslatingDom) return;
@@ -1374,6 +1431,8 @@
     isThinkSearchOpen: false,
     activeThinkDetailId: null,
     expandedThinkId: null,
+    gardenItems: [],
+    expandedGardenId: null,
     expandedBudgetId: null,
     expandedTodoId: null,
     todoFilterDoneOnly: false,
@@ -1441,6 +1500,10 @@
     btnAddRemember: document.getElementById('btnAddRemember'),
     btnAddThink: document.getElementById('btnAddThink'),
     thinkList: document.getElementById('thinkList'),
+    btnAddGarden: document.getElementById('btnAddGarden'),
+    gardenNotifWrap: document.getElementById('gardenNotifWrap'),
+    btnGardenEnableNotif: document.getElementById('btnGardenEnableNotif'),
+    gardenList: document.getElementById('gardenList'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
     pageDots: document.getElementById('pageDots'),
@@ -1696,13 +1759,16 @@
       els.bottomStamp.textContent = tr('water your soul with little happy moments');
     } else if (id === 'think') {
       els.bottomStamp.textContent = tr(`${state.thinkItems.length} ghi chú`);
+    } else if (id === 'garden') {
+      const activeCnt = (state.gardenItems || []).filter((r) => r.enabled).length;
+      els.bottomStamp.textContent = tr(`${activeCnt} đang bật`);
     } else {
       els.bottomStamp.textContent = '';
     }
   }
 
   function applyCardThemeClass(card) {
-    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think'];
+    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card.themeClass) {
@@ -1738,6 +1804,7 @@
     requestAnimationFrame(() => {
       if (activeObj.id === 'todo') updateTodoOverflowMask();
       if (activeObj.id === 'think') updateThinkOverflowMask();
+      if (activeObj.id === 'garden') updateGardenOverflowMask();
       if (PLACE_KINDS.includes(activeObj.id)) updatePlacesOverflowMask(activeObj.id);
     });
   }
@@ -2965,7 +3032,7 @@
     state.sheetMode = mode;
     els.sheetPanel.classList.remove(
       'is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet',
-      'is-soul-sheet', 'is-read-sheet', 'is-remember-sheet', 'is-think-sheet'
+      'is-soul-sheet', 'is-read-sheet', 'is-remember-sheet', 'is-think-sheet', 'is-garden-sheet'
     );
 
     const activeId = CARDS[state.activeCard].id;
@@ -2976,6 +3043,8 @@
       els.sheetPanel.classList.add('is-soul-sheet');
     } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
+    } else if (mode === 'garden-form' || (mode === 'menu' && activeId === 'garden')) {
+      els.sheetPanel.classList.add('is-garden-sheet');
     } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
       els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
     } else if (mode === 'menu' && PLACE_THEMES[activeId]) {
@@ -3038,6 +3107,8 @@
       renderSoulRenamePlantSheet(payload);
     } else if (mode === 'think-form') {
       renderThinkFormSheet(payload);
+    } else if (mode === 'garden-form') {
+      renderGardenFormSheet(payload);
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -3045,6 +3116,7 @@
       else if (activeId === 'todo') renderTodoMenuSheet();
       else if (activeId === 'soul') renderSoulMenuSheet();
       else if (activeId === 'think') renderThinkMenuSheet();
+      else if (activeId === 'garden') renderGardenMenuSheet();
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
@@ -3724,6 +3796,7 @@
         language: state.lang,
         soul: state.soul,
         thinkItems: state.thinkItems,
+        gardenItems: state.gardenItems,
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
@@ -3793,7 +3866,8 @@
       (d.placeCats && typeof d.placeCats === 'object') ||
       (d.places && typeof d.places === 'object') ||
       (d.soul && typeof d.soul === 'object') ||
-      Array.isArray(d.thinkItems)
+      Array.isArray(d.thinkItems) ||
+      Array.isArray(d.gardenItems)
     );
     if (!hasKnownKey) return null;
     return { exportedAt: rawObj.exportedAt || null, data: d };
@@ -3861,6 +3935,11 @@
       saveThinkItems();
     }
 
+    if (Array.isArray(data.gardenItems)) {
+      state.gardenItems = normalizeGardenItems(data.gardenItems);
+      saveGardenItems();
+    }
+
     if (data.places && typeof data.places === 'object') {
       await Promise.all(PLACE_KINDS.map((k) => {
         state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
@@ -3892,12 +3971,14 @@
 
     state.expandedBudgetId = null;
     state.expandedTodoId = null;
+    state.expandedGardenId = null;
     state.todoFilterDoneOnly = false;
 
     renderBudget();
     renderTodos();
     renderSoulCard();
     renderThinks();
+    renderGarden();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
     renderDots();
@@ -3916,6 +3997,7 @@
     const readCnt = Array.isArray(pObj.read) ? pObj.read.length : 0;
     const remCnt = Array.isArray(pObj.remember) ? pObj.remember.length : 0;
     const thinkCnt = Array.isArray(d.thinkItems) ? d.thinkItems.length : 0;
+    const gardenCnt = Array.isArray(d.gardenItems) ? d.gardenItems.length : 0;
     const soulCnt = (d.soul && Array.isArray(d.soul.gallery)) ? d.soul.gallery.length : 0;
 
     let timeText = '';
@@ -3934,7 +4016,7 @@
           <span class="backup-confirm-meta">
             Budget: ${budgetCnt} · To-do: ${todoCnt} · Think: ${thinkCnt} · Cây: ${soulCnt}<br/>
             Eat: ${eatCnt} · Drink: ${drinkCnt} · Watch: ${watchCnt} · Listen: ${listenCnt}<br/>
-            Read: ${readCnt} · Remember: ${remCnt}
+            Read: ${readCnt} · Remember: ${remCnt} · Garden: ${gardenCnt}
           </span>
         </p>
         <div class="sheet-actions">
@@ -3991,6 +4073,7 @@
     renderTodos();
     renderSoulCard(false);
     renderThinks();
+    renderGarden();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
     updateBottomStamp();
@@ -8036,6 +8119,722 @@
     showModal('All My Thoughts', 'think');
   }
 
+  /* ==================== CARD 11: THE SOUL GARDENIN' (SELF REMINDERS & PHONE NOTIFICATIONS) ==================== */
+  const GARDEN_WEEKDAYS = [
+    { d: 1, label: 'T2', ics: 'MO' },
+    { d: 2, label: 'T3', ics: 'TU' },
+    { d: 3, label: 'T4', ics: 'WE' },
+    { d: 4, label: 'T5', ics: 'TH' },
+    { d: 5, label: 'T6', ics: 'FR' },
+    { d: 6, label: 'T7', ics: 'SA' },
+    { d: 0, label: 'CN', ics: 'SU' }
+  ];
+
+  function parseTimeParts(timeStr) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(timeStr || '').trim());
+    if (!m) return { h: 9, min: 0 };
+    return {
+      h: Math.max(0, Math.min(23, parseInt(m[1], 10))),
+      min: Math.max(0, Math.min(59, parseInt(m[2], 10)))
+    };
+  }
+
+  function computeNextGardenTrigger(rem, fromMs = Date.now()) {
+    if (!rem || rem.enabled === false) return null;
+    const { h, min } = parseTimeParts(rem.time);
+    const repeat = rem.repeat || 'daily';
+    const base = new Date(fromMs);
+
+    if (repeat === 'once') {
+      const dk = rem.date || getTodayKey();
+      const parts = dk.split('-').map((n) => parseInt(n, 10));
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2], h, min, 0, 0);
+      return dt.getTime() > fromMs ? dt.getTime() : null;
+    }
+
+    if (repeat === 'hourly') {
+      const iv = Math.max(1, Math.min(24, parseInt(rem.intervalHours, 10) || 2));
+      const stepMs = iv * 3600000;
+      const anchor = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0).getTime();
+      const k = Math.floor((fromMs - anchor) / stepMs) + 1;
+      return anchor + k * stepMs;
+    }
+
+    if (repeat === 'daily') {
+      const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0);
+      if (cand.getTime() <= fromMs) cand.setDate(cand.getDate() + 1);
+      return cand.getTime();
+    }
+
+    if (repeat === 'weekly') {
+      const days = (Array.isArray(rem.weekdays) && rem.weekdays.length > 0)
+        ? rem.weekdays.map((n) => parseInt(n, 10)).filter((n) => n >= 0 && n <= 6)
+        : [base.getDay()];
+      for (let off = 0; off <= 8; off++) {
+        const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate() + off, h, min, 0, 0);
+        if (days.includes(cand.getDay()) && cand.getTime() > fromMs) return cand.getTime();
+      }
+      return null;
+    }
+
+    if (repeat === 'monthly') {
+      const targetDay = Math.max(1, Math.min(31, parseInt(rem.monthDay, 10) || 1));
+      for (let mOff = 0; mOff <= 14; mOff++) {
+        const y = base.getFullYear();
+        const m = base.getMonth() + mOff;
+        const maxDay = new Date(y, m + 1, 0).getDate();
+        const cand = new Date(y, m, Math.min(targetDay, maxDay), h, min, 0, 0);
+        if (cand.getTime() > fromMs) return cand.getTime();
+      }
+      return null;
+    }
+
+    if (repeat === 'yearly') {
+      const ym = Math.max(1, Math.min(12, parseInt(rem.yearMonth, 10) || (base.getMonth() + 1)));
+      const yd = Math.max(1, Math.min(31, parseInt(rem.yearDay, 10) || base.getDate()));
+      for (let yOff = 0; yOff <= 2; yOff++) {
+        const y = base.getFullYear() + yOff;
+        const maxDay = new Date(y, ym, 0).getDate();
+        const cand = new Date(y, ym - 1, Math.min(yd, maxDay), h, min, 0, 0);
+        if (cand.getTime() > fromMs) return cand.getTime();
+      }
+      return null;
+    }
+
+    return null;
+  }
+
+  function normalizeGardenItems(list) {
+    if (!Array.isArray(list)) return [];
+    const now = Date.now();
+    return list
+      .filter((x) => x && typeof x === 'object' && String(x.text || '').trim())
+      .map((x) => {
+        const clean = {
+          id: x.id || `gd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: String(x.text || '').trim(),
+          repeat: ['once', 'hourly', 'daily', 'weekly', 'monthly', 'yearly'].includes(x.repeat) ? x.repeat : 'daily',
+          time: /^\d{1,2}:\d{2}$/.test(String(x.time || '')) ? String(x.time) : '09:00',
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? String(x.date) : getTodayKey(),
+          intervalHours: Math.max(1, Math.min(24, parseInt(x.intervalHours, 10) || 2)),
+          weekdays: Array.isArray(x.weekdays) && x.weekdays.length > 0 ? x.weekdays : [1, 2, 3, 4, 5],
+          monthDay: Math.max(1, Math.min(31, parseInt(x.monthDay, 10) || 1)),
+          yearMonth: Math.max(1, Math.min(12, parseInt(x.yearMonth, 10) || 1)),
+          yearDay: Math.max(1, Math.min(31, parseInt(x.yearDay, 10) || 1)),
+          enabled: x.enabled !== false,
+          lastFiredAt: x.lastFiredAt || null,
+          nextTriggerAt: typeof x.nextTriggerAt === 'number' ? x.nextTriggerAt : null,
+          createdAt: x.createdAt || new Date().toISOString()
+        };
+        if (clean.enabled && (!clean.nextTriggerAt || Number.isNaN(clean.nextTriggerAt))) {
+          clean.nextTriggerAt = computeNextGardenTrigger(clean, now);
+        }
+        return clean;
+      });
+  }
+
+  function loadGardenItems() {
+    try {
+      const raw = localStorage.getItem(GARDEN_STORAGE_KEY);
+      if (!raw) return [];
+      return normalizeGardenItems(JSON.parse(raw));
+    } catch { return []; }
+  }
+
+  function saveGardenItems() {
+    try { localStorage.setItem(GARDEN_STORAGE_KEY, JSON.stringify(state.gardenItems)); } catch {}
+  }
+
+  function getNotifPermissionState() {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return Notification.permission || 'default';
+  }
+
+  async function requestGardenNotificationPermission() {
+    const cur = getNotifPermissionState();
+    if (cur === 'unsupported') {
+      showToast('Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính');
+      return 'unsupported';
+    }
+    if (cur === 'denied') {
+      showToast('Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại');
+      return 'denied';
+    }
+    if (cur === 'granted') {
+      updateGardenNotifBanner();
+      return 'granted';
+    }
+    try {
+      const res = await Notification.requestPermission();
+      updateGardenNotifBanner();
+      if (res === 'granted') {
+        showToast('Đã bật thông báo điện thoại');
+      } else if (res === 'denied') {
+        showToast('Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại');
+      }
+      return res;
+    } catch {
+      return getNotifPermissionState();
+    }
+  }
+
+  async function fireGardenPhoneNotification(rem, isTest = false) {
+    const title = getCardLabel('garden') || 'the Soul Gardenin’';
+    const body = isTest
+      ? tr('Hít thở thật sâu nhé — lời nhắc đã hoạt động!')
+      : rem.text;
+    const perm = getNotifPermissionState();
+    if (perm === 'granted') {
+      const opts = {
+        body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag: isTest ? 'garden-test' : `garden-${rem.id}`,
+        renotify: true,
+        data: { cardId: 'garden', reminderId: rem?.id || '' }
+      };
+      try {
+        const reg = activeSwReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, opts);
+          return true;
+        }
+      } catch {}
+      try {
+        new Notification(title, opts);
+        return true;
+      } catch {}
+    }
+    if (!isTest && !document.hidden) {
+      showToast(body.length > 44 ? `${body.slice(0, 44)}…` : body);
+    }
+    return false;
+  }
+
+  let gardenSchedulerTimer = null;
+  function checkDueGardenReminders() {
+    const items = state.gardenItems || [];
+    if (items.length === 0) return;
+    const now = Date.now();
+    let changed = false;
+
+    items.forEach((rem) => {
+      if (!rem.enabled) return;
+      if (!rem.nextTriggerAt) {
+        rem.nextTriggerAt = computeNextGardenTrigger(rem, now);
+        changed = true;
+        return;
+      }
+      if (rem.nextTriggerAt <= now) {
+        fireGardenPhoneNotification(rem, false);
+        rem.lastFiredAt = new Date(now).toISOString();
+        if (rem.repeat === 'once') {
+          rem.enabled = false;
+          rem.nextTriggerAt = null;
+        } else {
+          rem.nextTriggerAt = computeNextGardenTrigger(rem, now + 1000);
+        }
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      saveGardenItems();
+      renderGarden();
+    }
+  }
+
+  function startGardenScheduler() {
+    clearInterval(gardenSchedulerTimer);
+    checkDueGardenReminders();
+    gardenSchedulerTimer = setInterval(checkDueGardenReminders, 15000);
+  }
+
+  function formatGardenScheduleSummary(rem) {
+    const t = rem.time || '09:00';
+    if (rem.repeat === 'once') {
+      const p = String(rem.date || '').split('-');
+      const dStr = p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : rem.date;
+      return `1 lần · ${dStr} ${t}`;
+    }
+    if (rem.repeat === 'hourly') {
+      return `mỗi ${rem.intervalHours || 2} giờ · từ ${t}`;
+    }
+    if (rem.repeat === 'daily') {
+      return `mỗi ngày · ${t}`;
+    }
+    if (rem.repeat === 'weekly') {
+      const days = GARDEN_WEEKDAYS
+        .filter((w) => (rem.weekdays || []).includes(w.d))
+        .map((w) => w.label);
+      return `hàng tuần (${days.join(', ') || 'T2'}) · ${t}`;
+    }
+    if (rem.repeat === 'monthly') {
+      return `ngày ${rem.monthDay || 1} hàng tháng · ${t}`;
+    }
+    if (rem.repeat === 'yearly') {
+      return `hàng năm ${pad2(rem.yearDay || 1)}.${pad2(rem.yearMonth || 1)} · ${t}`;
+    }
+    return t;
+  }
+
+  function formatGardenNextLabel(rem) {
+    if (!rem.enabled) return 'tạm tắt';
+    const ts = rem.nextTriggerAt || computeNextGardenTrigger(rem, Date.now());
+    if (!ts) return 'đã qua';
+    const dt = new Date(ts);
+    const dk = toDateKey(dt);
+    const timeStr = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+    if (dk === getTodayKey()) return `tiếp: ${tr('hôm nay')} ${timeStr}`;
+    if (dk === getTomorrowKey()) return `tiếp: ${tr('ngày mai')} ${timeStr}`;
+    return `tiếp: ${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)} ${timeStr}`;
+  }
+
+  function escapeIcsText(s) {
+    return String(s || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  function formatIcsLocalDateTime(dt) {
+    return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
+  }
+
+  function buildIcsRrule(rem) {
+    if (rem.repeat === 'hourly') return `RRULE:FREQ=HOURLY;INTERVAL=${Math.max(1, Math.min(24, parseInt(rem.intervalHours, 10) || 2))}`;
+    if (rem.repeat === 'daily') return 'RRULE:FREQ=DAILY';
+    if (rem.repeat === 'weekly') {
+      const byDay = GARDEN_WEEKDAYS
+        .filter((w) => (rem.weekdays || []).includes(w.d))
+        .map((w) => w.ics);
+      return `RRULE:FREQ=WEEKLY;BYDAY=${byDay.length > 0 ? byDay.join(',') : 'MO'}`;
+    }
+    if (rem.repeat === 'monthly') return `RRULE:FREQ=MONTHLY;BYMONTHDAY=${Math.max(1, Math.min(31, parseInt(rem.monthDay, 10) || 1))}`;
+    if (rem.repeat === 'yearly') return `RRULE:FREQ=YEARLY;BYMONTH=${Math.max(1, Math.min(12, parseInt(rem.yearMonth, 10) || 1))};BYMONTHDAY=${Math.max(1, Math.min(31, parseInt(rem.yearDay, 10) || 1))}`;
+    return '';
+  }
+
+  async function exportGardenIcs(reminders, filename = 'soul-gardenin-reminders.ics') {
+    const active = (reminders || []).filter((r) => r && r.text);
+    if (active.length === 0) {
+      showToast('Chưa có lời nhắc nào đang bật');
+      return;
+    }
+    const nowStamp = `${formatIcsLocalDateTime(new Date())}Z`;
+    const events = active.map((rem) => {
+      const startMs = computeNextGardenTrigger({ ...rem, enabled: true }, Date.now()) || (Date.now() + 60000);
+      const startDt = new Date(startMs);
+      const endDt = new Date(startMs + 5 * 60000);
+      const rrule = buildIcsRrule(rem);
+      const summary = escapeIcsText(rem.text.split('\n')[0].slice(0, 90));
+      const desc = escapeIcsText(`${getCardLabel('garden') || 'the Soul Gardenin’'} — ${rem.text}`);
+      const lines = [
+        'BEGIN:VEVENT',
+        `UID:${rem.id}@lamswidgets`,
+        `DTSTAMP:${nowStamp}`,
+        `DTSTART:${formatIcsLocalDateTime(startDt)}`,
+        `DTEND:${formatIcsLocalDateTime(endDt)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`
+      ];
+      if (rrule) lines.push(rrule);
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'TRIGGER:PT0M',
+        `DESCRIPTION:${summary}`,
+        'END:VALARM',
+        'END:VEVENT'
+      );
+      return lines.join('\r\n');
+    }).join('\r\n');
+
+    const icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Lam Widgets//the Soul Gardenin//VN',
+      'CALSCALE:GREGORIAN',
+      events,
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: 'text/calendar' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: getCardLabel('garden') || 'the Soul Gardenin’' });
+          showToast('Đã tạo tệp Lịch (.ics)');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('Đã tạo tệp Lịch (.ics)');
+  }
+
+  function updateGardenNotifBanner() {
+    if (!els.gardenNotifWrap) return;
+    const hasItems = (state.gardenItems || []).length > 0;
+    const perm = getNotifPermissionState();
+    const shouldShow = hasItems && perm !== 'granted';
+    els.gardenNotifWrap.classList.toggle('is-hidden', !shouldShow);
+  }
+
+  function updateGardenOverflowMask() {
+    const el = els.gardenList;
+    if (!el) return;
+    const overflows = el.scrollHeight > el.clientHeight + 8;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 10;
+    el.classList.toggle('has-overflow', overflows && !atBottom);
+  }
+
+  function renderGarden() {
+    if (!els.gardenList) return;
+    updateGardenNotifBanner();
+    const items = state.gardenItems || [];
+
+    if (items.length === 0) {
+      els.gardenList.innerHTML = '';
+      els.gardenList.classList.remove('has-overflow');
+      if (CARDS[state.activeCard]?.id === 'garden') updateBottomStamp();
+      return;
+    }
+
+    els.gardenList.innerHTML = items.map((rem) => {
+      const isExp = state.expandedGardenId === rem.id;
+      const schedLabel = formatGardenScheduleSummary(rem);
+      const nextLabel = formatGardenNextLabel(rem);
+      return `
+        <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}">
+          <div class="garden-card-top">
+            <div class="garden-card-info">
+              <div class="garden-text">${escapeHtml(rem.text)}</div>
+              <div class="garden-meta">
+                <span class="garden-badge">${escapeHtml(schedLabel)}</span>
+                <span>${escapeHtml(nextLabel)}</span>
+              </div>
+            </div>
+            <button type="button" class="garden-switch ${rem.enabled ? 'is-on' : ''}" data-garden-toggle="${rem.id}" aria-label="Bật tắt lời nhắc">
+              <span class="garden-switch-knob"></span>
+            </button>
+          </div>
+          ${isExp ? `
+            <div class="garden-actions">
+              <button type="button" class="todo-opt-btn" data-garden-edit="${rem.id}" style="background:rgba(24,43,39,0.08);border-color:transparent;color:var(--ink-garden);">sửa</button>
+              <button type="button" class="todo-opt-btn" data-garden-ics="${rem.id}" style="background:var(--chip-garden);border-color:transparent;color:var(--ink-garden);">lịch iPhone</button>
+              <button type="button" class="todo-opt-btn is-delete" data-garden-del="${rem.id}">xóa</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    els.gardenList.querySelectorAll('.garden-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-ics]') || e.target.closest('[data-garden-del]')) return;
+        const id = card.dataset.gardenId;
+        state.expandedGardenId = state.expandedGardenId === id ? null : id;
+        renderGarden();
+      });
+    });
+
+    els.gardenList.querySelectorAll('[data-garden-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenToggle);
+        if (!rem) return;
+        rem.enabled = !rem.enabled;
+        rem.nextTriggerAt = rem.enabled ? computeNextGardenTrigger(rem, Date.now()) : null;
+        if (rem.enabled && rem.repeat === 'once' && !rem.nextTriggerAt) {
+          rem.date = getTomorrowKey();
+          rem.nextTriggerAt = computeNextGardenTrigger(rem, Date.now());
+        }
+        saveGardenItems();
+        renderGarden();
+        showToast(rem.enabled ? 'Đã bật lời nhắc' : 'Đã tạm tắt lời nhắc');
+      });
+    });
+
+    els.gardenList.querySelectorAll('[data-garden-edit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenEdit);
+        if (rem) openSheet('garden-form', rem);
+      });
+    });
+
+    els.gardenList.querySelectorAll('[data-garden-ics]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenIcs);
+        if (rem) exportGardenIcs([rem], `soul-gardenin-${rem.id}.ics`);
+      });
+    });
+
+    els.gardenList.querySelectorAll('[data-garden-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.gardenItems = state.gardenItems.filter((x) => x.id !== btn.dataset.gardenDel);
+        state.expandedGardenId = null;
+        saveGardenItems();
+        renderGarden();
+        showToast('Đã xóa lời nhắc');
+      });
+    });
+
+    if (CARDS[state.activeCard]?.id === 'garden') updateBottomStamp();
+    requestAnimationFrame(updateGardenOverflowMask);
+  }
+
+  function renderGardenFormSheet(existing = null) {
+    const now = new Date();
+    const defaultTime = `${pad2((now.getHours() + 1) % 24)}:00`;
+    let draft = {
+      text: existing?.text || '',
+      repeat: existing?.repeat || 'daily',
+      time: existing?.time || defaultTime,
+      date: existing?.date || getTodayKey(),
+      intervalHours: existing?.intervalHours || 2,
+      weekdays: Array.isArray(existing?.weekdays) && existing.weekdays.length > 0 ? [...existing.weekdays] : [1, 2, 3, 4, 5],
+      monthDay: existing?.monthDay || now.getDate(),
+      yearMonth: existing?.yearMonth || (now.getMonth() + 1),
+      yearDay: existing?.yearDay || now.getDate()
+    };
+
+    const repeatModes = [
+      { id: 'once', label: '1 lần' },
+      { id: 'hourly', label: 'theo giờ' },
+      { id: 'daily', label: 'hàng ngày' },
+      { id: 'weekly', label: 'hàng tuần' },
+      { id: 'monthly', label: 'hàng tháng' },
+      { id: 'yearly', label: 'hàng năm' }
+    ];
+
+    function renderDynamicFields() {
+      const wrap = document.getElementById('gardenDynFields');
+      if (!wrap) return;
+      let html = '';
+
+      if (draft.repeat === 'once') {
+        html += `
+          <div class="garden-field-row">
+            <span>ngày nhắc</span>
+            <input id="gdDateInput" type="date" value="${escapeHtml(draft.date)}" />
+          </div>
+        `;
+      } else if (draft.repeat === 'hourly') {
+        html += `
+          <div class="garden-field-row">
+            <span>mỗi (giờ)</span>
+            <select id="gdIntervalSel">
+              ${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}" ${draft.intervalHours === n ? 'selected' : ''}>${n}h</option>`).join('')}
+            </select>
+          </div>
+        `;
+      } else if (draft.repeat === 'weekly') {
+        html += `
+          <div class="garden-weekdays-row">
+            ${GARDEN_WEEKDAYS.map((w) => `
+              <button type="button" class="garden-wd-btn ${draft.weekdays.includes(w.d) ? 'is-selected' : ''}" data-gd-wd="${w.d}">${w.label}</button>
+            `).join('')}
+          </div>
+        `;
+      } else if (draft.repeat === 'monthly') {
+        html += `
+          <div class="garden-field-row">
+            <span>ngày trong tháng</span>
+            <select id="gdMonthDaySel">
+              ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${draft.monthDay === d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      } else if (draft.repeat === 'yearly') {
+        html += `
+          <div class="garden-field-row">
+            <span>tháng</span>
+            <select id="gdYearMonthSel">
+              ${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}" ${draft.yearMonth === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div class="garden-field-row">
+            <span>ngày</span>
+            <select id="gdYearDaySel">
+              ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${draft.yearDay === d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="garden-field-row">
+          <span>giờ nhắc</span>
+          <input id="gdTimeInput" type="time" value="${escapeHtml(draft.time)}" />
+        </div>
+      `;
+
+      wrap.innerHTML = html;
+
+      document.getElementById('gdDateInput')?.addEventListener('change', (e) => { draft.date = e.target.value || getTodayKey(); });
+      document.getElementById('gdIntervalSel')?.addEventListener('change', (e) => { draft.intervalHours = parseInt(e.target.value, 10) || 2; });
+      document.getElementById('gdMonthDaySel')?.addEventListener('change', (e) => { draft.monthDay = parseInt(e.target.value, 10) || 1; });
+      document.getElementById('gdYearMonthSel')?.addEventListener('change', (e) => { draft.yearMonth = parseInt(e.target.value, 10) || 1; });
+      document.getElementById('gdYearDaySel')?.addEventListener('change', (e) => { draft.yearDay = parseInt(e.target.value, 10) || 1; });
+      document.getElementById('gdTimeInput')?.addEventListener('change', (e) => { draft.time = e.target.value || '09:00'; });
+
+      wrap.querySelectorAll('[data-gd-wd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = parseInt(btn.dataset.gdWd, 10);
+          if (draft.weekdays.includes(d)) {
+            if (draft.weekdays.length > 1) draft.weekdays = draft.weekdays.filter((x) => x !== d);
+          } else {
+            draft.weekdays.push(d);
+          }
+          renderDynamicFields();
+        });
+      });
+    }
+
+    els.sheetBody.innerHTML = `
+      <textarea id="gardenTextInput" class="field-place" placeholder="lời nhắc cho bản thân..." style="background:var(--chip-garden);color:var(--ink-garden);min-height:84px;margin-bottom:6px;">${escapeHtml(draft.text)}</textarea>
+      <div class="garden-repeat-grid">
+        ${repeatModes.map((m) => `
+          <button type="button" class="garden-repeat-pill ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
+        `).join('')}
+      </div>
+      <div id="gardenDynFields"></div>
+      <div class="sheet-actions">
+        <button type="button" id="cancelGardenBtn" class="btn-icon-cancel is-garden-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="saveGardenBtn" class="btn-icon-save is-garden-save" aria-label="Lưu lời nhắc">${ICON_PLUS}</button>
+      </div>
+    `;
+
+    els.sheetBody.querySelectorAll('[data-gd-repeat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.repeat = btn.dataset.gdRepeat;
+        els.sheetBody.querySelectorAll('[data-gd-repeat]').forEach((b) => {
+          b.classList.toggle('is-selected', b.dataset.gdRepeat === draft.repeat);
+        });
+        renderDynamicFields();
+      });
+    });
+
+    renderDynamicFields();
+
+    document.getElementById('cancelGardenBtn').addEventListener('click', closeSheet);
+    document.getElementById('saveGardenBtn').addEventListener('click', async () => {
+      const inp = document.getElementById('gardenTextInput');
+      const text = (inp?.value || '').trim();
+      if (!text) { inp?.focus(); return; }
+
+      const timeEl = document.getElementById('gdTimeInput');
+      if (timeEl && timeEl.value) draft.time = timeEl.value;
+      const dateEl = document.getElementById('gdDateInput');
+      if (dateEl && dateEl.value) draft.date = dateEl.value;
+
+      if (existing) {
+        existing.text = text;
+        existing.repeat = draft.repeat;
+        existing.time = draft.time;
+        existing.date = draft.date;
+        existing.intervalHours = draft.intervalHours;
+        existing.weekdays = [...draft.weekdays];
+        existing.monthDay = draft.monthDay;
+        existing.yearMonth = draft.yearMonth;
+        existing.yearDay = draft.yearDay;
+        existing.enabled = true;
+        existing.nextTriggerAt = computeNextGardenTrigger(existing, Date.now());
+      } else {
+        const created = {
+          id: `gd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text,
+          repeat: draft.repeat,
+          time: draft.time,
+          date: draft.date,
+          intervalHours: draft.intervalHours,
+          weekdays: [...draft.weekdays],
+          monthDay: draft.monthDay,
+          yearMonth: draft.yearMonth,
+          yearDay: draft.yearDay,
+          enabled: true,
+          lastFiredAt: null,
+          nextTriggerAt: null,
+          createdAt: new Date().toISOString()
+        };
+        created.nextTriggerAt = computeNextGardenTrigger(created, Date.now());
+        state.gardenItems.unshift(created);
+      }
+
+      saveGardenItems();
+      closeSheet();
+      renderGarden();
+      showToast('Đã lưu lời nhắc');
+
+      if (getNotifPermissionState() === 'default') {
+        requestGardenNotificationPermission();
+      }
+    });
+
+    setTimeout(() => document.getElementById('gardenTextInput')?.focus(), 100);
+  }
+
+  function renderGardenMenuSheet() {
+    const perm = getNotifPermissionState();
+    let permDesc = 'chưa bật · chạm để cấp quyền';
+    if (perm === 'granted') permDesc = 'đã bật ✓';
+    else if (perm === 'denied') permDesc = 'bị chặn trong Cài đặt iPhone';
+    else if (perm === 'unsupported') permDesc = 'cần thêm ra Màn hình chính (iOS 16.4+)';
+
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" id="gardenMenuNotif" class="menu-item is-garden-menu">
+          <span class="menu-item-name">Thông báo điện thoại</span>
+          <span class="menu-item-desc">${permDesc}</span>
+        </button>
+        <button type="button" id="gardenMenuTest" class="menu-item is-garden-menu">
+          <span class="menu-item-name">Thử gửi thông báo ngay</span>
+          <span class="menu-item-desc">kiểm tra thông báo trên điện thoại</span>
+        </button>
+        <button type="button" id="gardenMenuIcs" class="menu-item is-garden-menu">
+          <span class="menu-item-name">Xuất sang Lịch iPhone (.ics)</span>
+          <span class="menu-item-desc">báo chuẩn cả khi tắt hẳn app</span>
+        </button>
+      </div>
+    `;
+
+    document.getElementById('gardenMenuNotif').addEventListener('click', async () => {
+      await requestGardenNotificationPermission();
+      renderGardenMenuSheet();
+    });
+
+    document.getElementById('gardenMenuTest').addEventListener('click', async () => {
+      const p = await requestGardenNotificationPermission();
+      if (p === 'granted') {
+        await fireGardenPhoneNotification({ id: 'test', text: '' }, true);
+        showToast('Đã gửi thông báo thử');
+      }
+    });
+
+    document.getElementById('gardenMenuIcs').addEventListener('click', () => {
+      const active = (state.gardenItems || []).filter((r) => r.enabled);
+      closeSheet();
+      exportGardenIcs(active.length > 0 ? active : state.gardenItems, 'the-soul-gardenin.ics');
+    });
+  }
+
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
     const firstCard = CARDS[state.activeCard];
@@ -8069,6 +8868,8 @@
   if (els.btnAddRead) els.btnAddRead.addEventListener('click', () => openSheet('place-read', null));
   if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
+  if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
+  if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.addEventListener('click', () => requestGardenNotificationPermission());
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
   if (els.btnOverviewSettings) {
     els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
@@ -8136,6 +8937,7 @@
   if (els.readGrid) els.readGrid.addEventListener('scroll', () => updatePlacesOverflowMask('read'), { passive: true });
   if (els.rememberGrid) els.rememberGrid.addEventListener('scroll', () => updatePlacesOverflowMask('remember'), { passive: true });
   if (els.thinkList) els.thinkList.addEventListener('scroll', updateThinkOverflowMask, { passive: true });
+  if (els.gardenList) els.gardenList.addEventListener('scroll', updateGardenOverflowMask, { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
   document.addEventListener('click', (e) => {
@@ -8158,6 +8960,15 @@
       swReloaded = true;
       window.location.reload();
     });
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'open-card' && event.data.cardId) {
+        const idx = CARDS.findIndex((c) => c.id === event.data.cardId);
+        if (idx !== -1) {
+          if (state.isOverviewOpen) closeOverview(idx);
+          else switchCard(idx, idx >= state.activeCard ? 1 : -1, true);
+        }
+      }
+    });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => {
@@ -8173,7 +8984,11 @@
       setTimeout(() => resyncActiveCardStatusBar(true), 120);
       if (activeSwReg) activeSwReg.update().catch(() => {});
       if (ensureDailyTodosForToday()) renderTodos();
+      checkDueGardenReminders();
     }
+  });
+  window.addEventListener('focus', () => {
+    checkDueGardenReminders();
   });
   window.addEventListener('pageshow', () => {
     setTimeout(() => resyncActiveCardStatusBar(true), 120);
@@ -8181,17 +8996,28 @@
 
   state.soul = loadSoulState();
   state.thinkItems = loadThinkItems();
+  state.gardenItems = loadGardenItems();
   initLanguageObserver();
   applyStaticDomLanguage();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoDragEngine();
   initPlacesAndOverviewDrag();
-  switchCard(0, 1);
+  let initialCardIdx = 0;
+  try {
+    const startCardParam = new URLSearchParams(window.location.search).get('card');
+    if (startCardParam) {
+      const foundIdx = CARDS.findIndex((c) => c.id === startCardParam);
+      if (foundIdx !== -1) initialCardIdx = foundIdx;
+    }
+  } catch {}
+  switchCard(initialCardIdx, 1);
   renderBudget();
   renderTodos();
   renderSoulCard(false);
   renderThinks();
+  renderGarden();
+  startGardenScheduler();
   initPlacesStorage();
   initSoulStorage();
   updateBottomStamp();

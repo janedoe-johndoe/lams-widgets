@@ -1,13 +1,13 @@
-const CACHE_NAME = 'lams-budget-v32';
+const CACHE_NAME = 'lams-budget-v33';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=32',
-  './app.js?v=32',
-  './manifest.json?v=32',
-  './icons/icon-192.png?v=32',
-  './icons/icon-512.png?v=32',
-  './icons/apple-touch-icon.png?v=32'
+  './styles.css?v=33',
+  './app.js?v=33',
+  './manifest.json?v=33',
+  './icons/icon-192.png?v=33',
+  './icons/icon-512.png?v=33',
+  './icons/apple-touch-icon.png?v=33'
 ];
 
 self.addEventListener('install', (event) => {
@@ -62,6 +62,25 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         return response;
       });
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetCard = (event.notification.data && event.notification.data.card) ? event.notification.data.card : 'garden';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+      for (const client of clientsList) {
+        if ('focus' in client) {
+          client.postMessage({ type: 'open-card', cardId: targetCard });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(`./index.html?card=${encodeURIComponent(targetCard)}`);
+      }
+      return null;
     })
   );
 });
