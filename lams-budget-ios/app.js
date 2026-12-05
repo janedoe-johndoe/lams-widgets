@@ -1,10 +1,12 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V17';
+  const APP_VERSION = 'V18';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
+  const SOUL_STORAGE_KEY = 'lams_soul_v1';
+  const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
   const PLACE_CATS_KEY = 'lams_place_cats_v1';
   const TMDB_KEY_STORAGE = 'lams_tmdb_key_v1';
@@ -12,7 +14,7 @@
   const IDB_NAME = 'lams_widgets_media_db';
   const IDB_STORE = 'kv';
 
-  const PLACE_KINDS = ['eat', 'drink', 'watch', 'listen'];
+  const PLACE_KINDS = ['eat', 'drink', 'watch', 'listen', 'read', 'remember'];
   const UNKNOW_CAT = 'Unknow';
   const FAVORITE_CAT = 'My Favorite';
 
@@ -34,16 +36,22 @@
     eat: ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Ăn vặt'],
     drink: ['Cà phê', 'Trà sữa', 'Trà trái cây', 'Bar / Chill'],
     watch: ['Phim lẻ', 'Phim bộ', 'Anime', 'Hài / Chill', 'Hành động'],
-    listen: ['Chill', 'Pop', 'Ballad', 'Indie', 'Rap / Hip-hop']
+    listen: ['Chill', 'Pop', 'Ballad', 'Indie', 'Rap / Hip-hop'],
+    read: ['Sách', 'Quote hay', 'Thơ', 'Tản văn', 'Tâm đắc'],
+    remember: ['Du lịch', 'Bạn bè', 'Gia đình', 'Hẹn hò', 'Đời thường']
   };
 
   const BASE_CARDS = [
-    { id: 'budget', label: 'Budget',           elId: 'cardBudget', themeClass: '',             themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
-    { id: 'todo',   label: 'To-do',            elId: 'cardTodo',   themeClass: 'theme-todo',   themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
-    { id: 'eat',    label: 'All I Can Eat',    elId: 'cardEat',    themeClass: 'theme-eat',    themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
-    { id: 'drink',  label: 'All I Can Drink',  elId: 'cardDrink',  themeClass: 'theme-drink',  themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' },
-    { id: 'watch',  label: 'All I Can Watch',  elId: 'cardWatch',  themeClass: 'theme-watch',  themeColor: '#F3EFFC', nudgeColor: '#F3EFFB', ink: '#221836' },
-    { id: 'listen', label: 'All I Can Listen', elId: 'cardListen', themeClass: 'theme-listen', themeColor: '#EEF8F2', nudgeColor: '#EEF8F1', ink: '#132A1F' }
+    { id: 'budget',   label: 'Budget',             elId: 'cardBudget',   themeClass: '',               themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
+    { id: 'todo',     label: 'To-do',              elId: 'cardTodo',     themeClass: 'theme-todo',     themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
+    { id: 'eat',      label: 'All I Can Eat',      elId: 'cardEat',      themeClass: 'theme-eat',      themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
+    { id: 'drink',    label: 'All I Can Drink',    elId: 'cardDrink',    themeClass: 'theme-drink',    themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' },
+    { id: 'watch',    label: 'All I Can Watch',    elId: 'cardWatch',    themeClass: 'theme-watch',    themeColor: '#F3EFFC', nudgeColor: '#F3EFFB', ink: '#221836' },
+    { id: 'listen',   label: 'All I Can Listen',   elId: 'cardListen',   themeClass: 'theme-listen',   themeColor: '#EEF8F2', nudgeColor: '#EEF8F1', ink: '#132A1F' },
+    { id: 'soul',     label: 'Water My Soul',      elId: 'cardSoul',     themeClass: 'theme-soul',     themeColor: '#F2F6EA', nudgeColor: '#F2F6E9', ink: '#22301C' },
+    { id: 'read',     label: 'All I Can Read',     elId: 'cardRead',     themeClass: 'theme-read',     themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216' },
+    { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
+    { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' }
   ];
 
   function loadOrderedCards() {
@@ -74,12 +82,11 @@
   }
 
   function loadPlaceCats() {
-    const fallback = () => ({
-      eat: [...DEFAULT_CATS_BY_KIND.eat],
-      drink: [...DEFAULT_CATS_BY_KIND.drink],
-      watch: [...DEFAULT_CATS_BY_KIND.watch],
-      listen: [...DEFAULT_CATS_BY_KIND.listen]
-    });
+    const fallback = () => {
+      const o = {};
+      PLACE_KINDS.forEach((k) => { o[k] = [...DEFAULT_CATS_BY_KIND[k]]; });
+      return o;
+    };
     try {
       const raw = localStorage.getItem(PLACE_CATS_KEY);
       if (!raw) return fallback();
@@ -153,6 +160,10 @@
   const ICON_DRINK_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h18l-2.2 21a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8L11 11Z"/><path d="M9 11h22"/><path d="M17.5 18.2a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="26.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
   const ICON_WATCH_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="10" width="26" height="20" rx="3.5"/><path d="M7 15h26"/><path d="M13 10l2.5 5M21 10l2.5 5M29 10l2 4"/><path d="M17.8 20.4a2.4 2.4 0 1 1 3.7 2c-.7.45-1.1.85-1.1 1.65"/><circle cx="20.4" cy="27" r="0.85" fill="currentColor" stroke="none"/></svg>`;
   const ICON_LISTEN_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="13"/><path d="M11.5 16.5a9.2 9.2 0 0 1 5-5"/><path d="M28.5 23.5a9.2 9.2 0 0 1-5 5"/><path d="M17.5 17.6a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="25.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_READ_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5c0-1.4 1.1-2.5 2.5-2.5H20v22h-8.5A2.5 2.5 0 0 1 9 28.5v-17Z"/><path d="M31 11.5c0-1.4-1.1-2.5-2.5-2.5H20v22h8.5a2.5 2.5 0 0 0 2.5-2.5v-17Z"/><path d="M17.6 17.2a2.5 2.5 0 1 1 3.8 2c-.7.4-1.1.85-1.1 1.6"/><circle cx="20.3" cy="23.8" r="0.85" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_REMEMBER_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="8" width="22" height="25" rx="2.5"/><rect x="12" y="11" width="16" height="14" rx="1.5"/><path d="M17.8 15.8a2.3 2.3 0 1 1 3.6 1.8c-.65.4-1 .8-1 1.45"/><circle cx="20.3" cy="21.8" r="0.8" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_WATER_DROP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C12 2.7 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.7 12 2.7Z"/><path d="M9.5 15.2a2.7 2.7 0 0 0 2.7 2.6" opacity="0.6"/></svg>`;
+  const ICON_HEART_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>`;
 
   const PLACE_THEMES = {
     eat: {
@@ -262,6 +273,62 @@
       emptyColText: 'chưa có bài nhạc nào',
       emptyOrbitToast: 'chưa lưu bài nhạc nào',
       saveAriaLabel: 'Lưu nhạc'
+    },
+    read: {
+      title: 'All I Can Read',
+      helpLabel: 'Bốc quote ngẫu nhiên',
+      bg: '#F9F3E8',
+      sheetBg: '#FDFBF6',
+      chip: '#EFE3CE',
+      ink: '#2E2216',
+      muted: 'rgba(46, 34, 22, 0.48)',
+      accent: '#B86B2B',
+      lineColor: 'rgba(184, 107, 43, 0.24)',
+      btnGrad: 'linear-gradient(115deg, #D48A45 0%, #B86B2B 60%, #985220 100%)',
+      sheetClass: 'is-read-sheet',
+      modalClass: 'is-read-modal',
+      orbitClass: '',
+      cancelClass: 'is-read-cancel',
+      saveClass: 'is-read-save',
+      menuClass: 'is-read-menu',
+      placeholderIcon: ICON_READ_PLACEHOLDER,
+      isSquare: false,
+      isQuoteCard: true,
+      namePlaceholder: 'tên sách / tiêu đề',
+      addrPlaceholder: 'tác giả / nguồn',
+      pricePlaceholder: 'trang / năm (tùy chọn)',
+      notePlaceholder: 'trích dẫn / câu quote / đoạn thơ...',
+      emptyColText: 'chưa có sách hay quote nào',
+      emptyOrbitToast: 'chưa lưu sách hay quote nào',
+      saveAriaLabel: 'Lưu trích dẫn'
+    },
+    remember: {
+      title: 'All I Can Remember',
+      helpLabel: 'Time Capsule',
+      bg: '#FAF0F4',
+      sheetBg: '#FFF9FB',
+      chip: '#F2DCE5',
+      ink: '#2F1A24',
+      muted: 'rgba(47, 26, 36, 0.48)',
+      accent: '#C95B82',
+      lineColor: 'rgba(201, 91, 130, 0.24)',
+      btnGrad: 'linear-gradient(115deg, #E3789C 0%, #C95B82 60%, #A94B72 100%)',
+      sheetClass: 'is-remember-sheet',
+      modalClass: 'is-remember-modal',
+      orbitClass: '',
+      cancelClass: 'is-remember-cancel',
+      saveClass: 'is-remember-save',
+      menuClass: 'is-remember-menu',
+      placeholderIcon: ICON_REMEMBER_PLACEHOLDER,
+      isSquare: false,
+      isPolaroid: true,
+      namePlaceholder: 'tên kỷ niệm / dịp gì',
+      addrPlaceholder: 'địa điểm (tùy chọn)',
+      pricePlaceholder: 'ngày · giờ',
+      notePlaceholder: 'ghi chú ngắn về kỷ niệm này...',
+      emptyColText: 'chưa lưu kỷ niệm nào',
+      emptyOrbitToast: 'chưa lưu kỷ niệm nào',
+      saveAriaLabel: 'Lưu kỷ niệm'
     }
   };
 
@@ -812,7 +879,11 @@
     todoItems: loadTodoItems(),
     dailyTemplates: loadDailyTemplates(),
     placeCats: loadPlaceCats(),
-    places: { eat: [], drink: [], watch: [], listen: [] },
+    places: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
+    soul: null,
+    thinkItems: [],
+    thinkFilterMood: 'all',
+    expandedThinkId: null,
     expandedBudgetId: null,
     expandedTodoId: null,
     todoFilterDoneOnly: false,
@@ -870,6 +941,18 @@
     listenCount: document.getElementById('listenCount'),
     listenGrid: document.getElementById('listenGrid'),
     btnAddListen: document.getElementById('btnAddListen'),
+    soulSubMeta: document.getElementById('soulSubMeta'),
+    soulStage: document.getElementById('soulStage'),
+    readCount: document.getElementById('readCount'),
+    readGrid: document.getElementById('readGrid'),
+    btnAddRead: document.getElementById('btnAddRead'),
+    rememberCount: document.getElementById('rememberCount'),
+    rememberGrid: document.getElementById('rememberGrid'),
+    btnAddRemember: document.getElementById('btnAddRemember'),
+    btnAddThink: document.getElementById('btnAddThink'),
+    thinkFilterChipWrap: document.getElementById('thinkFilterChipWrap'),
+    btnClearThinkFilter: document.getElementById('btnClearThinkFilter'),
+    thinkList: document.getElementById('thinkList'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
     pageDots: document.getElementById('pageDots'),
@@ -974,10 +1057,19 @@
     return changed;
   }
 
+  function keepFavoritesPinnedTop(kind) {
+    const list = state.places[kind];
+    if (!Array.isArray(list) || list.length <= 1) return;
+    const favs = list.filter((x) => Boolean(x.favorite));
+    const rest = list.filter((x) => !x.favorite);
+    state.places[kind] = [...favs, ...rest];
+  }
+
   async function initPlacesStorage() {
     const results = await Promise.all(PLACE_KINDS.map((k) => idbGet(k)));
     PLACE_KINDS.forEach((k, idx) => {
       state.places[k] = Array.isArray(results[idx]) ? results[idx] : [];
+      keepFavoritesPinnedTop(k);
       renderPlaces(k);
     });
   }
@@ -1056,13 +1148,17 @@
     } else if (id === 'todo') {
       const todayDone = getTodayTodos().filter((t) => t.done).length;
       els.bottomStamp.textContent = `To-Done: ${todayDone}`;
+    } else if (id === 'soul') {
+      els.bottomStamp.textContent = `Little Moments: ${getSoulTotalMoments()}`;
+    } else if (id === 'think') {
+      els.bottomStamp.textContent = `${state.thinkItems.length} ghi chú`;
     } else {
       els.bottomStamp.textContent = '';
     }
   }
 
   function applyCardThemeClass(card) {
-    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen'];
+    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card.themeClass) {
@@ -1097,6 +1193,7 @@
 
     requestAnimationFrame(() => {
       if (activeObj.id === 'todo') updateTodoOverflowMask();
+      if (activeObj.id === 'think') updateThinkOverflowMask();
       if (PLACE_KINDS.includes(activeObj.id)) updatePlacesOverflowMask(activeObj.id);
     });
   }
@@ -1854,12 +1951,29 @@
     });
   }
 
-  /* ==================== CARDS 3..6: ALL I CAN EAT / DRINK / WATCH / LISTEN ==================== */
+  /* ==================== PLACE-BASED CARDS (EAT / DRINK / WATCH / LISTEN / READ / REMEMBER) ==================== */
   function getPlaceRefs(kind) {
     if (kind === 'eat') return { countEl: els.eatCount, gridEl: els.eatGrid };
     if (kind === 'drink') return { countEl: els.drinkCount, gridEl: els.drinkGrid };
     if (kind === 'watch') return { countEl: els.watchCount, gridEl: els.watchGrid };
-    return { countEl: els.listenCount, gridEl: els.listenGrid };
+    if (kind === 'listen') return { countEl: els.listenCount, gridEl: els.listenGrid };
+    if (kind === 'read') return { countEl: els.readCount, gridEl: els.readGrid };
+    return { countEl: els.rememberCount, gridEl: els.rememberGrid };
+  }
+
+  function buildPlaceThumbMedia(kind, p, cfg, isMini = false) {
+    const thumb = getPlaceThumb(p);
+    if (thumb) return `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`;
+    if (cfg.isQuoteCard && (p.note || p.name)) {
+      const excerpt = (p.note || p.name || '').trim();
+      return `
+        <div class="place-thumb-quote" style="background:${cfg.chip};color:${cfg.ink};${isMini ? 'font-size:7px;padding:6px 5px;' : ''}">
+          <span class="place-thumb-quote-mark" style="${isMini ? 'font-size:11px;margin-bottom:2px;' : ''}">“</span>
+          <span class="place-thumb-quote-text">${escapeHtml(excerpt)}</span>
+        </div>
+      `;
+    }
+    return `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};${isMini ? 'font-size:12px;' : ''}">${escapeHtml((p.name || '?').slice(0, 1).toUpperCase())}</div>`;
   }
 
   function updatePlacesOverflowMask(kind) {
@@ -1885,16 +1999,19 @@
     }
 
     gridEl.innerHTML = items.map((p) => {
-      const thumb = getPlaceThumb(p);
-      const media = thumb
-        ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
-        : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
+      const media = buildPlaceThumbMedia(kind, p, cfg, false);
+      const primarySub = (kind === 'listen' || kind === 'read') ? (p.address || p.price) : p.price;
+      const thumbClasses = [
+        'place-thumb-wrap',
+        cfg.isSquare ? 'is-square' : '',
+        cfg.isPolaroid ? 'is-polaroid' : ''
+      ].filter(Boolean).join(' ');
 
-      const primarySub = kind === 'listen' ? (p.address || p.price) : p.price;
+      const favBadge = p.favorite ? `<span class="thumb-fav-badge" aria-hidden="true">${ICON_HEART_MINI}</span>` : '';
 
       return `
         <button type="button" class="place-card" data-place-open="${p.id}">
-          <div class="place-thumb-wrap ${cfg.isSquare ? 'is-square' : ''}">${media}</div>
+          <div class="${thumbClasses}">${media}${favBadge}</div>
           <div class="place-meta">
             <div class="place-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
             <div class="place-price" style="color:${cfg.accent};">${primarySub ? escapeHtml(primarySub) : '&nbsp;'}</div>
@@ -2209,6 +2326,7 @@
           if (!list || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return;
           const [moved] = list.splice(fromIdx, 1);
           list.splice(toIdx, 0, moved);
+          keepFavoritesPinnedTop(kind);
           savePlaces(kind);
           renderPlaces(kind);
         }
@@ -2242,12 +2360,19 @@
 
   function openSheet(mode, payload = null) {
     state.sheetMode = mode;
-    els.sheetPanel.classList.remove('is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet');
+    els.sheetPanel.classList.remove(
+      'is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet',
+      'is-soul-sheet', 'is-read-sheet', 'is-remember-sheet', 'is-think-sheet'
+    );
 
     const activeId = CARDS[state.activeCard].id;
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || (mode === 'menu' && activeId === 'soul')) {
+      els.sheetPanel.classList.add('is-soul-sheet');
+    } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
+      els.sheetPanel.classList.add('is-think-sheet');
     } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
       els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
     } else if (mode === 'menu' && PLACE_THEMES[activeId]) {
@@ -2300,11 +2425,19 @@
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
       renderManageCategoriesSheet(payload.kind);
+    } else if (mode === 'soul-moment') {
+      renderSoulAddMomentSheet();
+    } else if (mode === 'soul-edit-moment' && payload) {
+      renderSoulEditMomentSheet(payload);
+    } else if (mode === 'think-form') {
+      renderThinkFormSheet(payload);
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
       if (activeId === 'budget') renderBudgetMenuSheet();
       else if (activeId === 'todo') renderTodoMenuSheet();
+      else if (activeId === 'soul') renderSoulMenuSheet();
+      else if (activeId === 'think') renderThinkMenuSheet();
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
@@ -2344,9 +2477,26 @@
     let isCatDdOpen = false;
     let isAddingCustomCat = false;
     const supportsOnlineSearch = (kind === 'watch' || kind === 'listen');
+    const isRememberQuick = (kind === 'remember');
+    const nowDt = new Date();
+    const defaultRememberStamp = `${pad2(nowDt.getDate())}.${pad2(nowDt.getMonth() + 1)}.${nowDt.getFullYear()} · ${pad2(nowDt.getHours())}:${pad2(nowDt.getMinutes())}`;
+    const initialPriceVal = existingPlace ? (existingPlace.price || '') : (isRememberQuick ? defaultRememberStamp : '');
     const searchPlaceholder = kind === 'listen'
       ? 'tìm bài hát / album trên mạng...'
       : 'tìm phim / anime trên mạng...';
+
+    const photoButtonsHtml = `
+      <div class="photo-btn-row" ${isRememberQuick ? 'style="margin-bottom:10px;margin-top:0;"' : ''}>
+        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
+          <span>${isRememberQuick ? 'chụp ảnh nhanh' : 'tải ảnh'}</span>
+          <input id="${isRememberQuick ? 'pCameraInput' : 'pUploadInput'}" type="file" accept="image/*" ${isRememberQuick ? 'capture="environment"' : 'multiple'} />
+        </label>
+        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
+          <span>${isRememberQuick ? 'tải ảnh' : 'chụp ảnh'}</span>
+          <input id="${isRememberQuick ? 'pUploadInput' : 'pCameraInput'}" type="file" accept="image/*" ${isRememberQuick ? 'multiple' : 'capture="environment"'} />
+        </label>
+      </div>
+    `;
 
     els.sheetBody.innerHTML = `
       ${supportsOnlineSearch ? `
@@ -2362,6 +2512,8 @@
         </div>
       ` : ''}
 
+      ${isRememberQuick ? `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>` : ''}
+
       <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
 
       <div id="pCatWrap" class="cat-dd-wrap">
@@ -2373,21 +2525,10 @@
       </div>
 
       <input id="pAddr" class="field-place" type="text" placeholder="${escapeHtml(cfg.addrPlaceholder)}" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
-      <input id="pPrice" class="field-place" type="text" placeholder="${escapeHtml(cfg.pricePlaceholder)}" value="${escapeHtml(existingPlace?.price || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
-      <textarea id="pNote" class="field-place" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.note || '')}</textarea>
+      <input id="pPrice" class="field-place" type="text" placeholder="${escapeHtml(cfg.pricePlaceholder)}" value="${escapeHtml(initialPriceVal)}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+      <textarea id="pNote" class="field-place" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${kind === 'read' ? 'min-height:96px;' : ''}">${escapeHtml(existingPlace?.note || '')}</textarea>
 
-      <div class="photo-btn-row">
-        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
-          <span>tải ảnh</span>
-          <input id="pUploadInput" type="file" accept="image/*" multiple />
-        </label>
-        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
-          <span>chụp ảnh</span>
-          <input id="pCameraInput" type="file" accept="image/*" capture="environment" />
-        </label>
-      </div>
-
-      <div id="draftPhotosRow" class="draft-photos-row"></div>
+      ${isRememberQuick ? '' : `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>`}
 
       <div class="sheet-actions">
         <button type="button" id="cancelPlaceBtn" class="btn-icon-cancel ${cfg.cancelClass}" aria-label="Hủy">${ICON_CLOSE}</button>
@@ -2594,7 +2735,10 @@
           ...data
         };
         savedItemRef = newItem;
-        state.places[kind].unshift(newItem);
+        const list = state.places[kind];
+        const firstNonFav = list.findIndex((x) => !x.favorite);
+        if (firstNonFav === -1) list.push(newItem);
+        else list.splice(firstNonFav, 0, newItem);
         savePlaces(kind);
         closeSheet();
         renderPlaces(kind);
@@ -2939,11 +3083,15 @@
         cardOrder: CARDS.map((c) => c.id),
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
+        soul: state.soul,
+        thinkItems: state.thinkItems,
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
           watch: state.places.watch || [],
-          listen: state.places.listen || []
+          listen: state.places.listen || [],
+          read: state.places.read || [],
+          remember: state.places.remember || []
         }
       }
     };
@@ -2996,7 +3144,9 @@
       Array.isArray(d.dailyTemplates) ||
       Array.isArray(d.cardOrder) ||
       (d.placeCats && typeof d.placeCats === 'object') ||
-      (d.places && typeof d.places === 'object')
+      (d.places && typeof d.places === 'object') ||
+      (d.soul && typeof d.soul === 'object') ||
+      Array.isArray(d.thinkItems)
     );
     if (!hasKnownKey) return null;
     return { exportedAt: rawObj.exportedAt || null, data: d };
@@ -3048,9 +3198,20 @@
       saveTmdbKey(data.tmdbKey);
     }
 
+    if (data.soul && typeof data.soul === 'object') {
+      state.soul = normalizeSoulState(data.soul);
+      saveSoulState();
+    }
+
+    if (Array.isArray(data.thinkItems)) {
+      state.thinkItems = data.thinkItems;
+      saveThinkItems();
+    }
+
     if (data.places && typeof data.places === 'object') {
       await Promise.all(PLACE_KINDS.map((k) => {
         state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
+        keepFavoritesPinnedTop(k);
         return idbSet(k, state.places[k]);
       }));
     }
@@ -3075,6 +3236,8 @@
 
     renderBudget();
     renderTodos();
+    renderSoulCard();
+    renderThinks();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
     renderDots();
@@ -3090,6 +3253,10 @@
     const drinkCnt = Array.isArray(pObj.drink) ? pObj.drink.length : 0;
     const watchCnt = Array.isArray(pObj.watch) ? pObj.watch.length : 0;
     const listenCnt = Array.isArray(pObj.listen) ? pObj.listen.length : 0;
+    const readCnt = Array.isArray(pObj.read) ? pObj.read.length : 0;
+    const remCnt = Array.isArray(pObj.remember) ? pObj.remember.length : 0;
+    const thinkCnt = Array.isArray(d.thinkItems) ? d.thinkItems.length : 0;
+    const soulCnt = (d.soul && Array.isArray(d.soul.gallery)) ? d.soul.gallery.length : 0;
 
     let timeText = '';
     if (parsed.exportedAt) {
@@ -3105,8 +3272,9 @@
           Khôi phục dữ liệu từ tệp?
           <span class="confirm-sub">${escapeHtml(filename || 'backup.json')}${timeText ? ` · ${escapeHtml(timeText)}` : ''}</span>
           <span class="backup-confirm-meta">
-            Budget: ${budgetCnt} · To-do: ${todoCnt}<br/>
-            Eat: ${eatCnt} · Drink: ${drinkCnt} · Watch: ${watchCnt} · Listen: ${listenCnt}
+            Budget: ${budgetCnt} · To-do: ${todoCnt} · Think: ${thinkCnt} · Cây: ${soulCnt}<br/>
+            Eat: ${eatCnt} · Drink: ${drinkCnt} · Watch: ${watchCnt} · Listen: ${listenCnt}<br/>
+            Read: ${readCnt} · Remember: ${remCnt}
           </span>
         </p>
         <div class="sheet-actions">
@@ -3394,13 +3562,21 @@
       </div>
     `;
     document.getElementById('placesMenuCol').addEventListener('click', () => { closeSheet(); openCollectionsModal(kind); });
-    document.getElementById('placesMenuWheel').addEventListener('click', () => { closeSheet(); openOrbitSpinner(kind); });
+    document.getElementById('placesMenuWheel').addEventListener('click', () => {
+      closeSheet();
+      if (kind === 'read') openRandomQuotePopup();
+      else if (kind === 'remember') openTimeCapsulePopup();
+      else openOrbitSpinner(kind);
+    });
   }
 
   /* ==================== FULL-SCREEN MODALS ==================== */
   function showModal(title, modalTheme = 'budget', options = {}) {
     els.modalTitle.textContent = title;
-    els.modalView.classList.remove('is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal');
+    els.modalView.classList.remove(
+      'is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal',
+      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal'
+    );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
@@ -3419,6 +3595,12 @@
     if (modalTheme === 'todo') {
       els.modalView.classList.add('is-todo-modal');
       setIosStatusBarColor('#FBF6E2');
+    } else if (modalTheme === 'soul') {
+      els.modalView.classList.add('is-soul-modal');
+      setIosStatusBarColor('#F2F6EA');
+    } else if (modalTheme === 'think') {
+      els.modalView.classList.add('is-think-modal');
+      setIosStatusBarColor('#F2F4F8');
     } else if (PLACE_THEMES[modalTheme]) {
       els.modalView.classList.add(PLACE_THEMES[modalTheme].modalClass);
       setIosStatusBarColor(PLACE_THEMES[modalTheme].bg);
@@ -3560,13 +3742,11 @@
       const placeholderCount = rem === 0 ? 0 : (5 - rem);
 
       const realCards = list.map((p) => {
-        const thumb = getPlaceThumb(p);
-        const media = thumb
-          ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
-          : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:12px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
+        const media = buildPlaceThumbMedia(kind, p, cfg, true);
+        const favBadge = p.favorite ? `<span class="thumb-fav-badge" aria-hidden="true">${ICON_HEART_MINI}</span>` : '';
         return `
           <button type="button" class="collection-card" data-col-open="${p.id}">
-            <div class="collection-thumb ${sqClass}">${media}</div>
+            <div class="collection-thumb ${sqClass}">${media}${favBadge}</div>
             <div class="collection-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
           </button>
         `;
@@ -3686,9 +3866,13 @@
     const p = list[idx];
     p.favorite = !p.favorite;
 
-    if (p.favorite && idx > 0) {
-      list.splice(idx, 1);
-      list.unshift(p);
+    if (p.favorite) {
+      if (idx > 0) {
+        list.splice(idx, 1);
+        list.unshift(p);
+      }
+    } else {
+      keepFavoritesPinnedTop(ctx.kind);
     }
 
     savePlaces(ctx.kind);
@@ -4825,6 +5009,969 @@
     });
   }
 
+  /* ==================== CARD 7: WATER MY SOUL (HAND-DRAWN CRAYON PLANT) ==================== */
+  const SOUL_POT_SHAPES = ['terracotta', 'round', 'striped', 'tall', 'scallop'];
+  const SOUL_POT_COLORS = ['#D98A6C', '#C89B6E', '#8EA89C', '#B98EA7', '#D6AE68', '#7E9EB8', '#C27D78', '#9CA87D'];
+  const SOUL_SPECIES = ['sunflower', 'tulip', 'monstera', 'daisy', 'bellflower', 'cactus', 'bonsai', 'lavender'];
+  const SOUL_LEAF_COLORS = ['#5A9B57', '#4A8B6F', '#74A84E', '#3E7F5B', '#6C9E64', '#82A653', '#4E927E'];
+  const SOUL_BLOOM_COLORS = ['#F28482', '#F6BD60', '#C782D9', '#6FA8DC', '#F29E4C', '#EC739C', '#E66B5B', '#80B9AD', '#F4D35E', '#A58AD9'];
+
+  function soulDnaSignature(dna) {
+    return `${dna.potShape}|${dna.potColor}|${dna.species}|${dna.leafColor}|${dna.bloomColor}`;
+  }
+
+  function generateUniquePlantDna(existingPlants = []) {
+    const used = new Set(existingPlants.filter((p) => p && p.dna).map((p) => soulDnaSignature(p.dna)));
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const dna = {
+        potShape: pick(SOUL_POT_SHAPES),
+        potColor: pick(SOUL_POT_COLORS),
+        species: pick(SOUL_SPECIES),
+        leafColor: pick(SOUL_LEAF_COLORS),
+        bloomColor: pick(SOUL_BLOOM_COLORS),
+        seed: Math.floor(Math.random() * 9999) + 1
+      };
+      if (!used.has(soulDnaSignature(dna))) return dna;
+    }
+    return {
+      potShape: pick(SOUL_POT_SHAPES),
+      potColor: pick(SOUL_POT_COLORS),
+      species: pick(SOUL_SPECIES),
+      leafColor: pick(SOUL_LEAF_COLORS),
+      bloomColor: pick(SOUL_BLOOM_COLORS),
+      seed: Date.now() % 10000
+    };
+  }
+
+  function createNewSoulPlant(number, existingPlants = []) {
+    return {
+      id: `sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      number,
+      name: `Cây #${number}`,
+      dna: generateUniquePlantDna(existingPlants),
+      targetWaters: Math.random() < 0.5 ? 7 : 8,
+      waterCount: 0,
+      canWater: 0,
+      pendingMoments: [],
+      moments: [],
+      createdAt: new Date().toISOString(),
+      grownAt: null
+    };
+  }
+
+  function normalizeSoulState(raw) {
+    if (!raw || typeof raw !== 'object') {
+      const first = createNewSoulPlant(1, []);
+      return { plantCounter: 1, currentPlant: first, gallery: [] };
+    }
+    const gallery = Array.isArray(raw.gallery) ? raw.gallery : [];
+    const plantCounter = Number(raw.plantCounter) || Math.max(1, gallery.length + 1);
+    const currentPlant = (raw.currentPlant && raw.currentPlant.dna)
+      ? {
+          ...raw.currentPlant,
+          targetWaters: raw.currentPlant.targetWaters || 7,
+          waterCount: Number(raw.currentPlant.waterCount) || 0,
+          canWater: Number(raw.currentPlant.canWater) || 0,
+          pendingMoments: Array.isArray(raw.currentPlant.pendingMoments) ? raw.currentPlant.pendingMoments : [],
+          moments: Array.isArray(raw.currentPlant.moments) ? raw.currentPlant.moments : []
+        }
+      : createNewSoulPlant(plantCounter, gallery);
+    return { plantCounter, currentPlant, gallery };
+  }
+
+  function loadSoulState() {
+    try {
+      const raw = localStorage.getItem(SOUL_STORAGE_KEY);
+      if (!raw) return normalizeSoulState(null);
+      return normalizeSoulState(JSON.parse(raw));
+    } catch {
+      return normalizeSoulState(null);
+    }
+  }
+
+  function saveSoulState() {
+    try { localStorage.setItem(SOUL_STORAGE_KEY, JSON.stringify(state.soul)); } catch {}
+  }
+
+  function getSoulTotalMoments() {
+    if (!state.soul) return 0;
+    const seenIds = new Set();
+    let total = 0;
+    const addPlant = (pl) => {
+      if (!pl || seenIds.has(pl.id)) return;
+      seenIds.add(pl.id);
+      total += Array.isArray(pl.moments) ? pl.moments.length : 0;
+      total += Array.isArray(pl.pendingMoments) ? pl.pendingMoments.length : 0;
+    };
+    addPlant(state.soul.currentPlant);
+    (state.soul.gallery || []).forEach(addPlant);
+    return total;
+  }
+
+  function formatIsoStamp(isoStr) {
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return '';
+    return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()} · ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+  }
+
+  function toDatetimeLocalValue(isoStr) {
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return '';
+    return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+  }
+
+  function buildSoulPlantSvg(dna, waterCount, targetWaters, uid = 'main') {
+    const stroke = '#2D2A24';
+    const ratio = Math.min(1, waterCount / Math.max(1, targetWaters));
+    const stage = waterCount === 0 ? 0 : (ratio >= 1 ? 4 : (ratio >= 0.68 ? 3 : (ratio >= 0.36 ? 2 : 1)));
+    const tilt = ((dna.seed % 9) - 4) * 1.4;
+    const leaf = dna.leafColor;
+    const bloom = dna.bloomColor;
+    const pot = dna.potColor;
+
+    // 5 distinct hand-drawn crayon pots
+    let potMarkup = '';
+    if (dna.potShape === 'round') {
+      potMarkup = `
+        <path d="M 64 156 C 54 176 62 204 82 208 L 118 208 C 138 204 146 176 136 156 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        <ellipse cx="100" cy="156" rx="37" ry="8" fill="#7D5D46" stroke="${stroke}" stroke-width="2.4" />
+        <path d="M 68 182 Q 100 192 132 182" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-linecap="round" />
+      `;
+    } else if (dna.potShape === 'striped') {
+      potMarkup = `
+        <path d="M 65 156 L 74 208 L 126 208 L 135 156 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+        <path d="M 68 172 L 132 172 M 70 186 L 130 186 M 72 198 L 128 198" stroke="rgba(255,255,255,0.52)" stroke-width="3.2" stroke-linecap="round" />
+        <rect x="60" y="148" width="80" height="11" rx="4.5" fill="${pot}" stroke="${stroke}" stroke-width="2.6" />
+        <ellipse cx="100" cy="151" rx="35" ry="6" fill="#7D5D46" stroke="${stroke}" stroke-width="2" />
+      `;
+    } else if (dna.potShape === 'tall') {
+      potMarkup = `
+        <path d="M 70 148 L 76 208 L 124 208 L 130 148 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+        <ellipse cx="100" cy="148" rx="30" ry="6.5" fill="#7D5D46" stroke="${stroke}" stroke-width="2.4" />
+        <circle cx="88" cy="176" r="3" fill="rgba(255,255,255,0.45)" />
+        <circle cx="100" cy="184" r="3" fill="rgba(255,255,255,0.45)" />
+        <circle cx="112" cy="176" r="3" fill="rgba(255,255,255,0.45)" />
+      `;
+    } else if (dna.potShape === 'scallop') {
+      potMarkup = `
+        <path d="M 62 158 C 64 188 72 208 100 208 C 128 208 136 188 138 158 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+        <path d="M 60 158 Q 70 149 80 158 Q 90 149 100 158 Q 110 149 120 158 Q 130 149 140 158" fill="${pot}" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+        <ellipse cx="100" cy="156" rx="34" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
+      `;
+    } else {
+      potMarkup = `
+        <path d="M 64 158 L 73 208 L 127 208 L 136 158 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+        <rect x="58" y="149" width="84" height="12" rx="4" fill="${pot}" stroke="${stroke}" stroke-width="2.6" />
+        <ellipse cx="100" cy="151" rx="35" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
+      `;
+    }
+
+    // Botanical stages 0..4 (stage 4 renders full unique species!)
+    let plantMarkup = '';
+    if (stage === 0) {
+      plantMarkup = `
+        <ellipse cx="100" cy="148" rx="9" ry="5.5" fill="#9E7652" stroke="${stroke}" stroke-width="2" />
+        <path d="M 96 146 Q 100 142 104 146" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" />
+      `;
+    } else if (stage === 1) {
+      plantMarkup = `
+        <path d="M 100 150 Q ${100 + tilt} 135 100 124" fill="none" stroke="${leaf}" stroke-width="4" stroke-linecap="round" />
+        <path d="M 100 150 Q ${100 + tilt} 135 100 124" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 100 126 C 88 118 82 126 90 132 C 95 135 99 130 100 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
+        <path d="M 100 126 C 112 117 118 125 110 132 C 105 135 101 130 100 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
+      `;
+    } else if (stage === 2) {
+      plantMarkup = `
+        <path d="M 100 150 Q ${100 + tilt * 2} 122 100 96" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M 100 130 C 82 122 76 134 88 139 C 95 141 99 135 100 130 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M 100 122 C 118 114 124 126 112 132 C 105 135 101 128 100 122 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M 100 108 C 84 96 80 110 91 114 C 96 116 99 112 100 108 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <circle cx="100" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
+      `;
+    } else if (stage === 3) {
+      plantMarkup = `
+        <path d="M 100 150 Q ${100 + tilt * 2} 112 100 72" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M 100 126 Q 82 110 74 96" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M 100 118 Q 118 102 126 88" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M 100 132 C 78 122 72 138 87 142 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M 100 128 C 122 118 128 134 113 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M 86 108 C 70 96 66 112 80 116 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M 114 102 C 130 90 134 106 120 110 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+        <ellipse cx="100" cy="68" rx="11" ry="13" fill="${bloom}" stroke="${stroke}" stroke-width="2.4" />
+        <circle cx="74" cy="94" r="7.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
+        <circle cx="126" cy="86" r="7.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
+      `;
+    } else {
+      // Stage 4: Fully grown — 8 distinct hand-drawn botanical species!
+      if (dna.species === 'sunflower') {
+        const petals = Array.from({ length: 12 }).map((_, i) => {
+          const ang = i * 30 + (dna.seed % 15);
+          return `<ellipse cx="100" cy="40" rx="8" ry="18" fill="${bloom}" stroke="${stroke}" stroke-width="2" transform="rotate(${ang} 100 66)" />`;
+        }).join('');
+        plantMarkup = `
+          <path d="M 100 150 Q ${100 + tilt * 2} 110 100 72" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round" />
+          <path d="M 100 128 C 72 114 68 138 92 140 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+          <path d="M 100 114 C 128 100 132 124 108 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+          ${petals}
+          <circle cx="100" cy="66" r="17" fill="#5D422A" stroke="${stroke}" stroke-width="2.5" />
+          <circle cx="95" cy="62" r="2" fill="#E8C688" /><circle cx="105" cy="64" r="2" fill="#E8C688" /><circle cx="99" cy="71" r="2" fill="#E8C688" />
+        `;
+      } else if (dna.species === 'tulip') {
+        const tulipHead = (cx, cy, sc, rot) => `
+          <g transform="translate(${cx},${cy}) rotate(${rot}) scale(${sc})">
+            <path d="M -14 4 C -16 -12 -6 -20 0 -10 C 6 -20 16 -12 14 4 C 12 14 -12 14 -14 4 Z" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+            <path d="M 0 -10 L 0 8" stroke="${stroke}" stroke-width="1.6" opacity="0.45" />
+          </g>
+        `;
+        plantMarkup = `
+          <path d="M 100 150 Q 98 106 100 66" fill="none" stroke="${stroke}" stroke-width="3.4" stroke-linecap="round" />
+          <path d="M 96 150 Q 76 116 70 84" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
+          <path d="M 104 150 Q 124 114 130 82" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
+          <path d="M 96 150 C 70 130 62 104 72 96 C 78 118 88 134 96 150 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          <path d="M 104 150 C 130 130 138 104 128 96 C 122 118 112 134 104 150 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          ${tulipHead(70, 78, 0.86, -16)}
+          ${tulipHead(130, 76, 0.86, 16)}
+          ${tulipHead(100, 60, 1.05, 0)}
+        `;
+      } else if (dna.species === 'monstera') {
+        plantMarkup = `
+          <path d="M 100 150 Q 88 112 72 82 M 100 150 Q 112 112 128 82 M 100 150 Q 100 100 100 60" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 72 82 C 48 64 56 40 78 52 C 92 60 88 76 72 82 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+          <path d="M 128 82 C 152 64 144 40 122 52 C 108 60 112 76 128 82 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+          <path d="M 100 66 C 74 44 82 22 100 32 C 118 22 126 44 100 66 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
+          <circle cx="84" cy="96" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          <circle cx="116" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          <circle cx="100" cy="82" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      } else if (dna.species === 'cactus') {
+        plantMarkup = `
+          <rect x="82" y="64" width="36" height="88" rx="18" fill="${leaf}" stroke="${stroke}" stroke-width="2.6" />
+          <path d="M 82 108 L 68 108 C 60 108 60 90 68 90 L 74 90 L 74 100 L 82 100" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M 118 98 L 132 98 C 140 98 140 78 132 78 L 126 78 L 126 90 L 118 90" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M 94 74 L 94 144 M 106 74 L 106 144" stroke="rgba(45,42,36,0.28)" stroke-width="1.8" stroke-dasharray="4 5" stroke-linecap="round" />
+          <circle cx="94" cy="58" r="10" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="110" cy="61" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="94" cy="58" r="3.5" fill="#FFF4B8" />
+        `;
+      } else if (dna.species === 'bonsai') {
+        plantMarkup = `
+          <path d="M 100 152 C 92 130 112 112 96 92 C 88 82 102 72 104 62" fill="none" stroke="#7A563C" stroke-width="8" stroke-linecap="round" />
+          <path d="M 100 152 C 92 130 112 112 96 92 C 88 82 102 72 104 62" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M 98 108 Q 76 98 68 88 M 98 94 Q 122 86 130 76" fill="none" stroke="#7A563C" stroke-width="5" stroke-linecap="round" />
+          <ellipse cx="66" cy="80" rx="22" ry="15" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" />
+          <ellipse cx="130" cy="72" rx="22" ry="15" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" />
+          <ellipse cx="100" cy="54" rx="28" ry="18" fill="${bloom}" stroke="${stroke}" stroke-width="2.4" />
+          <circle cx="88" cy="52" r="5" fill="${leaf}" opacity="0.6" />
+          <circle cx="114" cy="56" r="5" fill="${leaf}" opacity="0.6" />
+        `;
+      } else if (dna.species === 'bellflower') {
+        const bell = (cx, cy, rot) => `
+          <g transform="translate(${cx},${cy}) rotate(${rot})">
+            <path d="M -9 0 C -10 12 -14 16 -14 18 L 14 18 C 14 16 10 12 9 0 C 8 -8 -8 -8 -9 0 Z" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
+            <circle cx="0" cy="20" r="2.6" fill="#F4D35E" stroke="${stroke}" stroke-width="1.4" />
+          </g>
+        `;
+        plantMarkup = `
+          <path d="M 100 150 C 90 108 72 68 102 52 C 122 42 136 58 134 74" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 94 128 C 72 118 68 136 88 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          <path d="M 98 112 C 122 102 126 120 104 122 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          ${bell(84, 62, 16)}
+          ${bell(108, 52, -8)}
+          ${bell(132, 72, -18)}
+        `;
+      } else if (dna.species === 'lavender') {
+        const stalk = (xTop, yTop, buds) => {
+          let b = `<path d="M 100 150 Q ${(100 + xTop) / 2} 104 ${xTop} ${yTop}" fill="none" stroke="${leaf}" stroke-width="3.2" stroke-linecap="round" />
+                   <path d="M 100 150 Q ${(100 + xTop) / 2} 104 ${xTop} ${yTop}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />`;
+          for (let i = 0; i < buds; i++) {
+            const t = i / buds;
+            const bx = xTop + (100 - xTop) * (t * 0.34);
+            const by = yTop + i * 9;
+            b += `<ellipse cx="${bx - 5}" cy="${by}" rx="5" ry="3.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.6" />`;
+            b += `<ellipse cx="${bx + 5}" cy="${by + 3}" rx="5" ry="3.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.6" />`;
+          }
+          return b;
+        };
+        plantMarkup = `
+          <path d="M 96 150 C 74 134 68 114 82 118 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2" />
+          <path d="M 104 150 C 126 134 132 114 118 118 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2" />
+          ${stalk(74, 58, 5)}
+          ${stalk(126, 56, 5)}
+          ${stalk(100, 42, 6)}
+        `;
+      } else {
+        // daisy bush
+        const daisy = (cx, cy, r) => `
+          <g transform="translate(${cx},${cy})">
+            ${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="0" cy="${-r}" rx="${r * 0.48}" ry="${r * 0.72}" fill="${bloom}" stroke="${stroke}" stroke-width="1.8" transform="rotate(${a})" />`).join('')}
+            <circle cx="0" cy="0" r="${r * 0.45}" fill="#F6BD60" stroke="${stroke}" stroke-width="1.8" />
+          </g>
+        `;
+        plantMarkup = `
+          <path d="M 100 150 Q 98 106 100 62 M 100 142 Q 78 112 68 88 M 100 142 Q 122 112 132 88" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
+          <path d="M 96 130 C 70 118 66 138 90 140 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
+          <path d="M 104 128 C 130 116 134 136 110 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
+          ${daisy(68, 84, 11)}
+          ${daisy(132, 84, 11)}
+          ${daisy(100, 56, 13)}
+        `;
+      }
+      // Subtle crayon sparkles around fully bloomed plant
+      plantMarkup += `
+        <path d="M 46 56 L 50 48 L 54 56 L 62 60 L 54 64 L 50 72 L 46 64 L 38 60 Z" fill="#F4D35E" stroke="${stroke}" stroke-width="1.3" opacity="0.88" />
+        <circle cx="152" cy="52" r="3.5" fill="${bloom}" opacity="0.7" />
+        <circle cx="144" cy="36" r="2.2" fill="#F4D35E" opacity="0.85" />
+      `;
+    }
+
+    return `
+      <svg class="soul-plant-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="crayon_${uid}" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="${dna.seed % 99}" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+        <g filter="url(#crayon_${uid})">
+          <ellipse cx="100" cy="211" rx="46" ry="5.5" fill="rgba(34,48,28,0.11)" />
+          ${plantMarkup}
+          ${potMarkup}
+        </g>
+      </svg>
+    `;
+  }
+
+  function buildWateringCanSvg(canWater) {
+    const stroke = '#2D2A24';
+    const fillRatio = Math.min(1, canWater / 4);
+    const waterH = Math.round(fillRatio * 26);
+    const waterY = 64 - waterH;
+    return `
+      <svg class="soul-can-svg" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="soulCanClip"><rect x="48" y="34" width="44" height="34" rx="8" /></clipPath>
+        </defs>
+        <!-- Spout -->
+        <path d="M 48 56 L 18 38 L 14 44 L 46 64 Z" fill="#89BEDF" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <ellipse cx="14" cy="40" rx="4.5" ry="7.5" transform="rotate(-32 14 40)" fill="#B5D8EE" stroke="${stroke}" stroke-width="2.2" />
+        <!-- Handle -->
+        <path d="M 90 40 C 108 38 110 64 90 64" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M 56 34 C 58 20 82 20 84 34" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
+        <!-- Can Body -->
+        <rect x="46" y="34" width="46" height="36" rx="9" fill="#D5EAF7" stroke="${stroke}" stroke-width="2.5" />
+        ${waterH > 0 ? `<rect x="47" y="${waterY}" width="44" height="${waterH + 6}" fill="#59B2E8" opacity="0.72" clip-path="url(#soulCanClip)" />` : ''}
+        <rect x="46" y="34" width="46" height="36" rx="9" fill="none" stroke="${stroke}" stroke-width="2.5" />
+        <path d="M 54 42 L 54 62" stroke="rgba(255,255,255,0.65)" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+
+  let soulHoldRaf = null;
+  let activeSoulCancelHold = null;
+  window.addEventListener('mouseup', () => { if (activeSoulCancelHold) activeSoulCancelHold(); });
+  function renderSoulCard(playGrowAnim = false) {
+    if (!state.soul) state.soul = loadSoulState();
+    const plant = state.soul.currentPlant;
+    const isGrown = plant.waterCount >= plant.targetWaters;
+
+    if (els.soulSubMeta) {
+      els.soulSubMeta.textContent = isGrown
+        ? `${plant.name} · đã trưởng thành hoàn toàn`
+        : `${plant.name} · ${plant.waterCount}/${plant.targetWaters} lần tưới`;
+    }
+
+    const latestMoment = plant.moments.length > 0
+      ? plant.moments[plant.moments.length - 1]
+      : (plant.pendingMoments.length > 0 ? plant.pendingMoments[plant.pendingMoments.length - 1] : null);
+
+    const dotsHtml = Array.from({ length: plant.targetWaters }).map((_, i) => `
+      <span class="soul-pdot ${i < plant.waterCount ? 'is-filled' : ''}"></span>
+    `).join('');
+
+    els.soulStage.innerHTML = `
+      <div class="soul-canvas-area">
+        ${!isGrown ? `
+          <div class="soul-can-zone">
+            <button type="button" id="soulCanBtn" class="soul-can-btn" aria-label="Nhấn giữ để tưới cây">
+              ${buildWateringCanSvg(plant.canWater)}
+              <span class="soul-can-badge ${plant.canWater > 0 ? '' : 'is-empty'}">${plant.canWater}</span>
+            </button>
+            <div id="soulHoldBar" class="soul-hold-bar"><div id="soulHoldFill" class="soul-hold-fill"></div></div>
+            <div class="soul-can-hint">${plant.canWater > 0 ? 'nhấn giữ bình để tưới' : 'thêm giọt nước ở dưới'}</div>
+          </div>
+        ` : ''}
+
+        <div id="soulDropsLayer" class="soul-drops-layer" aria-hidden="true">
+          <span class="soul-drop d1"></span>
+          <span class="soul-drop d2"></span>
+          <span class="soul-drop d3"></span>
+          <span class="soul-drop d4"></span>
+          <span class="soul-drop d5"></span>
+        </div>
+
+        <div id="soulPlantWrap" class="soul-plant-wrap ${playGrowAnim ? 'is-growing' : ''}">
+          ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'active')}
+        </div>
+      </div>
+
+      <div class="soul-controls">
+        <div class="soul-progress-dots">${dotsHtml}</div>
+        <div class="soul-action-row">
+          ${isGrown
+            ? `<button type="button" id="btnSoulNewPot" class="soul-new-pot-btn">trồng chậu cây mới</button>`
+            : `<button type="button" id="btnSoulAddMoment" class="soul-drop-btn" aria-label="Ghi lại little moment">${ICON_WATER_DROP}</button>`
+          }
+        </div>
+        ${latestMoment ? `<div class="soul-last-moment">“${escapeHtml(latestMoment.text)}”</div>` : ''}
+      </div>
+    `;
+
+    const addBtn = document.getElementById('btnSoulAddMoment');
+    if (addBtn) {
+      addBtn.addEventListener('click', () => openSheet('soul-moment'));
+    }
+
+    const newPotBtn = document.getElementById('btnSoulNewPot');
+    if (newPotBtn) {
+      newPotBtn.addEventListener('click', () => {
+        if (!state.soul.gallery.some((g) => g.id === plant.id)) {
+          state.soul.gallery.unshift({ ...plant });
+        }
+        state.soul.plantCounter += 1;
+        state.soul.currentPlant = createNewSoulPlant(state.soul.plantCounter, state.soul.gallery);
+        saveSoulState();
+        renderSoulCard(true);
+        updateBottomStamp();
+        showToast(`Đã gieo ${state.soul.currentPlant.name}`);
+      });
+    }
+
+    const canBtn = document.getElementById('soulCanBtn');
+    const dropsLayer = document.getElementById('soulDropsLayer');
+    const holdBar = document.getElementById('soulHoldBar');
+    const holdFill = document.getElementById('soulHoldFill');
+
+    if (canBtn) {
+      let holdStart = 0;
+      let isHolding = false;
+      const HOLD_MS = 860;
+
+      const cancelHold = () => {
+        if (!isHolding) return;
+        isHolding = false;
+        cancelAnimationFrame(soulHoldRaf);
+        canBtn.classList.remove('is-pouring');
+        dropsLayer?.classList.remove('is-pouring');
+        holdBar?.classList.remove('is-active');
+        if (holdFill) holdFill.style.width = '0%';
+      };
+
+      const completeWatering = () => {
+        cancelHold();
+        if (plant.canWater <= 0 || plant.waterCount >= plant.targetWaters) return;
+        plant.canWater -= 1;
+        plant.waterCount += 1;
+        const nextMoment = plant.pendingMoments.shift();
+        if (nextMoment) {
+          plant.moments.push(nextMoment);
+        } else {
+          plant.moments.push({
+            id: `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            text: 'một khoảnh khắc nhỏ đáng trân trọng',
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        if (plant.waterCount >= plant.targetWaters && !plant.grownAt) {
+          plant.grownAt = new Date().toISOString();
+          if (!state.soul.gallery.some((g) => g.id === plant.id)) {
+            state.soul.gallery.unshift({ ...plant });
+          }
+          showToast(`${plant.name} đã nở hoa rực rỡ!`);
+        }
+
+        saveSoulState();
+        if (navigator.vibrate) navigator.vibrate(18);
+        renderSoulCard(true);
+        updateBottomStamp();
+      };
+
+      const startHold = (e) => {
+        e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
+        if (plant.canWater <= 0) {
+          canBtn.classList.remove('is-shake');
+          void canBtn.offsetWidth;
+          canBtn.classList.add('is-shake');
+          showToast('Bấm nút giọt nước để thêm khoảnh khắc trước nhé');
+          return;
+        }
+        isHolding = true;
+        activeSoulCancelHold = cancelHold;
+        holdStart = performance.now();
+        canBtn.classList.add('is-pouring');
+        dropsLayer?.classList.add('is-pouring');
+        holdBar?.classList.add('is-active');
+
+        const tick = (now) => {
+          if (!isHolding) return;
+          const pct = Math.min(100, ((now - holdStart) / HOLD_MS) * 100);
+          if (holdFill) holdFill.style.width = `${pct}%`;
+          if (pct >= 100) {
+            completeWatering();
+            return;
+          }
+          soulHoldRaf = requestAnimationFrame(tick);
+        };
+        soulHoldRaf = requestAnimationFrame(tick);
+      };
+
+      canBtn.addEventListener('touchstart', startHold, { passive: false });
+      canBtn.addEventListener('touchend', cancelHold, { passive: true });
+      canBtn.addEventListener('touchcancel', cancelHold, { passive: true });
+      canBtn.addEventListener('mousedown', startHold);
+    }
+
+    if (CARDS[state.activeCard]?.id === 'soul') updateBottomStamp();
+  }
+
+  function renderSoulAddMomentSheet() {
+    const nowStamp = formatIsoStamp(new Date().toISOString());
+    els.sheetBody.innerHTML = `
+      <div class="cat-mgr-head" style="color:var(--ink-soul);">
+        <h3 class="cat-mgr-title">thêm 1 giọt nước</h3>
+        <div class="cat-mgr-sub">${nowStamp} · ghi lại việc tốt hoặc khoảnh khắc nhỏ bạn thấy vui</div>
+      </div>
+      <textarea id="soulMomentInput" class="field-place" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
+      <div class="sheet-actions">
+        <button type="button" id="soulCancelBtn" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="soulSaveBtn" class="btn-icon-save is-soul-save" aria-label="Thêm nước">${ICON_WATER_DROP}</button>
+      </div>
+    `;
+    document.getElementById('soulCancelBtn').addEventListener('click', closeSheet);
+    document.getElementById('soulSaveBtn').addEventListener('click', () => {
+      const inp = document.getElementById('soulMomentInput');
+      const text = (inp?.value || '').trim();
+      if (!text) { inp?.focus(); return; }
+      const plant = state.soul.currentPlant;
+      plant.pendingMoments.push({
+        id: `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        text,
+        createdAt: new Date().toISOString()
+      });
+      plant.canWater += 1;
+      saveSoulState();
+      closeSheet();
+      renderSoulCard(false);
+      updateBottomStamp();
+      showToast('+1 giọt nước vào bình');
+    });
+    setTimeout(() => document.getElementById('soulMomentInput')?.focus(), 140);
+  }
+
+  function renderSoulEditMomentSheet({ plantId, momentId }) {
+    const plant = (state.soul.currentPlant.id === plantId)
+      ? state.soul.currentPlant
+      : state.soul.gallery.find((g) => g.id === plantId);
+    if (!plant) { closeSheet(); return; }
+    const moment = (plant.moments || []).find((m) => m.id === momentId);
+    if (!moment) { closeSheet(); return; }
+
+    els.sheetBody.innerHTML = `
+      <div class="cat-mgr-head" style="color:var(--ink-soul);">
+        <h3 class="cat-mgr-title">chỉnh sửa khoảnh khắc</h3>
+        <div class="cat-mgr-sub">tùy chỉnh lại mốc thời gian và ghi chú theo nhu cầu</div>
+      </div>
+      <input id="soulEditDt" class="field-place" type="datetime-local" value="${toDatetimeLocalValue(moment.createdAt)}" style="background:var(--chip-soul);color:var(--ink-soul);" />
+      <textarea id="soulEditNote" class="field-place" style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text)}</textarea>
+      <div class="sheet-actions">
+        <button type="button" id="soulEditCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="soulEditSave" class="btn-icon-save is-soul-save" aria-label="Lưu">${ICON_CHECK}</button>
+      </div>
+    `;
+
+    document.getElementById('soulEditCancel').addEventListener('click', closeSheet);
+    document.getElementById('soulEditSave').addEventListener('click', () => {
+      const nextText = (document.getElementById('soulEditNote')?.value || '').trim();
+      const dtVal = document.getElementById('soulEditDt')?.value;
+      if (!nextText) return;
+      moment.text = nextText;
+      if (dtVal) {
+        const parsed = new Date(dtVal);
+        if (!Number.isNaN(parsed.getTime())) moment.createdAt = parsed.toISOString();
+      }
+      // Sync if this plant exists in both currentPlant and gallery
+      const mirror = state.soul.gallery.find((g) => g.id === plantId);
+      if (mirror && mirror !== plant) {
+        const mm = (mirror.moments || []).find((m) => m.id === momentId);
+        if (mm) { mm.text = moment.text; mm.createdAt = moment.createdAt; }
+      }
+      saveSoulState();
+      closeSheet();
+      openSoulPlantDetail(plantId);
+      showToast('Đã cập nhật mốc thời gian');
+    });
+  }
+
+  function renderSoulMenuSheet() {
+    const grownCount = state.soul.gallery.length;
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" id="soulMenuGallery" class="menu-item is-soul-menu">
+          <span class="menu-item-name">Plant Gallery</span>
+          <span class="menu-item-desc">${grownCount} cây trưởng thành</span>
+        </button>
+        <button type="button" id="soulMenuCurrent" class="menu-item is-soul-menu">
+          <span class="menu-item-name">Nhật ký chậu hiện tại</span>
+          <span class="menu-item-desc">${state.soul.currentPlant.moments.length} khoảnh khắc</span>
+        </button>
+      </div>
+    `;
+    document.getElementById('soulMenuGallery').addEventListener('click', () => { closeSheet(); openSoulGalleryModal(); });
+    document.getElementById('soulMenuCurrent').addEventListener('click', () => { closeSheet(); openSoulPlantDetail(state.soul.currentPlant.id); });
+  }
+
+  function openSoulGalleryModal() {
+    state.activeModalType = 'soul-gallery';
+    const gallery = state.soul.gallery || [];
+    const totalMoments = getSoulTotalMoments();
+
+    const gridHtml = gallery.length === 0
+      ? `<div class="stats-empty">chưa có cây trưởng thành nào · tưới đủ ${state.soul.currentPlant.targetWaters} lần để nở hoa nhé</div>`
+      : `
+        <div class="soul-gal-grid">
+          ${gallery.map((pl, idx) => `
+            <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
+              <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.targetWaters, pl.targetWaters, `gal_${idx}`)}</div>
+              <div class="soul-gal-tile-name">${escapeHtml(pl.name)}</div>
+              <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : ''}</div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+    els.modalBody.innerHTML = `
+      <div class="soul-gal-summary">
+        <div class="soul-gal-stat">
+          <div class="soul-gal-stat-num">${gallery.length}</div>
+          <div class="soul-gal-stat-lbl">cây đã nở hoa</div>
+        </div>
+        <div class="soul-gal-stat">
+          <div class="soul-gal-stat-num">${totalMoments}</div>
+          <div class="soul-gal-stat-lbl">little moments</div>
+        </div>
+      </div>
+      ${gridHtml}
+    `;
+
+    els.modalBody.querySelectorAll('[data-soul-plant]').forEach((btn) => {
+      btn.addEventListener('click', () => openSoulPlantDetail(btn.dataset.soulPlant));
+    });
+    showModal('Plant Gallery', 'soul');
+  }
+
+  function openSoulPlantDetail(plantId) {
+    const plant = (state.soul.currentPlant.id === plantId)
+      ? state.soul.currentPlant
+      : state.soul.gallery.find((g) => g.id === plantId);
+    if (!plant) return;
+    state.activeModalType = 'soul-detail';
+
+    const moments = plant.moments || [];
+    const momentsHtml = moments.length === 0
+      ? `<div class="stats-empty" style="padding:28px 12px;">chưa có khoảnh khắc nào tưới cho chậu này</div>`
+      : `
+        <div class="soul-moment-list">
+          ${moments.map((m) => `
+            <div class="soul-moment-row">
+              <div class="soul-moment-body">
+                <div class="soul-moment-text">${escapeHtml(m.text)}</div>
+                <div class="soul-moment-time">${formatIsoStamp(m.createdAt)}</div>
+              </div>
+              <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa mốc thời gian">${ICON_PENCIL}</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+    els.modalBody.innerHTML = `
+      <div class="detail-wrap">
+        <div style="width:186px;height:198px;margin:0 auto;">
+          ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'detail')}
+        </div>
+        <div style="text-align:center;font-family:var(--font-mono);">
+          <div style="font-size:15px;font-weight:700;color:var(--ink-soul);">${escapeHtml(plant.name)}</div>
+          <div style="font-size:11px;color:var(--muted-soul);margin-top:4px;">
+            ${plant.grownAt ? `nở hoa ${formatIsoStamp(plant.grownAt)}` : `đang lớn · ${plant.waterCount}/${plant.targetWaters} lần tưới`}
+          </div>
+        </div>
+        ${momentsHtml}
+      </div>
+    `;
+
+    els.modalBody.querySelectorAll('[data-soul-edit-m]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openSheet('soul-edit-moment', { plantId: plant.id, momentId: btn.dataset.soulEditM });
+      });
+    });
+
+    showModal('Water My Soul', 'soul');
+  }
+
+  /* ==================== CARD 8 & 9 SPECIALS: RANDOM QUOTE (READ) & TIME CAPSULE (REMEMBER) ==================== */
+  function openRandomQuotePopup(excludeId = null) {
+    const cfg = PLACE_THEMES.read;
+    const items = state.places.read || [];
+    if (items.length === 0) {
+      showToast(cfg.emptyOrbitToast);
+      return;
+    }
+    const pool = (items.length > 1 && excludeId) ? items.filter((x) => x.id !== excludeId) : items;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const quoteText = (picked.note || picked.name || '').trim();
+    const sourceLine = [picked.name && picked.note ? picked.name : '', picked.address].filter(Boolean).join(' — ');
+
+    els.winnerCard.style.background = cfg.sheetBg;
+    els.winnerCard.style.color = cfg.ink;
+    els.winnerCard.innerHTML = `
+      <div class="capsule-quote-box" style="background:${cfg.chip};color:${cfg.ink};">
+        <div class="capsule-quote-mark">“</div>
+        <div class="capsule-quote-text">${escapeHtml(quoteText)}</div>
+        ${sourceLine ? `<div class="capsule-meta">${escapeHtml(sourceLine)}</div>` : ''}
+      </div>
+      <div class="winner-actions">
+        <button type="button" id="capCloseBtn" class="winner-btn" style="background:${cfg.chip};color:${cfg.ink};">đóng</button>
+        <button type="button" id="capNextBtn" class="winner-btn" style="background:${cfg.btnGrad};color:#FFFFFF;">câu khác</button>
+      </div>
+    `;
+
+    document.getElementById('capCloseBtn').addEventListener('click', closeWinnerPopup);
+    document.getElementById('capNextBtn').addEventListener('click', () => openRandomQuotePopup(picked.id));
+    els.winnerOverlay.classList.add('is-open');
+    els.winnerOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function openTimeCapsulePopup(excludeId = null) {
+    const cfg = PLACE_THEMES.remember;
+    const items = state.places.remember || [];
+    if (items.length === 0) {
+      showToast(cfg.emptyOrbitToast);
+      return;
+    }
+    const pool = (items.length > 1 && excludeId) ? items.filter((x) => x.id !== excludeId) : items;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const thumb = getPlaceThumb(picked);
+
+    els.winnerCard.style.background = cfg.sheetBg;
+    els.winnerCard.style.color = cfg.ink;
+    els.winnerCard.innerHTML = `
+      <button type="button" id="capOpenDetail" class="winner-open-btn">
+        <div class="capsule-polaroid">
+          <div class="capsule-polaroid-img">
+            ${thumb
+              ? `<img src="${thumb}" alt="${escapeHtml(picked.name)}" />`
+              : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:28px;">${escapeHtml(picked.name.slice(0, 1).toUpperCase())}</div>`
+            }
+          </div>
+          ${picked.price ? `<div class="capsule-polaroid-date">${escapeHtml(picked.price)}</div>` : ''}
+        </div>
+        <div class="winner-name" style="color:${cfg.ink};margin-top:8px;">${escapeHtml(picked.name)}</div>
+        ${picked.note ? `<div class="capsule-meta" style="color:${cfg.ink};opacity:0.74;margin-top:6px;">${escapeHtml(picked.note.slice(0, 140))}</div>` : ''}
+      </button>
+      <div class="winner-actions">
+        <button type="button" id="capCloseBtn" class="winner-btn" style="background:${cfg.chip};color:${cfg.ink};">đóng</button>
+        <button type="button" id="capNextBtn" class="winner-btn" style="background:${cfg.btnGrad};color:#FFFFFF;">ký ức khác</button>
+      </div>
+    `;
+
+    document.getElementById('capOpenDetail').addEventListener('click', () => {
+      closeWinnerPopup();
+      openPlaceDetail('remember', picked.id);
+    });
+    document.getElementById('capCloseBtn').addEventListener('click', closeWinnerPopup);
+    document.getElementById('capNextBtn').addEventListener('click', () => openTimeCapsulePopup(picked.id));
+    els.winnerOverlay.classList.add('is-open');
+    els.winnerOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  /* ==================== CARD 10: ALL I CAN THINK (INSTANT TEXT-ONLY MOOD NOTES) ==================== */
+  const THINK_MOODS = [
+    { id: 'calm',   label: 'bình yên', bg: '#F2F7F1' },
+    { id: 'happy',  label: 'vui vẻ',   bg: '#FDF8E5' },
+    { id: 'ponder', label: 'suy tư',   bg: '#F4F1FB' },
+    { id: 'tired',  label: 'mệt mỏi',  bg: '#EFF2F7' },
+    { id: 'vent',   label: 'giải tỏa', bg: '#FCF1EF' }
+  ];
+
+  function loadThinkItems() {
+    try {
+      const raw = localStorage.getItem(THINK_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveThinkItems() {
+    try { localStorage.setItem(THINK_STORAGE_KEY, JSON.stringify(state.thinkItems)); } catch {}
+  }
+
+  function updateThinkOverflowMask() {
+    const el = els.thinkList;
+    if (!el) return;
+    const overflows = el.scrollHeight > el.clientHeight + 8;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 10;
+    el.classList.toggle('has-overflow', overflows && !atBottom);
+  }
+
+  function renderThinks() {
+    if (!els.thinkList) return;
+    const filterMood = state.thinkFilterMood;
+    const moodObj = THINK_MOODS.find((m) => m.id === filterMood);
+    if (els.thinkFilterChipWrap && els.btnClearThinkFilter) {
+      els.thinkFilterChipWrap.classList.toggle('is-hidden', !moodObj);
+      if (moodObj) els.btnClearThinkFilter.textContent = `${moodObj.label} ×`;
+    }
+
+    const visible = moodObj
+      ? state.thinkItems.filter((t) => t.mood === filterMood)
+      : state.thinkItems;
+
+    if (visible.length === 0) {
+      els.thinkList.innerHTML = '';
+      els.thinkList.classList.remove('has-overflow');
+      if (CARDS[state.activeCard]?.id === 'think') updateBottomStamp();
+      return;
+    }
+
+    els.thinkList.innerHTML = visible.map((item) => {
+      const m = THINK_MOODS.find((x) => x.id === item.mood) || THINK_MOODS[0];
+      const isExp = state.expandedThinkId === item.id;
+      return `
+        <div class="think-card" data-think-id="${item.id}" style="background:${m.bg};">
+          <div class="think-text">${escapeHtml(item.text)}</div>
+          <div class="think-foot">
+            <span class="think-mood-pill">${escapeHtml(m.label)}</span>
+            <span>${formatIsoStamp(item.createdAt)}</span>
+          </div>
+          ${isExp ? `
+            <div class="think-actions">
+              <button type="button" class="todo-opt-btn" data-think-edit="${item.id}" style="background:rgba(30,36,48,0.08);border-color:transparent;color:var(--ink-think);">sửa</button>
+              <button type="button" class="todo-opt-btn is-delete" data-think-del="${item.id}">xóa</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    els.thinkList.querySelectorAll('.think-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-think-edit]') || e.target.closest('[data-think-del]')) return;
+        const id = card.dataset.thinkId;
+        state.expandedThinkId = state.expandedThinkId === id ? null : id;
+        renderThinks();
+      });
+    });
+
+    els.thinkList.querySelectorAll('[data-think-edit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.thinkItems.find((x) => x.id === btn.dataset.thinkEdit);
+        if (item) openSheet('think-form', item);
+      });
+    });
+
+    els.thinkList.querySelectorAll('[data-think-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.thinkItems = state.thinkItems.filter((x) => x.id !== btn.dataset.thinkDel);
+        state.expandedThinkId = null;
+        saveThinkItems();
+        renderThinks();
+        showToast('Đã xóa ghi chú');
+      });
+    });
+
+    if (CARDS[state.activeCard]?.id === 'think') updateBottomStamp();
+    requestAnimationFrame(updateThinkOverflowMask);
+  }
+
+  function renderThinkFormSheet(existing = null) {
+    let pickedMood = existing?.mood || 'calm';
+    els.sheetBody.innerHTML = `
+      <textarea id="thinkInput" class="field-place" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:118px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
+      <div class="think-mood-row">
+        ${THINK_MOODS.map((m) => `
+          <button type="button" class="think-mood-opt ${m.id === pickedMood ? 'is-selected' : ''}" data-pick-mood="${m.id}">${escapeHtml(m.label)}</button>
+        `).join('')}
+      </div>
+      <div class="sheet-actions">
+        <button type="button" id="cancelThinkBtn" class="btn-icon-cancel is-think-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="saveThinkBtn" class="btn-icon-save is-think-save" aria-label="Lưu ghi chú">${ICON_PLUS}</button>
+      </div>
+    `;
+
+    els.sheetBody.querySelectorAll('[data-pick-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pickedMood = btn.dataset.pickMood;
+        els.sheetBody.querySelectorAll('[data-pick-mood]').forEach((b) => {
+          b.classList.toggle('is-selected', b.dataset.pickMood === pickedMood);
+        });
+      });
+    });
+
+    document.getElementById('cancelThinkBtn').addEventListener('click', closeSheet);
+    document.getElementById('saveThinkBtn').addEventListener('click', () => {
+      const inp = document.getElementById('thinkInput');
+      const text = (inp?.value || '').trim();
+      if (!text) { inp?.focus(); return; }
+      if (existing) {
+        existing.text = text;
+        existing.mood = pickedMood;
+      } else {
+        state.thinkItems.unshift({
+          id: `th_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text,
+          mood: pickedMood,
+          createdAt: new Date().toISOString()
+        });
+      }
+      saveThinkItems();
+      closeSheet();
+      renderThinks();
+    });
+
+    setTimeout(() => document.getElementById('thinkInput')?.focus(), 100);
+  }
+
+  function renderThinkMenuSheet() {
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" class="menu-item is-think-menu" data-think-filter="all">
+          <span class="menu-item-name">Tất cả suy nghĩ</span>
+          <span class="menu-item-desc">${state.thinkItems.length} ghi chú</span>
+        </button>
+        ${THINK_MOODS.map((m) => {
+          const cnt = state.thinkItems.filter((t) => t.mood === m.id).length;
+          return `
+            <button type="button" class="menu-item is-think-menu" data-think-filter="${m.id}">
+              <span class="menu-item-name">${escapeHtml(m.label)}</span>
+              <span class="menu-item-desc">${cnt}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+    els.sheetBody.querySelectorAll('[data-think-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.thinkFilterMood = btn.dataset.thinkFilter;
+        closeSheet();
+        renderThinks();
+      });
+    });
+  }
+
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
     setTimeout(() => {
@@ -4841,6 +5988,12 @@
   els.btnAddDrink.addEventListener('click', () => openSheet('place-drink', null));
   els.btnAddWatch.addEventListener('click', () => openSheet('place-watch', null));
   els.btnAddListen.addEventListener('click', () => openSheet('place-listen', null));
+  if (els.btnAddRead) els.btnAddRead.addEventListener('click', () => openSheet('place-read', null));
+  if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
+  if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
+  if (els.btnClearThinkFilter) {
+    els.btnClearThinkFilter.addEventListener('click', () => { state.thinkFilterMood = 'all'; renderThinks(); });
+  }
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
   if (els.btnOverviewSettings) {
     els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
@@ -4888,6 +6041,9 @@
   els.drinkGrid.addEventListener('scroll', () => updatePlacesOverflowMask('drink'), { passive: true });
   els.watchGrid.addEventListener('scroll', () => updatePlacesOverflowMask('watch'), { passive: true });
   els.listenGrid.addEventListener('scroll', () => updatePlacesOverflowMask('listen'), { passive: true });
+  if (els.readGrid) els.readGrid.addEventListener('scroll', () => updatePlacesOverflowMask('read'), { passive: true });
+  if (els.rememberGrid) els.rememberGrid.addEventListener('scroll', () => updatePlacesOverflowMask('remember'), { passive: true });
+  if (els.thinkList) els.thinkList.addEventListener('scroll', updateThinkOverflowMask, { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
   els.orbitView.addEventListener('click', (e) => {
@@ -4914,6 +6070,8 @@
     }
   });
 
+  state.soul = loadSoulState();
+  state.thinkItems = loadThinkItems();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoDragEngine();
@@ -4921,6 +6079,8 @@
   switchCard(0, 1);
   renderBudget();
   renderTodos();
+  renderSoulCard(false);
+  renderThinks();
   initPlacesStorage();
   updateBottomStamp();
   resyncActiveCardStatusBar(0);

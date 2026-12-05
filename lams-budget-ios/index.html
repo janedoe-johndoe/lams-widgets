@@ -12,13 +12,13 @@
   <meta id="themeColorMeta" name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=17" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=17" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=17" />
+  <link rel="manifest" href="./manifest.json?v=18" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=18" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=18" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop -->
@@ -166,6 +166,73 @@
         <div id="listenGrid" class="places-grid is-square-grid" aria-label="Danh sách nhạc"></div>
       </section>
 
+      <!-- ==================== CARD 7: WATER MY SOUL ==================== -->
+      <section id="cardSoul" class="card-pane is-hidden-right" data-card-index="6" aria-label="Water My Soul">
+        <div class="hero hero-soul">
+          <h1 class="hero-title is-soul-title">Water My Soul</h1>
+          <div id="soulSubMeta" class="soul-sub-meta">chậu #1 · 0/7 lần tưới</div>
+        </div>
+
+        <div id="soulStage" class="soul-stage" aria-label="Khu vực tưới cây"></div>
+      </section>
+
+      <!-- ==================== CARD 8: ALL I CAN READ ==================== -->
+      <section id="cardRead" class="card-pane is-hidden-right" data-card-index="7" aria-label="All I Can Read">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-read-title">All I Can Read</h1>
+          <div id="readCount" class="places-count is-read-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddRead" type="button" class="tactile-circle-btn is-read-circle" aria-label="Thêm sách / quote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="readGrid" class="places-grid" aria-label="Danh sách sách & trích dẫn"></div>
+      </section>
+
+      <!-- ==================== CARD 9: ALL I CAN REMEMBER ==================== -->
+      <section id="cardRemember" class="card-pane is-hidden-right" data-card-index="8" aria-label="All I Can Remember">
+        <div class="hero hero-places">
+          <h1 class="hero-title is-remember-title">All I Can Remember</h1>
+          <div id="rememberCount" class="places-count is-remember-count">0</div>
+
+          <div class="places-add-wrap">
+            <button id="btnAddRemember" type="button" class="tactile-circle-btn is-remember-circle" aria-label="Lưu kỷ niệm mới">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="rememberGrid" class="places-grid is-polaroid-grid" aria-label="Danh sách kỷ niệm"></div>
+      </section>
+
+      <!-- ==================== CARD 10: ALL I CAN THINK ==================== -->
+      <section id="cardThink" class="card-pane is-hidden-right" data-card-index="9" aria-label="All I Can Think">
+        <div class="hero">
+          <h1 class="hero-title is-think-title">All I Can Think</h1>
+
+          <div class="todo-add-wrap">
+            <button id="btnAddThink" type="button" class="tactile-circle-btn is-think-circle" aria-label="Viết ghi chú nhanh">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="thinkFilterChipWrap" class="todo-filter-wrap is-hidden">
+            <button id="btnClearThinkFilter" type="button" class="todo-filter-chip is-think-chip"></button>
+          </div>
+        </div>
+
+        <div id="thinkList" class="think-list" aria-label="Danh sách suy nghĩ"></div>
+      </section>
+
     </div>
 
     <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
@@ -258,7 +325,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V17</div>
+      <div id="appVersionTag" class="overview-version">V18</div>
       <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Sao lưu & khôi phục dữ liệu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.2" />
@@ -271,6 +338,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>

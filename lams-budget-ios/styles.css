@@ -5,6 +5,10 @@
   --bg-drink: #EDF6FC;
   --bg-watch: #F3EFFC;
   --bg-listen: #EEF8F2;
+  --bg-soul: #F2F6EA;
+  --bg-read: #F9F3E8;
+  --bg-remember: #FAF0F4;
+  --bg-think: #F2F4F8;
 
   --ink: #141416;
   --ink-todo: #292316;
@@ -12,6 +16,10 @@
   --ink-drink: #142330;
   --ink-watch: #221836;
   --ink-listen: #132A1F;
+  --ink-soul: #22301C;
+  --ink-read: #2E2216;
+  --ink-remember: #2F1A24;
+  --ink-think: #1E2430;
 
   --muted: rgba(20, 20, 22, 0.44);
   --muted-todo: rgba(41, 35, 22, 0.48);
@@ -19,16 +27,28 @@
   --muted-drink: rgba(20, 35, 48, 0.48);
   --muted-watch: rgba(34, 24, 54, 0.48);
   --muted-listen: rgba(19, 42, 31, 0.48);
+  --muted-soul: rgba(34, 48, 28, 0.50);
+  --muted-read: rgba(46, 34, 22, 0.48);
+  --muted-remember: rgba(47, 26, 36, 0.48);
+  --muted-think: rgba(30, 36, 48, 0.48);
 
   --accent-eat: #E25B64;
   --accent-drink: #2D8FD8;
   --accent-watch: #7C5CE6;
   --accent-listen: #1FA866;
+  --accent-soul: #4D8B4C;
+  --accent-read: #B86B2B;
+  --accent-remember: #C95B82;
+  --accent-think: #556B8D;
 
   --chip-eat: #F7E1D9;
   --chip-drink: #DCECF8;
   --chip-watch: #E6DDF8;
   --chip-listen: #D9F0E2;
+  --chip-soul: #E4EDD6;
+  --chip-read: #EFE3CE;
+  --chip-remember: #F2DCE5;
+  --chip-think: #E3E8F1;
 
   --pipe: rgba(20, 20, 22, 0.18);
   --hairline: rgba(20, 20, 22, 0.06);
@@ -65,6 +85,10 @@ html.theme-eat, body.theme-eat { background: var(--bg-eat); color: var(--ink-eat
 html.theme-drink, body.theme-drink { background: var(--bg-drink); color: var(--ink-drink); }
 html.theme-watch, body.theme-watch { background: var(--bg-watch); color: var(--ink-watch); }
 html.theme-listen, body.theme-listen { background: var(--bg-listen); color: var(--ink-listen); }
+html.theme-soul, body.theme-soul { background: var(--bg-soul); color: var(--ink-soul); }
+html.theme-read, body.theme-read { background: var(--bg-read); color: var(--ink-read); }
+html.theme-remember, body.theme-remember { background: var(--bg-remember); color: var(--ink-remember); }
+html.theme-think, body.theme-think { background: var(--bg-think); color: var(--ink-think); }
 
 .bg-layer {
   position: fixed;
@@ -83,6 +107,10 @@ body.theme-eat .bg-layer { background: var(--bg-eat); }
 body.theme-drink .bg-layer { background: var(--bg-drink); }
 body.theme-watch .bg-layer { background: var(--bg-watch); }
 body.theme-listen .bg-layer { background: var(--bg-listen); }
+body.theme-soul .bg-layer { background: var(--bg-soul); }
+body.theme-read .bg-layer { background: var(--bg-read); }
+body.theme-remember .bg-layer { background: var(--bg-remember); }
+body.theme-think .bg-layer { background: var(--bg-think); }
 
 .is-hidden {
   display: none !important;
@@ -226,6 +254,10 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 .hero-title.is-drink-title { color: var(--ink-drink); }
 .hero-title.is-watch-title { color: var(--ink-watch); }
 .hero-title.is-listen-title { color: var(--ink-listen); }
+.hero-title.is-soul-title { color: var(--ink-soul); }
+.hero-title.is-read-title { color: var(--ink-read); }
+.hero-title.is-remember-title { color: var(--ink-remember); }
+.hero-title.is-think-title { color: var(--ink-think); }
 
 /* ==================== CARD 1: BUDGET ==================== */
 .hero-amount {
@@ -398,6 +430,31 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
   border-color: rgba(31, 168, 102, 0.16);
   box-shadow: 0 5px 15px rgba(31, 168, 102, 0.09), inset 0 1px 0 #FFFFFF;
   color: var(--accent-listen);
+}
+
+.tactile-circle-btn.is-read-circle {
+  width: 50px;
+  height: 50px;
+  background: #FDFBF6;
+  border-color: rgba(184, 107, 43, 0.16);
+  box-shadow: 0 5px 15px rgba(184, 107, 43, 0.09), inset 0 1px 0 #FFFFFF;
+  color: var(--accent-read);
+}
+
+.tactile-circle-btn.is-remember-circle {
+  width: 50px;
+  height: 50px;
+  background: #FFF9FB;
+  border-color: rgba(201, 91, 130, 0.16);
+  box-shadow: 0 5px 15px rgba(201, 91, 130, 0.09), inset 0 1px 0 #FFFFFF;
+  color: var(--accent-remember);
+}
+
+.tactile-circle-btn.is-think-circle {
+  background: #FAFBFD;
+  border-color: rgba(85, 107, 141, 0.16);
+  box-shadow: 0 6px 16px rgba(85, 107, 141, 0.09), inset 0 1px 0 #FFFFFF;
+  color: var(--accent-think);
 }
 
 .todo-filter-wrap { margin-top: 12px; }
@@ -662,6 +719,20 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
   color: transparent;
 }
 
+.places-count.is-read-count {
+  background: linear-gradient(115deg, #D48A45 0%, #B86B2B 55%, #985220 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.places-count.is-remember-count {
+  background: linear-gradient(115deg, #E3789C 0%, #C95B82 55%, #A94B72 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .places-add-wrap {
   margin-top: 16px;
   display: flex;
@@ -737,6 +808,7 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 }
 
 .place-thumb-wrap {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
   border-radius: 13px;
@@ -745,9 +817,90 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
   border: 1px solid rgba(0, 0, 0, 0.05);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
 }
+.thumb-fav-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.90);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.16);
+  color: #F43F7A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.thumb-fav-badge svg {
+  width: 12px;
+  height: 12px;
+  fill: #F43F7A;
+  stroke: #F43F7A;
+}
+.place-thumb-wrap.is-polaroid .thumb-fav-badge {
+  right: 7px;
+  bottom: 14px;
+}
+.collection-thumb .thumb-fav-badge {
+  width: 16px;
+  height: 16px;
+  right: 4px;
+  bottom: 4px;
+}
+.collection-thumb .thumb-fav-badge svg {
+  width: 9.5px;
+  height: 9.5px;
+}
 .places-grid.is-square-grid .place-thumb-wrap,
 .place-thumb-wrap.is-square {
   aspect-ratio: 1 / 1;
+}
+
+/* Polaroid / Film frame aesthetic for All I Can Remember */
+.places-grid.is-polaroid-grid .place-thumb-wrap,
+.place-thumb-wrap.is-polaroid {
+  background: #FFFFFF;
+  padding: 4px 4px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(47, 26, 36, 0.08);
+  box-shadow: 0 5px 14px rgba(47, 26, 36, 0.09);
+}
+.places-grid.is-polaroid-grid .place-thumb-wrap img,
+.place-thumb-wrap.is-polaroid img,
+.places-grid.is-polaroid-grid .place-thumb-wrap .place-thumb-fallback,
+.place-thumb-wrap.is-polaroid .place-thumb-fallback {
+  border-radius: 4px;
+}
+
+/* Literary Quote fallback tile for All I Can Read */
+.place-thumb-quote {
+  width: 100%;
+  height: 100%;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.42;
+  overflow: hidden;
+}
+.place-thumb-quote-mark {
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.45;
+  margin-bottom: 4px;
+}
+.place-thumb-quote-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 
 .place-thumb-wrap img {
@@ -825,6 +978,7 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 .collection-card:active { transform: scale(0.94); }
 
 .collection-thumb {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
   border-radius: 8px;
@@ -1502,7 +1656,11 @@ body.theme-todo .bottom-stamp { color: rgba(41, 35, 22, 0.34); }
 body.theme-eat .bottom-stamp,
 body.theme-drink .bottom-stamp,
 body.theme-watch .bottom-stamp,
-body.theme-listen .bottom-stamp { display: none; }
+body.theme-listen .bottom-stamp,
+body.theme-read .bottom-stamp,
+body.theme-remember .bottom-stamp { display: none; }
+body.theme-soul .bottom-stamp { color: rgba(34, 48, 28, 0.38); }
+body.theme-think .bottom-stamp { color: rgba(30, 36, 48, 0.36); }
 
 .menu-trigger {
   width: 48px;
@@ -1546,6 +1704,10 @@ body.theme-eat .page-dot.is-active { background: var(--ink-eat); }
 body.theme-drink .page-dot.is-active { background: var(--ink-drink); }
 body.theme-watch .page-dot.is-active { background: var(--ink-watch); }
 body.theme-listen .page-dot.is-active { background: var(--ink-listen); }
+body.theme-soul .page-dot.is-active { background: var(--ink-soul); }
+body.theme-read .page-dot.is-active { background: var(--ink-read); }
+body.theme-remember .page-dot.is-active { background: var(--ink-remember); }
+body.theme-think .page-dot.is-active { background: var(--ink-think); }
 
 /* ==================== BOTTOM SHEET ==================== */
 .overlay {
@@ -1589,6 +1751,10 @@ body.theme-listen .page-dot.is-active { background: var(--ink-listen); }
 .sheet.is-drink-sheet { background: #F9FCFF; }
 .sheet.is-watch-sheet { background: #FAF8FF; }
 .sheet.is-listen-sheet { background: #F8FCF9; }
+.sheet.is-soul-sheet { background: #F9FBF5; }
+.sheet.is-read-sheet { background: #FDFBF6; }
+.sheet.is-remember-sheet { background: #FFF9FB; }
+.sheet.is-think-sheet { background: #FAFBFD; }
 
 .overlay.is-open .sheet { transform: translateY(0); }
 
@@ -1912,6 +2078,10 @@ textarea.field-place { resize: none; min-height: 64px; }
 .btn-icon-cancel.is-drink-cancel { background: var(--chip-drink); border-color: transparent; color: var(--muted-drink); }
 .btn-icon-cancel.is-watch-cancel { background: var(--chip-watch); border-color: transparent; color: var(--muted-watch); }
 .btn-icon-cancel.is-listen-cancel { background: var(--chip-listen); border-color: transparent; color: var(--muted-listen); }
+.btn-icon-cancel.is-soul-cancel { background: var(--chip-soul); border-color: transparent; color: var(--muted-soul); }
+.btn-icon-cancel.is-read-cancel { background: var(--chip-read); border-color: transparent; color: var(--muted-read); }
+.btn-icon-cancel.is-remember-cancel { background: var(--chip-remember); border-color: transparent; color: var(--muted-remember); }
+.btn-icon-cancel.is-think-cancel { background: var(--chip-think); border-color: transparent; color: var(--muted-think); }
 
 .btn-icon-save {
   height: 50px;
@@ -1930,6 +2100,10 @@ textarea.field-place { resize: none; min-height: 64px; }
 .btn-icon-save.is-drink-save { background: linear-gradient(115deg, #4BA3E8 0%, #2C8AD6 60%, #38B2C8 100%); box-shadow: 0 6px 16px rgba(45, 143, 216, 0.24); }
 .btn-icon-save.is-watch-save { background: linear-gradient(115deg, #9B72F2 0%, #7C5CE6 60%, #5E60CE 100%); box-shadow: 0 6px 16px rgba(124, 92, 230, 0.24); }
 .btn-icon-save.is-listen-save { background: linear-gradient(115deg, #34C77B 0%, #1FA866 60%, #169B7B 100%); box-shadow: 0 6px 16px rgba(31, 168, 102, 0.24); }
+.btn-icon-save.is-soul-save { background: linear-gradient(115deg, #5BA8D6 0%, #3B8EC4 60%, #4D8B4C 100%); box-shadow: 0 6px 16px rgba(59, 142, 196, 0.24); }
+.btn-icon-save.is-read-save { background: linear-gradient(115deg, #D48A45 0%, #B86B2B 60%, #985220 100%); box-shadow: 0 6px 16px rgba(184, 107, 43, 0.24); }
+.btn-icon-save.is-remember-save { background: linear-gradient(115deg, #E3789C 0%, #C95B82 60%, #A94B72 100%); box-shadow: 0 6px 16px rgba(201, 91, 130, 0.24); }
+.btn-icon-save.is-think-save { background: linear-gradient(115deg, #748CB2 0%, #556B8D 60%, #435776 100%); box-shadow: 0 6px 16px rgba(85, 107, 141, 0.24); }
 
 .btn-icon-cancel svg, .btn-icon-save svg { width: 22px; height: 22px; }
 
@@ -1954,6 +2128,10 @@ textarea.field-place { resize: none; min-height: 64px; }
 .menu-item.is-drink-menu { background: var(--chip-drink); border-color: transparent; }
 .menu-item.is-watch-menu { background: var(--chip-watch); border-color: transparent; }
 .menu-item.is-listen-menu { background: var(--chip-listen); border-color: transparent; }
+.menu-item.is-soul-menu { background: var(--chip-soul); border-color: transparent; }
+.menu-item.is-read-menu { background: var(--chip-read); border-color: transparent; }
+.menu-item.is-remember-menu { background: var(--chip-remember); border-color: transparent; }
+.menu-item.is-think-menu { background: var(--chip-think); border-color: transparent; }
 .menu-item:active { transform: scale(0.98); }
 
 .menu-item-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
@@ -1962,6 +2140,10 @@ textarea.field-place { resize: none; min-height: 64px; }
 .menu-item.is-drink-menu .menu-item-name { color: var(--ink-drink); }
 .menu-item.is-watch-menu .menu-item-name { color: var(--ink-watch); }
 .menu-item.is-listen-menu .menu-item-name { color: var(--ink-listen); }
+.menu-item.is-soul-menu .menu-item-name { color: var(--ink-soul); }
+.menu-item.is-read-menu .menu-item-name { color: var(--ink-read); }
+.menu-item.is-remember-menu .menu-item-name { color: var(--ink-remember); }
+.menu-item.is-think-menu .menu-item-name { color: var(--ink-think); }
 .menu-item-desc { font-size: 11px; color: var(--muted); text-align: right; }
 .menu-item.is-danger .menu-item-name { color: var(--red); }
 
@@ -1991,6 +2173,10 @@ textarea.field-place { resize: none; min-height: 64px; }
 .modal-view.is-drink-modal { background: var(--bg-drink); color: var(--ink-drink); }
 .modal-view.is-watch-modal { background: var(--bg-watch); color: var(--ink-watch); }
 .modal-view.is-listen-modal { background: var(--bg-listen); color: var(--ink-listen); }
+.modal-view.is-soul-modal { background: var(--bg-soul); color: var(--ink-soul); }
+.modal-view.is-read-modal { background: var(--bg-read); color: var(--ink-read); }
+.modal-view.is-remember-modal { background: var(--bg-remember); color: var(--ink-remember); }
+.modal-view.is-think-modal { background: var(--bg-think); color: var(--ink-think); }
 
 .modal-view.is-open {
   opacity: 1;
@@ -3003,6 +3189,498 @@ textarea.field-place { resize: none; min-height: 64px; }
 .overview-tile.is-drag-sibling {
   transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1) !important;
   will-change: transform;
+}
+
+/* ==================== CARD 7: WATER MY SOUL (HAND-DRAWN CRAYON PLANT) ==================== */
+.hero-soul {
+  padding-bottom: 4px;
+}
+.soul-sub-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-soul);
+  margin-top: 8px;
+  letter-spacing: 0.02em;
+}
+.soul-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 22px 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.soul-canvas-area {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  flex: 1;
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+}
+.soul-can-zone {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+.soul-can-btn {
+  position: relative;
+  width: 114px;
+  height: 92px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+  transform-origin: 45% 58%;
+  transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+.soul-can-btn.is-pouring {
+  transform: translate(-34px, 18px) rotate(-36deg) scale(1.06);
+}
+.soul-can-btn.is-shake {
+  animation: soulCanShake 0.36s ease;
+}
+@keyframes soulCanShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  55% { transform: rotate(9deg); }
+  80% { transform: rotate(-5deg); }
+}
+.soul-can-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 12px rgba(34, 48, 28, 0.10));
+}
+.soul-can-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #3B9AD9;
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(59, 154, 217, 0.32);
+  transition: transform 0.22s cubic-bezier(0.18, 1.4, 0.36, 1), opacity 0.2s ease;
+}
+.soul-can-badge.is-empty {
+  background: rgba(34, 48, 28, 0.14);
+  color: rgba(34, 48, 28, 0.56);
+  box-shadow: none;
+}
+.soul-can-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--muted-soul);
+  text-align: center;
+  max-width: 120px;
+  line-height: 1.3;
+}
+.soul-hold-bar {
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(34, 48, 28, 0.10);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.soul-hold-bar.is-active { opacity: 1; }
+.soul-hold-fill {
+  width: 0%;
+  height: 100%;
+  background: #3B9AD9;
+  border-radius: 999px;
+}
+
+/* Water stream droplets falling into the pot */
+.soul-drops-layer {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  width: 68px;
+  height: 118px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  transition: opacity 0.16s ease;
+}
+.soul-drops-layer.is-pouring {
+  opacity: 1;
+}
+.soul-drop {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #4AA8E8;
+  opacity: 0;
+}
+.soul-drops-layer.is-pouring .soul-drop {
+  animation: soulDropFall 0.62s ease-in infinite;
+}
+.soul-drop.d1 { left: 26px; top: 0; animation-delay: 0s; }
+.soul-drop.d2 { left: 36px; top: 6px; animation-delay: 0.14s; width: 6px; height: 9px; }
+.soul-drop.d3 { left: 19px; top: 10px; animation-delay: 0.28s; }
+.soul-drop.d4 { left: 42px; top: 4px; animation-delay: 0.42s; width: 6px; height: 10px; }
+.soul-drop.d5 { left: 30px; top: 2px; animation-delay: 0.52s; }
+@keyframes soulDropFall {
+  0% { transform: translate(12px, -6px) scale(0.7); opacity: 0; }
+  20% { opacity: 0.95; }
+  85% { opacity: 0.9; }
+  100% { transform: translate(-10px, 102px) scale(1.05); opacity: 0; }
+}
+
+.soul-plant-wrap {
+  width: 230px;
+  height: 240px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: bottom center;
+}
+.soul-plant-wrap.is-growing {
+  animation: soulPlantGrow 0.62s cubic-bezier(0.18, 1.38, 0.36, 1);
+}
+@keyframes soulPlantGrow {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.11, 0.94); }
+  65% { transform: scale(0.97, 1.07); }
+  100% { transform: scale(1); }
+}
+.soul-plant-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.soul-controls {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+.soul-progress-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.soul-pdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(34, 48, 28, 0.26);
+  background: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+.soul-pdot.is-filled {
+  background: var(--accent-soul);
+  border-color: var(--accent-soul);
+  transform: scale(1.12);
+}
+
+.soul-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.soul-drop-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(59, 154, 217, 0.34);
+  background: #F7FBFF;
+  color: #2E89C8;
+  box-shadow: 0 6px 18px rgba(59, 154, 217, 0.16), inset 0 1px 0 #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+}
+.soul-drop-btn:active { transform: scale(0.92); }
+.soul-drop-btn svg { width: 25px; height: 25px; }
+
+.soul-new-pot-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 13px 22px;
+  background: linear-gradient(115deg, #62A65F 0%, #4D8B4C 60%, #3E7748 100%);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(77, 139, 76, 0.26);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+.soul-new-pot-btn:active { transform: scale(0.95); }
+
+.soul-last-moment {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-soul);
+  text-align: center;
+  max-width: 290px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Water My Soul Gallery & Plant Detail */
+.soul-gal-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.soul-gal-stat {
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(34, 48, 28, 0.08);
+  text-align: center;
+}
+.soul-gal-stat-num {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--accent-soul);
+}
+.soul-gal-stat-lbl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-soul);
+  margin-top: 5px;
+}
+.soul-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 24px;
+}
+.soul-gal-tile {
+  border: 1px solid rgba(34, 48, 28, 0.09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.76);
+  padding: 8px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.13s ease;
+}
+.soul-gal-tile:active { transform: scale(0.95); }
+.soul-gal-svg-box {
+  width: 100%;
+  aspect-ratio: 1 / 1.08;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.soul-gal-tile-name {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-soul);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.soul-gal-tile-date {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted-soul);
+}
+.soul-moment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+}
+.soul-moment-row {
+  border-radius: 14px;
+  padding: 11px 13px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(34, 48, 28, 0.08);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.soul-moment-body { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.soul-moment-text { font-size: 12px; line-height: 1.42; color: var(--ink-soul); word-break: break-word; }
+.soul-moment-time { font-size: 10px; color: var(--muted-soul); margin-top: 4px; }
+
+/* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY MOOD NOTES) ==================== */
+.todo-filter-chip.is-think-chip {
+  background: rgba(85, 107, 141, 0.12);
+  color: var(--ink-think);
+}
+.think-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 22px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  scrollbar-width: none;
+}
+.think-list::-webkit-scrollbar { display: none; }
+.think-list.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+}
+.think-card {
+  border-radius: 16px;
+  border: 1px solid rgba(30, 36, 48, 0.08);
+  box-shadow: 0 3px 10px rgba(30, 36, 48, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+.think-card:active { transform: scale(0.985); }
+.think-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: var(--ink-think);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.think-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted-think);
+}
+.think-mood-pill {
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: rgba(30, 36, 48, 0.07);
+  color: var(--ink-think);
+  font-weight: 700;
+  font-size: 9.5px;
+}
+.think-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(30, 36, 48, 0.07);
+  animation: todoActionsIn 0.18s ease;
+}
+.think-mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.think-mood-opt {
+  border: 1px solid rgba(30, 36, 48, 0.12);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-think);
+  background: #FFFFFF;
+  cursor: pointer;
+}
+.think-mood-opt.is-selected {
+  background: var(--ink-think);
+  color: #FFFFFF;
+  border-color: var(--ink-think);
+  font-weight: 700;
+}
+
+/* ==================== RANDOM QUOTE / TIME CAPSULE POP-UP ==================== */
+.capsule-quote-box {
+  padding: 20px 14px;
+  border-radius: 18px;
+  font-family: var(--font-mono);
+  text-align: center;
+  margin-bottom: 12px;
+}
+.capsule-quote-mark {
+  font-size: 28px;
+  line-height: 1;
+  opacity: 0.35;
+  margin-bottom: 6px;
+}
+.capsule-quote-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.capsule-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.65;
+  margin-top: 8px;
+}
+.capsule-polaroid {
+  background: #FFFFFF;
+  padding: 8px 8px 18px;
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(47, 26, 36, 0.14);
+  margin: 0 auto 12px;
+  max-width: 230px;
+}
+.capsule-polaroid-img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.capsule-polaroid-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.capsule-polaroid-date {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(47, 26, 36, 0.56);
+  margin-top: 9px;
 }
 
 /* ==================== TOAST ==================== */
