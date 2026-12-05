@@ -6,6 +6,7 @@
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
   const PLACE_CATS_KEY = 'lams_place_cats_v1';
+  const TMDB_KEY_STORAGE = 'lams_tmdb_key_v1';
   const PLACES_FALLBACK_KEY = 'lams_places_v1';
   const IDB_NAME = 'lams_widgets_media_db';
   const IDB_STORE = 'kv';
@@ -107,6 +108,18 @@
 
   function savePlaceCats() {
     try { localStorage.setItem(PLACE_CATS_KEY, JSON.stringify(state.placeCats)); } catch {}
+  }
+
+  function loadTmdbKey() {
+    try { return (localStorage.getItem(TMDB_KEY_STORAGE) || '').trim(); } catch { return ''; }
+  }
+
+  function saveTmdbKey(val) {
+    try {
+      const clean = String(val || '').trim();
+      if (clean) localStorage.setItem(TMDB_KEY_STORAGE, clean);
+      else localStorage.removeItem(TMDB_KEY_STORAGE);
+    } catch {}
   }
 
   function getPlaceCategories(place) {
@@ -374,6 +387,279 @@
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
+  }
+
+  function compressImageUrl(url, maxWidth = 900, quality = 0.8) {
+    return new Promise((resolve) => {
+      if (!url) { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch {
+          resolve(url);
+        }
+      };
+      img.onerror = async () => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) { resolve(url); return; }
+          const blob = await res.blob();
+          const dataUrl = await compressImageFile(blob, maxWidth, quality);
+          resolve(dataUrl || url);
+        } catch {
+          resolve(url);
+        }
+      };
+      img.src = url;
+    });
+  }
+
+  /* ==================== ONLINE MEDIA SEARCH (MUSIC: APPLE MUSIC · MOVIES: TMDB / TVMAZE + ANILIST + WIKI) ==================== */
+  function stripHtmlTags(html) {
+    return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  async function searchMusicOnline(query) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    const fetchItunes = async (country) => {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song,album&country=${country}&limit=10`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const json = await res.json();
+      return Array.isArray(json.results) ? json.results : [];
+    };
+
+    let raw = await fetchItunes('vn').catch(() => []);
+    if (raw.length < 3) {
+      const us = await fetchItunes('us').catch(() => []);
+      raw = [...raw, ...us];
+    }
+
+    const seen = new Set();
+    const out = [];
+    raw.forEach((r) => {
+      const isAlbum = r.wrapperType === 'collection';
+      const title = (isAlbum ? r.collectionName : r.trackName) || r.collectionName || '';
+      const artist = r.artistName || '';
+      if (!title) return;
+      const key = `${normalizeSearchText(title)}|${normalizeSearchText(artist)}|${isAlbum ? 'a' : 's'}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const year = r.releaseDate ? String(r.releaseDate).slice(0, 4) : '';
+      const album = r.collectionName && r.collectionName !== title ? r.collectionName : '';
+      const priceStr = [album, year].filter(Boolean).join(' · ');
+      const thumbUrl = r.artworkUrl100 || r.artworkUrl60 || '';
+      const coverUrl = thumbUrl ? thumbUrl.replace(/\/\d+x\d+bb\./, '/600x600bb.') : '';
+      const genre = r.primaryGenreName || '';
+
+      out.push({
+        title,
+        address: artist,
+        price: priceStr,
+        note: '',
+        thumbUrl,
+        coverUrl,
+        badge: isAlbum ? 'Album' : (year || 'Nhạc'),
+        sub: [artist, year].filter(Boolean).join(' · '),
+        genreHints: [genre, isAlbum ? 'Album' : '']
+      });
+    });
+    return out.slice(0, 10);
+  }
+
+  async function searchMoviesWithTmdb(query, apiKey) {
+    const url = `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(apiKey)}&language=vi-VN&query=${encodeURIComponent(query)}&include_adult=false`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const list = Array.isArray(json.results) ? json.results : [];
+    return list
+      .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
+      .slice(0, 10)
+      .map((r) => {
+        const isTv = r.media_type === 'tv';
+        const title = r.title || r.name || r.original_title || r.original_name || '';
+        const date = r.release_date || r.first_air_date || '';
+        const year = date ? date.slice(0, 4) : '';
+        const poster = r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '';
+        const thumb = r.poster_path ? `https://image.tmdb.org/t/p/w185${r.poster_path}` : '';
+        const rating = r.vote_average ? `★ ${Number(r.vote_average).toFixed(1)}` : '';
+        return {
+          title,
+          address: isTv ? 'Phim bộ' : 'Phim lẻ',
+          price: [year, rating].filter(Boolean).join(' · '),
+          note: (r.overview || '').trim(),
+          thumbUrl: thumb,
+          coverUrl: poster,
+          badge: isTv ? 'Phim bộ' : 'Phim lẻ',
+          sub: [year, rating].filter(Boolean).join(' · '),
+          genreHints: [isTv ? 'Phim bộ' : 'Phim lẻ']
+        };
+      });
+  }
+
+  async function searchMoviesFree(query) {
+    const tvPromise = fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => (Array.isArray(arr) ? arr.slice(0, 5) : []).map((entry) => {
+        const s = entry.show || {};
+        const year = s.premiered ? String(s.premiered).slice(0, 4) : '';
+        const platform = s.webChannel?.name || s.network?.name || 'Phim bộ';
+        const runtime = s.averageRuntime ? `${s.averageRuntime}p/tập` : '';
+        return {
+          title: s.name || '',
+          address: platform,
+          price: [year, runtime].filter(Boolean).join(' · '),
+          note: stripHtmlTags(s.summary || '').slice(0, 220),
+          thumbUrl: s.image?.medium || '',
+          coverUrl: s.image?.original || s.image?.medium || '',
+          badge: 'Series',
+          sub: [platform, year].filter(Boolean).join(' · '),
+          genreHints: ['Phim bộ', ...(Array.isArray(s.genres) ? s.genres : [])]
+        };
+      })).catch(() => []);
+
+    const aniPromise = fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: 'query($s:String){Page(perPage:4){media(search:$s,type:ANIME){title{romaji english} startDate{year} episodes format genres description(asHtml:false) coverImage{medium large}}}}',
+        variables: { s: query }
+      })
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const list = json?.data?.Page?.media || [];
+        return list.map((m) => {
+          const title = m.title?.english || m.title?.romaji || '';
+          const year = m.startDate?.year ? String(m.startDate.year) : '';
+          const eps = m.episodes ? `${m.episodes} tập` : '';
+          const isMovie = m.format === 'MOVIE';
+          return {
+            title,
+            address: 'Anime',
+            price: [year, eps].filter(Boolean).join(' · '),
+            note: stripHtmlTags(m.description || '').slice(0, 220),
+            thumbUrl: m.coverImage?.medium || '',
+            coverUrl: m.coverImage?.large || m.coverImage?.medium || '',
+            badge: 'Anime',
+            sub: [year, eps].filter(Boolean).join(' · '),
+            genreHints: ['Anime', isMovie ? 'Phim lẻ' : 'Phim bộ', ...(Array.isArray(m.genres) ? m.genres : [])]
+          };
+        });
+      }).catch(() => []);
+
+    const wikiFetch = (lang, suffix) => {
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${query} ${suffix}`)}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`;
+      return fetch(url)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          const pages = Object.values(json?.query?.pages || {});
+          return pages
+            .filter((pg) => {
+              const txt = `${pg.title || ''} ${pg.extract || ''}`.toLowerCase();
+              return txt.includes('phim') || txt.includes('film') || txt.includes('movie') || txt.includes('series') || txt.includes('điện ảnh');
+            })
+            .map((pg) => {
+              const cleanTitle = String(pg.title || '').replace(/\s*\([^)]*(?:phim|film|movie|series)[^)]*\)\s*$/i, '').trim();
+              const extract = String(pg.extract || '').trim();
+              const yearMatch = extract.match(/\b(19\d{2}|20\d{2})\b/);
+              const year = yearMatch ? yearMatch[1] : '';
+              const imgUrl = pg.thumbnail?.source || '';
+              return {
+                title: cleanTitle || pg.title || '',
+                address: 'Phim lẻ',
+                price: year,
+                note: extract.slice(0, 220),
+                thumbUrl: imgUrl,
+                coverUrl: imgUrl,
+                badge: 'Phim',
+                sub: [year, lang === 'vi' ? 'Wiki VN' : 'Wiki'].filter(Boolean).join(' · '),
+                genreHints: ['Phim lẻ']
+              };
+            });
+        }).catch(() => []);
+    };
+
+    const [tvRes, aniRes, viWikiRes, enWikiRes] = await Promise.all([
+      tvPromise,
+      aniPromise,
+      wikiFetch('vi', 'phim'),
+      wikiFetch('en', 'film')
+    ]);
+
+    const combined = [...viWikiRes, ...tvRes, ...aniRes, ...enWikiRes];
+    const seen = new Set();
+    const out = [];
+    combined.forEach((it) => {
+      if (!it.title) return;
+      const key = normalizeSearchText(it.title);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(it);
+    });
+    // Prefer items that have a cover image
+    out.sort((a, b) => (b.coverUrl ? 1 : 0) - (a.coverUrl ? 1 : 0));
+    return out.slice(0, 10);
+  }
+
+  async function searchMoviesOnline(query) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    const tmdbKey = loadTmdbKey();
+    if (tmdbKey) {
+      const tmdbRes = await searchMoviesWithTmdb(q, tmdbKey).catch(() => []);
+      if (tmdbRes.length > 0) return tmdbRes;
+    }
+    return searchMoviesFree(q);
+  }
+
+  function matchCatsFromHints(kind, hints) {
+    const available = state.placeCats[kind] || [];
+    if (!hints || hints.length === 0 || available.length === 0) return [];
+    const joined = normalizeSearchText(hints.join(' '));
+    const matched = [];
+    const checks = [
+      { keys: ['anime'], match: ['anime'] },
+      { keys: ['phim bo', 'series', 'tv'], match: ['phim bo'] },
+      { keys: ['phim le', 'movie', 'film'], match: ['phim le'] },
+      { keys: ['action', 'hanh dong', 'adventure', 'sci-fi'], match: ['hanh dong'] },
+      { keys: ['comedy', 'hai', 'chill', 'slice of life'], match: ['hai', 'chill'] },
+      { keys: ['horror', 'kinh di', 'thriller'], match: ['kinh di'] },
+      { keys: ['romance', 'tinh cam', 'drama'], match: ['tinh cam'] },
+      { keys: ['pop', 'v-pop', 'k-pop'], match: ['pop'] },
+      { keys: ['hip-hop', 'rap'], match: ['rap', 'hip-hop'] },
+      { keys: ['indie', 'alternative', 'singer/songwriter'], match: ['indie'] },
+      { keys: ['ballad', 'r&b', 'soul', 'acoustic'], match: ['ballad'] },
+      { keys: ['chill', 'lo-fi', 'lofi', 'electronic', 'ambient'], match: ['chill'] }
+    ];
+    available.forEach((cat) => {
+      const nc = normalizeSearchText(cat);
+      if (joined.includes(nc)) {
+        if (!matched.includes(cat)) matched.push(cat);
+        return;
+      }
+      checks.forEach((rule) => {
+        if (rule.keys.some((k) => joined.includes(k)) && rule.match.some((m) => nc.includes(m))) {
+          if (!matched.includes(cat)) matched.push(cat);
+        }
+      });
+    });
+    return matched;
   }
 
   /* ==================== STATE ==================== */
@@ -1911,8 +2197,25 @@
     if (catsChanged) savePlaceCats();
     let isCatDdOpen = false;
     let isAddingCustomCat = false;
+    const supportsOnlineSearch = (kind === 'watch' || kind === 'listen');
+    const searchPlaceholder = kind === 'listen'
+      ? 'tìm bài hát / album trên mạng...'
+      : 'tìm phim / anime trên mạng...';
 
     els.sheetBody.innerHTML = `
+      ${supportsOnlineSearch ? `
+        <div id="mediaSearchBox" class="media-search-box">
+          <div class="media-search-row">
+            <div class="media-search-input-wrap" style="background:${cfg.chip};color:${cfg.ink};">
+              ${ICON_SEARCH}
+              <input id="mediaSearchInput" class="media-search-input" type="search" placeholder="${searchPlaceholder}" autocomplete="off" />
+            </div>
+            <button type="button" id="mediaSearchGo" class="media-search-go" style="background:${cfg.btnGrad};">tìm</button>
+          </div>
+          <div id="mediaSearchResults" class="media-search-results"></div>
+        </div>
+      ` : ''}
+
       <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
 
       <div id="pCatWrap" class="cat-dd-wrap">
@@ -2151,7 +2454,106 @@
     });
 
     renderDrafts();
-    setTimeout(() => document.getElementById('pName')?.focus(), 140);
+
+    if (supportsOnlineSearch) {
+      const msInput = document.getElementById('mediaSearchInput');
+      const msGo = document.getElementById('mediaSearchGo');
+      const msResults = document.getElementById('mediaSearchResults');
+      let searchSeq = 0;
+      let debounceTimer = null;
+
+      async function runOnlineSearch() {
+        const q = (msInput?.value || '').trim();
+        if (!q) {
+          if (msResults) msResults.innerHTML = '';
+          return;
+        }
+        const mySeq = ++searchSeq;
+        if (msResults) msResults.innerHTML = `<div class="media-search-status" style="color:${cfg.ink};">đang tìm kiếm...</div>`;
+
+        const results = kind === 'listen'
+          ? await searchMusicOnline(q)
+          : await searchMoviesOnline(q);
+
+        if (mySeq !== searchSeq || !msResults) return;
+        if (results.length === 0) {
+          msResults.innerHTML = `<div class="media-search-status" style="color:${cfg.ink};">không tìm thấy kết quả</div>`;
+          return;
+        }
+
+        const sqClass = cfg.isSquare ? 'is-square' : '';
+        msResults.innerHTML = results.map((item, idx) => `
+          <button type="button" class="media-res-item" data-ms-idx="${idx}" style="background:${cfg.chip};color:${cfg.ink};">
+            <div class="media-res-thumb ${sqClass}">
+              ${item.thumbUrl
+                ? `<img src="${escapeHtml(item.thumbUrl)}" alt="" loading="lazy" />`
+                : `<div class="place-thumb-fallback" style="background:rgba(0,0,0,0.06);color:${cfg.muted};font-size:13px;">${escapeHtml(item.title.slice(0, 1).toUpperCase())}</div>`
+              }
+            </div>
+            <div class="media-res-info">
+              <div class="media-res-title">${escapeHtml(item.title)}</div>
+              ${item.sub ? `<div class="media-res-sub">${escapeHtml(item.sub)}</div>` : ''}
+            </div>
+            ${item.badge ? `<span class="media-res-badge">${escapeHtml(item.badge)}</span>` : ''}
+          </button>
+        `).join('');
+
+        msResults.querySelectorAll('[data-ms-idx]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const picked = results[parseInt(btn.dataset.msIdx, 10)];
+            if (!picked) return;
+
+            document.getElementById('pName').value = picked.title || '';
+            if (picked.address) document.getElementById('pAddr').value = picked.address;
+            if (picked.price) document.getElementById('pPrice').value = picked.price;
+            const noteEl = document.getElementById('pNote');
+            if (picked.note && noteEl && (!existingPlace || !noteEl.value.trim())) {
+              noteEl.value = picked.note;
+            }
+
+            const suggestedCats = matchCatsFromHints(kind, picked.genreHints);
+            if (suggestedCats.length > 0 && draftCategories.length === 0) {
+              draftCategories = suggestedCats;
+              renderCategoryDropdown();
+            }
+
+            msResults.innerHTML = '';
+            if (picked.coverUrl) {
+              showToast('Đang tải ảnh bìa...');
+              const dataUrl = await compressImageUrl(picked.coverUrl);
+              if (dataUrl) {
+                draftPhotos.unshift(dataUrl);
+                draftThumb = 0;
+                renderDrafts();
+              }
+            }
+          });
+        });
+      }
+
+      if (msGo) msGo.addEventListener('click', runOnlineSearch);
+      if (msInput) {
+        msInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(debounceTimer);
+            runOnlineSearch();
+          }
+        });
+        msInput.addEventListener('input', () => {
+          clearTimeout(debounceTimer);
+          const v = msInput.value.trim();
+          if (!v) {
+            if (msResults) msResults.innerHTML = '';
+            return;
+          }
+          debounceTimer = setTimeout(runOnlineSearch, 480);
+        });
+      }
+      setTimeout(() => (existingPlace ? document.getElementById('pName') : msInput)?.focus(), 140);
+    } else {
+      setTimeout(() => document.getElementById('pName')?.focus(), 140);
+    }
   }
 
   /* --- Category Manager Sheet (Rename / Delete / Add Categories in My Collections) --- */
@@ -2370,6 +2772,7 @@
         dailyTemplates: state.dailyTemplates,
         cardOrder: CARDS.map((c) => c.id),
         placeCats: state.placeCats,
+        tmdbKey: loadTmdbKey(),
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
@@ -2475,6 +2878,10 @@
       savePlaceCats();
     }
 
+    if (typeof data.tmdbKey === 'string') {
+      saveTmdbKey(data.tmdbKey);
+    }
+
     if (data.places && typeof data.places === 'object') {
       await Promise.all(PLACE_KINDS.map((k) => {
         state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
@@ -2558,7 +2965,31 @@
     });
   }
 
+  function renderTmdbKeySheet() {
+    const curKey = loadTmdbKey();
+    els.sheetBody.innerHTML = `
+      <div class="cat-mgr-head" style="color:var(--ink);">
+        <h3 class="cat-mgr-title">TMDB API Key (Phim)</h3>
+        <div class="cat-mgr-sub">dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)</div>
+      </div>
+      <input id="tmdbKeyInput" class="field-note" type="text" placeholder="dán TMDB API key..." value="${escapeHtml(curKey)}" autocomplete="off" style="margin-top:0;" />
+      <div class="sheet-actions">
+        <button type="button" id="tmdbCancelBtn" class="btn-icon-cancel" aria-label="Quay lại">${ICON_CLOSE}</button>
+        <button type="button" id="tmdbSaveBtn" class="btn-icon-save is-watch-save" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">lưu</button>
+      </div>
+    `;
+    document.getElementById('tmdbCancelBtn').addEventListener('click', renderBackupSheet);
+    document.getElementById('tmdbSaveBtn').addEventListener('click', () => {
+      const val = document.getElementById('tmdbKeyInput')?.value || '';
+      saveTmdbKey(val);
+      renderBackupSheet();
+      showToast(val.trim() ? 'Đã lưu TMDB Key' : 'Đã xóa TMDB Key');
+    });
+    setTimeout(() => document.getElementById('tmdbKeyInput')?.focus(), 80);
+  }
+
   function renderBackupSheet() {
+    const hasTmdb = Boolean(loadTmdbKey());
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="btnExportBackup" class="menu-item">
@@ -2570,12 +3001,18 @@
           <span class="menu-item-desc">chọn tệp khôi phục 100%</span>
           <input id="backupImportInput" class="backup-file-input" type="file" accept=".json,application/json,text/plain" />
         </label>
+        <button type="button" id="btnTmdbConfig" class="menu-item">
+          <span class="menu-item-name">TMDB Key (phim)</span>
+          <span class="menu-item-desc">${hasTmdb ? 'đã gắn ✓' : 'tùy chọn'}</span>
+        </button>
       </div>
     `;
 
     document.getElementById('btnExportBackup').addEventListener('click', () => {
       exportAllDataToFile();
     });
+
+    document.getElementById('btnTmdbConfig').addEventListener('click', renderTmdbKeySheet);
 
     document.getElementById('backupImportInput').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -3099,7 +3536,6 @@
       if (p.favorite) spawnHeartBurst(els.btnDetailFav);
     }
     if (navigator.vibrate) navigator.vibrate(14);
-    showToast(p.favorite ? 'Đã thêm vào My Favorite ♥' : 'Đã bỏ khỏi My Favorite');
   }
 
   /* --- Shareable PNG Card Generator & Pop-up (Messenger, IG, TikTok, Save Image) --- */
@@ -3409,7 +3845,6 @@
         <div class="share-preview-frame">
           <img class="share-preview-img" src="${dataUrl}" alt="${escapeHtml(p.name)}" />
         </div>
-        <div class="share-hint">gửi Messenger, IG, TikTok · hoặc giữ ảnh để lưu</div>
         <div class="share-actions">
           <button type="button" id="shareCloseBtn" class="share-btn" style="background:${cfg.chip};color:${cfg.ink};">đóng</button>
           <button type="button" id="shareSendBtn" class="share-btn" style="background:${cfg.btnGrad};color:#FFFFFF;">
@@ -3553,7 +3988,7 @@
     }
 
     renderDetail();
-    showModal(p.name, kind, { showDetailTools: true });
+    showModal(cfg.title, kind, { showDetailTools: true });
   }
 
   /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME + MULTI-CATEGORY FILTER) ==================== */
