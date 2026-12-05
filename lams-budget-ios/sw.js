@@ -1,13 +1,13 @@
-const CACHE_NAME = 'lams-budget-v13';
+const CACHE_NAME = 'lams-budget-v14';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=13',
-  './app.js?v=13',
-  './manifest.json?v=13',
-  './icons/icon-192.png?v=13',
-  './icons/icon-512.png?v=13',
-  './icons/apple-touch-icon.png?v=13'
+  './styles.css?v=14',
+  './app.js?v=14',
+  './manifest.json?v=14',
+  './icons/icon-192.png?v=14',
+  './icons/icon-512.png?v=14',
+  './icons/apple-touch-icon.png?v=14'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  // Never intercept cross-origin API/CDN requests (Apple Music, TMDB, TVMaze, AniList, Wiki)
+  if (url.origin !== self.location.origin && !isFont) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

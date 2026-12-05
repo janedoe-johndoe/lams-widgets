@@ -389,9 +389,27 @@
     });
   }
 
-  function compressImageUrl(url, maxWidth = 900, quality = 0.8) {
+  async function compressImageUrl(url, maxWidth = 900, quality = 0.8) {
+    if (!url) return null;
+    if (String(url).startsWith('data:')) return url;
+
+    // 1) Prefer CORS fetch with cache:'no-store' to avoid iOS Safari non-CORS <img> cache poisoning
+    try {
+      const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob && blob.size > 0 && (!blob.type || blob.type.startsWith('image/'))) {
+          const dataUrl = await compressImageFile(blob, maxWidth, quality);
+          if (dataUrl && String(dataUrl).startsWith('data:image/')) return dataUrl;
+        }
+      }
+    } catch {
+      // Fall through to canvas image loader
+    }
+
+    // 2) Fallback: load via Image(crossOrigin='anonymous') with cache-busting query param
     return new Promise((resolve) => {
-      if (!url) { resolve(null); return; }
+      const sep = url.includes('?') ? '&' : '?';
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -411,18 +429,8 @@
           resolve(url);
         }
       };
-      img.onerror = async () => {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) { resolve(url); return; }
-          const blob = await res.blob();
-          const dataUrl = await compressImageFile(blob, maxWidth, quality);
-          resolve(dataUrl || url);
-        } catch {
-          resolve(url);
-        }
-      };
-      img.src = url;
+      img.onerror = () => resolve(url);
+      img.src = `${url}${sep}_agcors=1`;
     });
   }
 
@@ -2186,6 +2194,8 @@
     const cfg = PLACE_THEMES[kind];
     let draftPhotos = existingPlace && Array.isArray(existingPlace.photos) ? [...existingPlace.photos] : [];
     let draftThumb = existingPlace ? (existingPlace.thumbIndex || 0) : 0;
+    let lastAutoPhotoSrc = null;
+    let savedItemRef = existingPlace || null;
     let draftCategories = existingPlace ? getPlaceCategories(existingPlace) : [];
     let catsChanged = false;
     draftCategories.forEach((c) => {
@@ -2433,6 +2443,7 @@
 
       if (existingPlace) {
         Object.assign(existingPlace, data);
+        savedItemRef = existingPlace;
         savePlaces(kind);
         closeSheet();
         renderPlaces(kind);
@@ -2442,10 +2453,12 @@
           else openPlaceDetail(kind, existingPlace.id);
         }
       } else {
-        state.places[kind].unshift({
+        const newItem = {
           id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           ...data
-        });
+        };
+        savedItemRef = newItem;
+        state.places[kind].unshift(newItem);
         savePlaces(kind);
         closeSheet();
         renderPlaces(kind);
@@ -2506,10 +2519,6 @@
             document.getElementById('pName').value = picked.title || '';
             if (picked.address) document.getElementById('pAddr').value = picked.address;
             if (picked.price) document.getElementById('pPrice').value = picked.price;
-            const noteEl = document.getElementById('pNote');
-            if (picked.note && noteEl && (!existingPlace || !noteEl.value.trim())) {
-              noteEl.value = picked.note;
-            }
 
             const suggestedCats = matchCatsFromHints(kind, picked.genreHints);
             if (suggestedCats.length > 0 && draftCategories.length === 0) {
@@ -2518,14 +2527,35 @@
             }
 
             msResults.innerHTML = '';
-            if (picked.coverUrl) {
-              showToast('Đang tải ảnh bìa...');
-              const dataUrl = await compressImageUrl(picked.coverUrl);
-              if (dataUrl) {
-                draftPhotos.unshift(dataUrl);
-                draftThumb = 0;
-                renderDrafts();
+            const rawUrl = picked.coverUrl || picked.thumbUrl;
+            if (rawUrl) {
+              // Immediately attach cover photo as thumbnail at t=0ms so user sees it & Save always has it!
+              if (lastAutoPhotoSrc) {
+                const prevIdx = draftPhotos.indexOf(lastAutoPhotoSrc);
+                if (prevIdx !== -1) draftPhotos.splice(prevIdx, 1);
               }
+              draftPhotos.unshift(rawUrl);
+              draftThumb = 0;
+              lastAutoPhotoSrc = rawUrl;
+              renderDrafts();
+
+              // Silently upgrade the remote URL to an offline compressed base64 JPEG in the background
+              compressImageUrl(rawUrl).then((dataUrl) => {
+                if (!dataUrl || dataUrl === rawUrl) return;
+                const dIdx = draftPhotos.indexOf(rawUrl);
+                if (dIdx !== -1) {
+                  draftPhotos[dIdx] = dataUrl;
+                  if (lastAutoPhotoSrc === rawUrl) lastAutoPhotoSrc = dataUrl;
+                  if (document.getElementById('draftPhotosRow')) renderDrafts();
+                }
+                if (savedItemRef && Array.isArray(savedItemRef.photos)) {
+                  const sIdx = savedItemRef.photos.indexOf(rawUrl);
+                  if (sIdx !== -1) {
+                    savedItemRef.photos[sIdx] = dataUrl;
+                    savePlaces(kind);
+                  }
+                }
+              });
             }
           });
         });
@@ -3584,13 +3614,16 @@
     return lines;
   }
 
-  function loadImageEl(src) {
+  async function loadImageEl(src) {
+    if (!src) return null;
+    const safeSrc = String(src).startsWith('data:') ? src : (await compressImageUrl(src));
     return new Promise((resolve) => {
-      if (!src) { resolve(null); return; }
+      if (!safeSrc) { resolve(null); return; }
       const img = new Image();
+      if (!String(safeSrc).startsWith('data:')) img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = src;
+      img.src = safeSrc;
     });
   }
 
