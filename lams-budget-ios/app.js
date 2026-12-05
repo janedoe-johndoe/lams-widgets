@@ -478,22 +478,43 @@
     const q = String(query || '').trim();
     if (!q) return [];
 
-    // Use native JSONP for Apple iTunes Search API (works 100% reliably on iOS Safari PWA)
+    // 1) Primary: CORS fetch + res.text() + JSON.parse() (Safari blocks <script> JSONP when Content-Disposition: attachment is sent,
+    //    whereas CORS fetch ignores Content-Disposition and reads Apple's Access-Control-Allow-Origin: * response cleanly!)
+    const fetchItunesCors = async (country, entity, limit) => {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${country}&limit=${limit}`;
+      try {
+        const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+        if (!res.ok) return null;
+        const text = await res.text();
+        const json = JSON.parse(text);
+        return Array.isArray(json?.results) ? json.results : [];
+      } catch {
+        return null;
+      }
+    };
+
+    // 2) Secondary fallback: JSONP in case a proxy blocks CORS fetch
     const fetchItunesJsonp = async (country, entity, limit) => {
       const cbName = `__agItunes_${++jsonpSeq}_${Date.now()}`;
       const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${country}&limit=${limit}&callback=${cbName}`;
-      const json = await loadJsonp(url, cbName, 8000);
+      const json = await loadJsonp(url, cbName, 6000);
       return Array.isArray(json?.results) ? json.results : [];
     };
 
+    const queryItunes = async (country, entity, limit) => {
+      const corsRes = await fetchItunesCors(country, entity, limit);
+      if (corsRes !== null) return corsRes;
+      return fetchItunesJsonp(country, entity, limit);
+    };
+
     const [vnSongs, vnAlbums] = await Promise.all([
-      fetchItunesJsonp('vn', 'song', 10),
-      fetchItunesJsonp('vn', 'album', 5)
+      queryItunes('vn', 'song', 10),
+      queryItunes('vn', 'album', 5)
     ]);
 
     let raw = [...vnSongs, ...vnAlbums];
     if (raw.length < 4) {
-      const usSongs = await fetchItunesJsonp('us', 'song', 8);
+      const usSongs = await queryItunes('us', 'song', 8);
       raw = [...raw, ...usSongs];
     }
 
@@ -527,6 +548,40 @@
         genreHints: [genre, isAlbum ? 'Album' : '']
       });
     });
+
+    // 3) Ultimate fallback: LRCLIB (pure JSON + CORS *, covers VN + Global tracks even if iTunes is blocked by ISP)
+    if (out.length === 0) {
+      try {
+        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { mode: 'cors' });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            list.forEach((r) => {
+              const title = r.trackName || r.name || '';
+              const artist = r.artistName || '';
+              if (!title) return;
+              const key = `${normalizeSearchText(title)}|${normalizeSearchText(artist)}`;
+              if (seen.has(key)) return;
+              seen.add(key);
+              out.push({
+                title,
+                address: artist,
+                price: r.albumName && r.albumName !== title ? r.albumName : '',
+                note: '',
+                thumbUrl: '',
+                coverUrl: '',
+                badge: 'Nhạc',
+                sub: [artist, r.albumName].filter(Boolean).join(' · '),
+                genreHints: []
+              });
+            });
+          }
+        }
+      } catch {
+        // Ignore fallback error
+      }
+    }
+
     return out.slice(0, 12);
   }
 
