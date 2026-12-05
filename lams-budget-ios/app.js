@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V28';
+  const APP_VERSION = 'V29';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -5416,38 +5416,75 @@
   }
 
   /* ==================== CARD 7: WATER MY SOUL (HAND-DRAWN CRAYON PLANT) ==================== */
-  const SOUL_POT_SHAPES = ['terracotta', 'round', 'striped', 'tall', 'scallop'];
-  const SOUL_POT_COLORS = ['#D98A6C', '#C89B6E', '#8EA89C', '#B98EA7', '#D6AE68', '#7E9EB8', '#C27D78', '#9CA87D'];
+  const SOUL_POT_SHAPES = ['terracotta', 'round', 'striped', 'tall', 'scallop', 'teacup', 'hex', 'footed', 'amphora', 'basket'];
+  const SOUL_POT_PATTERNS = ['plain', 'stripes', 'dots', 'waves', 'checkers', 'hearts', 'stars', 'terrazzo'];
+  const SOUL_POT_COLORS = [
+    '#D98A6C', '#C89B6E', '#8EA89C', '#B98EA7', '#D6AE68', '#7E9EB8', '#C27D78',
+    '#9CA87D', '#EAE0CE', '#EED286', '#E9B4A6', '#9BA9D4', '#B4C89E', '#B87856'
+  ];
+  const SOUL_FORMS = [
+    'single_tall', 'twin_arch', 'bouquet', 'bushy', 'weeping', 'spiral_vine',
+    'bonsai_tree', 'rosette', 'cactus_family', 'bamboo_stalks', 'fern_fountain', 'umbrella_tree'
+  ];
+  const SOUL_LEAF_STYLES = ['oval', 'heart', 'monstera', 'needle', 'round', 'maple', 'teardrop', 'clover', 'fern', 'succulent'];
+  const SOUL_BLOOM_STYLES = [
+    'daisy', 'sunflower', 'tulip', 'rose', 'sakura', 'bell', 'lavender',
+    'lotus', 'starflower', 'hydrangea', 'dandelion', 'berries', 'poppy', 'lantern'
+  ];
+  const SOUL_ACCENTS = ['sparkles', 'butterflies', 'fireflies', 'floating_petals', 'mini_mushroom', 'dew_drops'];
   const SOUL_SPECIES = ['sunflower', 'tulip', 'monstera', 'daisy', 'bellflower', 'cactus', 'bonsai', 'lavender'];
-  const SOUL_LEAF_COLORS = ['#5A9B57', '#4A8B6F', '#74A84E', '#3E7F5B', '#6C9E64', '#82A653', '#4E927E'];
-  const SOUL_BLOOM_COLORS = ['#F28482', '#F6BD60', '#C782D9', '#6FA8DC', '#F29E4C', '#EC739C', '#E66B5B', '#80B9AD', '#F4D35E', '#A58AD9'];
+  const SOUL_LEAF_COLORS = [
+    '#5A9B57', '#4A8B6F', '#74A84E', '#3E7F5B', '#6C9E64', '#82A653', '#4E927E',
+    '#7FA688', '#6FB59A', '#929D54', '#3E8E6E', '#9BB55B', '#5D8E92', '#7A9E8E'
+  ];
+  const SOUL_BLOOM_COLORS = [
+    '#F28482', '#F6BD60', '#C782D9', '#6FA8DC', '#F29E4C', '#EC739C', '#E66B5B', '#80B9AD', '#F4D35E',
+    '#A58AD9', '#F7A889', '#FFF8E7', '#8BA4F0', '#D95980', '#94D9B5', '#F5B17B', '#D7A8E8', '#D65A64'
+  ];
 
   function soulDnaSignature(dna) {
+    if (dna.v2 || dna.form) {
+      return `${dna.potShape}|${dna.potPattern}|${dna.potColor}|${dna.form}|${dna.leafStyle}|${dna.bloomStyle}|${dna.leafColor}|${dna.bloomColor}`;
+    }
     return `${dna.potShape}|${dna.potColor}|${dna.species}|${dna.leafColor}|${dna.bloomColor}`;
   }
 
   function generateUniquePlantDna(existingPlants = []) {
     const used = new Set(existingPlants.filter((p) => p && p.dna).map((p) => soulDnaSignature(p.dna)));
+    const recentForms = existingPlants.slice(0, 3).map((p) => p?.dna?.form).filter(Boolean);
+    const recentBlooms = existingPlants.slice(0, 3).map((p) => p?.dna?.bloomStyle).filter(Boolean);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    for (let attempt = 0; attempt < 80; attempt++) {
-      const dna = {
+    const pickFresh = (arr, avoid) => {
+      const pool = arr.filter((x) => !avoid.includes(x));
+      return pick(pool.length > 0 ? pool : arr);
+    };
+    const makeDna = (preferFresh) => {
+      const leafColor = pick(SOUL_LEAF_COLORS);
+      const leafColor2 = pick(SOUL_LEAF_COLORS.filter((c) => c !== leafColor));
+      const bloomColor = pick(SOUL_BLOOM_COLORS);
+      const bloomColor2 = pick(SOUL_BLOOM_COLORS.filter((c) => c !== bloomColor));
+      return {
+        v2: true,
         potShape: pick(SOUL_POT_SHAPES),
+        potPattern: pick(SOUL_POT_PATTERNS),
         potColor: pick(SOUL_POT_COLORS),
+        form: preferFresh ? pickFresh(SOUL_FORMS, recentForms) : pick(SOUL_FORMS),
+        leafStyle: pick(SOUL_LEAF_STYLES),
+        bloomStyle: preferFresh ? pickFresh(SOUL_BLOOM_STYLES, recentBlooms) : pick(SOUL_BLOOM_STYLES),
+        accent: pick(SOUL_ACCENTS),
         species: pick(SOUL_SPECIES),
-        leafColor: pick(SOUL_LEAF_COLORS),
-        bloomColor: pick(SOUL_BLOOM_COLORS),
-        seed: Math.floor(Math.random() * 9999) + 1
+        leafColor,
+        leafColor2,
+        bloomColor,
+        bloomColor2,
+        seed: Math.floor(Math.random() * 99999) + 1
       };
+    };
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const dna = makeDna(attempt < 50);
       if (!used.has(soulDnaSignature(dna))) return dna;
     }
-    return {
-      potShape: pick(SOUL_POT_SHAPES),
-      potColor: pick(SOUL_POT_COLORS),
-      species: pick(SOUL_SPECIES),
-      leafColor: pick(SOUL_LEAF_COLORS),
-      bloomColor: pick(SOUL_BLOOM_COLORS),
-      seed: Date.now() % 10000
-    };
+    return makeDna(false);
   }
 
   function createNewSoulPlant(number, existingPlants = []) {
@@ -5566,53 +5603,364 @@
     return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
   }
 
-  function buildSoulPlantSvg(dna, waterCount, targetWaters, uid = 'main') {
+  function makeSeededRand(seed) {
+    let a = (Number(seed) || 1337) >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function resolveSoulDna(rawDna) {
+    const dna = rawDna || {};
+    const seed = Number(dna.seed) || 101;
+    const legacyMap = {
+      sunflower:  { form: 'single_tall',   leafStyle: 'oval',      bloomStyle: 'sunflower' },
+      tulip:      { form: 'bouquet',       leafStyle: 'needle',    bloomStyle: 'tulip' },
+      monstera:   { form: 'bushy',         leafStyle: 'monstera',  bloomStyle: 'berries' },
+      cactus:     { form: 'cactus_family', leafStyle: 'succulent', bloomStyle: 'lotus' },
+      bonsai:     { form: 'bonsai_tree',   leafStyle: 'round',     bloomStyle: 'sakura' },
+      bellflower: { form: 'twin_arch',     leafStyle: 'heart',     bloomStyle: 'bell' },
+      lavender:   { form: 'bouquet',       leafStyle: 'needle',    bloomStyle: 'lavender' },
+      daisy:      { form: 'bushy',         leafStyle: 'oval',      bloomStyle: 'daisy' }
+    };
+    const mapped = legacyMap[dna.species] || legacyMap.daisy;
+    return {
+      potShape: dna.potShape || 'terracotta',
+      potPattern: dna.potPattern || (dna.potShape === 'striped' ? 'stripes' : (dna.potShape === 'tall' ? 'dots' : 'plain')),
+      potColor: dna.potColor || '#D98A6C',
+      form: dna.form || mapped.form,
+      leafStyle: dna.leafStyle || mapped.leafStyle,
+      bloomStyle: dna.bloomStyle || mapped.bloomStyle,
+      accent: dna.accent || SOUL_ACCENTS[seed % SOUL_ACCENTS.length],
+      leafColor: dna.leafColor || '#5A9B57',
+      leafColor2: dna.leafColor2 || SOUL_LEAF_COLORS[(seed + 3) % SOUL_LEAF_COLORS.length],
+      bloomColor: dna.bloomColor || '#F28482',
+      bloomColor2: dna.bloomColor2 || SOUL_BLOOM_COLORS[(seed + 5) % SOUL_BLOOM_COLORS.length],
+      seed
+    };
+  }
+
+  function buildSoulPlantSvg(rawDna, waterCount, targetWaters, uid = 'main') {
+    const dna = resolveSoulDna(rawDna);
+    const rng = makeSeededRand(dna.seed);
     const stroke = '#2D2A24';
     const ratio = Math.min(1, waterCount / Math.max(1, targetWaters));
     const stage = waterCount === 0 ? 0 : (ratio >= 1 ? 4 : (ratio >= 0.68 ? 3 : (ratio >= 0.36 ? 2 : 1)));
-    const tilt = ((dna.seed % 9) - 4) * 1.4;
+    const tilt = (rng() - 0.5) * 14;
     const leaf = dna.leafColor;
+    const leaf2 = dna.leafColor2;
     const bloom = dna.bloomColor;
+    const bloom2 = dna.bloomColor2;
     const pot = dna.potColor;
 
-    // 5 distinct hand-drawn crayon pots
-    let potMarkup = '';
+    // 1) 10 Hand-drawn pot shapes + 8 independent pattern overlays
+    const potPatternMarkup = () => {
+      if (dna.potPattern === 'stripes') {
+        return `<path d="M 65 170 L 135 170 M 67 184 L 133 184 M 70 197 L 130 197" stroke="rgba(255,255,255,0.52)" stroke-width="3" stroke-linecap="round" />`;
+      }
+      if (dna.potPattern === 'dots') {
+        return `
+          <circle cx="84" cy="174" r="3" fill="rgba(255,255,255,0.55)" />
+          <circle cx="100" cy="182" r="3.2" fill="rgba(255,255,255,0.55)" />
+          <circle cx="116" cy="174" r="3" fill="rgba(255,255,255,0.55)" />
+          <circle cx="91" cy="195" r="2.6" fill="rgba(255,255,255,0.48)" />
+          <circle cx="110" cy="195" r="2.6" fill="rgba(255,255,255,0.48)" />
+        `;
+      }
+      if (dna.potPattern === 'waves') {
+        return `
+          <path d="M 66 176 Q 76 168 86 176 T 106 176 T 126 176 T 136 176" fill="none" stroke="rgba(255,255,255,0.54)" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M 68 192 Q 78 184 88 192 T 108 192 T 128 192" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="2.3" stroke-linecap="round" />
+        `;
+      }
+      if (dna.potPattern === 'checkers') {
+        return `
+          <rect x="76" y="168" width="11" height="10" rx="2" fill="rgba(255,255,255,0.34)" />
+          <rect x="98" y="168" width="11" height="10" rx="2" fill="rgba(255,255,255,0.34)" />
+          <rect x="119" y="168" width="10" height="10" rx="2" fill="rgba(255,255,255,0.34)" />
+          <rect x="87" y="180" width="11" height="10" rx="2" fill="rgba(255,255,255,0.34)" />
+          <rect x="109" y="180" width="11" height="10" rx="2" fill="rgba(255,255,255,0.34)" />
+        `;
+      }
+      if (dna.potPattern === 'hearts') {
+        return `
+          <path d="M 100 189 C 93 183 89 178 93 174 C 96 171 99 174 100 176 C 101 174 104 171 107 174 C 111 178 107 183 100 189 Z" fill="rgba(255,255,255,0.62)" stroke="${stroke}" stroke-width="1.2" />
+          <circle cx="81" cy="182" r="2.2" fill="rgba(255,255,255,0.48)" />
+          <circle cx="119" cy="182" r="2.2" fill="rgba(255,255,255,0.48)" />
+        `;
+      }
+      if (dna.potPattern === 'stars') {
+        return `
+          <path d="M 100 172 L 102.5 178 L 109 180.5 L 102.5 183 L 100 189 L 97.5 183 L 91 180.5 L 97.5 178 Z" fill="rgba(255,255,255,0.65)" />
+          <circle cx="82" cy="176" r="2" fill="rgba(255,255,255,0.55)" />
+          <circle cx="118" cy="188" r="2" fill="rgba(255,255,255,0.55)" />
+        `;
+      }
+      if (dna.potPattern === 'terrazzo') {
+        return `
+          <polygon points="78,174 85,171 83,179" fill="rgba(255,255,255,0.52)" />
+          <polygon points="96,184 105,180 103,189" fill="${bloom}" opacity="0.45" />
+          <polygon points="113,173 121,176 116,182" fill="rgba(45,42,36,0.20)" />
+          <polygon points="84,193 92,190 90,198" fill="rgba(255,255,255,0.45)" />
+          <polygon points="109,192 117,196 111,199" fill="rgba(255,255,255,0.48)" />
+        `;
+      }
+      return `<path d="M 73 176 Q 100 184 127 176" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2.6" stroke-linecap="round" />`;
+    };
+
+    let potBodyPath = 'M 64 158 L 73 208 L 127 208 L 136 158 Z';
+    let potExtra = `
+      <rect x="58" y="149" width="84" height="12" rx="4" fill="${pot}" stroke="${stroke}" stroke-width="2.6" />
+      <ellipse cx="100" cy="151" rx="35" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
+    `;
+    let potBehind = '';
+
     if (dna.potShape === 'round') {
-      potMarkup = `
-        <path d="M 64 156 C 54 176 62 204 82 208 L 118 208 C 138 204 146 176 136 156 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        <ellipse cx="100" cy="156" rx="37" ry="8" fill="#7D5D46" stroke="${stroke}" stroke-width="2.4" />
-        <path d="M 68 182 Q 100 192 132 182" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-linecap="round" />
-      `;
+      potBodyPath = 'M 63 156 C 53 176 61 204 82 208 L 118 208 C 139 204 147 176 137 156 Z';
+      potExtra = `<ellipse cx="100" cy="156" rx="37" ry="7.5" fill="#7D5D46" stroke="${stroke}" stroke-width="2.3" />`;
     } else if (dna.potShape === 'striped') {
-      potMarkup = `
-        <path d="M 65 156 L 74 208 L 126 208 L 135 156 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
-        <path d="M 68 172 L 132 172 M 70 186 L 130 186 M 72 198 L 128 198" stroke="rgba(255,255,255,0.52)" stroke-width="3.2" stroke-linecap="round" />
+      potBodyPath = 'M 65 156 L 74 208 L 126 208 L 135 156 Z';
+      potExtra = `
         <rect x="60" y="148" width="80" height="11" rx="4.5" fill="${pot}" stroke="${stroke}" stroke-width="2.6" />
         <ellipse cx="100" cy="151" rx="35" ry="6" fill="#7D5D46" stroke="${stroke}" stroke-width="2" />
       `;
     } else if (dna.potShape === 'tall') {
-      potMarkup = `
-        <path d="M 70 148 L 76 208 L 124 208 L 130 148 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
-        <ellipse cx="100" cy="148" rx="30" ry="6.5" fill="#7D5D46" stroke="${stroke}" stroke-width="2.4" />
-        <circle cx="88" cy="176" r="3" fill="rgba(255,255,255,0.45)" />
-        <circle cx="100" cy="184" r="3" fill="rgba(255,255,255,0.45)" />
-        <circle cx="112" cy="176" r="3" fill="rgba(255,255,255,0.45)" />
-      `;
+      potBodyPath = 'M 70 148 L 76 208 L 124 208 L 130 148 Z';
+      potExtra = `<ellipse cx="100" cy="148" rx="30" ry="6.5" fill="#7D5D46" stroke="${stroke}" stroke-width="2.3" />`;
     } else if (dna.potShape === 'scallop') {
-      potMarkup = `
-        <path d="M 62 158 C 64 188 72 208 100 208 C 128 208 136 188 138 158 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+      potBodyPath = 'M 62 158 C 64 188 72 208 100 208 C 128 208 136 188 138 158 Z';
+      potExtra = `
         <path d="M 60 158 Q 70 149 80 158 Q 90 149 100 158 Q 110 149 120 158 Q 130 149 140 158" fill="${pot}" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
         <ellipse cx="100" cy="156" rx="34" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
       `;
-    } else {
-      potMarkup = `
-        <path d="M 64 158 L 73 208 L 127 208 L 136 158 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
-        <rect x="58" y="149" width="84" height="12" rx="4" fill="${pot}" stroke="${stroke}" stroke-width="2.6" />
-        <ellipse cx="100" cy="151" rx="35" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
+    } else if (dna.potShape === 'teacup') {
+      potBehind = `<path d="M 134 166 C 154 164 155 190 133 192" fill="none" stroke="${stroke}" stroke-width="4.2" stroke-linecap="round" />
+                   <path d="M 134 166 C 154 164 155 190 133 192" fill="none" stroke="${pot}" stroke-width="2" stroke-linecap="round" />`;
+      potBodyPath = 'M 61 157 C 61 188 74 206 100 206 C 126 206 139 188 139 157 Z';
+      potExtra = `
+        <ellipse cx="100" cy="207" rx="32" ry="4.5" fill="${pot}" stroke="${stroke}" stroke-width="2.1" />
+        <ellipse cx="100" cy="157" rx="39" ry="7" fill="#7D5D46" stroke="${stroke}" stroke-width="2.2" />
+      `;
+    } else if (dna.potShape === 'hex') {
+      potBodyPath = 'M 62 156 L 71 208 L 129 208 L 138 156 Z';
+      potExtra = `
+        <path d="M 85 158 L 89 208 M 115 158 L 111 208" stroke="rgba(45,42,36,0.22)" stroke-width="1.8" />
+        <ellipse cx="100" cy="156" rx="38" ry="6.5" fill="#7D5D46" stroke="${stroke}" stroke-width="2.2" />
+      `;
+    } else if (dna.potShape === 'footed') {
+      potBehind = `
+        <path d="M 78 199 L 74 210 L 84 210 L 87 201 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M 122 199 L 126 210 L 116 210 L 113 201 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+      `;
+      potBodyPath = 'M 60 156 C 60 186 73 203 100 203 C 127 203 140 186 140 156 Z';
+      potExtra = `<ellipse cx="100" cy="156" rx="40" ry="7" fill="#7D5D46" stroke="${stroke}" stroke-width="2.2" />`;
+    } else if (dna.potShape === 'amphora') {
+      potBodyPath = 'M 68 156 C 55 170 58 194 78 208 L 122 208 C 142 194 145 170 132 156 Z';
+      potExtra = `
+        <rect x="65" y="148" width="70" height="10" rx="5" fill="${pot}" stroke="${stroke}" stroke-width="2.5" />
+        <ellipse cx="100" cy="151" rx="31" ry="5.5" fill="#7D5D46" stroke="${stroke}" stroke-width="1.9" />
+      `;
+    } else if (dna.potShape === 'basket') {
+      potBodyPath = 'M 61 158 C 63 185 69 208 100 208 C 131 208 137 185 139 158 Z';
+      potExtra = `
+        <path d="M 65 172 Q 100 180 135 172 M 68 186 Q 100 194 132 186 M 80 160 L 84 205 M 100 161 L 100 207 M 120 160 L 116 205" fill="none" stroke="rgba(45,42,36,0.24)" stroke-width="1.8" stroke-linecap="round" />
+        <ellipse cx="100" cy="158" rx="39" ry="7" fill="#7D5D46" stroke="${stroke}" stroke-width="2.2" />
       `;
     }
 
-    // Botanical stages 0..4 (stage 4 renders full unique species!)
+    const potClipId = `potClip_${uid}`;
+    const potMarkup = `
+      ${potBehind}
+      <path d="${potBodyPath}" fill="${pot}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+      <g clip-path="url(#${potClipId})">${potPatternMarkup()}</g>
+      <path d="${potBodyPath}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round" />
+      ${potExtra}
+    `;
+
+    // 2) Reusable hand-drawn leaf primitive (10 styles!)
+    const drawLeaf = (x, y, ang, sc = 1, col = leaf, style = dna.leafStyle) => {
+      let inner = '';
+      if (style === 'heart') {
+        inner = `<path d="M 0 0 C -11 -4 -14 -16 -5 -20 C -2 -21 0 -17 0 -15 C 0 -17 2 -21 5 -20 C 14 -16 11 -4 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />`;
+      } else if (style === 'monstera') {
+        inner = `<path d="M 0 0 C -14 -4 -16 -22 -6 -26 L -3 -20 L -1 -27 C 4 -28 15 -22 14 -10 L 8 -10 L 13 -5 C 10 0 4 1 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />`;
+      } else if (style === 'needle') {
+        inner = `<path d="M 0 0 Q -5 -16 0 -30 Q 5 -16 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />`;
+      } else if (style === 'round') {
+        inner = `<line x1="0" y1="0" x2="0" y2="-8" stroke="${stroke}" stroke-width="2" /><circle cx="0" cy="-15" r="9.5" fill="${col}" stroke="${stroke}" stroke-width="2" />`;
+      } else if (style === 'maple') {
+        inner = `<path d="M 0 0 L -12 -10 L -7 -13 L -10 -22 L -3 -19 L 0 -27 L 3 -19 L 10 -22 L 7 -13 L 12 -10 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />`;
+      } else if (style === 'teardrop') {
+        inner = `<path d="M 0 0 C -9 -8 -9 -22 0 -28 C 9 -22 9 -8 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2" />
+                 <path d="M 0 -2 L 0 -22" stroke="rgba(45,42,36,0.26)" stroke-width="1.2" />`;
+      } else if (style === 'clover') {
+        inner = `
+          <circle cx="-6" cy="-12" r="6.5" fill="${col}" stroke="${stroke}" stroke-width="1.8" />
+          <circle cx="6" cy="-12" r="6.5" fill="${col}" stroke="${stroke}" stroke-width="1.8" />
+          <circle cx="0" cy="-20" r="6.5" fill="${col}" stroke="${stroke}" stroke-width="1.8" />
+        `;
+      } else if (style === 'fern') {
+        inner = `
+          <path d="M 0 0 Q 2 -14 0 -28" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+          <ellipse cx="-6" cy="-8" rx="5.5" ry="2.6" transform="rotate(-24 -6 -8)" fill="${col}" stroke="${stroke}" stroke-width="1.5" />
+          <ellipse cx="6" cy="-10" rx="5.5" ry="2.6" transform="rotate(24 6 -10)" fill="${col}" stroke="${stroke}" stroke-width="1.5" />
+          <ellipse cx="-5" cy="-17" rx="4.8" ry="2.3" transform="rotate(-20 -5 -17)" fill="${col}" stroke="${stroke}" stroke-width="1.5" />
+          <ellipse cx="5" cy="-19" rx="4.8" ry="2.3" transform="rotate(20 5 -19)" fill="${col}" stroke="${stroke}" stroke-width="1.5" />
+          <ellipse cx="0" cy="-27" rx="3.2" ry="4.2" fill="${col}" stroke="${stroke}" stroke-width="1.5" />
+        `;
+      } else if (style === 'succulent') {
+        inner = `<path d="M 0 0 C -10 -4 -10 -19 0 -24 C 10 -19 10 -4 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
+                 <path d="M 0 -21 L 0 -17" stroke="${bloom}" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />`;
+      } else {
+        inner = `<path d="M 0 0 C -11 -6 -11 -20 0 -25 C 11 -20 11 -6 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
+                 <path d="M 0 -3 L 0 -19" stroke="rgba(45,42,36,0.28)" stroke-width="1.3" stroke-linecap="round" />`;
+      }
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
+    };
+
+    // 3) Reusable hand-drawn bloom/fruit primitive (14 styles!)
+    const drawBloom = (x, y, sc = 1, rot = 0, col = bloom, col2 = bloom2, style = dna.bloomStyle) => {
+      let inner = '';
+      if (style === 'sunflower') {
+        const petals = Array.from({ length: 12 }).map((_, i) =>
+          `<ellipse cx="0" cy="-16" rx="4.6" ry="10.5" fill="${col}" stroke="${stroke}" stroke-width="1.6" transform="rotate(${i * 30})" />`
+        ).join('');
+        inner = `${petals}<circle cx="0" cy="0" r="10.5" fill="#5D422A" stroke="${stroke}" stroke-width="2" />
+                 <circle cx="-3" cy="-2" r="1.4" fill="#F4D35E" /><circle cx="3" cy="1" r="1.4" fill="#F4D35E" /><circle cx="-1" cy="4" r="1.3" fill="#F4D35E" />`;
+      } else if (style === 'tulip') {
+        inner = `<path d="M -12 4 C -14 -11 -5 -19 0 -9 C 5 -19 14 -11 12 4 C 10 13 -10 13 -12 4 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
+                 <path d="M 0 -9 L 0 7" stroke="${stroke}" stroke-width="1.4" opacity="0.4" />`;
+      } else if (style === 'rose') {
+        inner = `
+          <circle cx="0" cy="0" r="12.5" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
+          <path d="M -6 -2 C -7 -8 4 -9 6 -3 C 8 4 -3 8 -7 2 C -4 -4 3 -4 3 0 C 3 2 0 3 -1 1" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="-4" cy="-5" r="2.2" fill="${col2}" opacity="0.55" />
+        `;
+      } else if (style === 'sakura') {
+        const p = [0, 72, 144, 216, 288].map((a) =>
+          `<path d="M 0 -2 C -6 -9 -6 -16 -1.5 -16 L 0 -13 L 1.5 -16 C 6 -16 6 -9 0 -2 Z" fill="${col}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(${a})" />`
+        ).join('');
+        inner = `${p}<circle cx="0" cy="0" r="3.6" fill="${col2}" stroke="${stroke}" stroke-width="1.4" />`;
+      } else if (style === 'bell') {
+        inner = `<path d="M -8 -4 C -9 8 -13 12 -13 14 L 13 14 C 13 12 9 8 8 -4 C 7 -11 -7 -11 -8 -4 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+                 <circle cx="0" cy="16" r="2.6" fill="${col2}" stroke="${stroke}" stroke-width="1.4" />`;
+      } else if (style === 'lavender') {
+        inner = Array.from({ length: 5 }).map((_, i) => `
+          <ellipse cx="-4.5" cy="${-i * 6.5}" rx="4.3" ry="2.9" fill="${col}" stroke="${stroke}" stroke-width="1.4" />
+          <ellipse cx="4.5" cy="${-i * 6.5 + 2.5}" rx="4.3" ry="2.9" fill="${i % 2 ? col2 : col}" stroke="${stroke}" stroke-width="1.4" />
+        `).join('');
+      } else if (style === 'lotus') {
+        inner = `
+          <path d="M -14 4 C -15 -6 -8 -12 -2 -6" fill="${col2}" stroke="${stroke}" stroke-width="1.8" />
+          <path d="M 14 4 C 15 -6 8 -12 2 -6" fill="${col2}" stroke="${stroke}" stroke-width="1.8" />
+          <path d="M -9 6 C -11 -8 -4 -17 0 -19 C 4 -17 11 -8 9 6 Z" fill="${col}" stroke="${stroke}" stroke-width="2" />
+          <path d="M -15 6 C -9 10 9 10 15 6 C 11 -2 -11 -2 -15 6 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" />
+        `;
+      } else if (style === 'starflower') {
+        const pts = [0, 72, 144, 216, 288].map((a) =>
+          `<path d="M 0 0 L -4.2 -7 L 0 -17 L 4.2 -7 Z" fill="${col}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(${a})" />`
+        ).join('');
+        inner = `${pts}<circle cx="0" cy="0" r="4" fill="${col2}" stroke="${stroke}" stroke-width="1.6" />`;
+      } else if (style === 'hydrangea') {
+        const florets = [
+          [-8, -5, col], [8, -5, col], [0, -10, col2], [-9, 4, col2], [9, 4, col2], [0, 2, col], [0, 8, col]
+        ];
+        inner = florets.map(([fx, fy, fc]) =>
+          `<circle cx="${fx}" cy="${fy}" r="6.2" fill="${fc}" stroke="${stroke}" stroke-width="1.6" />`
+        ).join('') + `<circle cx="0" cy="0" r="2" fill="#FFF8E7" />`;
+      } else if (style === 'dandelion') {
+        const spokes = Array.from({ length: 10 }).map((_, i) => {
+          const a = (i * 36 * Math.PI) / 180;
+          const x2 = Math.cos(a) * 14;
+          const y2 = Math.sin(a) * 14;
+          return `<line x1="0" y1="0" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="1.3" opacity="0.55" />
+                  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.2" fill="#FFFDF7" stroke="${stroke}" stroke-width="1.1" />`;
+        }).join('');
+        inner = `<circle cx="0" cy="0" r="14" fill="${col}" opacity="0.28" />${spokes}<circle cx="0" cy="0" r="4.2" fill="${col2}" stroke="${stroke}" stroke-width="1.6" />`;
+      } else if (style === 'berries') {
+        inner = `
+          <circle cx="-7" cy="4" r="6.5" fill="${col}" stroke="${stroke}" stroke-width="1.9" />
+          <circle cx="7" cy="3" r="6.5" fill="${col}" stroke="${stroke}" stroke-width="1.9" />
+          <circle cx="0" cy="-5" r="7" fill="${col2}" stroke="${stroke}" stroke-width="1.9" />
+          <circle cx="-2" cy="-7" r="1.8" fill="rgba(255,255,255,0.75)" />
+          <circle cx="5" cy="1" r="1.5" fill="rgba(255,255,255,0.7)" />
+        `;
+      } else if (style === 'poppy') {
+        const p = [0, 90, 180, 270].map((a) =>
+          `<circle cx="0" cy="-8" r="8.5" fill="${col}" stroke="${stroke}" stroke-width="1.8" transform="rotate(${a})" />`
+        ).join('');
+        inner = `${p}<circle cx="0" cy="0" r="5.2" fill="#3B312B" stroke="${stroke}" stroke-width="1.6" />
+                 <circle cx="-1.5" cy="-1.5" r="1.2" fill="#F4D35E" /><circle cx="2" cy="1" r="1.2" fill="#F4D35E" />`;
+      } else if (style === 'lantern') {
+        inner = `
+          <path d="M 0 -10 C -11 -4 -12 8 0 15 C 12 8 11 -4 0 -10 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+          <path d="M 0 -10 C -5 -3 -5 7 0 14 M 0 -10 C 5 -3 5 7 0 14" fill="none" stroke="${stroke}" stroke-width="1.2" opacity="0.45" />
+          <circle cx="0" cy="2" r="3.5" fill="${col2}" opacity="0.85" />
+        `;
+      } else {
+        // daisy
+        const p = [0, 60, 120, 180, 240, 300].map((a) =>
+          `<ellipse cx="0" cy="-10" rx="4.8" ry="7.4" fill="${col}" stroke="${stroke}" stroke-width="1.7" transform="rotate(${a})" />`
+        ).join('');
+        inner = `${p}<circle cx="0" cy="0" r="4.8" fill="${col2}" stroke="${stroke}" stroke-width="1.7" />`;
+      }
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
+    };
+
+    // 4) Finishing magical accents for fully grown Stage 4 plants (6 styles!)
+    const drawAccent = () => {
+      if (dna.accent === 'butterflies') {
+        return `
+          <g transform="translate(152,52) rotate(-14)">
+            <ellipse cx="-6" cy="-4" rx="6.5" ry="4.5" fill="${bloom2}" stroke="${stroke}" stroke-width="1.5" />
+            <ellipse cx="6" cy="-4" rx="6.5" ry="4.5" fill="${bloom2}" stroke="${stroke}" stroke-width="1.5" />
+            <ellipse cx="-4.5" cy="3" rx="4.5" ry="3.2" fill="${bloom}" stroke="${stroke}" stroke-width="1.4" />
+            <ellipse cx="4.5" cy="3" rx="4.5" ry="3.2" fill="${bloom}" stroke="${stroke}" stroke-width="1.4" />
+            <line x1="0" y1="-6" x2="0" y2="6" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+          </g>
+        `;
+      }
+      if (dna.accent === 'fireflies') {
+        return `
+          <circle cx="48" cy="64" r="5" fill="#F4D35E" opacity="0.32" /><circle cx="48" cy="64" r="2.3" fill="#FFF7C2" stroke="${stroke}" stroke-width="0.9" />
+          <circle cx="154" cy="48" r="5.5" fill="#F4D35E" opacity="0.30" /><circle cx="154" cy="48" r="2.4" fill="#FFF7C2" stroke="${stroke}" stroke-width="0.9" />
+          <circle cx="144" cy="96" r="4" fill="#F4D35E" opacity="0.28" /><circle cx="144" cy="96" r="1.9" fill="#FFF7C2" />
+        `;
+      }
+      if (dna.accent === 'floating_petals') {
+        return `
+          <ellipse cx="48" cy="72" rx="4.5" ry="2.6" transform="rotate(-32 48 72)" fill="${bloom}" stroke="${stroke}" stroke-width="1.2" opacity="0.88" />
+          <ellipse cx="152" cy="62" rx="4.2" ry="2.4" transform="rotate(28 152 62)" fill="${bloom2}" stroke="${stroke}" stroke-width="1.2" opacity="0.88" />
+          <ellipse cx="60" cy="40" rx="3.4" ry="2" transform="rotate(18 60 40)" fill="${bloom}" opacity="0.78" />
+        `;
+      }
+      if (dna.accent === 'mini_mushroom') {
+        return `
+          <g transform="translate(120,148)">
+            <rect x="-2.8" y="-8" width="5.6" height="9" rx="2.5" fill="#FFF5E4" stroke="${stroke}" stroke-width="1.6" />
+            <path d="M -9 -7 C -9 -17 9 -17 9 -7 Z" fill="${bloom}" stroke="${stroke}" stroke-width="1.7" />
+            <circle cx="-3" cy="-11" r="1.4" fill="#FFFFFF" /><circle cx="3" cy="-10" r="1.2" fill="#FFFFFF" />
+          </g>
+        `;
+      }
+      if (dna.accent === 'dew_drops') {
+        return `
+          <path d="M 46 54 L 49 48 L 52 54 L 58 57 L 52 60 L 49 66 L 46 60 L 40 57 Z" fill="#89C9F2" stroke="${stroke}" stroke-width="1.1" opacity="0.85" />
+          <ellipse cx="80" cy="151" rx="5.5" ry="3.2" fill="#C7C2B6" stroke="${stroke}" stroke-width="1.5" />
+          <circle cx="152" cy="54" r="3" fill="${bloom2}" opacity="0.72" />
+        `;
+      }
+      return `
+        <path d="M 46 56 L 50 48 L 54 56 L 62 60 L 54 64 L 50 72 L 46 64 L 38 60 Z" fill="#F4D35E" stroke="${stroke}" stroke-width="1.3" opacity="0.88" />
+        <circle cx="152" cy="52" r="3.5" fill="${bloom}" opacity="0.72" />
+        <circle cx="144" cy="36" r="2.2" fill="#F4D35E" opacity="0.85" />
+      `;
+    };
+
+    // 5) Render growth stages 0..4 (all stages reflect the plant's unique DNA!)
     let plantMarkup = '';
     if (stage === 0) {
       plantMarkup = `
@@ -5620,154 +5968,270 @@
         <path d="M 96 146 Q 100 142 104 146" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" />
       `;
     } else if (stage === 1) {
-      plantMarkup = `
-        <path d="M 100 150 Q ${100 + tilt} 135 100 124" fill="none" stroke="${leaf}" stroke-width="4" stroke-linecap="round" />
-        <path d="M 100 150 Q ${100 + tilt} 135 100 124" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M 100 126 C 88 118 82 126 90 132 C 95 135 99 130 100 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
-        <path d="M 100 126 C 112 117 118 125 110 132 C 105 135 101 130 100 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
-      `;
-    } else if (stage === 2) {
-      plantMarkup = `
-        <path d="M 100 150 Q ${100 + tilt * 2} 122 100 96" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M 100 130 C 82 122 76 134 88 139 C 95 141 99 135 100 130 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <path d="M 100 122 C 118 114 124 126 112 132 C 105 135 101 128 100 122 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <path d="M 100 108 C 84 96 80 110 91 114 C 96 116 99 112 100 108 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <circle cx="100" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
-      `;
-    } else if (stage === 3) {
-      plantMarkup = `
-        <path d="M 100 150 Q ${100 + tilt * 2} 112 100 72" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" />
-        <path d="M 100 126 Q 82 110 74 96" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
-        <path d="M 100 118 Q 118 102 126 88" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
-        <path d="M 100 132 C 78 122 72 138 87 142 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <path d="M 100 128 C 122 118 128 134 113 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <path d="M 86 108 C 70 96 66 112 80 116 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <path d="M 114 102 C 130 90 134 106 120 110 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-        <ellipse cx="100" cy="68" rx="11" ry="13" fill="${bloom}" stroke="${stroke}" stroke-width="2.4" />
-        <circle cx="74" cy="94" r="7.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
-        <circle cx="126" cy="86" r="7.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
-      `;
-    } else {
-      // Stage 4: Fully grown — 8 distinct hand-drawn botanical species!
-      if (dna.species === 'sunflower') {
-        const petals = Array.from({ length: 12 }).map((_, i) => {
-          const ang = i * 30 + (dna.seed % 15);
-          return `<ellipse cx="100" cy="40" rx="8" ry="18" fill="${bloom}" stroke="${stroke}" stroke-width="2" transform="rotate(${ang} 100 66)" />`;
-        }).join('');
-        plantMarkup = `
-          <path d="M 100 150 Q ${100 + tilt * 2} 110 100 72" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round" />
-          <path d="M 100 128 C 72 114 68 138 92 140 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
-          <path d="M 100 114 C 128 100 132 124 108 126 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
-          ${petals}
-          <circle cx="100" cy="66" r="17" fill="#5D422A" stroke="${stroke}" stroke-width="2.5" />
-          <circle cx="95" cy="62" r="2" fill="#E8C688" /><circle cx="105" cy="64" r="2" fill="#E8C688" /><circle cx="99" cy="71" r="2" fill="#E8C688" />
-        `;
-      } else if (dna.species === 'tulip') {
-        const tulipHead = (cx, cy, sc, rot) => `
-          <g transform="translate(${cx},${cy}) rotate(${rot}) scale(${sc})">
-            <path d="M -14 4 C -16 -12 -6 -20 0 -10 C 6 -20 16 -12 14 4 C 12 14 -12 14 -14 4 Z" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
-            <path d="M 0 -10 L 0 8" stroke="${stroke}" stroke-width="1.6" opacity="0.45" />
-          </g>
-        `;
-        plantMarkup = `
-          <path d="M 100 150 Q 98 106 100 66" fill="none" stroke="${stroke}" stroke-width="3.4" stroke-linecap="round" />
-          <path d="M 96 150 Q 76 116 70 84" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
-          <path d="M 104 150 Q 124 114 130 82" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
-          <path d="M 96 150 C 70 130 62 104 72 96 C 78 118 88 134 96 150 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-          <path d="M 104 150 C 130 130 138 104 128 96 C 122 118 112 134 104 150 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-          ${tulipHead(70, 78, 0.86, -16)}
-          ${tulipHead(130, 76, 0.86, 16)}
-          ${tulipHead(100, 60, 1.05, 0)}
-        `;
-      } else if (dna.species === 'monstera') {
-        plantMarkup = `
-          <path d="M 100 150 Q 88 112 72 82 M 100 150 Q 112 112 128 82 M 100 150 Q 100 100 100 60" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M 72 82 C 48 64 56 40 78 52 C 92 60 88 76 72 82 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
-          <path d="M 128 82 C 152 64 144 40 122 52 C 108 60 112 76 128 82 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
-          <path d="M 100 66 C 74 44 82 22 100 32 C 118 22 126 44 100 66 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
-          <circle cx="84" cy="96" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
-          <circle cx="116" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
-          <circle cx="100" cy="82" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
-        `;
-      } else if (dna.species === 'cactus') {
-        plantMarkup = `
-          <rect x="82" y="64" width="36" height="88" rx="18" fill="${leaf}" stroke="${stroke}" stroke-width="2.6" />
-          <path d="M 82 108 L 68 108 C 60 108 60 90 68 90 L 74 90 L 74 100 L 82 100" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="M 118 98 L 132 98 C 140 98 140 78 132 78 L 126 78 L 126 90 L 118 90" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="M 94 74 L 94 144 M 106 74 L 106 144" stroke="rgba(45,42,36,0.28)" stroke-width="1.8" stroke-dasharray="4 5" stroke-linecap="round" />
-          <circle cx="94" cy="58" r="10" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
-          <circle cx="110" cy="61" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
-          <circle cx="94" cy="58" r="3.5" fill="#FFF4B8" />
-        `;
-      } else if (dna.species === 'bonsai') {
-        plantMarkup = `
-          <path d="M 100 152 C 92 130 112 112 96 92 C 88 82 102 72 104 62" fill="none" stroke="#7A563C" stroke-width="8" stroke-linecap="round" />
-          <path d="M 100 152 C 92 130 112 112 96 92 C 88 82 102 72 104 62" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M 98 108 Q 76 98 68 88 M 98 94 Q 122 86 130 76" fill="none" stroke="#7A563C" stroke-width="5" stroke-linecap="round" />
-          <ellipse cx="66" cy="80" rx="22" ry="15" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" />
-          <ellipse cx="130" cy="72" rx="22" ry="15" fill="${bloom}" stroke="${stroke}" stroke-width="2.3" />
-          <ellipse cx="100" cy="54" rx="28" ry="18" fill="${bloom}" stroke="${stroke}" stroke-width="2.4" />
-          <circle cx="88" cy="52" r="5" fill="${leaf}" opacity="0.6" />
-          <circle cx="114" cy="56" r="5" fill="${leaf}" opacity="0.6" />
-        `;
-      } else if (dna.species === 'bellflower') {
-        const bell = (cx, cy, rot) => `
-          <g transform="translate(${cx},${cy}) rotate(${rot})">
-            <path d="M -9 0 C -10 12 -14 16 -14 18 L 14 18 C 14 16 10 12 9 0 C 8 -8 -8 -8 -9 0 Z" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
-            <circle cx="0" cy="20" r="2.6" fill="#F4D35E" stroke="${stroke}" stroke-width="1.4" />
-          </g>
-        `;
-        plantMarkup = `
-          <path d="M 100 150 C 90 108 72 68 102 52 C 122 42 136 58 134 74" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M 94 128 C 72 118 68 136 88 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-          <path d="M 98 112 C 122 102 126 120 104 122 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-          ${bell(84, 62, 16)}
-          ${bell(108, 52, -8)}
-          ${bell(132, 72, -18)}
-        `;
-      } else if (dna.species === 'lavender') {
-        const stalk = (xTop, yTop, buds) => {
-          let b = `<path d="M 100 150 Q ${(100 + xTop) / 2} 104 ${xTop} ${yTop}" fill="none" stroke="${leaf}" stroke-width="3.2" stroke-linecap="round" />
-                   <path d="M 100 150 Q ${(100 + xTop) / 2} 104 ${xTop} ${yTop}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />`;
-          for (let i = 0; i < buds; i++) {
-            const t = i / buds;
-            const bx = xTop + (100 - xTop) * (t * 0.34);
-            const by = yTop + i * 9;
-            b += `<ellipse cx="${bx - 5}" cy="${by}" rx="5" ry="3.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.6" />`;
-            b += `<ellipse cx="${bx + 5}" cy="${by + 3}" rx="5" ry="3.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.6" />`;
-          }
-          return b;
-        };
-        plantMarkup = `
-          <path d="M 96 150 C 74 134 68 114 82 118 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2" />
-          <path d="M 104 150 C 126 134 132 114 118 118 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2" />
-          ${stalk(74, 58, 5)}
-          ${stalk(126, 56, 5)}
-          ${stalk(100, 42, 6)}
-        `;
+      if (dna.form === 'cactus_family') {
+        plantMarkup = `<rect x="89" y="122" width="22" height="30" rx="11" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+                       <circle cx="100" cy="120" r="4" fill="${bloom}" stroke="${stroke}" stroke-width="1.5" />`;
       } else {
-        // daisy bush
-        const daisy = (cx, cy, r) => `
-          <g transform="translate(${cx},${cy})">
-            ${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="0" cy="${-r}" rx="${r * 0.48}" ry="${r * 0.72}" fill="${bloom}" stroke="${stroke}" stroke-width="1.8" transform="rotate(${a})" />`).join('')}
-            <circle cx="0" cy="0" r="${r * 0.45}" fill="#F6BD60" stroke="${stroke}" stroke-width="1.8" />
-          </g>
-        `;
         plantMarkup = `
-          <path d="M 100 150 Q 98 106 100 62 M 100 142 Q 78 112 68 88 M 100 142 Q 122 112 132 88" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
-          <path d="M 96 130 C 70 118 66 138 90 140 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
-          <path d="M 104 128 C 130 116 134 136 110 138 Z" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
-          ${daisy(68, 84, 11)}
-          ${daisy(132, 84, 11)}
-          ${daisy(100, 56, 13)}
+          <path d="M 100 150 Q ${100 + tilt * 0.6} 136 100 124" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+          ${drawLeaf(100, 126, -54, 0.65, leaf)}
+          ${drawLeaf(100, 126, 54, 0.65, leaf2)}
         `;
       }
-      // Subtle crayon sparkles around fully bloomed plant
-      plantMarkup += `
-        <path d="M 46 56 L 50 48 L 54 56 L 62 60 L 54 64 L 50 72 L 46 64 L 38 60 Z" fill="#F4D35E" stroke="${stroke}" stroke-width="1.3" opacity="0.88" />
-        <circle cx="152" cy="52" r="3.5" fill="${bloom}" opacity="0.7" />
-        <circle cx="144" cy="36" r="2.2" fill="#F4D35E" opacity="0.85" />
-      `;
+    } else if (stage === 2) {
+      if (dna.form === 'cactus_family') {
+        plantMarkup = `
+          <rect x="85" y="96" width="30" height="56" rx="15" fill="${leaf}" stroke="${stroke}" stroke-width="2.5" />
+          <path d="M 96 104 L 96 144 M 104 104 L 104 144" stroke="rgba(45,42,36,0.24)" stroke-width="1.6" stroke-dasharray="4 5" />
+          <circle cx="100" cy="93" r="6.5" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      } else if (dna.form === 'rosette') {
+        plantMarkup = `
+          ${drawLeaf(98, 148, -68, 0.9, leaf2, 'succulent')}
+          ${drawLeaf(102, 148, 68, 0.9, leaf2, 'succulent')}
+          ${drawLeaf(100, 148, -32, 0.95, leaf, 'succulent')}
+          ${drawLeaf(100, 148, 32, 0.95, leaf, 'succulent')}
+          ${drawLeaf(100, 148, 0, 1.0, leaf, 'succulent')}
+          <circle cx="100" cy="116" r="6" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      } else {
+        plantMarkup = `
+          <path d="M 100 150 Q ${100 + tilt} 122 100 96" fill="none" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" />
+          ${drawLeaf(99, 132, -62, 0.85, leaf)}
+          ${drawLeaf(101, 122, 60, 0.85, leaf2)}
+          ${drawLeaf(100, 108, -48, 0.78, leaf)}
+          <circle cx="100" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
+        `;
+      }
+    } else if (stage === 3) {
+      if (dna.form === 'cactus_family') {
+        plantMarkup = `
+          <rect x="83" y="76" width="34" height="76" rx="17" fill="${leaf}" stroke="${stroke}" stroke-width="2.5" />
+          <path d="M 83 114 L 71 114 C 65 114 65 98 71 98 L 76 98 L 76 107 L 83 107" fill="${leaf2}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+          <circle cx="96" cy="72" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          <circle cx="108" cy="74" r="6" fill="${bloom2}" stroke="${stroke}" stroke-width="1.8" />
+        `;
+      } else if (dna.form === 'bonsai_tree' || dna.form === 'umbrella_tree') {
+        plantMarkup = `
+          <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="#7A563C" stroke-width="7.5" stroke-linecap="round" />
+          <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <ellipse cx="82" cy="92" rx="18" ry="12" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          <ellipse cx="116" cy="86" rx="18" ry="12" fill="${leaf2}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="98" cy="78" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      } else {
+        plantMarkup = `
+          <path d="M 100 150 Q ${100 + tilt} 112 100 72" fill="none" stroke="${stroke}" stroke-width="3.3" stroke-linecap="round" />
+          <path d="M 100 126 Q 82 110 74 96" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M 100 118 Q 118 102 126 88" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLeaf(98, 134, -68, 0.92, leaf)}
+          ${drawLeaf(102, 128, 66, 0.92, leaf2)}
+          ${drawLeaf(85, 110, -56, 0.84, leaf2)}
+          ${drawLeaf(115, 102, 54, 0.84, leaf)}
+          <ellipse cx="100" cy="69" rx="9.5" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="74" cy="94" r="7" fill="${bloom2}" stroke="${stroke}" stroke-width="2" />
+          <circle cx="126" cy="86" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      }
+    } else {
+      // Stage 4: Full Bloom — 12 distinct modular botanical architectures × 10 leaf styles × 14 bloom styles!
+      if (dna.form === 'single_tall') {
+        const cxTop = 100 + tilt * 0.9;
+        plantMarkup = `
+          <path d="M 100 152 Q ${100 + tilt * 1.4} 108 ${cxTop.toFixed(1)} 62" fill="none" stroke="${stroke}" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M 100 132 Q 76 112 68 92" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLeaf(98, 136, -68, 1.15, leaf)}
+          ${drawLeaf(102, 120, 64, 1.15, leaf2)}
+          ${drawLeaf(98, 100, -56, 0.95, leaf2)}
+          ${drawLeaf(102, 88, 52, 0.9, leaf)}
+          ${drawBloom(68, 88, 0.78, -18, bloom2, bloom)}
+          ${drawBloom(cxTop, 58, 1.22, tilt * 0.6, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'twin_arch') {
+        plantMarkup = `
+          <path d="M 98 152 C 88 112 68 78 68 58" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 102 152 C 114 106 134 74 132 54" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          ${drawLeaf(90, 128, -66, 1.05, leaf)}
+          ${drawLeaf(110, 124, 66, 1.05, leaf2)}
+          ${drawLeaf(78, 96, -54, 0.96, leaf2)}
+          ${drawLeaf(122, 92, 54, 0.96, leaf)}
+          ${drawLeaf(100, 146, -18, 0.85, leaf)}
+          ${drawBloom(68, 58, 0.98, -16, bloom, bloom2)}
+          ${drawBloom(132, 54, 1.04, 16, bloom2, bloom)}
+          ${drawBloom(99, 76, 0.82, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'bouquet') {
+        plantMarkup = `
+          <path d="M 100 152 Q 98 104 100 58" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 96 152 Q 74 114 64 78" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 104 152 Q 126 112 136 76" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 98 152 Q 86 118 82 96" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+          ${drawLeaf(92, 146, -54, 1.12, leaf)}
+          ${drawLeaf(108, 146, 54, 1.12, leaf2)}
+          ${drawLeaf(82, 122, -68, 0.92, leaf2)}
+          ${drawLeaf(118, 120, 68, 0.92, leaf)}
+          ${drawBloom(64, 76, 0.88, -18, bloom2, bloom)}
+          ${drawBloom(136, 74, 0.88, 18, bloom2, bloom)}
+          ${drawBloom(82, 94, 0.72, -8, bloom, bloom2)}
+          ${drawBloom(100, 54, 1.06, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'bushy') {
+        plantMarkup = `
+          <path d="M 100 152 Q 98 110 100 66 M 100 140 Q 74 116 62 94 M 100 138 Q 126 114 138 92 M 100 124 Q 82 94 76 74 M 100 122 Q 118 92 124 72" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          ${drawLeaf(84, 138, -72, 1.12, leaf)}
+          ${drawLeaf(116, 138, 72, 1.12, leaf2)}
+          ${drawLeaf(72, 114, -56, 1.02, leaf2)}
+          ${drawLeaf(128, 112, 56, 1.02, leaf)}
+          ${drawLeaf(94, 102, -30, 0.95, leaf)}
+          ${drawLeaf(108, 100, 30, 0.95, leaf2)}
+          ${drawBloom(62, 90, 0.78, -16, bloom2, bloom)}
+          ${drawBloom(138, 88, 0.78, 16, bloom2, bloom)}
+          ${drawBloom(76, 70, 0.84, -10, bloom, bloom2)}
+          ${drawBloom(124, 68, 0.84, 10, bloom, bloom2)}
+          ${drawBloom(100, 56, 0.96, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'weeping') {
+        plantMarkup = `
+          <path d="M 100 152 C 92 106 72 64 58 84 C 48 100 50 134 52 162" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M 100 152 C 108 104 128 62 142 82 C 152 98 150 132 148 164" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M 100 152 Q 98 106 100 66" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          ${drawLeaf(66, 86, -135, 0.88, leaf)}
+          ${drawLeaf(54, 112, -160, 0.85, leaf2)}
+          ${drawLeaf(52, 140, -172, 0.80, leaf)}
+          ${drawLeaf(134, 84, 135, 0.88, leaf2)}
+          ${drawLeaf(146, 110, 160, 0.85, leaf)}
+          ${drawLeaf(148, 138, 172, 0.80, leaf2)}
+          ${drawLeaf(94, 112, -42, 0.9, leaf)}
+          ${drawLeaf(106, 106, 42, 0.9, leaf2)}
+          ${drawBloom(52, 164, 0.72, -12, bloom2, bloom)}
+          ${drawBloom(148, 166, 0.72, 12, bloom2, bloom)}
+          ${drawBloom(74, 72, 0.82, -14, bloom, bloom2)}
+          ${drawBloom(126, 70, 0.82, 14, bloom, bloom2)}
+          ${drawBloom(100, 58, 0.94, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'spiral_vine') {
+        plantMarkup = `
+          <path d="M 100 152 C 74 134 128 112 86 90 C 66 78 122 60 100 46" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 86 116 C 68 112 66 98 76 100" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
+          <path d="M 112 80 C 130 76 132 62 122 64" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
+          ${drawLeaf(88, 132, -68, 1.0, leaf)}
+          ${drawLeaf(112, 114, 62, 1.0, leaf2)}
+          ${drawLeaf(82, 92, -58, 0.94, leaf2)}
+          ${drawLeaf(114, 72, 54, 0.92, leaf)}
+          ${drawBloom(74, 100, 0.74, -20, bloom2, bloom)}
+          ${drawBloom(124, 66, 0.76, 18, bloom2, bloom)}
+          ${drawBloom(100, 48, 1.02, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'bonsai_tree') {
+        plantMarkup = `
+          <path d="M 100 152 C 90 130 114 110 96 90 C 86 78 104 68 106 58" fill="none" stroke="#7A563C" stroke-width="8.5" stroke-linecap="round" />
+          <path d="M 100 152 C 90 130 114 110 96 90 C 86 78 104 68 106 58" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M 98 108 Q 74 98 64 88 M 98 94 Q 124 84 134 74" fill="none" stroke="#7A563C" stroke-width="5.2" stroke-linecap="round" />
+          <ellipse cx="64" cy="80" rx="23" ry="15" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
+          <ellipse cx="132" cy="70" rx="23" ry="15" fill="${leaf2}" stroke="${stroke}" stroke-width="2.3" />
+          <ellipse cx="100" cy="52" rx="30" ry="19" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
+          ${drawBloom(60, 76, 0.66, -12, bloom, bloom2)}
+          ${drawBloom(134, 68, 0.68, 14, bloom2, bloom)}
+          ${drawBloom(90, 46, 0.72, -8, bloom, bloom2)}
+          ${drawBloom(112, 54, 0.66, 10, bloom2, bloom)}
+        `;
+      } else if (dna.form === 'rosette') {
+        plantMarkup = `
+          <path d="M 96 144 Q 80 100 72 68 M 104 144 Q 120 96 128 66" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+          ${drawLeaf(92, 152, -78, 1.12, leaf2, 'succulent')}
+          ${drawLeaf(108, 152, 78, 1.12, leaf2, 'succulent')}
+          ${drawLeaf(94, 152, -48, 1.15, leaf, 'succulent')}
+          ${drawLeaf(106, 152, 48, 1.15, leaf, 'succulent')}
+          ${drawLeaf(98, 152, -18, 1.08, leaf2, 'succulent')}
+          ${drawLeaf(102, 152, 18, 1.08, leaf, 'succulent')}
+          ${drawLeaf(100, 152, 0, 0.96, leaf2, 'succulent')}
+          ${drawBloom(72, 66, 0.92, -16, bloom, bloom2)}
+          ${drawBloom(128, 64, 0.92, 16, bloom2, bloom)}
+          ${drawBloom(100, 128, 0.76, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'cactus_family') {
+        const variant = dna.seed % 3;
+        if (variant === 0) {
+          plantMarkup = `
+            <ellipse cx="100" cy="122" rx="22" ry="30" fill="${leaf}" stroke="${stroke}" stroke-width="2.5" />
+            <ellipse cx="72" cy="96" rx="15" ry="20" transform="rotate(-24 72 96)" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
+            <ellipse cx="128" cy="94" rx="15" ry="20" transform="rotate(24 128 94)" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
+            <ellipse cx="102" cy="76" rx="14" ry="18" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
+            ${drawBloom(70, 74, 0.72, -16, bloom2, bloom)}
+            ${drawBloom(130, 72, 0.72, 16, bloom2, bloom)}
+            ${drawBloom(102, 56, 0.88, 0, bloom, bloom2)}
+          `;
+        } else if (variant === 1) {
+          plantMarkup = `
+            <circle cx="74" cy="130" r="18" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
+            <circle cx="126" cy="130" r="17" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
+            <circle cx="100" cy="116" r="28" fill="${leaf}" stroke="${stroke}" stroke-width="2.6" />
+            <path d="M 100 88 L 100 144 M 86 92 Q 82 116 86 140 M 114 92 Q 118 116 114 140" fill="none" stroke="rgba(45,42,36,0.24)" stroke-width="1.7" stroke-dasharray="3 5" />
+            ${drawBloom(74, 108, 0.68, -14, bloom2, bloom)}
+            ${drawBloom(126, 109, 0.68, 14, bloom2, bloom)}
+            ${drawBloom(100, 84, 0.94, 0, bloom, bloom2)}
+          `;
+        } else {
+          plantMarkup = `
+            <rect x="82" y="64" width="36" height="88" rx="18" fill="${leaf}" stroke="${stroke}" stroke-width="2.6" />
+            <path d="M 82 108 L 68 108 C 60 108 60 88 68 88 L 74 88 L 74 100 L 82 100" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 118 98 L 132 98 C 140 98 140 76 132 76 L 126 76 L 126 90 L 118 90" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 94 74 L 94 144 M 106 74 L 106 144" stroke="rgba(45,42,36,0.26)" stroke-width="1.8" stroke-dasharray="4 5" stroke-linecap="round" />
+            ${drawBloom(95, 58, 0.84, -8, bloom, bloom2)}
+            ${drawBloom(112, 62, 0.64, 12, bloom2, bloom)}
+          `;
+        }
+      } else if (dna.form === 'bamboo_stalks') {
+        const stalk = (x, topY, col) => {
+          let s = `<rect x="${x - 5}" y="${topY}" width="10" height="${152 - topY}" rx="4" fill="${col}" stroke="${stroke}" stroke-width="2.2" />`;
+          for (let y = topY + 20; y < 146; y += 22) {
+            s += `<path d="M ${x - 6.5} ${y} L ${x + 6.5} ${y}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />`;
+          }
+          return s;
+        };
+        plantMarkup = `
+          ${stalk(84, 68, leaf2)}
+          ${stalk(116, 76, leaf2)}
+          ${stalk(100, 52, leaf)}
+          ${drawLeaf(80, 82, -58, 0.92, leaf, 'needle')}
+          ${drawLeaf(86, 70, -28, 0.85, leaf2, 'needle')}
+          ${drawLeaf(120, 90, 58, 0.92, leaf, 'needle')}
+          ${drawLeaf(114, 78, 28, 0.85, leaf2, 'needle')}
+          ${drawLeaf(98, 56, -42, 0.88, leaf, 'needle')}
+          ${drawLeaf(102, 56, 42, 0.88, leaf2, 'needle')}
+          ${drawBloom(100, 48, 0.84, 0, bloom, bloom2)}
+          ${drawBloom(76, 86, 0.62, -16, bloom2, bloom)}
+        `;
+      } else if (dna.form === 'fern_fountain') {
+        plantMarkup = `
+          ${drawLeaf(96, 148, -68, 1.35, leaf2, 'fern')}
+          ${drawLeaf(104, 148, 68, 1.35, leaf2, 'fern')}
+          ${drawLeaf(98, 148, -36, 1.48, leaf, 'fern')}
+          ${drawLeaf(102, 148, 36, 1.48, leaf, 'fern')}
+          ${drawLeaf(100, 148, 0, 1.56, leaf2, 'fern')}
+          <path d="M 100 148 Q 86 98 80 68 M 100 148 Q 116 96 122 66" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
+          ${drawBloom(80, 66, 0.84, -14, bloom, bloom2)}
+          ${drawBloom(122, 64, 0.84, 14, bloom2, bloom)}
+          ${drawBloom(100, 52, 0.90, 0, bloom, bloom2)}
+        `;
+      } else {
+        plantMarkup = `
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M 100 96 L 74 78 M 100 94 L 126 78" stroke="#855E42" stroke-width="4.5" stroke-linecap="round" />
+          ${drawLeaf(74, 80, -78, 1.1, leaf2)}
+          ${drawLeaf(126, 80, 78, 1.1, leaf2)}
+          ${drawLeaf(82, 74, -44, 1.15, leaf)}
+          ${drawLeaf(118, 74, 44, 1.15, leaf)}
+          ${drawLeaf(100, 72, -16, 1.12, leaf2)}
+          ${drawLeaf(100, 72, 16, 1.12, leaf)}
+          ${drawBloom(70, 62, 0.78, -14, bloom2, bloom)}
+          ${drawBloom(130, 62, 0.78, 14, bloom2, bloom)}
+          ${drawBloom(100, 48, 0.96, 0, bloom, bloom2)}
+        `;
+      }
+
+      plantMarkup += drawAccent();
     }
 
     return `
@@ -5777,6 +6241,7 @@
             <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="${dna.seed % 99}" result="noise" />
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
           </filter>
+          <clipPath id="${potClipId}"><path d="${potBodyPath}" /></clipPath>
         </defs>
         <g filter="url(#crayon_${uid})">
           <ellipse cx="100" cy="211" rx="46" ry="5.5" fill="rgba(34,48,28,0.11)" />
