@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V23';
+  const APP_VERSION = 'V24';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -3529,6 +3529,10 @@
           <span class="menu-item-name">TMDB Key (phim)</span>
           <span class="menu-item-desc">${hasTmdb ? 'đã gắn ✓' : 'tùy chọn'}</span>
         </button>
+        <button type="button" id="btnForceUpdatePwa" class="menu-item">
+          <span class="menu-item-name">cập nhật bản mới</span>
+          <span class="menu-item-desc">${APP_VERSION} · làm mới ngay</span>
+        </button>
       </div>
     `;
 
@@ -3537,6 +3541,22 @@
     });
 
     document.getElementById('btnTmdbConfig').addEventListener('click', renderTmdbKeySheet);
+
+    document.getElementById('btnForceUpdatePwa').addEventListener('click', async () => {
+      showToast('Đang tải bản mới nhất...');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        }
+      } catch {}
+      const cleanUrl = `${window.location.origin}${window.location.pathname}?refresh=${Date.now()}`;
+      window.location.replace(cleanUrl);
+    });
 
     document.getElementById('backupImportInput').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -6920,10 +6940,20 @@
 
   if (els.appVersionTag) els.appVersionTag.textContent = APP_VERSION;
 
+  let activeSwReg = null;
   if ('serviceWorker' in navigator) {
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
+    });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then((reg) => { reg.update().catch(() => {}); })
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          activeSwReg = reg;
+          reg.update().catch(() => {});
+        })
         .catch(() => {});
     });
   }
@@ -6931,6 +6961,7 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       setTimeout(() => resyncActiveCardStatusBar(true), 120);
+      if (activeSwReg) activeSwReg.update().catch(() => {});
       if (ensureDailyTodosForToday()) renderTodos();
     }
   });

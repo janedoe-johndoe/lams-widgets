@@ -1,18 +1,24 @@
-const CACHE_NAME = 'lams-budget-v23';
+const CACHE_NAME = 'lams-budget-v24';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=23',
-  './app.js?v=23',
-  './manifest.json?v=23',
-  './icons/icon-192.png?v=23',
-  './icons/icon-512.png?v=23',
-  './icons/apple-touch-icon.png?v=23'
+  './styles.css?v=24',
+  './app.js?v=24',
+  './manifest.json?v=24',
+  './icons/icon-192.png?v=24',
+  './icons/icon-512.png?v=24',
+  './icons/apple-touch-icon.png?v=24'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(ASSETS.map((asset) =>
+        fetch(new Request(asset, { cache: 'no-cache' }))
+          .then((res) => (res && res.ok ? cache.put(asset, res) : null))
+          .catch(() => null)
+      ))
+    ).then(() => self.skipWaiting())
   );
 });
 
@@ -31,10 +37,11 @@ self.addEventListener('fetch', (event) => {
   // Never intercept cross-origin API/CDN requests (Apple Music, IMDb, TMDB, TVMaze, AniList, Wiki, LRCLIB)
   if (url.origin !== self.location.origin && !isFont) return;
 
-  // Network-First for same-origin app shell (index.html, app.js, styles.css) so iPhone pulls new versions immediately!
+  // Network-First with cache:'no-cache' for same-origin app shell (bypasses GitHub Pages 10-min HTTP max-age on iOS!)
   if (url.origin === self.location.origin) {
+    const netReq = new Request(event.request, { cache: 'no-cache' });
     event.respondWith(
-      fetch(event.request).then((response) => {
+      fetch(netReq).then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
