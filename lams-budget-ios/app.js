@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V21';
+  const APP_VERSION = 'V22';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -5949,19 +5949,19 @@
 
         const geo = getSceneGeometry();
 
-        // Emit continuous stream of water particles directly from the spout tip
+        // Emit light, airy stream of water droplets directly from the spout tip
         if (isPouringActive) {
-          emitCarry += dtSec * 115; // ~115 particles/sec -> continuous silky water stream
+          emitCarry += dtSec * 34; // ~34 droplets/sec -> gentle, airy watering-can shower
           while (emitCarry >= 1) {
             emitCarry -= 1;
             const spread = (Math.random() - 0.5) * 2;
             particles.push({
-              x: geo.spoutX + spread * 2.2,
-              y: geo.spoutY + (Math.random() - 0.5) * 2.2,
-              vx: -54 + spread * 14,
-              vy: 42 + Math.random() * 26,
-              r: 2.1 + Math.random() * 1.5,
-              alpha: 0.72 + Math.random() * 0.22,
+              x: geo.spoutX + spread * 3.4,
+              y: geo.spoutY + (Math.random() - 0.5) * 3.2,
+              vx: -52 + spread * 18,
+              vy: 46 + Math.random() * 32,
+              r: 1.55 + Math.random() * 1.1,
+              alpha: 0.64 + Math.random() * 0.24,
               fadeAge: 0,
               fading: false
             });
@@ -6021,7 +6021,7 @@
             if (!pt.fading) {
               const ang = Math.atan2(pt.vy, pt.vx);
               ctx.rotate(ang);
-              const len = Math.min(10.5, 4.2 + Math.hypot(pt.vx, pt.vy) * 0.015);
+              const len = Math.min(7.6, 3.1 + Math.hypot(pt.vx, pt.vy) * 0.011);
               ctx.fillStyle = `rgba(74, 168, 232, ${drawAlpha.toFixed(3)})`;
               ctx.beginPath();
               ctx.ellipse(0, 0, len, pt.r, 0, 0, Math.PI * 2);
@@ -6048,7 +6048,7 @@
         if (isPouringActive && frameHitPlant) {
           lastHitTs = now;
         }
-        const isHittingNow = isPouringActive && (now - lastHitTs <= 150);
+        const isHittingNow = isPouringActive && (now - lastHitTs <= 240);
 
         // Only advance 3-second water timer and float hearts when the stream actually hits the plant/pot!
         if (isHittingNow) {
