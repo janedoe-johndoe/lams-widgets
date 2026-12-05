@@ -434,7 +434,42 @@
     });
   }
 
-  /* ==================== ONLINE MEDIA SEARCH (MUSIC: APPLE MUSIC · MOVIES: TMDB / TVMAZE + ANILIST + WIKI) ==================== */
+  /* ==================== ONLINE MEDIA SEARCH (MUSIC: APPLE MUSIC JSONP · MOVIES: IMDb JSONP + ANILIST + TVMAZE + WIKI / TMDB) ==================== */
+  let jsonpSeq = 0;
+
+  function loadJsonp(url, callbackName, timeoutMs = 8000) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const script = document.createElement('script');
+      script.async = true;
+
+      const prevCb = window[callbackName];
+      const cleanup = () => {
+        if (window[callbackName] === handler) {
+          if (typeof prevCb === 'function') window[callbackName] = prevCb;
+          else { try { delete window[callbackName]; } catch { window[callbackName] = undefined; } }
+        }
+        script.remove();
+      };
+
+      const finish = (data) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve(data);
+      };
+
+      const handler = (data) => finish(data);
+      window[callbackName] = handler;
+
+      const timer = setTimeout(() => finish(null), timeoutMs);
+      script.onerror = () => finish(null);
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
+
   function stripHtmlTags(html) {
     return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
@@ -442,18 +477,24 @@
   async function searchMusicOnline(query) {
     const q = String(query || '').trim();
     if (!q) return [];
-    const fetchItunes = async (country) => {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song,album&country=${country}&limit=10`;
-      const res = await fetch(url);
-      if (!res.ok) return [];
-      const json = await res.json();
-      return Array.isArray(json.results) ? json.results : [];
+
+    // Use native JSONP for Apple iTunes Search API (works 100% reliably on iOS Safari PWA)
+    const fetchItunesJsonp = async (country, entity, limit) => {
+      const cbName = `__agItunes_${++jsonpSeq}_${Date.now()}`;
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${country}&limit=${limit}&callback=${cbName}`;
+      const json = await loadJsonp(url, cbName, 8000);
+      return Array.isArray(json?.results) ? json.results : [];
     };
 
-    let raw = await fetchItunes('vn').catch(() => []);
-    if (raw.length < 3) {
-      const us = await fetchItunes('us').catch(() => []);
-      raw = [...raw, ...us];
+    const [vnSongs, vnAlbums] = await Promise.all([
+      fetchItunesJsonp('vn', 'song', 10),
+      fetchItunesJsonp('vn', 'album', 5)
+    ]);
+
+    let raw = [...vnSongs, ...vnAlbums];
+    if (raw.length < 4) {
+      const usSongs = await fetchItunesJsonp('us', 'song', 8);
+      raw = [...raw, ...usSongs];
     }
 
     const seen = new Set();
@@ -486,7 +527,41 @@
         genreHints: [genre, isAlbum ? 'Album' : '']
       });
     });
-    return out.slice(0, 10);
+    return out.slice(0, 12);
+  }
+
+  async function searchMoviesWithImdbJsonp(query) {
+    const slug = normalizeSearchText(query)
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40);
+    if (!slug || !/[a-z0-9]/.test(slug[0])) return [];
+
+    const url = `https://sg.media-imdb.com/suggests/${slug[0]}/${slug}.json`;
+    const json = await loadJsonp(url, `imdb$${slug}`, 8000);
+    const list = Array.isArray(json?.d) ? json.d : [];
+
+    return list
+      .filter((item) => item && typeof item.id === 'string' && item.id.startsWith('tt') && item.l)
+      .map((item) => {
+        const qType = String(item.q || '');
+        const isTv = /tv|series|mini/i.test(qType);
+        const year = item.y ? String(item.y) : '';
+        const rawImg = Array.isArray(item.i) && typeof item.i[0] === 'string' ? item.i[0] : '';
+        const thumbUrl = rawImg ? rawImg.replace(/\._V1_[^.]*\./, '._V1_UX220_.') : '';
+        const coverUrl = rawImg ? rawImg.replace(/\._V1_[^.]*\./, '._V1_UX640_.') : '';
+        return {
+          title: item.l,
+          address: isTv ? 'Phim bộ' : 'Phim lẻ',
+          price: year,
+          note: '',
+          thumbUrl,
+          coverUrl,
+          badge: isTv ? 'Phim bộ' : 'Phim lẻ',
+          sub: [year, item.s || ''].filter(Boolean).join(' · '),
+          genreHints: [isTv ? 'Phim bộ' : 'Phim lẻ']
+        };
+      });
   }
 
   async function searchMoviesWithTmdb(query, apiKey) {
@@ -497,7 +572,7 @@
     const list = Array.isArray(json.results) ? json.results : [];
     return list
       .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
-      .slice(0, 10)
+      .slice(0, 12)
       .map((r) => {
         const isTv = r.media_type === 'tv';
         const title = r.title || r.name || r.original_title || r.original_name || '';
@@ -510,7 +585,7 @@
           title,
           address: isTv ? 'Phim bộ' : 'Phim lẻ',
           price: [year, rating].filter(Boolean).join(' · '),
-          note: (r.overview || '').trim(),
+          note: '',
           thumbUrl: thumb,
           coverUrl: poster,
           badge: isTv ? 'Phim bộ' : 'Phim lẻ',
@@ -521,31 +596,13 @@
   }
 
   async function searchMoviesFree(query) {
-    const tvPromise = fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((arr) => (Array.isArray(arr) ? arr.slice(0, 5) : []).map((entry) => {
-        const s = entry.show || {};
-        const year = s.premiered ? String(s.premiered).slice(0, 4) : '';
-        const platform = s.webChannel?.name || s.network?.name || 'Phim bộ';
-        const runtime = s.averageRuntime ? `${s.averageRuntime}p/tập` : '';
-        return {
-          title: s.name || '',
-          address: platform,
-          price: [year, runtime].filter(Boolean).join(' · '),
-          note: stripHtmlTags(s.summary || '').slice(0, 220),
-          thumbUrl: s.image?.medium || '',
-          coverUrl: s.image?.original || s.image?.medium || '',
-          badge: 'Series',
-          sub: [platform, year].filter(Boolean).join(' · '),
-          genreHints: ['Phim bộ', ...(Array.isArray(s.genres) ? s.genres : [])]
-        };
-      })).catch(() => []);
+    const imdbPromise = searchMoviesWithImdbJsonp(query).catch(() => []);
 
     const aniPromise = fetch('https://graphql.anilist.co', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        query: 'query($s:String){Page(perPage:4){media(search:$s,type:ANIME){title{romaji english} startDate{year} episodes format genres description(asHtml:false) coverImage{medium large}}}}',
+        query: 'query($s:String){Page(perPage:4){media(search:$s,type:ANIME){title{romaji english} startDate{year} episodes format genres coverImage{medium large}}}}',
         variables: { s: query }
       })
     })
@@ -561,7 +618,7 @@
             title,
             address: 'Anime',
             price: [year, eps].filter(Boolean).join(' · '),
-            note: stripHtmlTags(m.description || '').slice(0, 220),
+            note: '',
             thumbUrl: m.coverImage?.medium || '',
             coverUrl: m.coverImage?.large || m.coverImage?.medium || '',
             badge: 'Anime',
@@ -571,58 +628,74 @@
         });
       }).catch(() => []);
 
-    const wikiFetch = (lang, suffix) => {
-      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${query} ${suffix}`)}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`;
-      return fetch(url)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          const pages = Object.values(json?.query?.pages || {});
-          return pages
-            .filter((pg) => {
-              const txt = `${pg.title || ''} ${pg.extract || ''}`.toLowerCase();
-              return txt.includes('phim') || txt.includes('film') || txt.includes('movie') || txt.includes('series') || txt.includes('điện ảnh');
-            })
-            .map((pg) => {
-              const cleanTitle = String(pg.title || '').replace(/\s*\([^)]*(?:phim|film|movie|series)[^)]*\)\s*$/i, '').trim();
-              const extract = String(pg.extract || '').trim();
-              const yearMatch = extract.match(/\b(19\d{2}|20\d{2})\b/);
-              const year = yearMatch ? yearMatch[1] : '';
-              const imgUrl = pg.thumbnail?.source || '';
-              return {
-                title: cleanTitle || pg.title || '',
-                address: 'Phim lẻ',
-                price: year,
-                note: extract.slice(0, 220),
-                thumbUrl: imgUrl,
-                coverUrl: imgUrl,
-                badge: 'Phim',
-                sub: [year, lang === 'vi' ? 'Wiki VN' : 'Wiki'].filter(Boolean).join(' · '),
-                genreHints: ['Phim lẻ']
-              };
-            });
-        }).catch(() => []);
-    };
+    const tvPromise = fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => (Array.isArray(arr) ? arr.slice(0, 4) : []).map((entry) => {
+        const s = entry.show || {};
+        const year = s.premiered ? String(s.premiered).slice(0, 4) : '';
+        const platform = s.webChannel?.name || s.network?.name || 'Phim bộ';
+        const runtime = s.averageRuntime ? `${s.averageRuntime}p/tập` : '';
+        return {
+          title: s.name || '',
+          address: platform,
+          price: [year, runtime].filter(Boolean).join(' · '),
+          note: '',
+          thumbUrl: s.image?.medium || '',
+          coverUrl: s.image?.original || s.image?.medium || '',
+          badge: 'Series',
+          sub: [platform, year].filter(Boolean).join(' · '),
+          genreHints: ['Phim bộ', ...(Array.isArray(s.genres) ? s.genres : [])]
+        };
+      })).catch(() => []);
 
-    const [tvRes, aniRes, viWikiRes, enWikiRes] = await Promise.all([
-      tvPromise,
+    const viWikiPromise = fetch(`https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${query} phim`)}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const pages = Object.values(json?.query?.pages || {});
+        return pages
+          .filter((pg) => {
+            const txt = `${pg.title || ''} ${pg.extract || ''}`.toLowerCase();
+            return txt.includes('phim') || txt.includes('điện ảnh');
+          })
+          .map((pg) => {
+            const cleanTitle = String(pg.title || '').replace(/\s*\([^)]*(?:phim|film|movie|series)[^)]*\)\s*$/i, '').trim();
+            const extract = String(pg.extract || '').trim();
+            const yearMatch = extract.match(/\b(19\d{2}|20\d{2})\b/);
+            const year = yearMatch ? yearMatch[1] : '';
+            const imgUrl = pg.thumbnail?.source || '';
+            return {
+              title: cleanTitle || pg.title || '',
+              address: 'Phim lẻ',
+              price: year,
+              note: '',
+              thumbUrl: imgUrl,
+              coverUrl: imgUrl,
+              badge: 'Phim VN',
+              sub: [year, 'Wiki VN'].filter(Boolean).join(' · '),
+              genreHints: ['Phim lẻ']
+            };
+          });
+      }).catch(() => []);
+
+    const [imdbRes, aniRes, tvRes, viWikiRes] = await Promise.all([
+      imdbPromise,
       aniPromise,
-      wikiFetch('vi', 'phim'),
-      wikiFetch('en', 'film')
+      tvPromise,
+      viWikiPromise
     ]);
 
-    const combined = [...viWikiRes, ...tvRes, ...aniRes, ...enWikiRes];
+    // Prioritize IMDb (covers virtually all global movies & series), then Anime, TVMaze, and Vietnamese Wiki
+    const combined = [...imdbRes, ...aniRes, ...tvRes, ...viWikiRes];
     const seen = new Set();
     const out = [];
     combined.forEach((it) => {
       if (!it.title) return;
-      const key = normalizeSearchText(it.title);
+      const key = `${normalizeSearchText(it.title)}|${(it.price || '').slice(0, 4)}`;
       if (seen.has(key)) return;
       seen.add(key);
       out.push(it);
     });
-    // Prefer items that have a cover image
-    out.sort((a, b) => (b.coverUrl ? 1 : 0) - (a.coverUrl ? 1 : 0));
-    return out.slice(0, 10);
+    return out.slice(0, 12);
   }
 
   async function searchMoviesOnline(query) {
