@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V22';
+  const APP_VERSION = 'V23';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -5930,13 +5930,18 @@
         const spoutY = (spoutRect.top + spoutRect.height * 0.5) - areaRect.top;
         const floorY = (plantRect.bottom - areaRect.top) - 6;
 
+        // Pot soil / rim coordinates (SVG y≈154/220 -> 0.70, x≈58..142/200 -> 0.28..0.72)
+        const potRimLeft = (plantRect.left - areaRect.left) + plantRect.width * 0.28;
+        const potRimRight = (plantRect.left - areaRect.left) + plantRect.width * 0.72;
+        const potSoilY = (plantRect.top - areaRect.top) + plantRect.height * 0.70;
+
         // Generous plant + pot hit zone: any water particle touching plant leaves, stem, or pot counts!
         const hitLeft = (plantRect.left - areaRect.left) + plantRect.width * 0.20;
         const hitRight = (plantRect.left - areaRect.left) + plantRect.width * 0.80;
         const hitTopRatio = stage === 0 ? 0.58 : (stage === 1 ? 0.48 : (stage === 2 ? 0.34 : 0.16));
         const hitTop = (plantRect.top - areaRect.top) + plantRect.height * hitTopRatio;
 
-        return { spoutX, spoutY, floorY, hitLeft, hitRight, hitTop };
+        return { spoutX, spoutY, floorY, potRimLeft, potRimRight, potSoilY, hitLeft, hitRight, hitTop };
       };
 
       const pourLoop = (now) => {
@@ -5962,6 +5967,7 @@
               vy: 46 + Math.random() * 32,
               r: 1.55 + Math.random() * 1.1,
               alpha: 0.64 + Math.random() * 0.24,
+              soilJitter: (Math.random() - 0.5) * 8,
               fadeAge: 0,
               fading: false
             });
@@ -5977,12 +5983,15 @@
         const nextParticles = [];
         for (let i = 0; i < particles.length; i++) {
           const pt = particles[i];
+          const overPot = pt.x >= geo.potRimLeft && pt.x <= geo.potRimRight;
+          const stopY = overPot ? (geo.potSoilY + (pt.soilJitter || 0)) : geo.floorY;
+
           if (!pt.fading) {
             pt.vy += 680 * dtSec;
             pt.x += pt.vx * dtSec;
             pt.y += pt.vy * dtSec;
 
-            // Check if water particle touches the plant or pot
+            // Check if water particle touches the plant or pot soil/rim
             if (
               pt.x >= geo.hitLeft &&
               pt.x <= geo.hitRight &&
@@ -5992,26 +6001,27 @@
               frameHitPlant = true;
             }
 
-            // Reached the pot bottom / floor -> begin soft fadeout
-            if (pt.y >= geo.floorY) {
-              pt.y = geo.floorY;
+            // Reached the soil/pot rim (if over pot) or floor (if outside pot) -> fade out smoothly
+            if (pt.y >= stopY) {
+              pt.y = stopY;
               pt.fading = true;
               pt.fadeAge = 0;
-              pt.vx *= 0.25;
+              pt.vx *= 0.22;
+              if (overPot) frameHitPlant = true;
             }
           } else {
             pt.fadeAge += dtSec;
             pt.x += pt.vx * dtSec;
           }
 
-          // Smooth fadeout over last 28px approaching floor and for 0.14s upon touching floor
+          // Smooth fadeout over last 24px approaching soil/floor and for 0.14s upon touching
           let drawAlpha = pt.alpha;
           if (pt.fading) {
             const t = pt.fadeAge / 0.14;
             if (t >= 1) continue;
             drawAlpha *= (1 - t);
-          } else if (pt.y > geo.floorY - 28) {
-            const near = Math.max(0, (geo.floorY - pt.y) / 28);
+          } else if (pt.y > stopY - 24) {
+            const near = Math.max(0, (stopY - pt.y) / 24);
             drawAlpha *= (0.35 + 0.65 * near);
           }
 
