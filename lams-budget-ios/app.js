@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V30';
+  const APP_VERSION = 'V31';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -6261,9 +6261,9 @@
     return `
       <svg class="soul-can-svg" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <filter id="crayonCan" x="-12%" y="-12%" width="124%" height="124%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="3" seed="17" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
+          <filter id="crayonCan" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.052" numOctaves="3" seed="17" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
           </filter>
           <clipPath id="soulCanClip"><path d="${bodyPath}" /></clipPath>
         </defs>
