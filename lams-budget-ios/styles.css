@@ -2135,6 +2135,17 @@ textarea.field-place { resize: none; min-height: 64px; }
 .menu-item:active { transform: scale(0.98); }
 
 .menu-item-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.menu-item-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-item-with-icon svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
 .menu-item.is-todo-menu .menu-item-name { color: var(--ink-todo); }
 .menu-item.is-eat-menu .menu-item-name { color: var(--ink-eat); }
 .menu-item.is-drink-menu .menu-item-name { color: var(--ink-drink); }
@@ -3295,42 +3306,25 @@ textarea.field-place { resize: none; min-height: 64px; }
   box-shadow: none;
 }
 
-/* Water stream droplets pouring straight down from the moved can spout */
-.soul-drops-layer {
+/* Continuous particle water stream canvas from spout down to pot/floor */
+.soul-stream-canvas {
   position: absolute;
-  left: -14px;
-  top: 52px;
-  width: 44px;
-  height: 104px;
+  top: -64px;
+  left: -24px;
+  right: -24px;
+  bottom: 0;
+  width: calc(100% + 48px);
+  height: calc(100% + 64px);
   pointer-events: none;
-  opacity: 0;
-  z-index: 2;
-  transition: opacity 0.14s ease;
+  z-index: 9;
 }
-.soul-drops-layer.is-pouring {
-  opacity: 1;
-}
-.soul-drop {
+.soul-spout-tip {
   position: absolute;
-  width: 6.5px;
-  height: 10.5px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: #4AA8E8;
-  opacity: 0;
-}
-.soul-drops-layer.is-pouring .soul-drop {
-  animation: soulDropFall 0.58s ease-in infinite;
-}
-.soul-drop.d1 { left: 16px; top: 0; animation-delay: 0s; }
-.soul-drop.d2 { left: 24px; top: 4px; animation-delay: 0.12s; width: 5.5px; height: 9px; }
-.soul-drop.d3 { left: 10px; top: 6px; animation-delay: 0.25s; }
-.soul-drop.d4 { left: 28px; top: 2px; animation-delay: 0.38s; width: 5.5px; height: 9.5px; }
-.soul-drop.d5 { left: 19px; top: 2px; animation-delay: 0.48s; }
-@keyframes soulDropFall {
-  0% { transform: translate(6px, -4px) scale(0.68); opacity: 0; }
-  20% { opacity: 0.96; }
-  85% { opacity: 0.9; }
-  100% { transform: translate(-12px, 92px) scale(1.04); opacity: 0; }
+  left: 11px;
+  top: 41px;
+  width: 2px;
+  height: 2px;
+  pointer-events: none;
 }
 
 /* Floating mini hearts rising softly from the plant while being watered */
@@ -3562,6 +3556,195 @@ textarea.field-place { resize: none; min-height: 64px; }
 .soul-moment-body { flex: 1; min-width: 0; font-family: var(--font-mono); }
 .soul-moment-text { font-size: 12px; line-height: 1.42; color: var(--ink-soul); word-break: break-word; }
 .soul-moment-time { font-size: 10px; color: var(--muted-soul); margin-top: 4px; }
+.draft-photo-item.is-soul-draft {
+  opacity: 1;
+  border-color: rgba(34, 48, 28, 0.14);
+}
+.soul-moment-photos {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  margin-top: 7px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.soul-moment-photos::-webkit-scrollbar { display: none; }
+.soul-moment-photo-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(34, 48, 28, 0.12);
+  padding: 0;
+  background: var(--chip-soul);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.soul-moment-photo-btn:active { transform: scale(0.94); }
+.soul-moment-photo-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.soul-lightbox-img-wrap {
+  width: 100%;
+  max-height: 62dvh;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(34, 48, 28, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.soul-lightbox-img-wrap img {
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  display: block;
+}
+.soul-lightbox-strip {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.soul-lightbox-strip::-webkit-scrollbar { display: none; }
+.soul-lightbox-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  opacity: 0.62;
+  background: transparent;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.soul-lightbox-thumb.is-active {
+  border-color: var(--ink-soul);
+  opacity: 1;
+}
+.soul-lightbox-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.soul-del-plant-btn {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-top: 10px;
+  background: rgba(225, 29, 72, 0.10);
+  color: #E11D48;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.soul-del-plant-btn:active {
+  transform: scale(0.97);
+  background: rgba(225, 29, 72, 0.16);
+}
+
+/* ==================== RECENTLY DELETED TRASH (ALL I CAN ...) ==================== */
+.trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+.trash-row {
+  border-radius: 16px;
+  padding: 11px 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.trash-thumb {
+  width: 48px;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.05);
+}
+.trash-thumb.is-square {
+  width: 52px;
+  aspect-ratio: 1 / 1;
+}
+.trash-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.trash-info {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+.trash-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trash-meta {
+  font-size: 10px;
+  opacity: 0.56;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.trash-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease;
+}
+.trash-btn:active { transform: scale(0.95); }
+.trash-btn-del {
+  background: rgba(225, 29, 72, 0.10);
+  color: #E11D48;
+}
+.trash-empty-all-btn {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-top: 4px;
+  background: rgba(225, 29, 72, 0.10);
+  color: #E11D48;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.trash-empty-all-btn:active { transform: scale(0.98); }
 
 /* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY MOOD NOTES) ==================== */
 .todo-filter-chip.is-think-chip {

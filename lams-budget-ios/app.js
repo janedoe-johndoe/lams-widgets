@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V19';
+  const APP_VERSION = 'V20';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -948,6 +948,7 @@
     dailyTemplates: loadDailyTemplates(),
     placeCats: loadPlaceCats(),
     places: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
+    placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     soul: null,
     thinkItems: [],
     thinkFilterMood: 'all',
@@ -1029,6 +1030,7 @@
     modalBody: document.getElementById('modalBody'),
     btnSearchCollections: document.getElementById('btnSearchCollections'),
     btnManageCats: document.getElementById('btnManageCats'),
+    btnTrashCollections: document.getElementById('btnTrashCollections'),
     btnDetailFav: document.getElementById('btnDetailFav'),
     btnDetailShare: document.getElementById('btnDetailShare'),
     btnCloseModal: document.getElementById('btnCloseModal'),
@@ -1134,9 +1136,13 @@
   }
 
   async function initPlacesStorage() {
-    const results = await Promise.all(PLACE_KINDS.map((k) => idbGet(k)));
+    const [results, trashResults] = await Promise.all([
+      Promise.all(PLACE_KINDS.map((k) => idbGet(k))),
+      Promise.all(PLACE_KINDS.map((k) => idbGet(`trash_${k}`)))
+    ]);
     PLACE_KINDS.forEach((k, idx) => {
       state.places[k] = Array.isArray(results[idx]) ? results[idx] : [];
+      state.placeTrash[k] = Array.isArray(trashResults[idx]) ? trashResults[idx] : [];
       keepFavoritesPinnedTop(k);
       renderPlaces(k);
     });
@@ -1144,6 +1150,10 @@
 
   function savePlaces(kind) {
     idbSet(kind, state.places[kind]);
+  }
+
+  function savePlaceTrash(kind) {
+    idbSet(`trash_${kind}`, state.placeTrash[kind]);
   }
 
   /* ==================== UTILS ==================== */
@@ -2425,6 +2435,42 @@
 
   /* ==================== SHEETS (+, -, ADD TO-DO, ADD/EDIT PLACE, MENUS) ==================== */
   let activePasteHandler = null;
+  let closeActiveSheetDropdown = null;
+
+  function closeAllDropdownsExcept(eventOrTarget) {
+    const isEv = eventOrTarget && typeof eventOrTarget === 'object' && 'target' in eventOrTarget;
+    const targetEl = isEv ? eventOrTarget.target : eventOrTarget;
+    const path = (isEv && typeof eventOrTarget.composedPath === 'function') ? eventOrTarget.composedPath() : null;
+    const isInside = (el) => {
+      if (!el) return false;
+      if (path) return path.includes(el);
+      return Boolean(targetEl && el.contains(targetEl));
+    };
+
+    const pCatWrap = document.getElementById('pCatWrap');
+    if (pCatWrap && pCatWrap.classList.contains('is-open') && !isInside(pCatWrap)) {
+      if (typeof closeActiveSheetDropdown === 'function') closeActiveSheetDropdown();
+      else pCatWrap.classList.remove('is-open');
+    }
+
+    const colFilterWrap = document.getElementById('colFilterWrap');
+    if (colFilterWrap && colFilterWrap.classList.contains('is-open') && !isInside(colFilterWrap)) {
+      state.isColFilterDdOpen = false;
+      colFilterWrap.classList.remove('is-open');
+    }
+
+    const orbitBar = els.orbitCatBar;
+    if (orbitBar && orbitBar.classList.contains('is-open') && !isInside(orbitBar)) {
+      state.isOrbitCatMenuOpen = false;
+      orbitBar.classList.remove('is-open');
+      const trig = document.getElementById('orbitCatTrigger');
+      if (trig) trig.setAttribute('aria-expanded', 'false');
+    }
+
+    document.querySelectorAll('[data-dropdown-root].is-open').forEach((dd) => {
+      if (!isInside(dd)) dd.classList.remove('is-open');
+    });
+  }
 
   function openSheet(mode, payload = null) {
     state.sheetMode = mode;
@@ -2437,7 +2483,7 @@
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || (mode === 'menu' && activeId === 'soul')) {
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-plant' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
     } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
@@ -2497,6 +2543,8 @@
       renderSoulAddMomentSheet();
     } else if (mode === 'soul-edit-moment' && payload) {
       renderSoulEditMomentSheet(payload);
+    } else if (mode === 'soul-delete-plant' && payload) {
+      renderSoulDeletePlantConfirmSheet(payload);
     } else if (mode === 'think-form') {
       renderThinkFormSheet(payload);
     } else if (mode === 'backup') {
@@ -2518,6 +2566,7 @@
       window.removeEventListener('paste', activePasteHandler);
       activePasteHandler = null;
     }
+    closeActiveSheetDropdown = null;
     els.overlay.classList.remove('is-open');
     els.overlay.setAttribute('aria-hidden', 'true');
     state.sheetMode = null;
@@ -2584,7 +2633,7 @@
 
       <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
 
-      <div id="pCatWrap" class="cat-dd-wrap">
+      <div id="pCatWrap" class="cat-dd-wrap" data-dropdown-root="place-cat">
         <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
           <span id="pCatLabel" class="cat-dd-label"></span>
           <span class="cat-dd-caret">▾</span>
@@ -2697,6 +2746,12 @@
       if (!isCatDdOpen) isAddingCustomCat = false;
       renderCategoryDropdown();
     });
+    closeActiveSheetDropdown = () => {
+      if (!isCatDdOpen) return;
+      isCatDdOpen = false;
+      isAddingCustomCat = false;
+      renderCategoryDropdown();
+    };
     renderCategoryDropdown();
 
     function renderDrafts() {
@@ -3178,6 +3233,14 @@
           listen: state.places.listen || [],
           read: state.places.read || [],
           remember: state.places.remember || []
+        },
+        placeTrash: {
+          eat: state.placeTrash.eat || [],
+          drink: state.placeTrash.drink || [],
+          watch: state.placeTrash.watch || [],
+          listen: state.placeTrash.listen || [],
+          read: state.placeTrash.read || [],
+          remember: state.placeTrash.remember || []
         }
       }
     };
@@ -3286,7 +3349,7 @@
 
     if (data.soul && typeof data.soul === 'object') {
       state.soul = normalizeSoulState(data.soul);
-      saveSoulState();
+      await saveSoulState();
     }
 
     if (Array.isArray(data.thinkItems)) {
@@ -3299,6 +3362,13 @@
         state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
         keepFavoritesPinnedTop(k);
         return idbSet(k, state.places[k]);
+      }));
+    }
+
+    if (data.placeTrash && typeof data.placeTrash === 'object') {
+      await Promise.all(PLACE_KINDS.map((k) => {
+        state.placeTrash[k] = Array.isArray(data.placeTrash[k]) ? data.placeTrash[k] : [];
+        return idbSet(`trash_${k}`, state.placeTrash[k]);
       }));
     }
 
@@ -3637,6 +3707,7 @@
 
   function renderPlacesMenuSheet(kind) {
     const cfg = PLACE_THEMES[kind];
+    const trashCnt = (state.placeTrash[kind] || []).length;
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="placesMenuCol" class="menu-item ${cfg.menuClass}">
@@ -3644,6 +3715,10 @@
         </button>
         <button type="button" id="placesMenuWheel" class="menu-item ${cfg.menuClass}">
           <span class="menu-item-name">${cfg.helpLabel}</span>
+        </button>
+        <button type="button" id="placesMenuTrash" class="menu-item ${cfg.menuClass}">
+          <span class="menu-item-name menu-item-with-icon">${ICON_TRASH}<span>Đã xóa gần đây</span></span>
+          <span class="menu-item-desc">${trashCnt > 0 ? `${trashCnt} mục` : 'trống'}</span>
         </button>
       </div>
     `;
@@ -3654,6 +3729,116 @@
       else if (kind === 'remember') openTimeCapsulePopup();
       else openOrbitSpinner(kind);
     });
+    document.getElementById('placesMenuTrash').addEventListener('click', () => {
+      closeSheet();
+      openPlaceTrashModal(kind);
+    });
+  }
+
+  function openPlaceTrashModal(kind) {
+    const cfg = PLACE_THEMES[kind];
+    if (!cfg) return;
+    state.activeModalType = 'trash';
+    state.activeCollectionsKind = kind;
+    state.activeDetailCtx = null;
+
+    let armedClearAll = false;
+
+    function renderTrashBody() {
+      const list = state.placeTrash[kind] || [];
+      if (list.length === 0) {
+        els.modalBody.innerHTML = `<div class="stats-empty">chưa có mục nào đã xóa gần đây</div>`;
+        return;
+      }
+
+      const sqClass = cfg.isSquare ? 'is-square' : '';
+      els.modalBody.innerHTML = `
+        <div class="trash-list">
+          ${list.map((item) => {
+            const thumb = getPlaceThumb(item);
+            const delStamp = item.deletedAt ? `xóa lúc ${formatIsoStamp(item.deletedAt)}` : '';
+            const subLine = [item.price || item.address, delStamp].filter(Boolean).join(' · ');
+            return `
+              <div class="trash-row">
+                <div class="trash-thumb ${sqClass}">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${escapeHtml(item.name)}" />`
+                    : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:15px;">${escapeHtml((item.name || '?').slice(0, 1).toUpperCase())}</div>`
+                  }
+                </div>
+                <div class="trash-info">
+                  <div class="trash-name">${escapeHtml(item.name)}</div>
+                  ${subLine ? `<div class="trash-meta">${escapeHtml(subLine)}</div>` : ''}
+                </div>
+                <div class="trash-actions">
+                  <button type="button" class="trash-btn" data-trash-restore="${item.id}" style="background:${cfg.chip};color:${cfg.ink};">khôi phục</button>
+                  <button type="button" class="trash-btn trash-btn-del" data-trash-purge="${item.id}">xóa hẳn</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+          ${list.length >= 2 ? `
+            <button type="button" id="btnTrashEmptyAll" class="trash-empty-all-btn">
+              ${armedClearAll ? 'bấm lần nữa để xóa tất cả vĩnh viễn' : `xóa hẳn tất cả (${list.length})`}
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      els.modalBody.querySelectorAll('[data-trash-restore]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.trashRestore;
+          const idx = state.placeTrash[kind].findIndex((x) => x.id === id);
+          if (idx === -1) return;
+          const [restored] = state.placeTrash[kind].splice(idx, 1);
+          delete restored.deletedAt;
+          const targetList = state.places[kind];
+          if (restored.favorite) {
+            targetList.unshift(restored);
+          } else {
+            const firstNonFav = targetList.findIndex((x) => !x.favorite);
+            if (firstNonFav === -1) targetList.push(restored);
+            else targetList.splice(firstNonFav, 0, restored);
+          }
+          savePlaces(kind);
+          savePlaceTrash(kind);
+          renderPlaces(kind);
+          armedClearAll = false;
+          renderTrashBody();
+          showToast('Đã khôi phục');
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-trash-purge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.trashPurge;
+          state.placeTrash[kind] = state.placeTrash[kind].filter((x) => x.id !== id);
+          savePlaceTrash(kind);
+          armedClearAll = false;
+          renderTrashBody();
+          showToast('Đã xóa vĩnh viễn');
+        });
+      });
+
+      const emptyBtn = document.getElementById('btnTrashEmptyAll');
+      if (emptyBtn) {
+        emptyBtn.addEventListener('click', () => {
+          if (!armedClearAll) {
+            armedClearAll = true;
+            renderTrashBody();
+            return;
+          }
+          state.placeTrash[kind] = [];
+          savePlaceTrash(kind);
+          armedClearAll = false;
+          renderTrashBody();
+          showToast('Đã dọn sạch thùng rác');
+        });
+      }
+    }
+
+    renderTrashBody();
+    showModal('Đã xóa gần đây', kind);
   }
 
   /* ==================== FULL-SCREEN MODALS ==================== */
@@ -3671,6 +3856,9 @@
     }
     if (els.btnManageCats) {
       els.btnManageCats.classList.toggle('is-hidden', !showColTools);
+    }
+    if (els.btnTrashCollections) {
+      els.btnTrashCollections.classList.toggle('is-hidden', !showColTools);
     }
     if (els.btnDetailFav) {
       els.btnDetailFav.classList.toggle('is-hidden', !showDetTools);
@@ -3706,6 +3894,7 @@
     state.isColFilterDdOpen = false;
     if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
+    if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
     closeSharePopup();
@@ -3889,7 +4078,7 @@
           <input id="colSearchInput" class="col-search-input" type="search" placeholder="tìm theo tên hoặc ghi chú..." value="${escapeHtml(state.colSearchQuery)}" autocomplete="off" />
           <button type="button" id="colSearchClear" class="col-search-clear ${state.colSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
         </div>
-        <div id="colFilterWrap" class="col-filter-wrap">
+        <div id="colFilterWrap" class="col-filter-wrap" data-dropdown-root="col-filter">
           <button type="button" id="colFilterTrigger" class="col-filter-trigger" style="background:${cfg.chip};color:${cfg.ink};">
             <span id="colFilterLabel" class="cat-dd-label"></span>
             <span class="col-filter-caret">▾</span>
@@ -4419,10 +4608,12 @@
 
       document.getElementById('delPlaceBtn').addEventListener('click', () => {
         state.places[kind] = state.places[kind].filter((x) => x.id !== p.id);
+        state.placeTrash[kind].unshift({ ...p, deletedAt: new Date().toISOString() });
         savePlaces(kind);
+        savePlaceTrash(kind);
         closeModal();
         renderPlaces(kind);
-        showToast('Đã xóa');
+        showToast('Đã chuyển vào đã xóa gần đây');
       });
     }
 
@@ -5146,23 +5337,38 @@
     };
   }
 
+  function normalizeSoulMoments(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map((m) => ({
+      id: m?.id || `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      text: typeof m?.text === 'string' ? m.text : '',
+      photos: Array.isArray(m?.photos) ? m.photos.filter((x) => typeof x === 'string' && x) : [],
+      createdAt: m?.createdAt || new Date().toISOString()
+    }));
+  }
+
+  function normalizeSoulPlant(pl, fallbackNum, existingPlants = []) {
+    if (!pl || !pl.dna) return createNewSoulPlant(fallbackNum, existingPlants);
+    return {
+      ...pl,
+      targetWaters: Number(pl.targetWaters) || 7,
+      waterCount: Number(pl.waterCount) || 0,
+      canWater: Number(pl.canWater) || 0,
+      pendingMoments: normalizeSoulMoments(pl.pendingMoments),
+      moments: normalizeSoulMoments(pl.moments)
+    };
+  }
+
   function normalizeSoulState(raw) {
     if (!raw || typeof raw !== 'object') {
       const first = createNewSoulPlant(1, []);
       return { plantCounter: 1, currentPlant: first, gallery: [] };
     }
-    const gallery = Array.isArray(raw.gallery) ? raw.gallery : [];
+    const gallery = Array.isArray(raw.gallery)
+      ? raw.gallery.filter((g) => g && g.dna).map((g, i) => normalizeSoulPlant(g, i + 1, []))
+      : [];
     const plantCounter = Number(raw.plantCounter) || Math.max(1, gallery.length + 1);
-    const currentPlant = (raw.currentPlant && raw.currentPlant.dna)
-      ? {
-          ...raw.currentPlant,
-          targetWaters: raw.currentPlant.targetWaters || 7,
-          waterCount: Number(raw.currentPlant.waterCount) || 0,
-          canWater: Number(raw.currentPlant.canWater) || 0,
-          pendingMoments: Array.isArray(raw.currentPlant.pendingMoments) ? raw.currentPlant.pendingMoments : [],
-          moments: Array.isArray(raw.currentPlant.moments) ? raw.currentPlant.moments : []
-        }
-      : createNewSoulPlant(plantCounter, gallery);
+    const currentPlant = normalizeSoulPlant(raw.currentPlant, plantCounter, gallery);
     return { plantCounter, currentPlant, gallery };
   }
 
@@ -5176,8 +5382,30 @@
     }
   }
 
+  async function initSoulStorage() {
+    const saved = await idbGet('soul');
+    if (saved && typeof saved === 'object' && saved.currentPlant) {
+      state.soul = normalizeSoulState(saved);
+      renderSoulCard(false);
+      updateBottomStamp();
+      return;
+    }
+    // Seamless first-time migration from localStorage -> IndexedDB (for multi-photo support)
+    if (!state.soul) state.soul = loadSoulState();
+    await idbSet('soul', state.soul);
+  }
+
   function saveSoulState() {
-    try { localStorage.setItem(SOUL_STORAGE_KEY, JSON.stringify(state.soul)); } catch {}
+    return idbSet('soul', state.soul);
+  }
+
+  function formatSoulMomentPreview(m) {
+    if (!m) return '';
+    const txt = String(m.text || '').trim();
+    const photoCnt = Array.isArray(m.photos) ? m.photos.length : 0;
+    if (txt) return `“${txt}”`;
+    if (photoCnt > 0) return photoCnt === 1 ? '1 ảnh khoảnh khắc' : `${photoCnt} ảnh khoảnh khắc`;
+    return '';
   }
 
   function getSoulTotalMoments() {
@@ -5490,25 +5718,17 @@
 
     const plant = state.soul.currentPlant;
     const isGrown = plant.waterCount >= plant.targetWaters;
-    const latestMoment = plant.moments.length > 0
-      ? plant.moments[plant.moments.length - 1]
-      : (plant.pendingMoments.length > 0 ? plant.pendingMoments[plant.pendingMoments.length - 1] : null);
 
     els.soulStage.innerHTML = `
-      <div class="soul-canvas-area">
+      <div id="soulCanvasArea" class="soul-canvas-area">
+        <canvas id="soulStreamCanvas" class="soul-stream-canvas" aria-hidden="true"></canvas>
         <div class="soul-can-zone">
           <div id="soulCanMover" class="soul-can-mover">
             <button type="button" id="soulCanBtn" class="soul-can-btn" aria-label="Nhấn giữ và kéo bình nước tưới cây">
               ${buildWateringCanSvg(plant.canWater)}
+              <span id="soulSpoutTip" class="soul-spout-tip" aria-hidden="true"></span>
               <span id="soulCanBadge" class="soul-can-badge ${plant.canWater > 0 ? '' : 'is-empty'}">${plant.canWater}</span>
             </button>
-            <div id="soulDropsLayer" class="soul-drops-layer" aria-hidden="true">
-              <span class="soul-drop d1"></span>
-              <span class="soul-drop d2"></span>
-              <span class="soul-drop d3"></span>
-              <span class="soul-drop d4"></span>
-              <span class="soul-drop d5"></span>
-            </div>
           </div>
         </div>
 
@@ -5525,7 +5745,6 @@
           <button type="button" id="btnSoulAddMoment" class="soul-drop-btn" aria-label="Ghi lại khoảnh khắc hạnh phúc">${ICON_WATER_DROP}</button>
           <button type="button" id="btnSoulNewPot" class="soul-new-pot-btn ${isGrown ? '' : 'is-hidden'}">trồng chậu mới</button>
         </div>
-        <div id="soulLastMoment" class="soul-last-moment">${latestMoment ? `“${escapeHtml(latestMoment.text)}”` : ''}</div>
       </div>
     `;
 
@@ -5556,26 +5775,42 @@
       });
     }
 
+    const canvasArea = document.getElementById('soulCanvasArea');
+    const streamCanvas = document.getElementById('soulStreamCanvas');
     const canMover = document.getElementById('soulCanMover');
     const canBtn = document.getElementById('soulCanBtn');
+    const spoutTip = document.getElementById('soulSpoutTip');
     const canBadge = document.getElementById('soulCanBadge');
-    const dropsLayer = document.getElementById('soulDropsLayer');
     const heartsLayer = document.getElementById('soulHeartsLayer');
     const plantWrap = document.getElementById('soulPlantWrap');
-    const lastMomentEl = document.getElementById('soulLastMoment');
 
-    if (canMover && canBtn && plantWrap) {
-      const POUR_UNIT_MS = 5000;
+    if (canvasArea && streamCanvas && canMover && canBtn && spoutTip && plantWrap) {
+      const POUR_UNIT_MS = 3000;
       const HEART_COLORS = ['#F4698B', '#F28482', '#EC739C', '#F699A6'];
+      const ctx = streamCanvas.getContext('2d');
+      let canvasW = 0;
+      let canvasH = 0;
       let isDragging = false;
       let startX = 0;
       let startY = 0;
       let curDx = 0;
       let curDy = 0;
-      let isOverPlant = false;
       let pourElapsedMs = 0;
       let lastFrameTs = 0;
       let lastHeartTs = 0;
+      let lastHitTs = 0;
+      let emitCarry = 0;
+      let particles = [];
+
+      const resizeStreamCanvas = () => {
+        const rect = streamCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(1, rect.width);
+        canvasH = Math.max(1, rect.height);
+        streamCanvas.width = Math.round(canvasW * dpr);
+        streamCanvas.height = Math.round(canvasH * dpr);
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
 
       const updateCanWaterVisual = () => {
         const liveUnits = Math.max(0, plant.canWater - (pourElapsedMs / POUR_UNIT_MS));
@@ -5610,25 +5845,6 @@
         setTimeout(() => h.remove(), 1500);
       };
 
-      const checkSpoutOverPlant = () => {
-        const canRect = canMover.getBoundingClientRect();
-        const plantRect = plantWrap.getBoundingClientRect();
-        // Spout tip sits near the left side of the can
-        const spoutX = canRect.left + 10;
-        const spoutY = canRect.top + 46;
-        return (
-          spoutX >= plantRect.left - 24 &&
-          spoutX <= plantRect.right + 44 &&
-          spoutY >= plantRect.top - 110 &&
-          spoutY <= plantRect.bottom - 14
-        );
-      };
-
-      const setPouringVisual = (active) => {
-        canBtn.classList.toggle('is-pouring', active);
-        dropsLayer?.classList.toggle('is-pouring', active);
-      };
-
       const consumeOneWaterUnit = () => {
         if (plant.canWater <= 0) return;
         const prevRatio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
@@ -5644,6 +5860,7 @@
           plant.moments.push({
             id: `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             text: 'water your soul with little happy moments',
+            photos: [],
             createdAt: new Date().toISOString()
           });
         }
@@ -5665,21 +5882,142 @@
           void plantWrap.offsetWidth;
           plantWrap.classList.add('is-growing');
         }
-        if (lastMomentEl && plant.moments.length > 0) {
-          lastMomentEl.textContent = `“${plant.moments[plant.moments.length - 1].text}”`;
-        }
         if (navigator.vibrate) navigator.vibrate(16);
       };
 
+      const getSceneGeometry = () => {
+        const areaRect = streamCanvas.getBoundingClientRect();
+        const spoutRect = spoutTip.getBoundingClientRect();
+        const plantRect = plantWrap.getBoundingClientRect();
+        const ratio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
+        const stage = plant.waterCount === 0 ? 0 : (ratio >= 1 ? 4 : (ratio >= 0.68 ? 3 : (ratio >= 0.36 ? 2 : 1)));
+
+        const spoutX = (spoutRect.left + spoutRect.width * 0.5) - areaRect.left;
+        const spoutY = (spoutRect.top + spoutRect.height * 0.5) - areaRect.top;
+        const floorY = (plantRect.bottom - areaRect.top) - 6;
+
+        // Generous plant + pot hit zone: any water particle touching plant leaves, stem, or pot counts!
+        const hitLeft = (plantRect.left - areaRect.left) + plantRect.width * 0.20;
+        const hitRight = (plantRect.left - areaRect.left) + plantRect.width * 0.80;
+        const hitTopRatio = stage === 0 ? 0.58 : (stage === 1 ? 0.48 : (stage === 2 ? 0.34 : 0.16));
+        const hitTop = (plantRect.top - areaRect.top) + plantRect.height * hitTopRatio;
+
+        return { spoutX, spoutY, floorY, hitLeft, hitRight, hitTop };
+      };
+
       const pourLoop = (now) => {
-        if (!isDragging) return;
-        const dt = lastFrameTs ? Math.min(120, now - lastFrameTs) : 0;
+        const dt = lastFrameTs ? Math.min(50, now - lastFrameTs) : 16;
+        const dtSec = dt / 1000;
         lastFrameTs = now;
 
-        const shouldPour = isOverPlant && plant.canWater > 0;
-        setPouringVisual(shouldPour);
+        const isPouringActive = isDragging && plant.canWater > 0;
+        canBtn.classList.toggle('is-pouring', isPouringActive);
 
-        if (shouldPour) {
+        const geo = getSceneGeometry();
+
+        // Emit continuous stream of water particles directly from the spout tip
+        if (isPouringActive) {
+          emitCarry += dtSec * 115; // ~115 particles/sec -> continuous silky water stream
+          while (emitCarry >= 1) {
+            emitCarry -= 1;
+            const spread = (Math.random() - 0.5) * 2;
+            particles.push({
+              x: geo.spoutX + spread * 2.2,
+              y: geo.spoutY + (Math.random() - 0.5) * 2.2,
+              vx: -54 + spread * 14,
+              vy: 42 + Math.random() * 26,
+              r: 2.1 + Math.random() * 1.5,
+              alpha: 0.72 + Math.random() * 0.22,
+              fadeAge: 0,
+              fading: false
+            });
+          }
+        } else {
+          emitCarry = 0;
+        }
+
+        // Update particles, detect water-to-plant/pot hits, and render stream with floor fadeout
+        let frameHitPlant = false;
+        if (ctx) ctx.clearRect(0, 0, canvasW, canvasH);
+
+        const nextParticles = [];
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          if (!pt.fading) {
+            pt.vy += 680 * dtSec;
+            pt.x += pt.vx * dtSec;
+            pt.y += pt.vy * dtSec;
+
+            // Check if water particle touches the plant or pot
+            if (
+              pt.x >= geo.hitLeft &&
+              pt.x <= geo.hitRight &&
+              pt.y >= geo.hitTop &&
+              pt.y <= geo.floorY
+            ) {
+              frameHitPlant = true;
+            }
+
+            // Reached the pot bottom / floor -> begin soft fadeout
+            if (pt.y >= geo.floorY) {
+              pt.y = geo.floorY;
+              pt.fading = true;
+              pt.fadeAge = 0;
+              pt.vx *= 0.25;
+            }
+          } else {
+            pt.fadeAge += dtSec;
+            pt.x += pt.vx * dtSec;
+          }
+
+          // Smooth fadeout over last 28px approaching floor and for 0.14s upon touching floor
+          let drawAlpha = pt.alpha;
+          if (pt.fading) {
+            const t = pt.fadeAge / 0.14;
+            if (t >= 1) continue;
+            drawAlpha *= (1 - t);
+          } else if (pt.y > geo.floorY - 28) {
+            const near = Math.max(0, (geo.floorY - pt.y) / 28);
+            drawAlpha *= (0.35 + 0.65 * near);
+          }
+
+          if (ctx && drawAlpha > 0.02) {
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            if (!pt.fading) {
+              const ang = Math.atan2(pt.vy, pt.vx);
+              ctx.rotate(ang);
+              const len = Math.min(10.5, 4.2 + Math.hypot(pt.vx, pt.vy) * 0.015);
+              ctx.fillStyle = `rgba(74, 168, 232, ${drawAlpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, len, pt.r, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = `rgba(186, 232, 255, ${(drawAlpha * 0.58).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.ellipse(len * 0.18, -pt.r * 0.22, len * 0.45, pt.r * 0.42, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              const spreadR = pt.r * (1.2 + (pt.fadeAge / 0.14) * 1.9);
+              ctx.fillStyle = `rgba(92, 178, 236, ${(drawAlpha * 0.65).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, spreadR, pt.r * 0.55, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          if (pt.y <= canvasH + 40) nextParticles.push(pt);
+        }
+        particles = nextParticles;
+
+        if (isPouringActive && frameHitPlant) {
+          lastHitTs = now;
+        }
+        const isHittingNow = isPouringActive && (now - lastHitTs <= 150);
+
+        // Only advance 3-second water timer and float hearts when the stream actually hits the plant/pot!
+        if (isHittingNow) {
           pourElapsedMs += dt;
           if (now - lastHeartTs >= 420) {
             lastHeartTs = now;
@@ -5691,12 +6029,18 @@
           }
           if (plant.canWater <= 0) {
             pourElapsedMs = 0;
-            setPouringVisual(false);
+            canBtn.classList.remove('is-pouring');
           }
         }
 
         updateCanWaterVisual();
-        soulPourRaf = requestAnimationFrame(pourLoop);
+
+        if (isDragging || particles.length > 0) {
+          soulPourRaf = requestAnimationFrame(pourLoop);
+        } else {
+          soulPourRaf = null;
+          if (ctx) ctx.clearRect(0, 0, canvasW, canvasH);
+        }
       };
 
       const onMove = (x, y) => {
@@ -5704,20 +6048,16 @@
         curDx = x - startX;
         curDy = y - startY;
         canMover.style.transform = `translate3d(${curDx}px, ${curDy}px, 0)`;
-        isOverPlant = checkSpoutOverPlant();
       };
 
       const onEnd = () => {
         if (!isDragging) return;
         isDragging = false;
-        isOverPlant = false;
         curDx = 0;
         curDy = 0;
-        cancelAnimationFrame(soulPourRaf);
         activeSoulDragMove = null;
         activeSoulDragEnd = null;
-        setPouringVisual(false);
-        canBtn.classList.remove('is-dragging');
+        canBtn.classList.remove('is-dragging', 'is-pouring');
         canMover.classList.add('is-returning');
         canMover.style.transform = 'translate3d(0px, 0px, 0)';
         setTimeout(() => canMover.classList.remove('is-returning'), 380);
@@ -5733,16 +6073,18 @@
           showToast('Bấm nút giọt nước để thêm khoảnh khắc trước nhé');
           return;
         }
+        resizeStreamCanvas();
         isDragging = true;
         startX = x - curDx;
         startY = y - curDy;
         lastFrameTs = performance.now();
         lastHeartTs = 0;
+        lastHitTs = 0;
         canMover.classList.remove('is-returning');
-        canBtn.classList.add('is-dragging');
-        isOverPlant = checkSpoutOverPlant();
+        canBtn.classList.add('is-dragging', 'is-pouring');
         activeSoulDragMove = onMove;
         activeSoulDragEnd = onEnd;
+        cancelAnimationFrame(soulPourRaf);
         soulPourRaf = requestAnimationFrame(pourLoop);
       };
 
@@ -5760,28 +6102,145 @@
     if (CARDS[state.activeCard]?.id === 'soul') updateBottomStamp();
   }
 
+  function bindSoulMomentPhotoPicker(draftPhotos, rowId, uploadId, cameraId) {
+    function renderDrafts() {
+      const row = document.getElementById(rowId);
+      if (!row) return;
+      if (draftPhotos.length === 0) {
+        row.innerHTML = '';
+        return;
+      }
+      row.innerHTML = draftPhotos.map((src, idx) => `
+        <div class="draft-photo-item is-square is-soul-draft">
+          <img src="${src}" alt="ảnh ${idx + 1}" />
+          <button type="button" class="draft-rm-btn" data-soul-rm-photo="${idx}" aria-label="Xóa ảnh">×</button>
+        </div>
+      `).join('');
+
+      row.querySelectorAll('[data-soul-rm-photo]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = parseInt(btn.dataset.soulRmPhoto, 10);
+          draftPhotos.splice(i, 1);
+          renderDrafts();
+        });
+      });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+      if (files.length === 0) return;
+      for (const f of files) {
+        const compressed = await compressImageFile(f);
+        if (compressed) {
+          draftPhotos.push(compressed);
+          renderDrafts();
+        }
+      }
+    }
+
+    document.getElementById(uploadId)?.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById(cameraId)?.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    activePasteHandler = (e) => {
+      const items = e.clipboardData?.items || [];
+      const imgs = [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) imgs.push(f);
+        }
+      }
+      if (imgs.length) handleFiles(imgs);
+    };
+    window.addEventListener('paste', activePasteHandler);
+
+    renderDrafts();
+  }
+
+  function openSoulPhotoViewer(photos, startIdx = 0) {
+    if (!els.shareOverlay || !els.shareCard || !Array.isArray(photos) || photos.length === 0) return;
+    let idx = Math.max(0, Math.min(startIdx, photos.length - 1));
+
+    function renderViewer() {
+      const src = photos[idx];
+      els.shareCard.style.background = '#F8FBF4';
+      els.shareCard.style.color = 'var(--ink-soul)';
+      els.shareCard.innerHTML = `
+        <div class="soul-lightbox-img-wrap">
+          <img src="${src}" alt="ảnh khoảnh khắc" />
+        </div>
+        ${photos.length > 1 ? `
+          <div class="soul-lightbox-strip">
+            ${photos.map((p, i) => `
+              <button type="button" class="soul-lightbox-thumb ${i === idx ? 'is-active' : ''}" data-slb-idx="${i}">
+                <img src="${p}" alt="ảnh ${i + 1}" />
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="share-modal-actions" style="grid-template-columns:1fr;">
+          <button type="button" id="soulLbClose" class="winner-btn" style="background:var(--chip-soul);color:var(--ink-soul);">đóng</button>
+        </div>
+      `;
+
+      document.getElementById('soulLbClose')?.addEventListener('click', closeSharePopup);
+      els.shareCard.querySelectorAll('[data-slb-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          idx = parseInt(btn.dataset.slbIdx, 10);
+          renderViewer();
+        });
+      });
+    }
+
+    renderViewer();
+    els.shareOverlay.classList.add('is-open');
+    els.shareOverlay.setAttribute('aria-hidden', 'false');
+  }
+
   function renderSoulAddMomentSheet() {
     const nowStamp = formatIsoStamp(new Date().toISOString());
+    const draftPhotos = [];
     els.sheetBody.innerHTML = `
       <div class="cat-mgr-head" style="color:var(--ink-soul);">
         <h3 class="cat-mgr-title">water your soul</h3>
         <div class="cat-mgr-sub">${nowStamp} · water your soul with little happy moments</div>
       </div>
       <textarea id="soulMomentInput" class="field-place" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
+      <div class="photo-btn-row">
+        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+          <span>tải ảnh</span>
+          <input id="soulUploadInput" type="file" accept="image/*" multiple />
+        </label>
+        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+          <span>chụp ảnh</span>
+          <input id="soulCameraInput" type="file" accept="image/*" capture="environment" />
+        </label>
+      </div>
+      <div id="soulDraftPhotosRow" class="draft-photos-row"></div>
       <div class="sheet-actions">
         <button type="button" id="soulCancelBtn" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="soulSaveBtn" class="btn-icon-save is-soul-save" aria-label="Thêm nước">${ICON_WATER_DROP}</button>
       </div>
     `;
+    bindSoulMomentPhotoPicker(draftPhotos, 'soulDraftPhotosRow', 'soulUploadInput', 'soulCameraInput');
     document.getElementById('soulCancelBtn').addEventListener('click', closeSheet);
     document.getElementById('soulSaveBtn').addEventListener('click', () => {
       const inp = document.getElementById('soulMomentInput');
       const text = (inp?.value || '').trim();
-      if (!text) { inp?.focus(); return; }
+      if (!text && draftPhotos.length === 0) { inp?.focus(); return; }
       const plant = state.soul.currentPlant;
       plant.pendingMoments.push({
         id: `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         text,
+        photos: [...draftPhotos],
         createdAt: new Date().toISOString()
       });
       plant.canWater += 1;
@@ -5801,26 +6260,40 @@
     if (!plant) { closeSheet(); return; }
     const moment = (plant.moments || []).find((m) => m.id === momentId);
     if (!moment) { closeSheet(); return; }
+    const draftPhotos = Array.isArray(moment.photos) ? [...moment.photos] : [];
 
     els.sheetBody.innerHTML = `
       <div class="cat-mgr-head" style="color:var(--ink-soul);">
         <h3 class="cat-mgr-title">chỉnh sửa khoảnh khắc</h3>
-        <div class="cat-mgr-sub">tùy chỉnh lại mốc thời gian và ghi chú theo nhu cầu</div>
+        <div class="cat-mgr-sub">tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh</div>
       </div>
       <input id="soulEditDt" class="field-place" type="datetime-local" value="${toDatetimeLocalValue(moment.createdAt)}" style="background:var(--chip-soul);color:var(--ink-soul);" />
-      <textarea id="soulEditNote" class="field-place" style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text)}</textarea>
+      <textarea id="soulEditNote" class="field-place" placeholder="ghi chú khoảnh khắc..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text || '')}</textarea>
+      <div class="photo-btn-row">
+        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+          <span>tải ảnh</span>
+          <input id="soulEditUploadInput" type="file" accept="image/*" multiple />
+        </label>
+        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+          <span>chụp ảnh</span>
+          <input id="soulEditCameraInput" type="file" accept="image/*" capture="environment" />
+        </label>
+      </div>
+      <div id="soulEditDraftPhotosRow" class="draft-photos-row"></div>
       <div class="sheet-actions">
         <button type="button" id="soulEditCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="soulEditSave" class="btn-icon-save is-soul-save" aria-label="Lưu">${ICON_CHECK}</button>
       </div>
     `;
 
+    bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', 'soulEditUploadInput', 'soulEditCameraInput');
     document.getElementById('soulEditCancel').addEventListener('click', closeSheet);
     document.getElementById('soulEditSave').addEventListener('click', () => {
       const nextText = (document.getElementById('soulEditNote')?.value || '').trim();
       const dtVal = document.getElementById('soulEditDt')?.value;
-      if (!nextText) return;
+      if (!nextText && draftPhotos.length === 0) return;
       moment.text = nextText;
+      moment.photos = [...draftPhotos];
       if (dtVal) {
         const parsed = new Date(dtVal);
         if (!Number.isNaN(parsed.getTime())) moment.createdAt = parsed.toISOString();
@@ -5828,16 +6301,25 @@
       const mirror = state.soul.gallery.find((g) => g.id === plantId);
       if (mirror && mirror !== plant) {
         const mm = (mirror.moments || []).find((m) => m.id === momentId);
-        if (mm) { mm.text = moment.text; mm.createdAt = moment.createdAt; }
+        if (mm) {
+          mm.text = moment.text;
+          mm.photos = [...draftPhotos];
+          mm.createdAt = moment.createdAt;
+        }
       }
       if (state.soul.currentPlant.id === plantId && state.soul.currentPlant !== plant) {
         const cm = (state.soul.currentPlant.moments || []).find((m) => m.id === momentId);
-        if (cm) { cm.text = moment.text; cm.createdAt = moment.createdAt; }
+        if (cm) {
+          cm.text = moment.text;
+          cm.photos = [...draftPhotos];
+          cm.createdAt = moment.createdAt;
+        }
       }
       saveSoulState();
       closeSheet();
+      if (state.soul.currentPlant.id === plantId) renderSoulCard(false);
       openSoulPlantDetail(plantId);
-      showToast('Đã cập nhật mốc thời gian');
+      showToast('Đã cập nhật khoảnh khắc');
     });
   }
 
@@ -5927,6 +6409,35 @@
     showToast('Đã chuyển sang tưới tiếp cây này');
   }
 
+  function renderSoulDeletePlantConfirmSheet({ plantId }) {
+    els.sheetBody.innerHTML = `
+      <div class="confirm-box">
+        <p class="confirm-text" style="color:var(--ink-soul);">
+          Xóa chậu cây này?
+          <span class="confirm-sub">toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn</span>
+        </p>
+        <div class="sheet-actions">
+          <button type="button" id="soulDelCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="soulDelConfirm" class="btn-icon-save is-expense" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">xóa hẳn</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('soulDelCancel').addEventListener('click', closeSheet);
+    document.getElementById('soulDelConfirm').addEventListener('click', async () => {
+      state.soul.gallery = (state.soul.gallery || []).filter((g) => g.id !== plantId);
+      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
+        state.soul.plantCounter += 1;
+        state.soul.currentPlant = createNewSoulPlant(state.soul.plantCounter, state.soul.gallery);
+      }
+      await saveSoulState();
+      closeSheet();
+      renderSoulCard(false);
+      updateBottomStamp();
+      openSoulGalleryModal();
+      showToast('Đã xóa chậu cây');
+    });
+  }
+
   function openSoulPlantDetail(plantId) {
     const plant = (state.soul.currentPlant.id === plantId)
       ? state.soul.currentPlant
@@ -5940,15 +6451,27 @@
       ? `<div class="stats-empty" style="padding:28px 12px;">chưa có khoảnh khắc nào tưới cho chậu này</div>`
       : `
         <div class="soul-moment-list">
-          ${moments.map((m) => `
-            <div class="soul-moment-row">
-              <div class="soul-moment-body">
-                <div class="soul-moment-text">${escapeHtml(m.text)}</div>
-                <div class="soul-moment-time">${formatIsoStamp(m.createdAt)}</div>
+          ${moments.map((m) => {
+            const mPhotos = Array.isArray(m.photos) ? m.photos : [];
+            return `
+              <div class="soul-moment-row">
+                <div class="soul-moment-body">
+                  ${m.text ? `<div class="soul-moment-text">${escapeHtml(m.text)}</div>` : ''}
+                  ${mPhotos.length > 0 ? `
+                    <div class="soul-moment-photos">
+                      ${mPhotos.map((src, pIdx) => `
+                        <button type="button" class="soul-moment-photo-btn" data-soul-view-m="${m.id}" data-soul-view-idx="${pIdx}" aria-label="Xem ảnh ${pIdx + 1}">
+                          <img src="${src}" alt="ảnh ${pIdx + 1}" />
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                  <div class="soul-moment-time">${formatIsoStamp(m.createdAt)}</div>
+                </div>
+                <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa khoảnh khắc">${ICON_PENCIL}</button>
               </div>
-              <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa mốc thời gian">${ICON_PENCIL}</button>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       `;
 
@@ -5964,6 +6487,7 @@
         </div>
         ${!isCurrent ? `<button type="button" id="btnResumeSoulPlant" class="soul-resume-btn">tưới tiếp cây này</button>` : ''}
         ${momentsHtml}
+        <button type="button" id="btnDeleteSoulPlant" class="soul-del-plant-btn">xóa chậu cây</button>
       </div>
     `;
 
@@ -5971,6 +6495,23 @@
     if (resumeBtn) {
       resumeBtn.addEventListener('click', () => resumeWateringPlantFromGallery(plant.id));
     }
+
+    const delPlantBtn = document.getElementById('btnDeleteSoulPlant');
+    if (delPlantBtn) {
+      delPlantBtn.addEventListener('click', () => {
+        openSheet('soul-delete-plant', { plantId: plant.id });
+      });
+    }
+
+    els.modalBody.querySelectorAll('[data-soul-view-m]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = moments.find((x) => x.id === btn.dataset.soulViewM);
+        const pIdx = parseInt(btn.dataset.soulViewIdx || '0', 10);
+        if (m && Array.isArray(m.photos) && m.photos.length > 0) {
+          openSoulPhotoViewer(m.photos, pIdx);
+        }
+      });
+    });
 
     els.modalBody.querySelectorAll('[data-soul-edit-m]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -6283,6 +6824,13 @@
       }
     });
   }
+  if (els.btnTrashCollections) {
+    els.btnTrashCollections.addEventListener('click', () => {
+      if (state.activeCollectionsKind && PLACE_THEMES[state.activeCollectionsKind]) {
+        openPlaceTrashModal(state.activeCollectionsKind);
+      }
+    });
+  }
   if (els.btnDetailFav) {
     els.btnDetailFav.addEventListener('click', toggleDetailFavorite);
   }
@@ -6308,11 +6856,14 @@
   if (els.thinkList) els.thinkList.addEventListener('scroll', updateThinkOverflowMask, { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
+  document.addEventListener('click', (e) => {
+    closeAllDropdownsExcept(e);
+  });
+  document.addEventListener('focusin', (e) => {
+    closeAllDropdownsExcept(e);
+  });
   els.orbitView.addEventListener('click', (e) => {
-    if (state.isOrbitCatMenuOpen && !e.target.closest('#orbitCatBar')) {
-      state.isOrbitCatMenuOpen = false;
-      if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
-    }
+    closeAllDropdownsExcept(e);
   });
 
   if (els.appVersionTag) els.appVersionTag.textContent = APP_VERSION;
@@ -6344,6 +6895,7 @@
   renderSoulCard(false);
   renderThinks();
   initPlacesStorage();
+  initSoulStorage();
   updateBottomStamp();
   resyncActiveCardStatusBar(0);
   runSplashSequence();
