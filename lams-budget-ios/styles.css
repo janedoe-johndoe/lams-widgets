@@ -3195,13 +3195,6 @@ textarea.field-place { resize: none; min-height: 64px; }
 .hero-soul {
   padding-bottom: 4px;
 }
-.soul-sub-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted-soul);
-  margin-top: 8px;
-  letter-spacing: 0.02em;
-}
 .soul-stage {
   flex: 1;
   min-height: 0;
@@ -3219,37 +3212,47 @@ textarea.field-place { resize: none; min-height: 64px; }
   width: 100%;
   max-width: 340px;
   flex: 1;
-  min-height: 230px;
+  min-height: 250px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 .soul-can-zone {
   position: absolute;
-  top: 4px;
-  right: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  z-index: 4;
+  top: 8px;
+  right: 8px;
+  z-index: 12;
+}
+.soul-can-mover {
+  position: relative;
+  width: 118px;
+  height: 94px;
+  will-change: transform;
+  touch-action: none;
+}
+.soul-can-mover.is-returning {
+  transition: transform 0.36s cubic-bezier(0.22, 1.12, 0.36, 1);
 }
 .soul-can-btn {
   position: relative;
-  width: 114px;
-  height: 92px;
+  width: 118px;
+  height: 94px;
   border: none;
   background: transparent;
   padding: 0;
-  cursor: pointer;
+  cursor: grab;
   touch-action: none;
-  transform-origin: 45% 58%;
-  transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
+  transform-origin: 50% 55%;
+  transition: transform 0.24s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+.soul-can-btn.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
 }
 .soul-can-btn.is-pouring {
-  transform: translate(-34px, 18px) rotate(-36deg) scale(1.06);
+  transform: rotate(-34deg) scale(1.08);
 }
 .soul-can-btn.is-shake {
   animation: soulCanShake 0.36s ease;
@@ -3284,79 +3287,99 @@ textarea.field-place { resize: none; min-height: 64px; }
   justify-content: center;
   box-shadow: 0 4px 10px rgba(59, 154, 217, 0.32);
   transition: transform 0.22s cubic-bezier(0.18, 1.4, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
 }
 .soul-can-badge.is-empty {
   background: rgba(34, 48, 28, 0.14);
   color: rgba(34, 48, 28, 0.56);
   box-shadow: none;
 }
-.soul-can-hint {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--muted-soul);
-  text-align: center;
-  max-width: 120px;
-  line-height: 1.3;
-}
-.soul-hold-bar {
-  width: 72px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(34, 48, 28, 0.10);
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.soul-hold-bar.is-active { opacity: 1; }
-.soul-hold-fill {
-  width: 0%;
-  height: 100%;
-  background: #3B9AD9;
-  border-radius: 999px;
-}
 
-/* Water stream droplets falling into the pot */
+/* Water stream droplets pouring straight down from the moved can spout */
 .soul-drops-layer {
   position: absolute;
-  top: 78px;
-  left: 50%;
-  width: 68px;
-  height: 118px;
-  transform: translateX(-50%);
+  left: -14px;
+  top: 52px;
+  width: 44px;
+  height: 104px;
   pointer-events: none;
   opacity: 0;
-  z-index: 3;
-  transition: opacity 0.16s ease;
+  z-index: 2;
+  transition: opacity 0.14s ease;
 }
 .soul-drops-layer.is-pouring {
   opacity: 1;
 }
 .soul-drop {
   position: absolute;
-  width: 7px;
-  height: 11px;
+  width: 6.5px;
+  height: 10.5px;
   border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   background: #4AA8E8;
   opacity: 0;
 }
 .soul-drops-layer.is-pouring .soul-drop {
-  animation: soulDropFall 0.62s ease-in infinite;
+  animation: soulDropFall 0.58s ease-in infinite;
 }
-.soul-drop.d1 { left: 26px; top: 0; animation-delay: 0s; }
-.soul-drop.d2 { left: 36px; top: 6px; animation-delay: 0.14s; width: 6px; height: 9px; }
-.soul-drop.d3 { left: 19px; top: 10px; animation-delay: 0.28s; }
-.soul-drop.d4 { left: 42px; top: 4px; animation-delay: 0.42s; width: 6px; height: 10px; }
-.soul-drop.d5 { left: 30px; top: 2px; animation-delay: 0.52s; }
+.soul-drop.d1 { left: 16px; top: 0; animation-delay: 0s; }
+.soul-drop.d2 { left: 24px; top: 4px; animation-delay: 0.12s; width: 5.5px; height: 9px; }
+.soul-drop.d3 { left: 10px; top: 6px; animation-delay: 0.25s; }
+.soul-drop.d4 { left: 28px; top: 2px; animation-delay: 0.38s; width: 5.5px; height: 9.5px; }
+.soul-drop.d5 { left: 19px; top: 2px; animation-delay: 0.48s; }
 @keyframes soulDropFall {
-  0% { transform: translate(12px, -6px) scale(0.7); opacity: 0; }
-  20% { opacity: 0.95; }
+  0% { transform: translate(6px, -4px) scale(0.68); opacity: 0; }
+  20% { opacity: 0.96; }
   85% { opacity: 0.9; }
-  100% { transform: translate(-10px, 102px) scale(1.05); opacity: 0; }
+  100% { transform: translate(-12px, 92px) scale(1.04); opacity: 0; }
+}
+
+/* Floating mini hearts rising softly from the plant while being watered */
+.soul-plant-stage {
+  position: relative;
+  width: 230px;
+  height: 244px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.soul-hearts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+.soul-float-heart {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  pointer-events: none;
+  line-height: 1;
+  opacity: 0;
+  animation: soulHeartRise 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes soulHeartRise {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--hx, 0px)), 10px) scale(0.55);
+  }
+  22% {
+    opacity: 0.94;
+    transform: translate(calc(-50% + var(--hx, 0px) + var(--hsway, 8px)), -18px) scale(1.08);
+  }
+  72% {
+    opacity: 0.72;
+    transform: translate(calc(-50% + var(--hx, 0px) - var(--hsway, 8px)), -54px) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--hx, 0px)), -78px) scale(0.78);
+  }
 }
 
 .soul-plant-wrap {
   width: 230px;
-  height: 240px;
+  height: 244px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -3383,27 +3406,8 @@ textarea.field-place { resize: none; min-height: 64px; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding-top: 6px;
-}
-.soul-progress-dots {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-.soul-pdot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(34, 48, 28, 0.26);
-  background: transparent;
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
-}
-.soul-pdot.is-filled {
-  background: var(--accent-soul);
-  border-color: var(--accent-soul);
-  transform: scale(1.12);
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .soul-action-row {
@@ -3433,17 +3437,33 @@ textarea.field-place { resize: none; min-height: 64px; }
 .soul-new-pot-btn {
   border: none;
   border-radius: 999px;
-  padding: 13px 22px;
+  padding: 13px 20px;
   background: linear-gradient(115deg, #62A65F 0%, #4D8B4C 60%, #3E7748 100%);
   color: #FFFFFF;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: 0 8px 20px rgba(77, 139, 76, 0.26);
   cursor: pointer;
   transition: transform 0.14s ease;
 }
 .soul-new-pot-btn:active { transform: scale(0.95); }
+
+.soul-resume-btn {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 13px 16px;
+  background: linear-gradient(115deg, #5BA8D6 0%, #3B8EC4 55%, #4D8B4C 100%);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(59, 142, 196, 0.24);
+  cursor: pointer;
+  transition: transform 0.13s ease;
+}
+.soul-resume-btn:active { transform: scale(0.97); }
 
 .soul-last-moment {
   font-family: var(--font-mono);

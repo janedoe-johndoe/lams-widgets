@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V18';
+  const APP_VERSION = 'V19';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -461,9 +461,9 @@
     if (!url) return null;
     if (String(url).startsWith('data:')) return url;
 
-    // 1) Prefer CORS fetch with cache:'no-store' to avoid iOS Safari non-CORS <img> cache poisoning
+    // 1) Simple CORS GET (no cache-control header so iOS Safari skips OPTIONS preflight!)
     try {
-      const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+      const res = await fetch(url, { mode: 'cors' });
       if (res.ok) {
         const blob = await res.blob();
         if (blob && blob.size > 0 && (!blob.type || blob.type.startsWith('image/'))) {
@@ -542,16 +542,87 @@
     return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  async function lookupMusicCoverOnline(title, artist = '', album = '') {
+    const qFull = [title, artist].filter(Boolean).join(' ').trim();
+    if (!qFull) return null;
+
+    // 1) Lightweight single iTunes lookup (simple GET, no preflight)
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(qFull)}&media=music&country=vn&limit=3`);
+      if (res.ok) {
+        const json = JSON.parse(await res.text());
+        const hit = Array.isArray(json?.results) ? json.results.find((r) => r.artworkUrl100) : null;
+        if (hit?.artworkUrl100) return hit.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.');
+      }
+    } catch {}
+
+    // 2) Wikipedia pageimages (500px square covers, CORS *, works even when Apple is blocked)
+    for (const lang of ['en', 'vi']) {
+      try {
+        const qWiki = [album || title, artist, lang === 'vi' ? 'album bài hát' : 'album song'].filter(Boolean).join(' ');
+        const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(qWiki)}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const json = await res.json();
+          const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 9) - (b.index || 9));
+          const hit = pages.find((pg) => pg.thumbnail?.source);
+          if (hit?.thumbnail?.source) return hit.thumbnail.source;
+        }
+      } catch {}
+    }
+
+    // 3) MusicBrainz + Cover Art Archive (official 500px album covers, CORS *)
+    try {
+      const mbTerm = [album || title, artist].filter(Boolean).join(' ');
+      const mbRes = await fetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(mbTerm)}&fmt=json&limit=4`);
+      if (mbRes.ok) {
+        const mbJson = await mbRes.json();
+        const rels = Array.isArray(mbJson?.releases) ? mbJson.releases : [];
+        for (const rel of rels.slice(0, 3)) {
+          if (!rel?.id) continue;
+          const caaUrl = `https://coverartarchive.org/release/${rel.id}/front-500`;
+          const probe = await fetch(caaUrl, { method: 'HEAD' }).catch(() => null);
+          if (probe && probe.ok) return caaUrl;
+        }
+      }
+    } catch {}
+
+    return null;
+  }
+
   async function searchMusicOnline(query) {
     const q = String(query || '').trim();
     if (!q) return [];
 
-    // 1) Primary: CORS fetch + res.text() + JSON.parse() (Safari blocks <script> JSONP when Content-Disposition: attachment is sent,
-    //    whereas CORS fetch ignores Content-Disposition and reads Apple's Access-Control-Allow-Origin: * response cleanly!)
-    const fetchItunesCors = async (country, entity, limit) => {
+    // 0) Direct Spotify link support (open.spotify.com/track|album -> instant 640px official cover via oEmbed!)
+    if (/open\.spotify\.com\/(track|album)/i.test(q)) {
+      try {
+        const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const j = await res.json();
+          if (j?.title) {
+            return [{
+              title: j.title,
+              address: j.author_name || '',
+              price: '',
+              note: '',
+              thumbUrl: j.thumbnail_url || '',
+              coverUrl: j.thumbnail_url || '',
+              badge: 'Spotify',
+              sub: j.author_name || 'Spotify',
+              genreHints: []
+            }];
+          }
+        }
+      } catch {}
+    }
+
+    // 1) Primary: Clean simple CORS GET to Apple Music / iTunes (NO cache:'no-store' -> zero OPTIONS preflight;
+    //    only 2 requests max so Apple never rate-limits on iPhone IP!)
+    const fetchItunesSimple = async (country, entity, limit) => {
       const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${country}&limit=${limit}`;
       try {
-        const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+        const res = await fetch(url);
         if (!res.ok) return null;
         const text = await res.text();
         const json = JSON.parse(text);
@@ -561,30 +632,13 @@
       }
     };
 
-    // 2) Secondary fallback: JSONP in case a proxy blocks CORS fetch
-    const fetchItunesJsonp = async (country, entity, limit) => {
-      const cbName = `__agItunes_${++jsonpSeq}_${Date.now()}`;
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${country}&limit=${limit}&callback=${cbName}`;
-      const json = await loadJsonp(url, cbName, 6000);
-      return Array.isArray(json?.results) ? json.results : [];
-    };
-
-    const queryItunes = async (country, entity, limit) => {
-      const corsRes = await fetchItunesCors(country, entity, limit);
-      if (corsRes !== null) return corsRes;
-      return fetchItunesJsonp(country, entity, limit);
-    };
-
-    const [vnAlbums, usAlbums, vnSongs, usSongs] = await Promise.all([
-      queryItunes('vn', 'album', 6),
-      queryItunes('us', 'album', 6),
-      queryItunes('vn', 'song', 8),
-      queryItunes('us', 'song', 6)
+    const [vnAlbums, vnSongs] = await Promise.all([
+      fetchItunesSimple('vn', 'album', 6),
+      fetchItunesSimple('vn', 'song', 8)
     ]);
 
-    // Interleave Albums & Songs so famous albums (e.g. "SWAG - Justin Bieber") always show right at the top!
-    const allAlbums = [...vnAlbums, ...usAlbums];
-    const allSongs = [...vnSongs, ...usSongs];
+    const allAlbums = Array.isArray(vnAlbums) ? vnAlbums : [];
+    const allSongs = Array.isArray(vnSongs) ? vnSongs : [];
     const raw = [];
     const maxLen = Math.max(allAlbums.length, allSongs.length);
     for (let i = 0; i < maxLen; i++) {
@@ -623,37 +677,51 @@
       });
     });
 
-    // 3) Ultimate fallback: LRCLIB (pure JSON + CORS *, covers VN + Global tracks even if iTunes is blocked by ISP)
+    // 2) Fallback when iTunes is unavailable/empty: Wikipedia Album Covers + LRCLIB tracks
     if (out.length === 0) {
-      try {
-        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { mode: 'cors' });
-        if (res.ok) {
-          const list = await res.json();
-          if (Array.isArray(list)) {
-            list.forEach((r) => {
-              const title = r.trackName || r.name || '';
-              const artist = r.artistName || '';
-              if (!title) return;
-              const key = `${normalizeSearchText(title)}|${normalizeSearchText(artist)}`;
-              if (seen.has(key)) return;
-              seen.add(key);
-              out.push({
-                title,
-                address: artist,
-                price: r.albumName && r.albumName !== title ? r.albumName : '',
+      const [wikiRes, lrcRes] = await Promise.all([
+        fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} album song`)}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=1&format=json&origin=*`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => Object.values(json?.query?.pages || {})
+            .sort((a, b) => (a.index || 9) - (b.index || 9))
+            .filter((pg) => pg.thumbnail?.source && /album|song|single|ep|singer|rapper|band|music/i.test(`${pg.title || ''} ${pg.extract || ''}`))
+            .map((pg) => {
+              const clean = String(pg.title || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
+              const isAlb = /album|ep/i.test(`${pg.title || ''} ${pg.extract || ''}`);
+              return {
+                title: clean || pg.title,
+                address: '',
+                price: '',
                 note: '',
-                thumbUrl: '',
-                coverUrl: '',
-                badge: 'Nhạc',
-                sub: [artist, r.albumName].filter(Boolean).join(' · '),
+                thumbUrl: pg.thumbnail.source,
+                coverUrl: pg.thumbnail.source,
+                badge: isAlb ? 'Album' : 'Nhạc',
+                sub: pg.title,
                 genreHints: []
-              });
-            });
-          }
-        }
-      } catch {
-        // Ignore fallback error
-      }
+              };
+            })).catch(() => []),
+        fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { mode: 'cors' })
+          .then((r) => (r.ok ? r.json() : []))
+          .then((list) => (Array.isArray(list) ? list.slice(0, 8) : []).map((r) => ({
+            title: r.trackName || r.name || '',
+            address: r.artistName || '',
+            price: r.albumName && r.albumName !== (r.trackName || r.name) ? r.albumName : '',
+            note: '',
+            thumbUrl: '',
+            coverUrl: '',
+            badge: 'Nhạc',
+            sub: [r.artistName, r.albumName].filter(Boolean).join(' · '),
+            genreHints: []
+          }))).catch(() => [])
+      ]);
+
+      [...wikiRes, ...lrcRes].forEach((item) => {
+        if (!item.title) return;
+        const key = `${normalizeSearchText(item.title)}|${normalizeSearchText(item.address)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(item);
+      });
     }
 
     return out.slice(0, 12);
@@ -1149,7 +1217,7 @@
       const todayDone = getTodayTodos().filter((t) => t.done).length;
       els.bottomStamp.textContent = `To-Done: ${todayDone}`;
     } else if (id === 'soul') {
-      els.bottomStamp.textContent = `Little Moments: ${getSoulTotalMoments()}`;
+      els.bottomStamp.textContent = 'water your soul with little happy moments';
     } else if (id === 'think') {
       els.bottomStamp.textContent = `${state.thinkItems.length} ghi chú`;
     } else {
@@ -2807,19 +2875,26 @@
             }
 
             msResults.innerHTML = '';
-            const rawUrl = picked.coverUrl || picked.thumbUrl;
-            if (rawUrl) {
-              // Immediately attach cover photo as thumbnail at t=0ms so user sees it & Save always has it!
-              if (lastAutoPhotoSrc) {
-                const prevIdx = draftPhotos.indexOf(lastAutoPhotoSrc);
-                if (prevIdx !== -1) draftPhotos.splice(prevIdx, 1);
+            const attachPickedCover = (rawUrl) => {
+              if (!rawUrl) return;
+              if (document.getElementById('draftPhotosRow')) {
+                if (lastAutoPhotoSrc) {
+                  const prevIdx = draftPhotos.indexOf(lastAutoPhotoSrc);
+                  if (prevIdx !== -1) draftPhotos.splice(prevIdx, 1);
+                }
+                draftPhotos.unshift(rawUrl);
+                draftThumb = 0;
+                lastAutoPhotoSrc = rawUrl;
+                renderDrafts();
+              } else if (savedItemRef) {
+                if (!Array.isArray(savedItemRef.photos)) savedItemRef.photos = [];
+                savedItemRef.photos.unshift(rawUrl);
+                savedItemRef.thumbIndex = 0;
+                savePlaces(kind);
+                renderPlaces(kind);
               }
-              draftPhotos.unshift(rawUrl);
-              draftThumb = 0;
-              lastAutoPhotoSrc = rawUrl;
-              renderDrafts();
 
-              // Silently upgrade the remote URL to an offline compressed base64 JPEG in the background
+              // Silently upgrade remote URL to offline compressed base64 JPEG in the background
               compressImageUrl(rawUrl).then((dataUrl) => {
                 if (!dataUrl || dataUrl === rawUrl) return;
                 const dIdx = draftPhotos.indexOf(rawUrl);
@@ -2833,8 +2908,19 @@
                   if (sIdx !== -1) {
                     savedItemRef.photos[sIdx] = dataUrl;
                     savePlaces(kind);
+                    renderPlaces(kind);
                   }
                 }
+              });
+            };
+
+            const initialUrl = picked.coverUrl || picked.thumbUrl;
+            if (initialUrl) {
+              attachPickedCover(initialUrl);
+            } else if (kind === 'listen') {
+              // Auto-fetch album cover even for cover-less fallback results (e.g. LRCLIB)
+              lookupMusicCoverOnline(picked.title, picked.address, picked.price).then((foundUrl) => {
+                if (foundUrl) attachPickedCover(foundUrl);
               });
             }
           });
@@ -2857,7 +2943,7 @@
             if (msResults) msResults.innerHTML = '';
             return;
           }
-          debounceTimer = setTimeout(runOnlineSearch, 480);
+          debounceTimer = setTimeout(runOnlineSearch, 650);
         });
       }
       setTimeout(() => (existingPlace ? document.getElementById('pName') : msInput)?.focus(), 140);
@@ -5050,7 +5136,7 @@
       number,
       name: `Cây #${number}`,
       dna: generateUniquePlantDna(existingPlants),
-      targetWaters: Math.random() < 0.5 ? 7 : 8,
+      targetWaters: 6 + Math.floor(Math.random() * 3), // random 6..8 waters
       waterCount: 0,
       canWater: 0,
       pendingMoments: [],
@@ -5344,9 +5430,9 @@
 
   function buildWateringCanSvg(canWater) {
     const stroke = '#2D2A24';
-    const fillRatio = Math.min(1, canWater / 4);
-    const waterH = Math.round(fillRatio * 26);
-    const waterY = 64 - waterH;
+    const fillRatio = Math.min(1, Math.max(0, canWater) / 4);
+    const waterH = Math.round(fillRatio * 28);
+    const waterY = 66 - waterH;
     return `
       <svg class="soul-can-svg" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -5360,70 +5446,86 @@
         <path d="M 56 34 C 58 20 82 20 84 34" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" />
         <!-- Can Body -->
         <rect x="46" y="34" width="46" height="36" rx="9" fill="#D5EAF7" stroke="${stroke}" stroke-width="2.5" />
-        ${waterH > 0 ? `<rect x="47" y="${waterY}" width="44" height="${waterH + 6}" fill="#59B2E8" opacity="0.72" clip-path="url(#soulCanClip)" />` : ''}
+        <rect id="soulCanWaterRect" x="47" y="${waterY}" width="44" height="${waterH > 0 ? waterH + 6 : 0}" fill="#59B2E8" opacity="0.76" clip-path="url(#soulCanClip)" />
         <rect x="46" y="34" width="46" height="36" rx="9" fill="none" stroke="${stroke}" stroke-width="2.5" />
         <path d="M 54 42 L 54 62" stroke="rgba(255,255,255,0.65)" stroke-width="2.6" stroke-linecap="round" />
       </svg>
     `;
   }
 
-  let soulHoldRaf = null;
-  let activeSoulCancelHold = null;
-  window.addEventListener('mouseup', () => { if (activeSoulCancelHold) activeSoulCancelHold(); });
+  function syncSoulGalleryEntry(plant) {
+    if (!plant || !state.soul) return;
+    const idx = state.soul.gallery.findIndex((g) => g.id === plant.id);
+    if (idx !== -1) {
+      state.soul.gallery[idx] = { ...plant, moments: [...(plant.moments || [])] };
+    } else if (plant.waterCount >= plant.targetWaters) {
+      state.soul.gallery.unshift({ ...plant, moments: [...(plant.moments || [])] });
+    }
+  }
+
+  let soulPourRaf = null;
+  let activeSoulDragMove = null;
+  let activeSoulDragEnd = null;
+  window.addEventListener('touchmove', (e) => {
+    if (activeSoulDragMove && e.touches.length === 1) {
+      e.preventDefault();
+      activeSoulDragMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  window.addEventListener('touchend', () => { if (activeSoulDragEnd) activeSoulDragEnd(); }, { passive: true });
+  window.addEventListener('touchcancel', () => { if (activeSoulDragEnd) activeSoulDragEnd(); }, { passive: true });
+  window.addEventListener('mousemove', (e) => {
+    if (activeSoulDragMove) {
+      e.preventDefault();
+      activeSoulDragMove(e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener('mouseup', () => { if (activeSoulDragEnd) activeSoulDragEnd(); });
+
   function renderSoulCard(playGrowAnim = false) {
     if (!state.soul) state.soul = loadSoulState();
+    cancelAnimationFrame(soulPourRaf);
+    activeSoulDragMove = null;
+    activeSoulDragEnd = null;
+
     const plant = state.soul.currentPlant;
     const isGrown = plant.waterCount >= plant.targetWaters;
-
-    if (els.soulSubMeta) {
-      els.soulSubMeta.textContent = isGrown
-        ? `${plant.name} · đã trưởng thành hoàn toàn`
-        : `${plant.name} · ${plant.waterCount}/${plant.targetWaters} lần tưới`;
-    }
-
     const latestMoment = plant.moments.length > 0
       ? plant.moments[plant.moments.length - 1]
       : (plant.pendingMoments.length > 0 ? plant.pendingMoments[plant.pendingMoments.length - 1] : null);
 
-    const dotsHtml = Array.from({ length: plant.targetWaters }).map((_, i) => `
-      <span class="soul-pdot ${i < plant.waterCount ? 'is-filled' : ''}"></span>
-    `).join('');
-
     els.soulStage.innerHTML = `
       <div class="soul-canvas-area">
-        ${!isGrown ? `
-          <div class="soul-can-zone">
-            <button type="button" id="soulCanBtn" class="soul-can-btn" aria-label="Nhấn giữ để tưới cây">
+        <div class="soul-can-zone">
+          <div id="soulCanMover" class="soul-can-mover">
+            <button type="button" id="soulCanBtn" class="soul-can-btn" aria-label="Nhấn giữ và kéo bình nước tưới cây">
               ${buildWateringCanSvg(plant.canWater)}
-              <span class="soul-can-badge ${plant.canWater > 0 ? '' : 'is-empty'}">${plant.canWater}</span>
+              <span id="soulCanBadge" class="soul-can-badge ${plant.canWater > 0 ? '' : 'is-empty'}">${plant.canWater}</span>
             </button>
-            <div id="soulHoldBar" class="soul-hold-bar"><div id="soulHoldFill" class="soul-hold-fill"></div></div>
-            <div class="soul-can-hint">${plant.canWater > 0 ? 'nhấn giữ bình để tưới' : 'thêm giọt nước ở dưới'}</div>
+            <div id="soulDropsLayer" class="soul-drops-layer" aria-hidden="true">
+              <span class="soul-drop d1"></span>
+              <span class="soul-drop d2"></span>
+              <span class="soul-drop d3"></span>
+              <span class="soul-drop d4"></span>
+              <span class="soul-drop d5"></span>
+            </div>
           </div>
-        ` : ''}
-
-        <div id="soulDropsLayer" class="soul-drops-layer" aria-hidden="true">
-          <span class="soul-drop d1"></span>
-          <span class="soul-drop d2"></span>
-          <span class="soul-drop d3"></span>
-          <span class="soul-drop d4"></span>
-          <span class="soul-drop d5"></span>
         </div>
 
-        <div id="soulPlantWrap" class="soul-plant-wrap ${playGrowAnim ? 'is-growing' : ''}">
-          ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'active')}
+        <div class="soul-plant-stage">
+          <div id="soulHeartsLayer" class="soul-hearts-layer" aria-hidden="true"></div>
+          <div id="soulPlantWrap" class="soul-plant-wrap ${playGrowAnim ? 'is-growing' : ''}">
+            ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'active')}
+          </div>
         </div>
       </div>
 
       <div class="soul-controls">
-        <div class="soul-progress-dots">${dotsHtml}</div>
-        <div class="soul-action-row">
-          ${isGrown
-            ? `<button type="button" id="btnSoulNewPot" class="soul-new-pot-btn">trồng chậu cây mới</button>`
-            : `<button type="button" id="btnSoulAddMoment" class="soul-drop-btn" aria-label="Ghi lại little moment">${ICON_WATER_DROP}</button>`
-          }
+        <div id="soulActionRow" class="soul-action-row">
+          <button type="button" id="btnSoulAddMoment" class="soul-drop-btn" aria-label="Ghi lại khoảnh khắc hạnh phúc">${ICON_WATER_DROP}</button>
+          <button type="button" id="btnSoulNewPot" class="soul-new-pot-btn ${isGrown ? '' : 'is-hidden'}">trồng chậu mới</button>
         </div>
-        ${latestMoment ? `<div class="soul-last-moment">“${escapeHtml(latestMoment.text)}”</div>` : ''}
+        <div id="soulLastMoment" class="soul-last-moment">${latestMoment ? `“${escapeHtml(latestMoment.text)}”` : ''}</div>
       </div>
     `;
 
@@ -5435,69 +5537,193 @@
     const newPotBtn = document.getElementById('btnSoulNewPot');
     if (newPotBtn) {
       newPotBtn.addEventListener('click', () => {
-        if (!state.soul.gallery.some((g) => g.id === plant.id)) {
-          state.soul.gallery.unshift({ ...plant });
-        }
+        syncSoulGalleryEntry(plant);
+        const carryWater = plant.canWater || 0;
+        const carryPending = Array.isArray(plant.pendingMoments) ? [...plant.pendingMoments] : [];
+        plant.canWater = 0;
+        plant.pendingMoments = [];
+        syncSoulGalleryEntry(plant);
+
         state.soul.plantCounter += 1;
-        state.soul.currentPlant = createNewSoulPlant(state.soul.plantCounter, state.soul.gallery);
+        const nextPlant = createNewSoulPlant(state.soul.plantCounter, [plant, ...state.soul.gallery]);
+        nextPlant.canWater = carryWater;
+        nextPlant.pendingMoments = carryPending;
+        state.soul.currentPlant = nextPlant;
         saveSoulState();
         renderSoulCard(true);
         updateBottomStamp();
-        showToast(`Đã gieo ${state.soul.currentPlant.name}`);
+        showToast('Đã gieo chậu cây mới');
       });
     }
 
+    const canMover = document.getElementById('soulCanMover');
     const canBtn = document.getElementById('soulCanBtn');
+    const canBadge = document.getElementById('soulCanBadge');
     const dropsLayer = document.getElementById('soulDropsLayer');
-    const holdBar = document.getElementById('soulHoldBar');
-    const holdFill = document.getElementById('soulHoldFill');
+    const heartsLayer = document.getElementById('soulHeartsLayer');
+    const plantWrap = document.getElementById('soulPlantWrap');
+    const lastMomentEl = document.getElementById('soulLastMoment');
 
-    if (canBtn) {
-      let holdStart = 0;
-      let isHolding = false;
-      const HOLD_MS = 860;
+    if (canMover && canBtn && plantWrap) {
+      const POUR_UNIT_MS = 5000;
+      const HEART_COLORS = ['#F4698B', '#F28482', '#EC739C', '#F699A6'];
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let curDx = 0;
+      let curDy = 0;
+      let isOverPlant = false;
+      let pourElapsedMs = 0;
+      let lastFrameTs = 0;
+      let lastHeartTs = 0;
 
-      const cancelHold = () => {
-        if (!isHolding) return;
-        isHolding = false;
-        cancelAnimationFrame(soulHoldRaf);
-        canBtn.classList.remove('is-pouring');
-        dropsLayer?.classList.remove('is-pouring');
-        holdBar?.classList.remove('is-active');
-        if (holdFill) holdFill.style.width = '0%';
+      const updateCanWaterVisual = () => {
+        const liveUnits = Math.max(0, plant.canWater - (pourElapsedMs / POUR_UNIT_MS));
+        const waterRect = document.getElementById('soulCanWaterRect');
+        if (waterRect) {
+          const ratio = Math.min(1, liveUnits / 4);
+          const h = Math.round(ratio * 28);
+          waterRect.setAttribute('y', String(66 - h));
+          waterRect.setAttribute('height', String(h > 0 ? h + 6 : 0));
+        }
+        if (canBadge) {
+          canBadge.textContent = String(plant.canWater);
+          canBadge.classList.toggle('is-empty', plant.canWater <= 0);
+        }
       };
 
-      const completeWatering = () => {
-        cancelHold();
-        if (plant.canWater <= 0 || plant.waterCount >= plant.targetWaters) return;
+      const spawnSoulHeart = () => {
+        if (!heartsLayer) return;
+        const h = document.createElement('span');
+        h.className = 'soul-float-heart';
+        h.textContent = '♥';
+        const rx = Math.round((Math.random() - 0.5) * 76);
+        const sway = Math.round((Math.random() - 0.5) * 20);
+        const size = 12 + Math.floor(Math.random() * 6);
+        const topPct = 28 + Math.floor(Math.random() * 34);
+        h.style.setProperty('--hx', `${rx}px`);
+        h.style.setProperty('--hsway', `${sway}px`);
+        h.style.top = `${topPct}%`;
+        h.style.fontSize = `${size}px`;
+        h.style.color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+        heartsLayer.appendChild(h);
+        setTimeout(() => h.remove(), 1500);
+      };
+
+      const checkSpoutOverPlant = () => {
+        const canRect = canMover.getBoundingClientRect();
+        const plantRect = plantWrap.getBoundingClientRect();
+        // Spout tip sits near the left side of the can
+        const spoutX = canRect.left + 10;
+        const spoutY = canRect.top + 46;
+        return (
+          spoutX >= plantRect.left - 24 &&
+          spoutX <= plantRect.right + 44 &&
+          spoutY >= plantRect.top - 110 &&
+          spoutY <= plantRect.bottom - 14
+        );
+      };
+
+      const setPouringVisual = (active) => {
+        canBtn.classList.toggle('is-pouring', active);
+        dropsLayer?.classList.toggle('is-pouring', active);
+      };
+
+      const consumeOneWaterUnit = () => {
+        if (plant.canWater <= 0) return;
+        const prevRatio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
+        const prevStage = plant.waterCount === 0 ? 0 : (prevRatio >= 1 ? 4 : (prevRatio >= 0.68 ? 3 : (prevRatio >= 0.36 ? 2 : 1)));
+
         plant.canWater -= 1;
         plant.waterCount += 1;
+
         const nextMoment = plant.pendingMoments.shift();
         if (nextMoment) {
           plant.moments.push(nextMoment);
         } else {
           plant.moments.push({
             id: `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-            text: 'một khoảnh khắc nhỏ đáng trân trọng',
+            text: 'water your soul with little happy moments',
             createdAt: new Date().toISOString()
           });
         }
 
         if (plant.waterCount >= plant.targetWaters && !plant.grownAt) {
           plant.grownAt = new Date().toISOString();
-          if (!state.soul.gallery.some((g) => g.id === plant.id)) {
-            state.soul.gallery.unshift({ ...plant });
-          }
-          showToast(`${plant.name} đã nở hoa rực rỡ!`);
+          if (newPotBtn) newPotBtn.classList.remove('is-hidden');
         }
-
+        syncSoulGalleryEntry(plant);
         saveSoulState();
-        if (navigator.vibrate) navigator.vibrate(18);
-        renderSoulCard(true);
-        updateBottomStamp();
+
+        const nextRatio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
+        const nextStage = plant.waterCount === 0 ? 0 : (nextRatio >= 1 ? 4 : (nextRatio >= 0.68 ? 3 : (nextRatio >= 0.36 ? 2 : 1)));
+
+        // Update plant SVG in-place without interrupting active drag!
+        plantWrap.innerHTML = buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'active');
+        if (nextStage > prevStage || plant.waterCount === plant.targetWaters) {
+          plantWrap.classList.remove('is-growing');
+          void plantWrap.offsetWidth;
+          plantWrap.classList.add('is-growing');
+        }
+        if (lastMomentEl && plant.moments.length > 0) {
+          lastMomentEl.textContent = `“${plant.moments[plant.moments.length - 1].text}”`;
+        }
+        if (navigator.vibrate) navigator.vibrate(16);
       };
 
-      const startHold = (e) => {
+      const pourLoop = (now) => {
+        if (!isDragging) return;
+        const dt = lastFrameTs ? Math.min(120, now - lastFrameTs) : 0;
+        lastFrameTs = now;
+
+        const shouldPour = isOverPlant && plant.canWater > 0;
+        setPouringVisual(shouldPour);
+
+        if (shouldPour) {
+          pourElapsedMs += dt;
+          if (now - lastHeartTs >= 420) {
+            lastHeartTs = now;
+            spawnSoulHeart();
+          }
+          while (pourElapsedMs >= POUR_UNIT_MS && plant.canWater > 0) {
+            pourElapsedMs -= POUR_UNIT_MS;
+            consumeOneWaterUnit();
+          }
+          if (plant.canWater <= 0) {
+            pourElapsedMs = 0;
+            setPouringVisual(false);
+          }
+        }
+
+        updateCanWaterVisual();
+        soulPourRaf = requestAnimationFrame(pourLoop);
+      };
+
+      const onMove = (x, y) => {
+        if (!isDragging) return;
+        curDx = x - startX;
+        curDy = y - startY;
+        canMover.style.transform = `translate3d(${curDx}px, ${curDy}px, 0)`;
+        isOverPlant = checkSpoutOverPlant();
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        isOverPlant = false;
+        curDx = 0;
+        curDy = 0;
+        cancelAnimationFrame(soulPourRaf);
+        activeSoulDragMove = null;
+        activeSoulDragEnd = null;
+        setPouringVisual(false);
+        canBtn.classList.remove('is-dragging');
+        canMover.classList.add('is-returning');
+        canMover.style.transform = 'translate3d(0px, 0px, 0)';
+        setTimeout(() => canMover.classList.remove('is-returning'), 380);
+      };
+
+      const onStart = (x, y, e) => {
         e.stopPropagation();
         if (e.cancelable) e.preventDefault();
         if (plant.canWater <= 0) {
@@ -5507,30 +5733,28 @@
           showToast('Bấm nút giọt nước để thêm khoảnh khắc trước nhé');
           return;
         }
-        isHolding = true;
-        activeSoulCancelHold = cancelHold;
-        holdStart = performance.now();
-        canBtn.classList.add('is-pouring');
-        dropsLayer?.classList.add('is-pouring');
-        holdBar?.classList.add('is-active');
-
-        const tick = (now) => {
-          if (!isHolding) return;
-          const pct = Math.min(100, ((now - holdStart) / HOLD_MS) * 100);
-          if (holdFill) holdFill.style.width = `${pct}%`;
-          if (pct >= 100) {
-            completeWatering();
-            return;
-          }
-          soulHoldRaf = requestAnimationFrame(tick);
-        };
-        soulHoldRaf = requestAnimationFrame(tick);
+        isDragging = true;
+        startX = x - curDx;
+        startY = y - curDy;
+        lastFrameTs = performance.now();
+        lastHeartTs = 0;
+        canMover.classList.remove('is-returning');
+        canBtn.classList.add('is-dragging');
+        isOverPlant = checkSpoutOverPlant();
+        activeSoulDragMove = onMove;
+        activeSoulDragEnd = onEnd;
+        soulPourRaf = requestAnimationFrame(pourLoop);
       };
 
-      canBtn.addEventListener('touchstart', startHold, { passive: false });
-      canBtn.addEventListener('touchend', cancelHold, { passive: true });
-      canBtn.addEventListener('touchcancel', cancelHold, { passive: true });
-      canBtn.addEventListener('mousedown', startHold);
+      canBtn.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e);
+      }, { passive: false });
+
+      canBtn.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY, e);
+      });
     }
 
     if (CARDS[state.activeCard]?.id === 'soul') updateBottomStamp();
@@ -5540,8 +5764,8 @@
     const nowStamp = formatIsoStamp(new Date().toISOString());
     els.sheetBody.innerHTML = `
       <div class="cat-mgr-head" style="color:var(--ink-soul);">
-        <h3 class="cat-mgr-title">thêm 1 giọt nước</h3>
-        <div class="cat-mgr-sub">${nowStamp} · ghi lại việc tốt hoặc khoảnh khắc nhỏ bạn thấy vui</div>
+        <h3 class="cat-mgr-title">water your soul</h3>
+        <div class="cat-mgr-sub">${nowStamp} · water your soul with little happy moments</div>
       </div>
       <textarea id="soulMomentInput" class="field-place" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
       <div class="sheet-actions">
@@ -5565,7 +5789,7 @@
       closeSheet();
       renderSoulCard(false);
       updateBottomStamp();
-      showToast('+1 giọt nước vào bình');
+      showToast('+1 vạch nước vào bình');
     });
     setTimeout(() => document.getElementById('soulMomentInput')?.focus(), 140);
   }
@@ -5601,11 +5825,14 @@
         const parsed = new Date(dtVal);
         if (!Number.isNaN(parsed.getTime())) moment.createdAt = parsed.toISOString();
       }
-      // Sync if this plant exists in both currentPlant and gallery
       const mirror = state.soul.gallery.find((g) => g.id === plantId);
       if (mirror && mirror !== plant) {
         const mm = (mirror.moments || []).find((m) => m.id === momentId);
         if (mm) { mm.text = moment.text; mm.createdAt = moment.createdAt; }
+      }
+      if (state.soul.currentPlant.id === plantId && state.soul.currentPlant !== plant) {
+        const cm = (state.soul.currentPlant.moments || []).find((m) => m.id === momentId);
+        if (cm) { cm.text = moment.text; cm.createdAt = moment.createdAt; }
       }
       saveSoulState();
       closeSheet();
@@ -5620,7 +5847,7 @@
       <div class="menu-list">
         <button type="button" id="soulMenuGallery" class="menu-item is-soul-menu">
           <span class="menu-item-name">Plant Gallery</span>
-          <span class="menu-item-desc">${grownCount} cây trưởng thành</span>
+          <span class="menu-item-desc">${grownCount} cây đã lưu</span>
         </button>
         <button type="button" id="soulMenuCurrent" class="menu-item is-soul-menu">
           <span class="menu-item-name">Nhật ký chậu hiện tại</span>
@@ -5638,14 +5865,13 @@
     const totalMoments = getSoulTotalMoments();
 
     const gridHtml = gallery.length === 0
-      ? `<div class="stats-empty">chưa có cây trưởng thành nào · tưới đủ ${state.soul.currentPlant.targetWaters} lần để nở hoa nhé</div>`
+      ? `<div class="stats-empty">chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé</div>`
       : `
         <div class="soul-gal-grid">
           ${gallery.map((pl, idx) => `
             <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
-              <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.targetWaters, pl.targetWaters, `gal_${idx}`)}</div>
-              <div class="soul-gal-tile-name">${escapeHtml(pl.name)}</div>
-              <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : ''}</div>
+              <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
+              <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
             </button>
           `).join('')}
         </div>
@@ -5655,11 +5881,11 @@
       <div class="soul-gal-summary">
         <div class="soul-gal-stat">
           <div class="soul-gal-stat-num">${gallery.length}</div>
-          <div class="soul-gal-stat-lbl">cây đã nở hoa</div>
+          <div class="soul-gal-stat-lbl">cây trong vườn</div>
         </div>
         <div class="soul-gal-stat">
           <div class="soul-gal-stat-num">${totalMoments}</div>
-          <div class="soul-gal-stat-lbl">little moments</div>
+          <div class="soul-gal-stat-lbl">happy moments</div>
         </div>
       </div>
       ${gridHtml}
@@ -5671,12 +5897,43 @@
     showModal('Plant Gallery', 'soul');
   }
 
+  function resumeWateringPlantFromGallery(plantId) {
+    const target = state.soul.gallery.find((g) => g.id === plantId);
+    if (!target) return;
+    const prev = state.soul.currentPlant;
+
+    if (prev && prev.id !== target.id) {
+      const carryWater = prev.canWater || 0;
+      const carryPending = Array.isArray(prev.pendingMoments) ? [...prev.pendingMoments] : [];
+      prev.canWater = 0;
+      prev.pendingMoments = [];
+
+      // Keep previous plant in gallery if it was watered or grown so nothing is lost
+      if (prev.waterCount > 0 || (prev.moments && prev.moments.length > 0)) {
+        const pIdx = state.soul.gallery.findIndex((g) => g.id === prev.id);
+        if (pIdx !== -1) state.soul.gallery[pIdx] = { ...prev, moments: [...(prev.moments || [])] };
+        else state.soul.gallery.unshift({ ...prev, moments: [...(prev.moments || [])] });
+      }
+
+      target.canWater = (target.canWater || 0) + carryWater;
+      target.pendingMoments = [...(target.pendingMoments || []), ...carryPending];
+      state.soul.currentPlant = target;
+      saveSoulState();
+    }
+
+    closeModal();
+    renderSoulCard(true);
+    updateBottomStamp();
+    showToast('Đã chuyển sang tưới tiếp cây này');
+  }
+
   function openSoulPlantDetail(plantId) {
     const plant = (state.soul.currentPlant.id === plantId)
       ? state.soul.currentPlant
       : state.soul.gallery.find((g) => g.id === plantId);
     if (!plant) return;
     state.activeModalType = 'soul-detail';
+    const isCurrent = state.soul.currentPlant.id === plant.id;
 
     const moments = plant.moments || [];
     const momentsHtml = moments.length === 0
@@ -5701,14 +5958,19 @@
           ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'detail')}
         </div>
         <div style="text-align:center;font-family:var(--font-mono);">
-          <div style="font-size:15px;font-weight:700;color:var(--ink-soul);">${escapeHtml(plant.name)}</div>
-          <div style="font-size:11px;color:var(--muted-soul);margin-top:4px;">
-            ${plant.grownAt ? `nở hoa ${formatIsoStamp(plant.grownAt)}` : `đang lớn · ${plant.waterCount}/${plant.targetWaters} lần tưới`}
+          <div style="font-size:11px;color:var(--muted-soul);">
+            ${plant.grownAt ? `nở hoa ${formatIsoStamp(plant.grownAt)} · ${moments.length} khoảnh khắc` : `${moments.length} khoảnh khắc đã tưới`}
           </div>
         </div>
+        ${!isCurrent ? `<button type="button" id="btnResumeSoulPlant" class="soul-resume-btn">tưới tiếp cây này</button>` : ''}
         ${momentsHtml}
       </div>
     `;
+
+    const resumeBtn = document.getElementById('btnResumeSoulPlant');
+    if (resumeBtn) {
+      resumeBtn.addEventListener('click', () => resumeWateringPlantFromGallery(plant.id));
+    }
 
     els.modalBody.querySelectorAll('[data-soul-edit-m]').forEach((btn) => {
       btn.addEventListener('click', () => {
