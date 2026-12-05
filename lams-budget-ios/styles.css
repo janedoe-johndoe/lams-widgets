@@ -78,7 +78,6 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.26s ease-out;
 }
 
 html.theme-todo, body.theme-todo { background: var(--bg-todo); color: var(--ink-todo); }
@@ -1511,6 +1510,10 @@ body.theme-think .bg-layer { background: var(--bg-think); }
               filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0.34s;
+}
+
+.overview-screen.is-gone {
+  display: none;
 }
 
 .overview-screen.is-open {
@@ -3782,11 +3785,7 @@ textarea.field-place { resize: none; min-height: 64px; }
 }
 .trash-empty-all-btn:active { transform: scale(0.98); }
 
-/* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY MOOD NOTES) ==================== */
-.todo-filter-chip.is-think-chip {
-  background: rgba(85, 107, 141, 0.12);
-  color: var(--ink-think);
-}
+/* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY NOTES & GALLERY) ==================== */
 .think-list {
   flex: 1;
   overflow-y: auto;
@@ -3804,6 +3803,7 @@ textarea.field-place { resize: none; min-height: 64px; }
 }
 .think-card {
   border-radius: 16px;
+  background: #FAFBFD;
   border: 1px solid rgba(30, 36, 48, 0.08);
   box-shadow: 0 3px 10px rgba(30, 36, 48, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   padding: 14px 15px;
@@ -3825,19 +3825,11 @@ textarea.field-place { resize: none; min-height: 64px; }
 .think-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--muted-think);
-}
-.think-mood-pill {
-  padding: 2.5px 8px;
-  border-radius: 999px;
-  background: rgba(30, 36, 48, 0.07);
-  color: var(--ink-think);
-  font-weight: 700;
-  font-size: 9.5px;
 }
 .think-actions {
   display: flex;
@@ -3846,27 +3838,88 @@ textarea.field-place { resize: none; min-height: 64px; }
   border-top: 1px solid rgba(30, 36, 48, 0.07);
   animation: todoActionsIn 0.18s ease;
 }
-.think-mood-row {
+
+/* All My Thoughts Gallery Modal */
+.thoughts-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+.thought-gal-tile {
+  border: 1px solid rgba(30, 36, 48, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 3px 10px rgba(30, 36, 48, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  aspect-ratio: 4 / 5;
+  padding: 10px 9px 9px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 10px;
-}
-.think-mood-opt {
-  border: 1px solid rgba(30, 36, 48, 0.12);
-  border-radius: 999px;
-  padding: 7px 12px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--ink-think);
-  background: #FFFFFF;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  text-align: left;
   cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.13s ease;
 }
-.think-mood-opt.is-selected {
-  background: var(--ink-think);
-  color: #FFFFFF;
-  border-color: var(--ink-think);
+.thought-gal-tile:active { transform: scale(0.95); }
+.thought-gal-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.44;
+  color: var(--ink-think);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.thought-gal-date {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--muted-think);
+  margin-top: 6px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.thought-detail-back {
+  align-self: flex-start;
+  border: none;
+  border-radius: 999px;
+  background: var(--chip-think);
+  color: var(--ink-think);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.thought-detail-back:active { transform: scale(0.95); }
+.thought-detail-card {
+  border-radius: 18px;
+  padding: 18px 16px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(30, 36, 48, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.thought-detail-text {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--ink-think);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.thought-detail-time {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-think);
+  padding-top: 10px;
+  border-top: 1px solid rgba(30, 36, 48, 0.07);
 }
 
 /* ==================== RANDOM QUOTE / TIME CAPSULE POP-UP ==================== */

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V26';
+  const APP_VERSION = 'V27';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -322,10 +322,10 @@
       placeholderIcon: ICON_REMEMBER_PLACEHOLDER,
       isSquare: false,
       isPolaroid: true,
-      namePlaceholder: 'tên kỷ niệm / dịp gì',
+      namePlaceholder: 'tên khoảnh khắc',
       addrPlaceholder: 'địa điểm (tùy chọn)',
       pricePlaceholder: 'ngày · giờ',
-      notePlaceholder: 'ghi chú ngắn về kỷ niệm này...',
+      notePlaceholder: '…',
       emptyColText: 'chưa lưu kỷ niệm nào',
       emptyOrbitToast: 'chưa lưu kỷ niệm nào',
       saveAriaLabel: 'Lưu kỷ niệm'
@@ -951,7 +951,9 @@
     placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     soul: null,
     thinkItems: [],
-    thinkFilterMood: 'all',
+    thinkSearchQuery: '',
+    isThinkSearchOpen: false,
+    activeThinkDetailId: null,
     expandedThinkId: null,
     expandedBudgetId: null,
     expandedTodoId: null,
@@ -1019,8 +1021,6 @@
     rememberGrid: document.getElementById('rememberGrid'),
     btnAddRemember: document.getElementById('btnAddRemember'),
     btnAddThink: document.getElementById('btnAddThink'),
-    thinkFilterChipWrap: document.getElementById('thinkFilterChipWrap'),
-    btnClearThinkFilter: document.getElementById('btnClearThinkFilter'),
     thinkList: document.getElementById('thinkList'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
@@ -1175,17 +1175,27 @@
     toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 1700);
   }
 
-  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH + FORCE REPAINT AFTER SPLASH/RESUME) ==================== */
+  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH + FORCE REPAINT AFTER SPLASH/OVERVIEW/RESUME) ==================== */
   let lastStatusBarColor = null;
   let statusBarNudgeRaf = null;
+  let statusBarNudgeTimer = null;
+  let statusBarPostTimers = [];
+  let overviewHideTimer = null;
   let isSplashActive = true;
 
+  function clearOverviewStatusTimers() {
+    clearTimeout(overviewHideTimer);
+    overviewHideTimer = null;
+    statusBarPostTimers.forEach((t) => clearTimeout(t));
+    statusBarPostTimers = [];
+  }
+
   function applyThemeColorMeta(hexColor, replaceNode = false) {
-    let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
-    if (replaceNode && meta) {
-      meta.remove();
-      meta = null;
+    if (replaceNode) {
+      document.querySelectorAll('meta[name="theme-color"]').forEach((n) => n.remove());
+      els.themeColorMeta = null;
     }
+    let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement('meta');
       meta.setAttribute('name', 'theme-color');
@@ -1216,16 +1226,20 @@
     lastStatusBarColor = normalized;
 
     cancelAnimationFrame(statusBarNudgeRaf);
+    clearTimeout(statusBarNudgeTimer);
+    statusBarNudgeTimer = null;
+
     if (force) {
       const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
         ? nudgeOrForce
         : computeNudgeHex(normalized);
       applyThemeColorMeta(nudge, true);
-      statusBarNudgeRaf = requestAnimationFrame(() => {
-        statusBarNudgeRaf = requestAnimationFrame(() => {
+      statusBarNudgeTimer = setTimeout(() => {
+        statusBarNudgeTimer = null;
+        if (lastStatusBarColor === normalized) {
           applyThemeColorMeta(normalized, true);
-        });
-      });
+        }
+      }, 65);
     } else {
       applyThemeColorMeta(normalized, false);
     }
@@ -1281,7 +1295,7 @@
     }
   }
 
-  function switchCard(targetIndex, direction = 1) {
+  function switchCard(targetIndex, direction = 1, forceStatusBar = false) {
     const count = CARDS.length;
     const next = ((targetIndex % count) + count) % count;
     const prev = state.activeCard;
@@ -1301,7 +1315,7 @@
 
     const activeObj = CARDS[next];
     applyCardThemeClass(activeObj);
-    resyncActiveCardStatusBar();
+    resyncActiveCardStatusBar(forceStatusBar);
     renderDots();
     updateBottomStamp();
 
@@ -1318,19 +1332,45 @@
     if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open')) {
       return;
     }
+    clearOverviewStatusTimers();
     state.isOverviewOpen = true;
     renderOverviewGrid();
+    els.overviewScreen.classList.remove('is-gone');
+    void els.overviewScreen.offsetWidth;
     els.overviewScreen.classList.add('is-open');
     els.overviewScreen.setAttribute('aria-hidden', 'false');
     setIosStatusBarColor('#FFFFFF', '#FFFFFE');
   }
 
-  function closeOverview() {
-    if (!state.isOverviewOpen) return;
+  function closeOverview(targetIdx = null) {
+    if (!state.isOverviewOpen && targetIdx === null) return;
+    clearOverviewStatusTimers();
     state.isOverviewOpen = false;
     els.overviewScreen.classList.remove('is-open');
     els.overviewScreen.setAttribute('aria-hidden', 'true');
-    resyncActiveCardStatusBar(true);
+
+    if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx) && targetIdx !== state.activeCard) {
+      const dir = targetIdx >= state.activeCard ? 1 : -1;
+      switchCard(targetIdx, dir, true);
+    } else {
+      const activeObj = CARDS[state.activeCard];
+      if (activeObj) applyCardThemeClass(activeObj);
+      resyncActiveCardStatusBar(true);
+    }
+
+    overviewHideTimer = setTimeout(() => {
+      overviewHideTimer = null;
+      if (!state.isOverviewOpen) {
+        els.overviewScreen.classList.add('is-gone');
+        resyncActiveCardStatusBar(true);
+      }
+    }, 360);
+
+    statusBarPostTimers.push(setTimeout(() => {
+      if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    }, 520));
   }
 
   function renderOverviewGrid() {
@@ -1344,15 +1384,7 @@
       tile.addEventListener('click', () => {
         if (state.isDraggingOverview || (Date.now() - state.lastOverviewDragEnd < 320)) return;
         const idx = parseInt(tile.dataset.ovCard, 10);
-        const dir = idx >= state.activeCard ? 1 : -1;
-        state.isOverviewOpen = false;
-        els.overviewScreen.classList.remove('is-open');
-        els.overviewScreen.setAttribute('aria-hidden', 'true');
-        if (idx !== state.activeCard) {
-          switchCard(idx, dir);
-        } else {
-          resyncActiveCardStatusBar(360);
-        }
+        closeOverview(idx);
       });
     });
   }
@@ -2643,7 +2675,7 @@
     const photoButtonsHtml = `
       <div class="photo-btn-row" ${isRememberQuick ? 'style="margin-bottom:10px;margin-top:0;"' : ''}>
         <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
-          <span>${isRememberQuick ? 'chụp ảnh nhanh' : 'tải ảnh'}</span>
+          <span>${isRememberQuick ? 'chụp ảnh' : 'tải ảnh'}</span>
           <input id="${isRememberQuick ? 'pCameraInput' : 'pUploadInput'}" type="file" accept="image/*" ${isRememberQuick ? 'capture="environment"' : 'multiple'} />
         </label>
         <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
@@ -2671,15 +2703,17 @@
 
       <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
 
-      <div id="pCatWrap" class="cat-dd-wrap" data-dropdown-root="place-cat">
-        <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
-          <span id="pCatLabel" class="cat-dd-label"></span>
-          <span class="cat-dd-caret">▾</span>
-        </button>
-        <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
-      </div>
+      ${isRememberQuick ? '' : `
+        <div id="pCatWrap" class="cat-dd-wrap" data-dropdown-root="place-cat">
+          <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
+            <span id="pCatLabel" class="cat-dd-label"></span>
+            <span class="cat-dd-caret">▾</span>
+          </button>
+          <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
+        </div>
 
-      <input id="pAddr" class="field-place" type="text" placeholder="${escapeHtml(cfg.addrPlaceholder)}" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+        <input id="pAddr" class="field-place" type="text" placeholder="${escapeHtml(cfg.addrPlaceholder)}" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+      `}
       <input id="pPrice" class="field-place" type="text" placeholder="${escapeHtml(cfg.pricePlaceholder)}" value="${escapeHtml(initialPriceVal)}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
       <textarea id="pNote" class="field-place" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${kind === 'read' ? 'min-height:96px;' : ''}">${escapeHtml(existingPlace?.note || '')}</textarea>
 
@@ -2697,6 +2731,7 @@
     const catPanel = document.getElementById('pCatPanel');
 
     function renderCategoryDropdown() {
+      if (!catWrap || !catLabel || !catPanel) return;
       catWrap.classList.toggle('is-open', isCatDdOpen);
       if (draftCategories.length === 0) {
         catLabel.innerHTML = `hạng mục: <span style="opacity:0.55;">chưa chọn (${UNKNOW_CAT})</span>`;
@@ -2779,18 +2814,20 @@
       }
     }
 
-    catTrigger.addEventListener('click', () => {
-      isCatDdOpen = !isCatDdOpen;
-      if (!isCatDdOpen) isAddingCustomCat = false;
+    if (catTrigger) {
+      catTrigger.addEventListener('click', () => {
+        isCatDdOpen = !isCatDdOpen;
+        if (!isCatDdOpen) isAddingCustomCat = false;
+        renderCategoryDropdown();
+      });
+      closeActiveSheetDropdown = () => {
+        if (!isCatDdOpen) return;
+        isCatDdOpen = false;
+        isAddingCustomCat = false;
+        renderCategoryDropdown();
+      };
       renderCategoryDropdown();
-    });
-    closeActiveSheetDropdown = () => {
-      if (!isCatDdOpen) return;
-      isCatDdOpen = false;
-      isAddingCustomCat = false;
-      renderCategoryDropdown();
-    };
-    renderCategoryDropdown();
+    }
 
     function renderDrafts() {
       const row = document.getElementById('draftPhotosRow');
@@ -2867,12 +2904,13 @@
       const name = nameEl.value.trim();
       if (!name) { nameEl.focus(); return; }
 
-      const cleanCats = [...draftCategories];
+      const cleanCats = isRememberQuick ? [] : [...draftCategories];
+      const addrEl = document.getElementById('pAddr');
       const data = {
         name,
         categories: cleanCats,
         category: cleanCats[0] || '',
-        address: document.getElementById('pAddr').value.trim(),
+        address: isRememberQuick ? '' : (addrEl ? addrEl.value.trim() : ''),
         price: document.getElementById('pPrice').value.trim(),
         note: document.getElementById('pNote').value.trim(),
         photos: draftPhotos,
@@ -3907,13 +3945,17 @@
       'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal'
     );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
+    const showThinkTools = Boolean(options.showThinkTools);
+    const hideManageCats = Boolean(options.hideManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
-      els.btnSearchCollections.classList.toggle('is-hidden', !showColTools);
-      els.btnSearchCollections.classList.toggle('is-active-tool', showColTools && state.isColSearchOpen);
+      const showSearchBtn = showColTools || showThinkTools;
+      const isSearchActive = showThinkTools ? state.isThinkSearchOpen : state.isColSearchOpen;
+      els.btnSearchCollections.classList.toggle('is-hidden', !showSearchBtn);
+      els.btnSearchCollections.classList.toggle('is-active-tool', showSearchBtn && isSearchActive);
     }
     if (els.btnManageCats) {
-      els.btnManageCats.classList.toggle('is-hidden', !showColTools);
+      els.btnManageCats.classList.toggle('is-hidden', !showColTools || hideManageCats);
     }
     if (els.btnTrashCollections) {
       els.btnTrashCollections.classList.toggle('is-hidden', !showColTools);
@@ -3948,8 +3990,10 @@
     state.activeModalType = null;
     state.activeCollectionsKind = null;
     state.activeDetailCtx = null;
+    state.activeThinkDetailId = null;
     state.isColSearchOpen = false;
     state.isColFilterDdOpen = false;
+    state.isThinkSearchOpen = false;
     if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
     if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
@@ -3958,7 +4002,12 @@
     closeSharePopup();
     els.modalView.classList.remove('is-open');
     els.modalView.setAttribute('aria-hidden', 'true');
-    resyncActiveCardStatusBar();
+    resyncActiveCardStatusBar(true);
+    setTimeout(() => {
+      if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    }, 360);
   }
 
   /* --- My Collections (My Favorite + Multi-Category + Search Bar + Category Filter + Unknow) --- */
@@ -3969,6 +4018,13 @@
     const favList = items.filter((p) => Boolean(p.favorite));
     if (favList.length > 0) {
       grouped.set(FAVORITE_CAT, favList);
+    }
+
+    if (kind === 'remember') {
+      if (items.length > 0) {
+        grouped.set('Khoảnh khắc', items);
+      }
+      return grouped;
     }
 
     (state.placeCats[kind] || []).forEach((c) => {
@@ -4129,6 +4185,7 @@
     state.activeCollectionsKind = kind;
     state.activeDetailCtx = null;
 
+    const hideCatsForKind = kind === 'remember';
     els.modalBody.innerHTML = `
       <div id="colSearchBar" class="col-search-bar ${state.isColSearchOpen ? '' : 'is-hidden'}">
         <div class="col-search-input-wrap" style="background:${cfg.chip};color:${cfg.ink};">
@@ -4136,13 +4193,15 @@
           <input id="colSearchInput" class="col-search-input" type="search" placeholder="tìm theo tên hoặc ghi chú..." value="${escapeHtml(state.colSearchQuery)}" autocomplete="off" />
           <button type="button" id="colSearchClear" class="col-search-clear ${state.colSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
         </div>
-        <div id="colFilterWrap" class="col-filter-wrap" data-dropdown-root="col-filter">
-          <button type="button" id="colFilterTrigger" class="col-filter-trigger" style="background:${cfg.chip};color:${cfg.ink};">
-            <span id="colFilterLabel" class="cat-dd-label"></span>
-            <span class="col-filter-caret">▾</span>
-          </button>
-          <div id="colFilterPanel" class="col-filter-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
-        </div>
+        ${hideCatsForKind ? '' : `
+          <div id="colFilterWrap" class="col-filter-wrap" data-dropdown-root="col-filter">
+            <button type="button" id="colFilterTrigger" class="col-filter-trigger" style="background:${cfg.chip};color:${cfg.ink};">
+              <span id="colFilterLabel" class="cat-dd-label"></span>
+              <span class="col-filter-caret">▾</span>
+            </button>
+            <div id="colFilterPanel" class="col-filter-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
+          </div>
+        `}
       </div>
       <div id="collectionsResults"></div>
     `;
@@ -4165,14 +4224,15 @@
       searchInput.focus();
     });
 
-    filterTrigger.addEventListener('click', () => {
-      state.isColFilterDdOpen = !state.isColFilterDdOpen;
+    if (filterTrigger) {
+      filterTrigger.addEventListener('click', () => {
+        state.isColFilterDdOpen = !state.isColFilterDdOpen;
+        renderCollectionsFilterDropdown(kind);
+      });
       renderCollectionsFilterDropdown(kind);
-    });
-
-    renderCollectionsFilterDropdown(kind);
+    }
     renderCollectionsResults(kind);
-    showModal('My Collections', kind, { showCollectionsTools: true, preserveScroll: wasSameCollections });
+    showModal('My Collections', kind, { showCollectionsTools: true, hideManageCats: hideCatsForKind, preserveScroll: wasSameCollections });
   }
 
   /* --- Favorite Heart Toggle + Pop-up Animation --- */
@@ -4312,8 +4372,8 @@
     mctx.font = `400 28px ${mono}`;
     const secondaryLines = secondaryMeta ? wrapCanvasText(mctx, secondaryMeta, contentW) : [];
 
-    const cats = getPlaceCategories(p);
-    const pillCats = cats.length > 0 ? cats : [UNKNOW_CAT];
+    const cats = kind === 'remember' ? [] : getPlaceCategories(p);
+    const pillCats = kind === 'remember' ? [] : (cats.length > 0 ? cats : [UNKNOW_CAT]);
     mctx.font = `700 25px ${mono}`;
     const pillH = 48;
     const pillGapX = 14;
@@ -4334,7 +4394,7 @@
       }
     });
     if (curRow.length > 0) pillRows.push(curRow);
-    const pillsBlockH = pillRows.length * pillH + Math.max(0, pillRows.length - 1) * pillGapY;
+    const pillsBlockH = pillRows.length > 0 ? (pillRows.length * pillH + Math.max(0, pillRows.length - 1) * pillGapY) : 0;
 
     mctx.font = `400 29px ${mono}`;
     const noteLines = p.note ? wrapCanvasText(mctx, p.note, contentW) : [];
@@ -4346,7 +4406,7 @@
     cursorY += nameLines.length * 56;
     if (primaryLines.length > 0) cursorY += 14 + primaryLines.length * 42;
     if (secondaryLines.length > 0) cursorY += 12 + secondaryLines.length * 38;
-    cursorY += 26 + pillsBlockH;
+    if (pillsBlockH > 0) cursorY += 26 + pillsBlockH;
     if (noteLines.length > 0) cursorY += 32 + 24 + noteLines.length * 42;
     cursorY += 44 + 28 + innerPad; // Footer watermark + bottom pad
 
@@ -4460,23 +4520,25 @@
     }
 
     // Category pills
-    y += 26;
-    ctx.font = `700 25px ${mono}`;
-    pillRows.forEach((row) => {
-      let px = leftX;
-      row.forEach((pill) => {
-        drawRoundedRectPath(ctx, px, y, pill.w, pillH, 24);
-        ctx.fillStyle = cfg.chip;
-        ctx.fill();
-        ctx.fillStyle = cfg.ink;
-        ctx.textBaseline = 'middle';
-        ctx.fillText(pill.label, px + 20, y + pillH / 2 + 1);
-        ctx.textBaseline = 'top';
-        px += pill.w + pillGapX;
+    if (pillRows.length > 0) {
+      y += 26;
+      ctx.font = `700 25px ${mono}`;
+      pillRows.forEach((row) => {
+        let px = leftX;
+        row.forEach((pill) => {
+          drawRoundedRectPath(ctx, px, y, pill.w, pillH, 24);
+          ctx.fillStyle = cfg.chip;
+          ctx.fill();
+          ctx.fillStyle = cfg.ink;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pill.label, px + 20, y + pillH / 2 + 1);
+          ctx.textBaseline = 'top';
+          px += pill.w + pillGapX;
+        });
+        y += pillH + pillGapY;
       });
-      y += pillH + pillGapY;
-    });
-    y -= pillGapY;
+      y -= pillGapY;
+    }
 
     // Note block
     if (noteLines.length > 0) {
@@ -4628,10 +4690,12 @@
               <span class="detail-name">${escapeHtml(p.name)}</span>
               ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(p.price)}</span>` : ''}
             </div>
-            <div class="detail-cat-list">
-              ${displayCats.map((c) => `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(c)}</span>`).join('')}
-            </div>
-            ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
+            ${kind === 'remember' ? '' : `
+              <div class="detail-cat-list">
+                ${displayCats.map((c) => `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(c)}</span>`).join('')}
+              </div>
+              ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
+            `}
             ${p.note ? `<div class="detail-note">${escapeHtml(p.note)}</div>` : ''}
           </div>
 
@@ -4845,7 +4909,12 @@
     els.orbitView.classList.remove('is-open');
     els.orbitView.setAttribute('aria-hidden', 'true');
     closeWinnerPopup();
-    resyncActiveCardStatusBar();
+    resyncActiveCardStatusBar(true);
+    setTimeout(() => {
+      if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !els.modalView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    }, 360);
   }
 
   function spinOrbit() {
@@ -6721,15 +6790,7 @@
     els.winnerOverlay.setAttribute('aria-hidden', 'false');
   }
 
-  /* ==================== CARD 10: ALL I CAN THINK (INSTANT TEXT-ONLY MOOD NOTES) ==================== */
-  const THINK_MOODS = [
-    { id: 'calm',   label: 'bình yên', bg: '#F2F7F1' },
-    { id: 'happy',  label: 'vui vẻ',   bg: '#FDF8E5' },
-    { id: 'ponder', label: 'suy tư',   bg: '#F4F1FB' },
-    { id: 'tired',  label: 'mệt mỏi',  bg: '#EFF2F7' },
-    { id: 'vent',   label: 'giải tỏa', bg: '#FCF1EF' }
-  ];
-
+  /* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY NOTES & ALL MY THOUGHTS GALLERY) ==================== */
   function loadThinkItems() {
     try {
       const raw = localStorage.getItem(THINK_STORAGE_KEY);
@@ -6753,16 +6814,7 @@
 
   function renderThinks() {
     if (!els.thinkList) return;
-    const filterMood = state.thinkFilterMood;
-    const moodObj = THINK_MOODS.find((m) => m.id === filterMood);
-    if (els.thinkFilterChipWrap && els.btnClearThinkFilter) {
-      els.thinkFilterChipWrap.classList.toggle('is-hidden', !moodObj);
-      if (moodObj) els.btnClearThinkFilter.textContent = `${moodObj.label} ×`;
-    }
-
-    const visible = moodObj
-      ? state.thinkItems.filter((t) => t.mood === filterMood)
-      : state.thinkItems;
+    const visible = state.thinkItems || [];
 
     if (visible.length === 0) {
       els.thinkList.innerHTML = '';
@@ -6772,13 +6824,11 @@
     }
 
     els.thinkList.innerHTML = visible.map((item) => {
-      const m = THINK_MOODS.find((x) => x.id === item.mood) || THINK_MOODS[0];
       const isExp = state.expandedThinkId === item.id;
       return `
-        <div class="think-card" data-think-id="${item.id}" style="background:${m.bg};">
+        <div class="think-card" data-think-id="${item.id}">
           <div class="think-text">${escapeHtml(item.text)}</div>
           <div class="think-foot">
-            <span class="think-mood-pill">${escapeHtml(m.label)}</span>
             <span>${formatIsoStamp(item.createdAt)}</span>
           </div>
           ${isExp ? `
@@ -6824,28 +6874,13 @@
   }
 
   function renderThinkFormSheet(existing = null) {
-    let pickedMood = existing?.mood || 'calm';
     els.sheetBody.innerHTML = `
-      <textarea id="thinkInput" class="field-place" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:118px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
-      <div class="think-mood-row">
-        ${THINK_MOODS.map((m) => `
-          <button type="button" class="think-mood-opt ${m.id === pickedMood ? 'is-selected' : ''}" data-pick-mood="${m.id}">${escapeHtml(m.label)}</button>
-        `).join('')}
-      </div>
+      <textarea id="thinkInput" class="field-place" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:132px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
       <div class="sheet-actions">
         <button type="button" id="cancelThinkBtn" class="btn-icon-cancel is-think-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="saveThinkBtn" class="btn-icon-save is-think-save" aria-label="Lưu ghi chú">${ICON_PLUS}</button>
       </div>
     `;
-
-    els.sheetBody.querySelectorAll('[data-pick-mood]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        pickedMood = btn.dataset.pickMood;
-        els.sheetBody.querySelectorAll('[data-pick-mood]').forEach((b) => {
-          b.classList.toggle('is-selected', b.dataset.pickMood === pickedMood);
-        });
-      });
-    });
 
     document.getElementById('cancelThinkBtn').addEventListener('click', closeSheet);
     document.getElementById('saveThinkBtn').addEventListener('click', () => {
@@ -6854,18 +6889,23 @@
       if (!text) { inp?.focus(); return; }
       if (existing) {
         existing.text = text;
-        existing.mood = pickedMood;
       } else {
         state.thinkItems.unshift({
           id: `th_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           text,
-          mood: pickedMood,
           createdAt: new Date().toISOString()
         });
       }
       saveThinkItems();
       closeSheet();
       renderThinks();
+      if (els.modalView.classList.contains('is-open')) {
+        if (state.activeModalType === 'think-detail' && existing) {
+          openThinkDetailModal(existing.id);
+        } else if (state.activeModalType === 'think-gallery') {
+          openThoughtsGalleryModal();
+        }
+      }
     });
 
     setTimeout(() => document.getElementById('thinkInput')?.focus(), 100);
@@ -6874,28 +6914,148 @@
   function renderThinkMenuSheet() {
     els.sheetBody.innerHTML = `
       <div class="menu-list">
-        <button type="button" class="menu-item is-think-menu" data-think-filter="all">
-          <span class="menu-item-name">Tất cả suy nghĩ</span>
+        <button type="button" id="thinkMenuGallery" class="menu-item is-think-menu">
+          <span class="menu-item-name">All My Thoughts</span>
           <span class="menu-item-desc">${state.thinkItems.length} ghi chú</span>
         </button>
-        ${THINK_MOODS.map((m) => {
-          const cnt = state.thinkItems.filter((t) => t.mood === m.id).length;
-          return `
-            <button type="button" class="menu-item is-think-menu" data-think-filter="${m.id}">
-              <span class="menu-item-name">${escapeHtml(m.label)}</span>
-              <span class="menu-item-desc">${cnt}</span>
-            </button>
-          `;
-        }).join('')}
       </div>
     `;
-    els.sheetBody.querySelectorAll('[data-think-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.thinkFilterMood = btn.dataset.thinkFilter;
-        closeSheet();
-        renderThinks();
-      });
+    document.getElementById('thinkMenuGallery').addEventListener('click', () => {
+      closeSheet();
+      openThoughtsGalleryModal();
     });
+  }
+
+  function renderThoughtsGalleryResults() {
+    const resultsEl = document.getElementById('thoughtsGalleryResults');
+    if (!resultsEl) return;
+    const all = state.thinkItems || [];
+    if (all.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">chưa có ghi chú nào</div>`;
+      return;
+    }
+
+    const q = normalizeSearchText(state.thinkSearchQuery);
+    const filtered = q
+      ? all.filter((item) => normalizeSearchText(item.text).includes(q))
+      : all;
+
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">không tìm thấy ghi chú phù hợp</div>`;
+      return;
+    }
+
+    const grouped = new Map();
+    filtered.forEach((item) => {
+      const dt = new Date(item.createdAt);
+      const isValid = !Number.isNaN(dt.getTime());
+      const groupTitle = isValid ? `Tháng ${dt.getMonth() + 1} · ${dt.getFullYear()}` : 'Ghi chú';
+      if (!grouped.has(groupTitle)) grouped.set(groupTitle, []);
+      grouped.get(groupTitle).push(item);
+    });
+
+    const sectionsHtml = Array.from(grouped.entries()).map(([monthTitle, list]) => {
+      const tilesHtml = list.map((item) => {
+        const dt = new Date(item.createdAt);
+        const shortDate = !Number.isNaN(dt.getTime())
+          ? `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}`
+          : '';
+        return `
+          <button type="button" class="thought-gal-tile" data-thought-open="${item.id}">
+            <div class="thought-gal-text">${escapeHtml(item.text)}</div>
+            <div class="thought-gal-date">${shortDate}</div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <section class="col-section">
+          <div class="col-sec-head">
+            <div class="col-sec-title" style="color:var(--ink-think);">${escapeHtml(monthTitle)}</div>
+            <div class="col-sec-line" style="background:rgba(85, 107, 141, 0.22);"></div>
+          </div>
+          <div class="thoughts-gal-grid">${tilesHtml}</div>
+        </section>
+      `;
+    }).join('');
+
+    resultsEl.innerHTML = `<div class="collections-sections">${sectionsHtml}</div>`;
+    resultsEl.querySelectorAll('[data-thought-open]').forEach((btn) => {
+      btn.addEventListener('click', () => openThinkDetailModal(btn.dataset.thoughtOpen));
+    });
+  }
+
+  function openThoughtsGalleryModal() {
+    const wasSame = els.modalView.classList.contains('is-open') && state.activeModalType === 'think-gallery';
+    if (!wasSame) {
+      state.isThinkSearchOpen = false;
+      state.thinkSearchQuery = '';
+    }
+    state.activeModalType = 'think-gallery';
+    state.activeThinkDetailId = null;
+
+    els.modalBody.innerHTML = `
+      <div id="colSearchBar" class="col-search-bar ${state.isThinkSearchOpen ? '' : 'is-hidden'}">
+        <div class="col-search-input-wrap" style="background:var(--chip-think);color:var(--ink-think);">
+          ${ICON_SEARCH}
+          <input id="colSearchInput" class="col-search-input" type="search" placeholder="tìm ghi chú..." value="${escapeHtml(state.thinkSearchQuery)}" autocomplete="off" />
+          <button type="button" id="colSearchClear" class="col-search-clear ${state.thinkSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
+        </div>
+      </div>
+      <div id="thoughtsGalleryResults"></div>
+    `;
+
+    const searchInput = document.getElementById('colSearchInput');
+    const clearBtn = document.getElementById('colSearchClear');
+    searchInput.addEventListener('input', () => {
+      state.thinkSearchQuery = searchInput.value;
+      clearBtn.classList.toggle('is-hidden', !state.thinkSearchQuery);
+      renderThoughtsGalleryResults();
+    });
+    clearBtn.addEventListener('click', () => {
+      state.thinkSearchQuery = '';
+      searchInput.value = '';
+      clearBtn.classList.add('is-hidden');
+      renderThoughtsGalleryResults();
+      searchInput.focus();
+    });
+
+    renderThoughtsGalleryResults();
+    showModal('All My Thoughts', 'think', { showThinkTools: true, preserveScroll: wasSame });
+  }
+
+  function openThinkDetailModal(id) {
+    const item = (state.thinkItems || []).find((x) => x.id === id);
+    if (!item) return;
+    state.activeModalType = 'think-detail';
+    state.activeThinkDetailId = id;
+
+    els.modalBody.innerHTML = `
+      <div class="detail-wrap">
+        <button type="button" id="btnBackThoughtsGal" class="thought-detail-back">← All My Thoughts</button>
+        <div class="thought-detail-card">
+          <div class="thought-detail-text">${escapeHtml(item.text)}</div>
+          <div class="thought-detail-time">${formatIsoStamp(item.createdAt)}</div>
+        </div>
+        <div class="detail-actions">
+          <button type="button" id="editThoughtDetailBtn" class="detail-btn" style="background:var(--chip-think);color:var(--ink-think);">Sửa</button>
+          <button type="button" id="delThoughtDetailBtn" class="detail-btn detail-btn-del">Xóa</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnBackThoughtsGal').addEventListener('click', openThoughtsGalleryModal);
+    document.getElementById('editThoughtDetailBtn').addEventListener('click', () => openSheet('think-form', item));
+    document.getElementById('delThoughtDetailBtn').addEventListener('click', () => {
+      state.thinkItems = state.thinkItems.filter((x) => x.id !== item.id);
+      state.expandedThinkId = null;
+      saveThinkItems();
+      renderThinks();
+      openThoughtsGalleryModal();
+      showToast('Đã xóa ghi chú');
+    });
+
+    showModal('All My Thoughts', 'think');
   }
 
   /* ==================== SPLASH & INIT ==================== */
@@ -6931,15 +7091,22 @@
   if (els.btnAddRead) els.btnAddRead.addEventListener('click', () => openSheet('place-read', null));
   if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
-  if (els.btnClearThinkFilter) {
-    els.btnClearThinkFilter.addEventListener('click', () => { state.thinkFilterMood = 'all'; renderThinks(); });
-  }
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
   if (els.btnOverviewSettings) {
     els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
   }
   if (els.btnSearchCollections) {
     els.btnSearchCollections.addEventListener('click', () => {
+      if (state.activeModalType === 'think-gallery') {
+        state.isThinkSearchOpen = !state.isThinkSearchOpen;
+        els.btnSearchCollections.classList.toggle('is-active-tool', state.isThinkSearchOpen);
+        const bar = document.getElementById('colSearchBar');
+        if (bar) bar.classList.toggle('is-hidden', !state.isThinkSearchOpen);
+        if (state.isThinkSearchOpen) {
+          setTimeout(() => document.getElementById('colSearchInput')?.focus(), 40);
+        }
+        return;
+      }
       if (state.activeModalType !== 'collections') return;
       state.isColSearchOpen = !state.isColSearchOpen;
       els.btnSearchCollections.classList.toggle('is-active-tool', state.isColSearchOpen);
