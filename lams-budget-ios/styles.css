@@ -684,6 +684,9 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 .places-grid::-webkit-scrollbar { display: none; }
 
 .place-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   border: none;
   background: transparent;
   padding: 0;
@@ -776,7 +779,8 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 .place-name {
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 14px;
+  height: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -784,7 +788,8 @@ body.theme-listen .bg-layer { background: var(--bg-listen); }
 
 .place-price {
   font-size: 10px;
-  line-height: 1.2;
+  line-height: 13px;
+  height: 13px;
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -1881,6 +1886,7 @@ textarea.field-place { resize: none; min-height: 64px; }
 }
 
 .icon-circle-btn {
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -1892,13 +1898,58 @@ textarea.field-place { resize: none; min-height: 64px; }
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: transform 0.14s ease, background-color 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease,
+              box-shadow 0.2s ease;
 }
 .icon-circle-btn:active {
   transform: scale(0.91);
   background: rgba(0, 0, 0, 0.1);
 }
+.icon-circle-btn.is-active-tool {
+  background: rgba(0, 0, 0, 0.12);
+}
 .icon-circle-btn svg { width: 16px; height: 16px; }
+
+.icon-circle-btn.is-fav-btn.is-favorited {
+  color: #F43F7A;
+  border-color: #F43F7A;
+  background: rgba(244, 63, 122, 0.14);
+  box-shadow: 0 4px 14px rgba(244, 63, 122, 0.24);
+}
+.icon-circle-btn.is-fav-btn.is-favorited svg {
+  fill: #F43F7A;
+  stroke: #F43F7A;
+}
+.icon-circle-btn.is-fav-btn.is-popping {
+  animation: heartPopBounce 0.48s cubic-bezier(0.18, 1.45, 0.36, 1);
+}
+@keyframes heartPopBounce {
+  0% { transform: scale(1); }
+  32% { transform: scale(1.34); }
+  62% { transform: scale(0.9); }
+  84% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.heart-burst-pop {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  color: #F43F7A;
+  font-size: 20px;
+  line-height: 1;
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  animation: heartBurstFloat 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes heartBurstFloat {
+  0% { opacity: 0; transform: translate(-50%, -40%) scale(0.45); }
+  25% { opacity: 1; transform: translate(-50%, -95%) scale(1.28); }
+  100% { opacity: 0; transform: translate(-50%, -180%) scale(0.85); }
+}
 
 .icon-close-btn {
   width: 36px;
@@ -2395,6 +2446,205 @@ textarea.field-place { resize: none; min-height: 64px; }
   cursor: pointer;
   flex-shrink: 0;
 }
+
+/* ==================== MY COLLECTIONS: SEARCH BAR & CATEGORY FILTER ==================== */
+.col-search-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  animation: todoActionsIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.col-search-bar.is-hidden { display: none; }
+
+.col-search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  padding: 0 12px;
+}
+.col-search-icon {
+  width: 15px;
+  height: 15px;
+  opacity: 0.48;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+.col-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: inherit;
+}
+.col-search-input::placeholder {
+  opacity: 0.44;
+  font-size: 12.5px;
+}
+.col-search-clear {
+  border: none;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+.col-filter-wrap {
+  position: relative;
+}
+.col-filter-trigger {
+  width: 100%;
+  border: none;
+  border-radius: 13px;
+  padding: 10px 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.col-filter-caret {
+  font-size: 11px;
+  opacity: 0.6;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+.col-filter-wrap.is-open .col-filter-caret {
+  transform: rotate(180deg);
+}
+.col-filter-panel {
+  display: none;
+  margin-top: 6px;
+  border-radius: 14px;
+  padding: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.10);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.col-filter-wrap.is-open .col-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.col-filter-opt {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.col-filter-opt.is-selected {
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.07);
+}
+
+/* ==================== SHARE CARD IMAGE POP-UP ==================== */
+.share-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(0, 0, 0, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+}
+.share-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
+}
+.share-modal-card {
+  width: 100%;
+  max-width: 332px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: 26px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.26);
+  transform: scale(0.92);
+  filter: blur(8px);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.share-modal-card::-webkit-scrollbar { display: none; }
+.share-overlay.is-open .share-modal-card {
+  transform: scale(1);
+  filter: blur(0px);
+}
+.share-preview-frame {
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #FFFFFF;
+}
+.share-preview-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.share-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.56;
+  margin-top: 10px;
+}
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.share-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 12px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.share-btn:active { transform: scale(0.95); }
+.share-btn svg { width: 15px; height: 15px; }
 
 /* ==================== MY COLLECTIONS: CATEGORY SECTIONS & PLACEHOLDERS ==================== */
 .collections-sections {

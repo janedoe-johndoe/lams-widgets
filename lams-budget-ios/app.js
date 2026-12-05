@@ -12,6 +12,21 @@
 
   const PLACE_KINDS = ['eat', 'drink', 'watch', 'listen'];
   const UNKNOW_CAT = 'Unknow';
+  const FAVORITE_CAT = 'My Favorite';
+
+  function isReservedCatName(name) {
+    const low = String(name || '').trim().toLowerCase();
+    return low === UNKNOW_CAT.toLowerCase() || low === FAVORITE_CAT.toLowerCase();
+  }
+
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+  }
 
   const DEFAULT_CATS_BY_KIND = {
     eat: ['Ăn sáng', 'Ăn trưa', 'Ăn tối', 'Ăn vặt'],
@@ -118,6 +133,8 @@
   const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>`;
   const ICON_PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
   const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
+  const ICON_PLANE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7Z"/></svg>`;
+  const ICON_SEARCH = `<svg class="col-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="M20 20l-4.2-4.2"/></svg>`;
   const ICON_FOOD_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22h26a13 13 0 0 1-26 0Z"/><path d="M12 33h16"/><path d="M17.2 15.2a2.9 2.9 0 1 1 4.4 2.4c-.9.6-1.4 1.1-1.4 2.1"/><circle cx="20.2" cy="23.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
   const ICON_DRINK_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h18l-2.2 21a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8L11 11Z"/><path d="M9 11h22"/><path d="M17.5 18.2a2.7 2.7 0 1 1 4.1 2.2c-.8.5-1.3 1-1.3 1.9"/><circle cx="20.3" cy="26.2" r="0.9" fill="currentColor" stroke="none"/></svg>`;
   const ICON_WATCH_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="10" width="26" height="20" rx="3.5"/><path d="M7 15h26"/><path d="M13 10l2.5 5M21 10l2.5 5M29 10l2 4"/><path d="M17.8 20.4a2.4 2.4 0 1 1 3.7 2c-.7.45-1.1.85-1.1 1.65"/><circle cx="20.4" cy="27" r="0.85" fill="currentColor" stroke="none"/></svg>`;
@@ -383,6 +400,11 @@
     isOverviewOpen: false,
     activeModalType: null,
     activeCollectionsKind: null,
+    activeDetailCtx: null,
+    isColSearchOpen: false,
+    colSearchQuery: '',
+    colFilterCat: '__all__',
+    isColFilterDdOpen: false,
     planYear: new Date().getFullYear(),
     planMonth: new Date().getMonth(),
     planSelectedDate: getTodayKey(),
@@ -425,7 +447,10 @@
     modalView: document.getElementById('modalView'),
     modalTitle: document.getElementById('modalTitle'),
     modalBody: document.getElementById('modalBody'),
+    btnSearchCollections: document.getElementById('btnSearchCollections'),
     btnManageCats: document.getElementById('btnManageCats'),
+    btnDetailFav: document.getElementById('btnDetailFav'),
+    btnDetailShare: document.getElementById('btnDetailShare'),
     btnCloseModal: document.getElementById('btnCloseModal'),
     orbitView: document.getElementById('orbitView'),
     orbitSvg: document.getElementById('orbitSvg'),
@@ -434,6 +459,8 @@
     btnSurpriseMe: document.getElementById('btnSurpriseMe'),
     winnerOverlay: document.getElementById('winnerOverlay'),
     winnerCard: document.getElementById('winnerCard'),
+    shareOverlay: document.getElementById('shareOverlay'),
+    shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
     overviewGrid: document.getElementById('overviewGrid'),
     btnOverviewSettings: document.getElementById('btnOverviewSettings'),
@@ -1434,15 +1461,13 @@
         : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
 
       const primarySub = kind === 'listen' ? (p.address || p.price) : p.price;
-      const secondarySub = kind === 'listen' ? (p.address ? (p.note || p.price) : p.note) : p.note;
 
       return `
         <button type="button" class="place-card" data-place-open="${p.id}">
           <div class="place-thumb-wrap ${cfg.isSquare ? 'is-square' : ''}">${media}</div>
           <div class="place-meta">
             <div class="place-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
-            ${primarySub ? `<div class="place-price" style="color:${cfg.accent};">${escapeHtml(primarySub)}</div>` : ''}
-            ${secondarySub ? `<div class="place-note" style="color:${cfg.muted};">${escapeHtml(secondarySub)}</div>` : ''}
+            <div class="place-price" style="color:${cfg.accent};">${primarySub ? escapeHtml(primarySub) : '&nbsp;'}</div>
           </div>
         </button>
       `;
@@ -1985,8 +2010,8 @@
       const commitCustomCat = () => {
         const val = (customInput?.value || '').trim();
         if (!val) { customInput?.focus(); return; }
-        if (val.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
-          showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+        if (isReservedCatName(val)) {
+          showToast(`"${val}" là mục mặc định`);
           customInput?.focus();
           return;
         }
@@ -2148,8 +2173,8 @@
       const oldName = state.placeCats[kind][idx];
       const nextName = (nextRaw || '').trim();
       if (!oldName || !nextName) return;
-      if (nextName.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
-        showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+      if (isReservedCatName(nextName)) {
+        showToast(`"${nextName}" là mục mặc định`);
         return;
       }
       if (nextName === oldName) {
@@ -2296,8 +2321,8 @@
       const commitAdd = () => {
         const val = (addInput?.value || '').trim();
         if (!val) { addInput?.focus(); return; }
-        if (val.toLowerCase() === UNKNOW_CAT.toLowerCase()) {
-          showToast(`"${UNKNOW_CAT}" là mục mặc định`);
+        if (isReservedCatName(val)) {
+          showToast(`"${val}" là mục mặc định`);
           addInput?.focus();
           return;
         }
@@ -2773,8 +2798,20 @@
   function showModal(title, modalTheme = 'budget', options = {}) {
     els.modalTitle.textContent = title;
     els.modalView.classList.remove('is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal');
+    const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
+    const showDetTools = Boolean(options.showDetailTools);
+    if (els.btnSearchCollections) {
+      els.btnSearchCollections.classList.toggle('is-hidden', !showColTools);
+      els.btnSearchCollections.classList.toggle('is-active-tool', showColTools && state.isColSearchOpen);
+    }
     if (els.btnManageCats) {
-      els.btnManageCats.classList.toggle('is-hidden', !options.showManageCats);
+      els.btnManageCats.classList.toggle('is-hidden', !showColTools);
+    }
+    if (els.btnDetailFav) {
+      els.btnDetailFav.classList.toggle('is-hidden', !showDetTools);
+    }
+    if (els.btnDetailShare) {
+      els.btnDetailShare.classList.toggle('is-hidden', !showDetTools);
     }
     if (modalTheme === 'todo') {
       els.modalView.classList.add('is-todo-modal');
@@ -2793,31 +2830,34 @@
   function closeModal() {
     state.activeModalType = null;
     state.activeCollectionsKind = null;
+    state.activeDetailCtx = null;
+    state.isColSearchOpen = false;
+    state.isColFilterDdOpen = false;
+    if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
+    if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
+    if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
+    closeSharePopup();
     els.modalView.classList.remove('is-open');
     els.modalView.setAttribute('aria-hidden', 'true');
     resyncActiveCardStatusBar();
   }
 
-  /* --- My Collections (Multi-Category · 5 per row · Gray Placeholder Tiles · Unknow Fallback) --- */
-  function openCollectionsModal(kind) {
-    const cfg = PLACE_THEMES[kind];
+  /* --- My Collections (My Favorite + Multi-Category + Search Bar + Category Filter + Unknow) --- */
+  function buildCollectionsGrouped(kind) {
     const items = state.places[kind] || [];
-    const wasSameCollections = els.modalView.classList.contains('is-open') &&
-      state.activeModalType === 'collections' && state.activeCollectionsKind === kind;
-    state.activeModalType = 'collections';
-    state.activeCollectionsKind = kind;
+    const grouped = new Map();
 
-    if (items.length === 0) {
-      els.modalBody.innerHTML = `<div class="stats-empty">${escapeHtml(cfg.emptyColText)}</div>`;
-      showModal('My Collections', kind, { showManageCats: true, preserveScroll: wasSameCollections });
-      return;
+    const favList = items.filter((p) => Boolean(p.favorite));
+    if (favList.length > 0) {
+      grouped.set(FAVORITE_CAT, favList);
     }
 
-    const grouped = new Map();
-    state.placeCats[kind].forEach((c) => grouped.set(c, []));
-    const unknowList = [];
+    (state.placeCats[kind] || []).forEach((c) => {
+      if (!grouped.has(c)) grouped.set(c, []);
+    });
 
+    const unknowList = [];
     items.forEach((p) => {
       const cats = getPlaceCategories(p);
       if (cats.length === 0) {
@@ -2833,51 +2873,585 @@
     if (unknowList.length > 0) {
       grouped.set(UNKNOW_CAT, unknowList);
     }
+    return grouped;
+  }
 
+  function renderCollectionsFilterDropdown(kind) {
+    const filterWrap = document.getElementById('colFilterWrap');
+    const filterLabel = document.getElementById('colFilterLabel');
+    const filterPanel = document.getElementById('colFilterPanel');
+    if (!filterWrap || !filterLabel || !filterPanel) return;
+
+    const grouped = buildCollectionsGrouped(kind);
+    const availableCats = Array.from(grouped.entries())
+      .filter(([, list]) => list.length > 0)
+      .map(([name]) => name);
+
+    if (state.colFilterCat !== '__all__' && !availableCats.includes(state.colFilterCat)) {
+      state.colFilterCat = '__all__';
+    }
+
+    filterWrap.classList.toggle('is-open', state.isColFilterDdOpen);
+    filterLabel.innerHTML = state.colFilterCat === '__all__'
+      ? `lọc hạng mục: <strong>Tất cả</strong>`
+      : `lọc hạng mục: <strong>${escapeHtml(state.colFilterCat)}</strong>`;
+
+    filterPanel.innerHTML = `
+      <button type="button" class="col-filter-opt ${state.colFilterCat === '__all__' ? 'is-selected' : ''}" data-col-fcat="__all__">
+        <span>Tất cả</span>
+        <span>${state.colFilterCat === '__all__' ? '✓' : ''}</span>
+      </button>
+      ${availableCats.map((c) => `
+        <button type="button" class="col-filter-opt ${state.colFilterCat === c ? 'is-selected' : ''}" data-col-fcat="${escapeHtml(c)}">
+          <span>${c === FAVORITE_CAT ? `${escapeHtml(c)} ♥` : escapeHtml(c)}</span>
+          <span>${state.colFilterCat === c ? '✓' : ''}</span>
+        </button>
+      `).join('')}
+    `;
+
+    filterPanel.querySelectorAll('[data-col-fcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.colFilterCat = btn.dataset.colFcat;
+        state.isColFilterDdOpen = false;
+        renderCollectionsFilterDropdown(kind);
+        renderCollectionsResults(kind);
+      });
+    });
+  }
+
+  function renderCollectionsResults(kind) {
+    const resultsEl = document.getElementById('collectionsResults');
+    if (!resultsEl) return;
+    const cfg = PLACE_THEMES[kind];
+    const items = state.places[kind] || [];
+
+    if (items.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">${escapeHtml(cfg.emptyColText)}</div>`;
+      return;
+    }
+
+    const grouped = buildCollectionsGrouped(kind);
+    const q = normalizeSearchText(state.colSearchQuery);
     const sqClass = cfg.isSquare ? 'is-square' : '';
 
-    const sectionsHtml = Array.from(grouped.entries())
-      .filter(([, list]) => list.length > 0)
-      .map(([catName, list]) => {
-        const rem = list.length % 5;
-        const placeholderCount = rem === 0 ? 0 : (5 - rem);
+    const entries = Array.from(grouped.entries()).filter(([catName, list]) => {
+      if (list.length === 0) return false;
+      if (state.colFilterCat !== '__all__' && catName !== state.colFilterCat) return false;
+      return true;
+    }).map(([catName, list]) => {
+      if (!q) return [catName, list];
+      const matched = list.filter((p) => (
+        normalizeSearchText(p.name).includes(q) ||
+        normalizeSearchText(p.note).includes(q)
+      ));
+      return [catName, matched];
+    }).filter(([, list]) => list.length > 0);
 
-        const realCards = list.map((p) => {
-          const thumb = getPlaceThumb(p);
-          const media = thumb
-            ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
-            : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:12px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
-          return `
-            <button type="button" class="collection-card" data-col-open="${p.id}">
-              <div class="collection-thumb ${sqClass}">${media}</div>
-              <div class="collection-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
-            </button>
-          `;
-        }).join('');
+    if (entries.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">không tìm thấy kết quả phù hợp</div>`;
+      return;
+    }
 
-        const emptyCards = Array.from({ length: placeholderCount }).map(() => `
-          <div class="collection-placeholder" aria-hidden="true">
-            <div class="collection-placeholder-box ${sqClass}">${cfg.placeholderIcon}</div>
-          </div>
-        `).join('');
+    const sectionsHtml = entries.map(([catName, list]) => {
+      const rem = list.length % 5;
+      const placeholderCount = rem === 0 ? 0 : (5 - rem);
 
+      const realCards = list.map((p) => {
+        const thumb = getPlaceThumb(p);
+        const media = thumb
+          ? `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`
+          : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:12px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`;
         return `
-          <section class="col-section">
-            <div class="col-sec-head">
-              <div class="col-sec-title" style="color:${cfg.ink};">${escapeHtml(catName)}</div>
-              <div class="col-sec-line" style="background:${cfg.lineColor};"></div>
-            </div>
-            <div class="collections-grid">${realCards}${emptyCards}</div>
-          </section>
+          <button type="button" class="collection-card" data-col-open="${p.id}">
+            <div class="collection-thumb ${sqClass}">${media}</div>
+            <div class="collection-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
+          </button>
         `;
       }).join('');
 
-    els.modalBody.innerHTML = `<div class="collections-sections">${sectionsHtml}</div>`;
+      const emptyCards = Array.from({ length: placeholderCount }).map(() => `
+        <div class="collection-placeholder" aria-hidden="true">
+          <div class="collection-placeholder-box ${sqClass}">${cfg.placeholderIcon}</div>
+        </div>
+      `).join('');
 
-    els.modalBody.querySelectorAll('.collection-card').forEach((btn) => {
+      const titleLabel = catName === FAVORITE_CAT
+        ? `${escapeHtml(catName)} <span style="color:#F43F7A;">♥</span>`
+        : escapeHtml(catName);
+
+      return `
+        <section class="col-section">
+          <div class="col-sec-head">
+            <div class="col-sec-title" style="color:${cfg.ink};">${titleLabel}</div>
+            <div class="col-sec-line" style="background:${cfg.lineColor};"></div>
+          </div>
+          <div class="collections-grid">${realCards}${emptyCards}</div>
+        </section>
+      `;
+    }).join('');
+
+    resultsEl.innerHTML = `<div class="collections-sections">${sectionsHtml}</div>`;
+
+    resultsEl.querySelectorAll('.collection-card').forEach((btn) => {
       btn.addEventListener('click', () => openPlaceDetail(kind, btn.dataset.colOpen));
     });
-    showModal('My Collections', kind, { showManageCats: true, preserveScroll: wasSameCollections });
+  }
+
+  function openCollectionsModal(kind) {
+    const cfg = PLACE_THEMES[kind];
+    const wasSameCollections = els.modalView.classList.contains('is-open') &&
+      state.activeModalType === 'collections' && state.activeCollectionsKind === kind;
+
+    if (!wasSameCollections) {
+      state.isColSearchOpen = false;
+      state.colSearchQuery = '';
+      state.colFilterCat = '__all__';
+      state.isColFilterDdOpen = false;
+    }
+
+    state.activeModalType = 'collections';
+    state.activeCollectionsKind = kind;
+    state.activeDetailCtx = null;
+
+    els.modalBody.innerHTML = `
+      <div id="colSearchBar" class="col-search-bar ${state.isColSearchOpen ? '' : 'is-hidden'}">
+        <div class="col-search-input-wrap" style="background:${cfg.chip};color:${cfg.ink};">
+          ${ICON_SEARCH}
+          <input id="colSearchInput" class="col-search-input" type="search" placeholder="tìm theo tên hoặc ghi chú..." value="${escapeHtml(state.colSearchQuery)}" autocomplete="off" />
+          <button type="button" id="colSearchClear" class="col-search-clear ${state.colSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
+        </div>
+        <div id="colFilterWrap" class="col-filter-wrap">
+          <button type="button" id="colFilterTrigger" class="col-filter-trigger" style="background:${cfg.chip};color:${cfg.ink};">
+            <span id="colFilterLabel" class="cat-dd-label"></span>
+            <span class="col-filter-caret">▾</span>
+          </button>
+          <div id="colFilterPanel" class="col-filter-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
+        </div>
+      </div>
+      <div id="collectionsResults"></div>
+    `;
+
+    const searchInput = document.getElementById('colSearchInput');
+    const clearBtn = document.getElementById('colSearchClear');
+    const filterTrigger = document.getElementById('colFilterTrigger');
+
+    searchInput.addEventListener('input', () => {
+      state.colSearchQuery = searchInput.value;
+      clearBtn.classList.toggle('is-hidden', !state.colSearchQuery);
+      renderCollectionsResults(kind);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state.colSearchQuery = '';
+      searchInput.value = '';
+      clearBtn.classList.add('is-hidden');
+      renderCollectionsResults(kind);
+      searchInput.focus();
+    });
+
+    filterTrigger.addEventListener('click', () => {
+      state.isColFilterDdOpen = !state.isColFilterDdOpen;
+      renderCollectionsFilterDropdown(kind);
+    });
+
+    renderCollectionsFilterDropdown(kind);
+    renderCollectionsResults(kind);
+    showModal('My Collections', kind, { showCollectionsTools: true, preserveScroll: wasSameCollections });
+  }
+
+  /* --- Favorite Heart Toggle + Pop-up Animation --- */
+  function spawnHeartBurst(anchorEl) {
+    if (!anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const burst = document.createElement('div');
+    burst.className = 'heart-burst-pop';
+    burst.textContent = '♥';
+    burst.style.left = `${rect.left + rect.width / 2}px`;
+    burst.style.top = `${rect.top + rect.height / 2}px`;
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 680);
+  }
+
+  function toggleDetailFavorite() {
+    const ctx = state.activeDetailCtx;
+    if (!ctx) return;
+    const list = state.places[ctx.kind];
+    if (!Array.isArray(list)) return;
+    const idx = list.findIndex((x) => x.id === ctx.id);
+    if (idx === -1) return;
+
+    const p = list[idx];
+    p.favorite = !p.favorite;
+
+    if (p.favorite && idx > 0) {
+      list.splice(idx, 1);
+      list.unshift(p);
+    }
+
+    savePlaces(ctx.kind);
+    renderPlaces(ctx.kind);
+
+    if (els.btnDetailFav) {
+      els.btnDetailFav.classList.toggle('is-favorited', Boolean(p.favorite));
+      els.btnDetailFav.classList.remove('is-popping');
+      void els.btnDetailFav.offsetWidth;
+      els.btnDetailFav.classList.add('is-popping');
+      if (p.favorite) spawnHeartBurst(els.btnDetailFav);
+    }
+    if (navigator.vibrate) navigator.vibrate(14);
+    showToast(p.favorite ? 'Đã thêm vào My Favorite ♥' : 'Đã bỏ khỏi My Favorite');
+  }
+
+  /* --- Shareable PNG Card Generator & Pop-up (Messenger, IG, TikTok, Save Image) --- */
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const lines = [];
+    const paragraphs = String(text || '').split(/\r?\n/);
+    paragraphs.forEach((para) => {
+      if (!para.trim()) { lines.push(''); return; }
+      const words = para.split(/\s+/);
+      let cur = '';
+      words.forEach((word) => {
+        const test = cur ? `${cur} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          if (cur) lines.push(cur);
+          if (ctx.measureText(word).width <= maxWidth) {
+            cur = word;
+          } else {
+            let chunk = '';
+            for (const ch of word) {
+              if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                lines.push(chunk);
+                chunk = ch;
+              } else {
+                chunk += ch;
+              }
+            }
+            cur = chunk;
+          }
+        }
+      });
+      if (cur) lines.push(cur);
+    });
+    return lines;
+  }
+
+  function loadImageEl(src) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function generatePlaceShareCard(kind, p, photoIdx = 0) {
+    const cfg = PLACE_THEMES[kind];
+    const photos = Array.isArray(p.photos) ? p.photos : [];
+    const photoSrc = photos[photoIdx] || getPlaceThumb(p);
+    const img = await loadImageEl(photoSrc);
+
+    const W = 1080;
+    const outerPad = 56;
+    const cardX = outerPad;
+    const cardY = outerPad;
+    const cardW = W - outerPad * 2;
+    const innerPad = 52;
+    const contentW = cardW - innerPad * 2;
+    const photoW = contentW;
+    const photoH = cfg.isSquare ? photoW : Math.round(photoW * 1.18);
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+    const mono = "'Courier New', Courier, monospace";
+
+    mctx.font = `700 46px ${mono}`;
+    const nameLines = wrapCanvasText(mctx, p.name || '', contentW);
+
+    const primaryMeta = kind === 'listen' ? (p.address || '') : (p.price || '');
+    const secondaryMeta = kind === 'listen' ? (p.price || '') : (p.address || '');
+
+    mctx.font = `700 32px ${mono}`;
+    const primaryLines = primaryMeta ? wrapCanvasText(mctx, primaryMeta, contentW) : [];
+
+    mctx.font = `400 28px ${mono}`;
+    const secondaryLines = secondaryMeta ? wrapCanvasText(mctx, secondaryMeta, contentW) : [];
+
+    const cats = getPlaceCategories(p);
+    const pillCats = cats.length > 0 ? cats : [UNKNOW_CAT];
+    mctx.font = `700 25px ${mono}`;
+    const pillH = 48;
+    const pillGapX = 14;
+    const pillGapY = 14;
+    const pillRows = [];
+    let curRow = [];
+    let curRowW = 0;
+    pillCats.forEach((c) => {
+      const tw = Math.ceil(mctx.measureText(c).width);
+      const pw = Math.min(contentW, tw + 40);
+      if (curRow.length > 0 && curRowW + pillGapX + pw > contentW) {
+        pillRows.push(curRow);
+        curRow = [{ label: c, w: pw }];
+        curRowW = pw;
+      } else {
+        curRow.push({ label: c, w: pw });
+        curRowW += (curRow.length > 1 ? pillGapX : 0) + pw;
+      }
+    });
+    if (curRow.length > 0) pillRows.push(curRow);
+    const pillsBlockH = pillRows.length * pillH + Math.max(0, pillRows.length - 1) * pillGapY;
+
+    mctx.font = `400 29px ${mono}`;
+    const noteLines = p.note ? wrapCanvasText(mctx, p.note, contentW) : [];
+
+    // Compute exact dynamic height
+    let cursorY = cardY + innerPad;
+    cursorY += 34 + 26; // Top header label + gap
+    cursorY += photoH + 40; // Photo + gap
+    cursorY += nameLines.length * 56;
+    if (primaryLines.length > 0) cursorY += 14 + primaryLines.length * 42;
+    if (secondaryLines.length > 0) cursorY += 12 + secondaryLines.length * 38;
+    cursorY += 26 + pillsBlockH;
+    if (noteLines.length > 0) cursorY += 32 + 24 + noteLines.length * 42;
+    cursorY += 44 + 28 + innerPad; // Footer watermark + bottom pad
+
+    const cardH = cursorY - cardY;
+    const H = cardH + outerPad * 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Outer pastel backdrop
+    ctx.fillStyle = cfg.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Main rounded card surface
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.08)';
+    ctx.shadowBlur = 42;
+    ctx.shadowOffsetY = 16;
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 48);
+    ctx.fillStyle = cfg.sheetBg;
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 48);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const leftX = cardX + innerPad;
+    let y = cardY + innerPad;
+
+    // Header tag + optional favorite heart
+    ctx.font = `700 24px ${mono}`;
+    ctx.fillStyle = cfg.muted;
+    ctx.textBaseline = 'top';
+    ctx.fillText(cfg.title.toUpperCase(), leftX, y + 4);
+    if (p.favorite) {
+      ctx.font = `700 32px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillStyle = '#F43F7A';
+      ctx.textAlign = 'right';
+      ctx.fillText('♥', leftX + contentW, y - 2);
+      ctx.textAlign = 'left';
+    }
+    y += 34 + 26;
+
+    // Hero photo with cover crop & rounded corners
+    ctx.save();
+    drawRoundedRectPath(ctx, leftX, y, photoW, photoH, 34);
+    ctx.clip();
+    if (img && img.width > 0 && img.height > 0) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = photoW / photoH;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, leftX, y, photoW, photoH);
+    } else {
+      ctx.fillStyle = cfg.chip;
+      ctx.fillRect(leftX, y, photoW, photoH);
+      ctx.font = `700 140px ${mono}`;
+      ctx.fillStyle = cfg.muted;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((p.name || '?').slice(0, 1).toUpperCase(), leftX + photoW / 2, y + photoH / 2);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+    }
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, leftX, y, photoW, photoH, 34);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    y += photoH + 40;
+
+    // Name
+    ctx.font = `700 46px ${mono}`;
+    ctx.fillStyle = cfg.ink;
+    nameLines.forEach((line) => {
+      ctx.fillText(line, leftX, y);
+      y += 56;
+    });
+
+    // Primary accent meta (price / artist)
+    if (primaryLines.length > 0) {
+      y += 14;
+      ctx.font = `700 32px ${mono}`;
+      ctx.fillStyle = cfg.accent;
+      primaryLines.forEach((line) => {
+        ctx.fillText(line, leftX, y);
+        y += 42;
+      });
+    }
+
+    // Secondary muted meta (address / platform / album)
+    if (secondaryLines.length > 0) {
+      y += 12;
+      ctx.font = `400 28px ${mono}`;
+      ctx.fillStyle = cfg.muted;
+      secondaryLines.forEach((line) => {
+        ctx.fillText(line, leftX, y);
+        y += 38;
+      });
+    }
+
+    // Category pills
+    y += 26;
+    ctx.font = `700 25px ${mono}`;
+    pillRows.forEach((row) => {
+      let px = leftX;
+      row.forEach((pill) => {
+        drawRoundedRectPath(ctx, px, y, pill.w, pillH, 24);
+        ctx.fillStyle = cfg.chip;
+        ctx.fill();
+        ctx.fillStyle = cfg.ink;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pill.label, px + 20, y + pillH / 2 + 1);
+        ctx.textBaseline = 'top';
+        px += pill.w + pillGapX;
+      });
+      y += pillH + pillGapY;
+    });
+    y -= pillGapY;
+
+    // Note block
+    if (noteLines.length > 0) {
+      y += 32;
+      ctx.fillStyle = cfg.lineColor;
+      ctx.fillRect(leftX, y, contentW, 2);
+      y += 24;
+      ctx.font = `400 29px ${mono}`;
+      ctx.fillStyle = cfg.ink;
+      noteLines.forEach((line) => {
+        ctx.fillText(line, leftX, y);
+        y += 42;
+      });
+    }
+
+    // Footer watermark
+    y += 44;
+    ctx.font = `400 22px ${mono}`;
+    ctx.fillStyle = cfg.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText("Lam's Widgets", leftX + contentW, y);
+    ctx.textAlign = 'left';
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return { dataUrl, blob };
+  }
+
+  async function openShareCardPopup() {
+    const ctx = state.activeDetailCtx;
+    if (!ctx) return;
+    const p = (state.places[ctx.kind] || []).find((x) => x.id === ctx.id);
+    if (!p) return;
+
+    const cfg = PLACE_THEMES[ctx.kind];
+    showToast('Đang tạo thẻ ảnh...');
+
+    try {
+      const { dataUrl, blob } = await generatePlaceShareCard(ctx.kind, p, ctx.activeIdx || 0);
+      const safeName = (p.name || 'card')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase() || 'lams-card';
+      const filename = `${safeName}.png`;
+
+      els.shareCard.style.background = cfg.sheetBg;
+      els.shareCard.style.color = cfg.ink;
+      els.shareCard.innerHTML = `
+        <div class="share-preview-frame">
+          <img class="share-preview-img" src="${dataUrl}" alt="${escapeHtml(p.name)}" />
+        </div>
+        <div class="share-hint">gửi Messenger, IG, TikTok · hoặc giữ ảnh để lưu</div>
+        <div class="share-actions">
+          <button type="button" id="shareCloseBtn" class="share-btn" style="background:${cfg.chip};color:${cfg.ink};">đóng</button>
+          <button type="button" id="shareSendBtn" class="share-btn" style="background:${cfg.btnGrad};color:#FFFFFF;">
+            ${ICON_PLANE}
+            <span>chia sẻ</span>
+          </button>
+        </div>
+      `;
+
+      document.getElementById('shareCloseBtn').addEventListener('click', closeSharePopup);
+      document.getElementById('shareSendBtn').addEventListener('click', async () => {
+        if (blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: p.name });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Đã lưu ảnh thẻ');
+      });
+
+      els.shareOverlay.classList.add('is-open');
+      els.shareOverlay.setAttribute('aria-hidden', 'false');
+    } catch {
+      showToast('Không tạo được ảnh chia sẻ');
+    }
+  }
+
+  function closeSharePopup() {
+    if (!els.shareOverlay) return;
+    els.shareOverlay.classList.remove('is-open');
+    els.shareOverlay.setAttribute('aria-hidden', 'true');
   }
 
   /* --- Place / Movie / Music Detail Modal --- */
@@ -2888,8 +3462,17 @@
     const sqClass = cfg.isSquare ? 'is-square' : '';
     let activeIdx = p.thumbIndex || 0;
     state.activeModalType = 'detail';
+    state.activeDetailCtx = { kind, id, activeIdx };
+
+    if (els.btnDetailFav) {
+      els.btnDetailFav.classList.toggle('is-favorited', Boolean(p.favorite));
+      els.btnDetailFav.classList.remove('is-popping');
+    }
 
     function renderDetail() {
+      if (state.activeDetailCtx && state.activeDetailCtx.id === p.id) {
+        state.activeDetailCtx.activeIdx = activeIdx;
+      }
       const photos = Array.isArray(p.photos) ? p.photos : [];
       const curPhoto = photos[activeIdx] || null;
       const cats = getPlaceCategories(p);
@@ -2970,7 +3553,7 @@
     }
 
     renderDetail();
-    showModal(p.name, kind);
+    showModal(p.name, kind, { showDetailTools: true });
   }
 
   /* ==================== CONCENTRIC ORBIT SPINNER (SURPRISE ME + MULTI-CATEGORY FILTER) ==================== */
@@ -2978,6 +3561,7 @@
     const all = state.places[kind] || [];
     if (!state.orbitSelectedCats || state.orbitSelectedCats.length === 0) return all;
     return all.filter((p) => {
+      if (p.favorite && state.orbitSelectedCats.includes(FAVORITE_CAT)) return true;
       const cats = getPlaceCategories(p);
       if (cats.length === 0) return state.orbitSelectedCats.includes(UNKNOW_CAT);
       return cats.some((c) => state.orbitSelectedCats.includes(c));
@@ -3030,6 +3614,10 @@
     const all = state.places[kind] || [];
     const presentCats = [];
     let hasUnknow = false;
+
+    if (all.some((p) => Boolean(p.favorite))) {
+      presentCats.push(FAVORITE_CAT);
+    }
 
     state.placeCats[kind].forEach((c) => {
       if (all.some((p) => getPlaceCategories(p).includes(c))) presentCats.push(c);
@@ -3653,11 +4241,38 @@
   if (els.btnOverviewSettings) {
     els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
   }
+  if (els.btnSearchCollections) {
+    els.btnSearchCollections.addEventListener('click', () => {
+      if (state.activeModalType !== 'collections') return;
+      state.isColSearchOpen = !state.isColSearchOpen;
+      els.btnSearchCollections.classList.toggle('is-active-tool', state.isColSearchOpen);
+      const bar = document.getElementById('colSearchBar');
+      if (bar) bar.classList.toggle('is-hidden', !state.isColSearchOpen);
+      if (state.isColSearchOpen) {
+        setTimeout(() => document.getElementById('colSearchInput')?.focus(), 40);
+      } else {
+        state.isColFilterDdOpen = false;
+        const wrap = document.getElementById('colFilterWrap');
+        if (wrap) wrap.classList.remove('is-open');
+      }
+    });
+  }
   if (els.btnManageCats) {
     els.btnManageCats.addEventListener('click', () => {
       if (state.activeCollectionsKind && PLACE_THEMES[state.activeCollectionsKind]) {
         openSheet('manage-cats', { kind: state.activeCollectionsKind });
       }
+    });
+  }
+  if (els.btnDetailFav) {
+    els.btnDetailFav.addEventListener('click', toggleDetailFavorite);
+  }
+  if (els.btnDetailShare) {
+    els.btnDetailShare.addEventListener('click', openShareCardPopup);
+  }
+  if (els.shareOverlay) {
+    els.shareOverlay.addEventListener('click', (e) => {
+      if (e.target === els.shareOverlay) closeSharePopup();
     });
   }
   els.btnCloseModal.addEventListener('click', closeModal);
