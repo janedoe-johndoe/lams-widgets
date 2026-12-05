@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V20';
+  const APP_VERSION = 'V21';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -1175,15 +1175,12 @@
     toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 1700);
   }
 
-  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH SINGLE-PASS) ==================== */
+  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH + FORCE REPAINT AFTER SPLASH/RESUME) ==================== */
   let lastStatusBarColor = null;
-  function setIosStatusBarColor(hexColor) {
-    if (!hexColor) return;
-    const normalized = hexColor.toUpperCase();
-    if (lastStatusBarColor === normalized) return;
-    lastStatusBarColor = normalized;
+  let statusBarNudgeRaf = null;
+  let isSplashActive = true;
 
-    // Update <meta name="theme-color"> ONCE cleanly so iOS cross-fades smoothly without double-flashing
+  function applyThemeColorMeta(hexColor) {
     let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement('meta');
@@ -1195,13 +1192,48 @@
     els.themeColorMeta = meta;
   }
 
-  function resyncActiveCardStatusBar() {
+  function computeNudgeHex(hexColor) {
+    const clean = String(hexColor || '#FFFFFF').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FFFFFE';
+    const last = parseInt(clean.slice(5, 7), 16);
+    const nudged = (last > 0 ? last - 1 : last + 1).toString(16).padStart(2, '0').toUpperCase();
+    return `${clean.slice(0, 5)}${nudged}`;
+  }
+
+  function setIosStatusBarColor(hexColor, nudgeOrForce = false) {
+    if (!hexColor) return;
+    const normalized = hexColor.toUpperCase();
+    const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
+    if (!force && lastStatusBarColor === normalized) return;
+    lastStatusBarColor = normalized;
+
+    cancelAnimationFrame(statusBarNudgeRaf);
+    if (force) {
+      const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
+        ? nudgeOrForce
+        : computeNudgeHex(normalized);
+      applyThemeColorMeta(nudge);
+      statusBarNudgeRaf = requestAnimationFrame(() => {
+        statusBarNudgeRaf = requestAnimationFrame(() => {
+          applyThemeColorMeta(normalized);
+        });
+      });
+    } else {
+      applyThemeColorMeta(normalized);
+    }
+  }
+
+  function resyncActiveCardStatusBar(force = false) {
+    if (isSplashActive) {
+      setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
+      return;
+    }
     if (state.isOverviewOpen) {
-      setIosStatusBarColor('#FFFFFF');
+      setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
       return;
     }
     const card = CARDS[state.activeCard];
-    if (card) setIosStatusBarColor(card.themeColor);
+    if (card) setIosStatusBarColor(card.themeColor, force ? (card.nudgeColor || true) : false);
   }
 
   /* ==================== CARD NAVIGATION (4-CARD CYCLIC BLUR) ==================== */
@@ -1264,8 +1296,10 @@
     });
 
     const activeObj = CARDS[next];
-    applyCardThemeClass(activeObj);
-    resyncActiveCardStatusBar();
+    if (!isSplashActive) {
+      applyCardThemeClass(activeObj);
+      resyncActiveCardStatusBar();
+    }
     renderDots();
     updateBottomStamp();
 
@@ -1294,7 +1328,7 @@
     state.isOverviewOpen = false;
     els.overviewScreen.classList.remove('is-open');
     els.overviewScreen.setAttribute('aria-hidden', 'true');
-    resyncActiveCardStatusBar(360);
+    resyncActiveCardStatusBar(true);
   }
 
   function renderOverviewGrid() {
@@ -6778,9 +6812,17 @@
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
     setTimeout(() => {
+      isSplashActive = false;
+      const activeObj = CARDS[state.activeCard];
+      if (activeObj) applyCardThemeClass(activeObj);
+      resyncActiveCardStatusBar(true);
       els.splash.classList.add('is-leaving');
       els.app.classList.add('is-ready');
-      setTimeout(() => els.splash.classList.add('is-gone'), 720);
+      setTimeout(() => {
+        els.splash.classList.add('is-gone');
+        // Force iOS WebKit to repaint top status bar after the z-120 fixed splash layer is removed
+        resyncActiveCardStatusBar(true);
+      }, 740);
     }, 1250);
   }
 
@@ -6878,9 +6920,12 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
-      resyncActiveCardStatusBar(100);
+      setTimeout(() => resyncActiveCardStatusBar(true), 120);
       if (ensureDailyTodosForToday()) renderTodos();
     }
+  });
+  window.addEventListener('pageshow', () => {
+    setTimeout(() => resyncActiveCardStatusBar(true), 120);
   });
 
   state.soul = loadSoulState();
@@ -6897,6 +6942,6 @@
   initPlacesStorage();
   initSoulStorage();
   updateBottomStamp();
-  resyncActiveCardStatusBar(0);
+  resyncActiveCardStatusBar(true);
   runSplashSequence();
 })();
