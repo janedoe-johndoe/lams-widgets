@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V33';
+  const APP_VERSION = 'V34';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -124,7 +124,7 @@
   function loadLanguage() {
     try {
       const v = localStorage.getItem(LANG_STORAGE_KEY);
-      return (v === 'vi' || v === 'en' || v === 'bi') ? v : 'bi';
+      return (v === 'vi' || v === 'en' || v === 'zh' || v === 'bi') ? v : 'bi';
     } catch { return 'bi'; }
   }
 
@@ -133,17 +133,17 @@
   }
 
   const CARD_TITLES_I18N = {
-    budget:   { bi: 'Budget',             vi: 'Ngân sách',        en: 'Budget' },
-    todo:     { bi: 'To-do',              vi: 'Việc cần làm',     en: 'To-do' },
-    eat:      { bi: 'All I Can Eat',      vi: 'Hôm nay ăn gì',    en: 'All I Can Eat' },
-    drink:    { bi: 'All I Can Drink',    vi: 'Hôm nay uống gì',  en: 'All I Can Drink' },
-    watch:    { bi: 'All I Can Watch',    vi: 'Phim muốn xem',    en: 'All I Can Watch' },
-    listen:   { bi: 'All I Can Listen',   vi: 'Nhạc muốn nghe',   en: 'All I Can Listen' },
-    soul:     { bi: 'Water My Soul',      vi: 'Tưới mát tâm hồn', en: 'Water My Soul' },
-    read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read' },
-    remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember' },
-    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think' },
-    garden:   { bi: 'the Soul Gardenin’', vi: 'Chăm sóc tâm hồn', en: 'the Soul Gardenin’' }
+    budget:   { bi: 'Budget',             vi: 'Ngân sách',        en: 'Budget',             zh: '预算' },
+    todo:     { bi: 'To-do',              vi: 'Việc cần làm',     en: 'To-do',              zh: '待办事项' },
+    eat:      { bi: 'All I Can Eat',      vi: 'Hôm nay ăn gì',    en: 'All I Can Eat',      zh: '今天吃什么' },
+    drink:    { bi: 'All I Can Drink',    vi: 'Hôm nay uống gì',  en: 'All I Can Drink',    zh: '今天喝什么' },
+    watch:    { bi: 'All I Can Watch',    vi: 'Phim muốn xem',    en: 'All I Can Watch',    zh: '想看的影视' },
+    listen:   { bi: 'All I Can Listen',   vi: 'Nhạc muốn nghe',   en: 'All I Can Listen',   zh: '想听的音乐' },
+    soul:     { bi: 'Water My Soul',      vi: 'Tưới mát tâm hồn', en: 'Water My Soul',      zh: '滋养心灵' },
+    read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read',     zh: '阅读与摘录' },
+    remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember', zh: '珍藏回忆' },
+    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think',    zh: '随手笔记' },
+    garden:   { bi: 'the Soul Gardenin’', vi: 'Chăm sóc tâm hồn', en: 'the Soul Gardenin’', zh: '心灵花园' }
   };
 
   function getCardLabel(cardId) {
@@ -155,292 +155,296 @@
   function getLanguageDisplayName(lang) {
     if (lang === 'vi') return 'Tiếng Việt';
     if (lang === 'en') return 'English';
+    if (lang === 'zh') return '中文';
     return 'Bilingual';
   }
 
   // Exact UI dictionary: Bilingual ('bi') is the canonical baseline (returned untouched).
-  // Keys are exact baseline strings; values are [Tiếng Việt, English].
+  // Keys are exact baseline strings; values are [Tiếng Việt, English, 中文].
   const I18N_EXACT = {
     // Card titles & modal headers
-    'Budget': ['Ngân sách', 'Budget'],
-    'To-do': ['Việc cần làm', 'To-do'],
-    'All I Can Eat': ['Hôm nay ăn gì', 'All I Can Eat'],
-    'All I Can Drink': ['Hôm nay uống gì', 'All I Can Drink'],
-    'All I Can Watch': ['Phim muốn xem', 'All I Can Watch'],
-    'All I Can Listen': ['Nhạc muốn nghe', 'All I Can Listen'],
-    'Water My Soul': ['Tưới mát tâm hồn', 'Water My Soul'],
-    'All I Can Read': ['Sách & trích dẫn', 'All I Can Read'],
-    'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember'],
-    'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think'],
-    'the Soul Gardenin’': ['Chăm sóc tâm hồn', 'the Soul Gardenin’'],
+    'Budget': ['Ngân sách', 'Budget', '预算'],
+    'To-do': ['Việc cần làm', 'To-do', '待办事项'],
+    'All I Can Eat': ['Hôm nay ăn gì', 'All I Can Eat', '今天吃什么'],
+    'All I Can Drink': ['Hôm nay uống gì', 'All I Can Drink', '今天喝什么'],
+    'All I Can Watch': ['Phim muốn xem', 'All I Can Watch', '想看的影视'],
+    'All I Can Listen': ['Nhạc muốn nghe', 'All I Can Listen', '想听的音乐'],
+    'Water My Soul': ['Tưới mát tâm hồn', 'Water My Soul', '滋养心灵'],
+    'All I Can Read': ['Sách & trích dẫn', 'All I Can Read', '阅读与摘录'],
+    'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember', '珍藏回忆'],
+    'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think', '随手笔记'],
+    'the Soul Gardenin’': ['Chăm sóc tâm hồn', 'the Soul Gardenin’', '心灵花园'],
+    'Khoảnh khắc': ['Khoảnh khắc', 'Moments', '回忆瞬间'],
 
     // Budget
-    'Thêm budget': ['Thêm ngân sách', 'Add budget'],
-    'Đồ ăn': ['Đồ ăn', 'Food'],
-    'Xăng xe': ['Xăng xe', 'Fuel'],
-    'Mua sắm': ['Mua sắm', 'Shopping'],
-    'Khác': ['Khác', 'Other'],
-    'Thêm quỹ': ['Thêm quỹ', 'Income'],
-    'note': ['ghi chú', 'note'],
-    'Reset': ['Đặt lại', 'Reset'],
-    'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0'],
-    'Oblivion': ['Xóa sạch', 'Oblivion'],
-    'toàn bộ data thu - chi tháng này sẽ bị xóa': ['toàn bộ dữ liệu thu - chi tháng này sẽ bị xóa', 'all income & expense entries this month will be deleted'],
-    'Thống kê': ['Thống kê', 'Statistics'],
-    'thu - chi theo tháng': ['thu - chi theo tháng', 'monthly income & expenses'],
-    'Thu': ['Thu', 'Income'],
-    'Chi': ['Chi', 'Expense'],
-    'Chênh lệch': ['Chênh lệch', 'Net balance'],
-    'Hạng mục chi': ['Hạng mục chi', 'Spending by category'],
-    'chưa có dữ liệu': ['chưa có dữ liệu', 'no data yet'],
-    'Budget đã về 0': ['Ngân sách đã về 0', 'Budget reset to 0'],
+    'Thêm budget': ['Thêm ngân sách', 'Add budget', '添加预算'],
+    'Đồ ăn': ['Đồ ăn', 'Food', '餐饮'],
+    'Xăng xe': ['Xăng xe', 'Fuel', '交通'],
+    'Mua sắm': ['Mua sắm', 'Shopping', '购物'],
+    'Khác': ['Khác', 'Other', '其他'],
+    'Thêm quỹ': ['Thêm quỹ', 'Income', '收入'],
+    'note': ['ghi chú', 'note', '备注'],
+    'Reset': ['Đặt lại', 'Reset', '重置'],
+    'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0', '将本月预算归零'],
+    'Oblivion': ['Xóa sạch', 'Oblivion', '清空'],
+    'toàn bộ data thu - chi tháng này sẽ bị xóa': ['toàn bộ dữ liệu thu - chi tháng này sẽ bị xóa', 'all income & expense entries this month will be deleted', '本月所有收支记录将被永久删除'],
+    'Thống kê': ['Thống kê', 'Statistics', '统计'],
+    'thu - chi theo tháng': ['thu - chi theo tháng', 'monthly income & expenses', '按月收支统计'],
+    'Thu': ['Thu', 'Income', '收入'],
+    'Chi': ['Chi', 'Expense', '支出'],
+    'Chênh lệch': ['Chênh lệch', 'Net balance', '结余'],
+    'Hạng mục chi': ['Hạng mục chi', 'Spending by category', '支出分类'],
+    'chưa có dữ liệu': ['chưa có dữ liệu', 'no data yet', '暂无数据'],
+    'Budget đã về 0': ['Ngân sách đã về 0', 'Budget reset to 0', '预算已归零'],
 
     // To-do
-    'to-do': ['việc cần làm', 'to-do'],
-    'to-all': ['tất cả', 'to-all'],
-    'to-did': ['đã xong', 'to-did'],
-    'to-did ×': ['đã xong ×', 'to-did ×'],
-    'to-plan': ['lịch trình', 'to-plan'],
-    'to-done': ['tiến độ', 'to-done'],
-    'Your Achievement': ['Thành tích của bạn', 'Your Achievement'],
-    'to-doing': ['đang làm', 'to-doing'],
-    'daily': ['hàng ngày', 'daily'],
-    'to-morrow': ['ngày mai', 'to-morrow'],
-    'bắt đầu (tùy chọn)': ['bắt đầu (tùy chọn)', 'start time (optional)'],
-    'lịch ngày · tháng': ['lịch ngày · tháng', 'day & month calendar'],
-    'ngày · tuần · tháng': ['ngày · tuần · tháng', 'day · week · month'],
-    'tổng thành tích': ['tổng thành tích', 'total achievements'],
-    'Ngày': ['Ngày', 'Day'],
-    'Tuần': ['Tuần', 'Week'],
-    'Tháng': ['Tháng', 'Month'],
-    'hôm nay': ['hôm nay', 'today'],
-    'hôm qua': ['hôm qua', 'yesterday'],
-    'ngày mai': ['ngày mai', 'tomorrow'],
-    '1 tuần trước': ['1 tuần qua', 'past 7 days'],
-    '1 tháng trước': ['1 tháng qua', 'past 30 days'],
-    '1 năm trước': ['1 năm qua', 'past year'],
-    'chưa có to-do cho ngày này': ['chưa có việc nào cho ngày này', 'no tasks scheduled for this day'],
-    'T2': ['T2', 'Mon'],
-    'T3': ['T3', 'Tue'],
-    'T4': ['T4', 'Wed'],
-    'T5': ['T5', 'Thu'],
-    'T6': ['T6', 'Fri'],
-    'T7': ['T7', 'Sat'],
-    'CN': ['CN', 'Sun'],
-    'Đã thêm to-do': ['Đã thêm việc mới', 'Task added'],
-    'Đã xóa to-do': ['Đã xóa việc', 'Task deleted'],
-    'Đã bật daily': ['Đã bật lặp hàng ngày', 'Daily repeat enabled'],
-    'Đã tắt daily': ['Đã tắt lặp hàng ngày', 'Daily repeat disabled'],
-    'Đã chuyển sang ngày mai': ['Đã chuyển sang ngày mai', 'Moved to tomorrow'],
+    'to-do': ['việc cần làm', 'to-do', '待办事项'],
+    'to-all': ['tất cả', 'to-all', '全部'],
+    'to-did': ['đã xong', 'to-did', '已完成'],
+    'to-did ×': ['đã xong ×', 'to-did ×', '已完成 ×'],
+    'to-plan': ['lịch trình', 'to-plan', '日程计划'],
+    'to-done': ['tiến độ', 'to-done', '完成统计'],
+    'Your Achievement': ['Thành tích của bạn', 'Your Achievement', '你的成就'],
+    'to-doing': ['đang làm', 'to-doing', '进行中'],
+    'daily': ['hàng ngày', 'daily', '每日'],
+    'to-morrow': ['ngày mai', 'to-morrow', '移至明天'],
+    'bắt đầu (tùy chọn)': ['bắt đầu (tùy chọn)', 'start time (optional)', '开始时间（可选）'],
+    'lịch ngày · tháng': ['lịch ngày · tháng', 'day & month calendar', '按日 · 按月日历'],
+    'ngày · tuần · tháng': ['ngày · tuần · tháng', 'day · week · month', '日 · 周 · 月'],
+    'tổng thành tích': ['tổng thành tích', 'total achievements', '累计成就'],
+    'Ngày': ['Ngày', 'Day', '日'],
+    'Tuần': ['Tuần', 'Week', '周'],
+    'Tháng': ['Tháng', 'Month', '月'],
+    'hôm nay': ['hôm nay', 'today', '今天'],
+    'hôm qua': ['hôm qua', 'yesterday', '昨天'],
+    'ngày mai': ['ngày mai', 'tomorrow', '明天'],
+    '1 tuần trước': ['1 tuần qua', 'past 7 days', '近 7 天'],
+    '1 tháng trước': ['1 tháng qua', 'past 30 days', '近 30 天'],
+    '1 năm trước': ['1 năm qua', 'past year', '近一年'],
+    'chưa có to-do cho ngày này': ['chưa có việc nào cho ngày này', 'no tasks scheduled for this day', '这一天暂无待办'],
+    'T2': ['T2', 'Mon', '周一'],
+    'T3': ['T3', 'Tue', '周二'],
+    'T4': ['T4', 'Wed', '周三'],
+    'T5': ['T5', 'Thu', '周四'],
+    'T6': ['T6', 'Fri', '周五'],
+    'T7': ['T7', 'Sat', '周六'],
+    'CN': ['CN', 'Sun', '周日'],
+    'Đã thêm to-do': ['Đã thêm việc mới', 'Task added', '已添加待办'],
+    'Đã xóa to-do': ['Đã xóa việc', 'Task deleted', '已删除待办'],
+    'Đã bật daily': ['Đã bật lặp hàng ngày', 'Daily repeat enabled', '已开启每日重复'],
+    'Đã tắt daily': ['Đã tắt lặp hàng ngày', 'Daily repeat disabled', '已关闭每日重复'],
+    'Đã chuyển sang ngày mai': ['Đã chuyển sang ngày mai', 'Moved to tomorrow', '已移至明天'],
 
     // All I Can ... Shared
-    'My Collections': ['Bộ sưu tập', 'My Collections'],
-    'My Favorite': ['Yêu thích', 'My Favorite'],
-    'My Favorite ♥': ['Yêu thích ♥', 'My Favorite ♥'],
-    'Unknow': ['Chưa rõ', 'Unknown'],
-    'Tất cả': ['Tất cả', 'All'],
-    'surprise me': ['chọn giúp tôi', 'surprise me'],
-    'Help-me IDK what to eat': ['Hôm nay ăn gì ngẫu nhiên?', 'Help me — IDK what to eat'],
-    'Help-me IDK what to drink': ['Hôm nay uống gì ngẫu nhiên?', 'Help me — IDK what to drink'],
-    'Help-me IDK what to watch': ['Hôm nay xem phim gì?', 'Help me — IDK what to watch'],
-    'Help-me IDK what to listen': ['Hôm nay nghe nhạc gì?', 'Help me — IDK what to listen'],
-    'Bốc quote ngẫu nhiên': ['Bốc trích dẫn ngẫu nhiên', 'Pick a random quote'],
-    'Time Capsule': ['Hộp ký ức ngẫu nhiên', 'Time Capsule'],
-    'Đã xóa gần đây': ['Đã xóa gần đây', 'Recently Deleted'],
-    'trống': ['trống', 'empty'],
-    'chưa có mục nào đã xóa gần đây': ['chưa có mục nào đã xóa gần đây', 'no recently deleted items'],
-    'khôi phục': ['khôi phục', 'restore'],
-    'xóa hẳn': ['xóa hẳn', 'delete forever'],
-    'bấm lần nữa để xóa tất cả vĩnh viễn': ['bấm lần nữa để xóa tất cả vĩnh viễn', 'tap again to permanently delete all'],
-    'Đã chuyển vào đã xóa gần đây': ['Đã chuyển vào đã xóa gần đây', 'Moved to Recently Deleted'],
-    'Đã khôi phục': ['Đã khôi phục', 'Restored'],
-    'Đã xóa vĩnh viễn': ['Đã xóa vĩnh viễn', 'Permanently deleted'],
-    'Đã dọn sạch thùng rác': ['Đã dọn sạch thùng rác', 'Trash emptied'],
+    'My Collections': ['Bộ sưu tập', 'My Collections', '我的收藏'],
+    'My Favorite': ['Yêu thích', 'My Favorite', '最爱'],
+    'My Favorite ♥': ['Yêu thích ♥', 'My Favorite ♥', '最爱 ♥'],
+    'Unknow': ['Chưa rõ', 'Unknown', '未分类'],
+    'Tất cả': ['Tất cả', 'All', '全部'],
+    'surprise me': ['chọn giúp tôi', 'surprise me', '帮我随机选'],
+    'Help-me IDK what to eat': ['Hôm nay ăn gì ngẫu nhiên?', 'Help me — IDK what to eat', '随机选今天吃什么'],
+    'Help-me IDK what to drink': ['Hôm nay uống gì ngẫu nhiên?', 'Help me — IDK what to drink', '随机选今天喝什么'],
+    'Help-me IDK what to watch': ['Hôm nay xem phim gì?', 'Help me — IDK what to watch', '随机选一部想看的片'],
+    'Help-me IDK what to listen': ['Hôm nay nghe nhạc gì?', 'Help me — IDK what to listen', '随机选一首想听的歌'],
+    'Bốc quote ngẫu nhiên': ['Bốc trích dẫn ngẫu nhiên', 'Pick a random quote', '随机抽取一句摘录'],
+    'Time Capsule': ['Hộp ký ức ngẫu nhiên', 'Time Capsule', '随机时光胶囊'],
+    'Đã xóa gần đây': ['Đã xóa gần đây', 'Recently Deleted', '最近删除'],
+    'trống': ['trống', 'empty', '空'],
+    'chưa có mục nào đã xóa gần đây': ['chưa có mục nào đã xóa gần đây', 'no recently deleted items', '最近没有删除的项目'],
+    'khôi phục': ['khôi phục', 'restore', '恢复'],
+    'xóa hẳn': ['xóa hẳn', 'delete forever', '彻底删除'],
+    'bấm lần nữa để xóa tất cả vĩnh viễn': ['bấm lần nữa để xóa tất cả vĩnh viễn', 'tap again to permanently delete all', '再次点击以永久清空全部'],
+    'Đã chuyển vào đã xóa gần đây': ['Đã chuyển vào đã xóa gần đây', 'Moved to Recently Deleted', '已移至最近删除'],
+    'Đã khôi phục': ['Đã khôi phục', 'Restored', '已恢复'],
+    'Đã xóa vĩnh viễn': ['Đã xóa vĩnh viễn', 'Permanently deleted', '已永久删除'],
+    'Đã dọn sạch thùng rác': ['Đã dọn sạch thùng rác', 'Trash emptied', '已清空回收站'],
 
     // Place forms, search, photos, categories
-    'tên quán': ['tên quán', 'place name'],
-    'địa chỉ': ['địa chỉ', 'address'],
-    'giá': ['giá', 'price'],
-    'tên phim': ['tên phim', 'movie / show title'],
-    'nền tảng / nơi xem': ['nền tảng / nơi xem', 'platform / where to watch'],
-    'năm / thời lượng': ['năm / thời lượng', 'year / runtime'],
-    'note / cảm nhận': ['ghi chú / cảm nhận', 'notes / review'],
-    'tên bài hát / album': ['tên bài hát / album', 'song / album title'],
-    'nghệ sĩ / ca sĩ': ['nghệ sĩ / ca sĩ', 'artist'],
-    'album / năm': ['album / năm', 'album / year'],
-    'note / mood': ['ghi chú / tâm trạng', 'notes / mood'],
-    'tên sách / tiêu đề': ['tên sách / tiêu đề', 'book / title'],
-    'tác giả / nguồn': ['tác giả / nguồn', 'author / source'],
-    'trang / năm (tùy chọn)': ['trang / năm (tùy chọn)', 'page / year (optional)'],
-    'trích dẫn / câu quote / đoạn thơ...': ['trích dẫn / câu hay / đoạn thơ...', 'quote / passage / poem...'],
-    'tên khoảnh khắc': ['tên khoảnh khắc', 'memory title'],
-    'địa điểm (tùy chọn)': ['địa điểm (tùy chọn)', 'location (optional)'],
-    'ngày · giờ': ['ngày · giờ', 'date · time'],
-    'tìm phim / anime trên mạng...': ['tìm phim / anime trên mạng...', 'search movies / anime online...'],
-    'tìm bài hát / album trên mạng...': ['tìm bài hát / album trên mạng...', 'search songs / albums online...'],
-    'tìm': ['tìm', 'search'],
-    'đang tìm kiếm...': ['đang tìm kiếm...', 'searching...'],
-    'không tìm thấy kết quả': ['không tìm thấy kết quả', 'no results found'],
-    'không tìm thấy kết quả phù hợp': ['không tìm thấy kết quả phù hợp', 'no matching results'],
-    'tìm theo tên hoặc ghi chú...': ['tìm theo tên hoặc ghi chú...', 'search by name or note...'],
-    'tải ảnh': ['tải ảnh', 'upload photo'],
-    'chụp ảnh': ['chụp ảnh', 'take photo'],
-    'chụp ảnh nhanh': ['chụp ảnh nhanh', 'quick snap'],
-    'thumb': ['bìa', 'cover'],
-    'ảnh bìa ✓': ['ảnh bìa ✓', 'cover ✓'],
-    'đặt làm bìa': ['đặt làm bìa', 'set as cover'],
-    'tùy chỉnh hạng mục': ['tùy chỉnh hạng mục', 'manage categories'],
-    'chưa có hạng mục nào': ['chưa có hạng mục nào', 'no categories yet'],
-    'tên hạng mục mới...': ['tên hạng mục mới...', 'new category name...'],
-    'thêm hạng mục mới...': ['thêm hạng mục mới...', 'add new category...'],
-    'thêm': ['thêm', 'add'],
-    'Hạng mục đã tồn tại': ['Hạng mục đã tồn tại', 'Category already exists'],
-    'Đã đổi tên hạng mục': ['Đã đổi tên hạng mục', 'Category renamed'],
-    'chưa có quán nào': ['chưa có quán nào', 'no places saved yet'],
-    'chưa lưu quán nào': ['chưa lưu quán nào', 'no places saved yet'],
-    'chưa có phim nào': ['chưa có phim nào', 'no movies saved yet'],
-    'chưa lưu phim nào': ['chưa lưu phim nào', 'no movies saved yet'],
-    'chưa có bài nhạc nào': ['chưa có bài nhạc nào', 'no music saved yet'],
-    'chưa lưu bài nhạc nào': ['chưa lưu bài nhạc nào', 'no music saved yet'],
-    'chưa có sách hay quote nào': ['chưa có sách hay trích dẫn nào', 'no books or quotes yet'],
-    'chưa lưu sách hay quote nào': ['chưa lưu sách hay trích dẫn nào', 'no books or quotes yet'],
-    'chưa lưu kỷ niệm nào': ['chưa lưu kỷ niệm nào', 'no memories saved yet'],
+    'tên quán': ['tên quán', 'place name', '店名'],
+    'địa chỉ': ['địa chỉ', 'address', '地址'],
+    'giá': ['giá', 'price', '价格'],
+    'tên phim': ['tên phim', 'movie / show title', '影片 / 剧集名称'],
+    'nền tảng / nơi xem': ['nền tảng / nơi xem', 'platform / where to watch', '观看平台'],
+    'năm / thời lượng': ['năm / thời lượng', 'year / runtime', '年份 / 时长'],
+    'note / cảm nhận': ['ghi chú / cảm nhận', 'notes / review', '备注 / 观后感'],
+    'tên bài hát / album': ['tên bài hát / album', 'song / album title', '歌曲 / 专辑名'],
+    'nghệ sĩ / ca sĩ': ['nghệ sĩ / ca sĩ', 'artist', '歌手 / 艺人'],
+    'album / năm': ['album / năm', 'album / year', '专辑 / 年份'],
+    'note / mood': ['ghi chú / tâm trạng', 'notes / mood', '备注 / 心情'],
+    'tên sách / tiêu đề': ['tên sách / tiêu đề', 'book / title', '书名 / 标题'],
+    'tác giả / nguồn': ['tác giả / nguồn', 'author / source', '作者 / 出处'],
+    'trang / năm (tùy chọn)': ['trang / năm (tùy chọn)', 'page / year (optional)', '页码 / 年份（可选）'],
+    'trích dẫn / câu quote / đoạn thơ...': ['trích dẫn / câu hay / đoạn thơ...', 'quote / passage / poem...', '摘录 / 金句 / 诗句...'],
+    'tên khoảnh khắc': ['tên khoảnh khắc', 'memory title', '回忆标题'],
+    'địa điểm (tùy chọn)': ['địa điểm (tùy chọn)', 'location (optional)', '地点（可选）'],
+    'ngày · giờ': ['ngày · giờ', 'date · time', '日期 · 时间'],
+    'tìm phim / anime trên mạng...': ['tìm phim / anime trên mạng...', 'search movies / anime online...', '在线搜索电影 / 动漫...'],
+    'tìm bài hát / album trên mạng...': ['tìm bài hát / album trên mạng...', 'search songs / albums online...', '在线搜索歌曲 / 专辑...'],
+    'tìm': ['tìm', 'search', '搜索'],
+    'đang tìm kiếm...': ['đang tìm kiếm...', 'searching...', '搜索中...'],
+    'không tìm thấy kết quả': ['không tìm thấy kết quả', 'no results found', '未找到结果'],
+    'không tìm thấy kết quả phù hợp': ['không tìm thấy kết quả phù hợp', 'no matching results', '未找到匹配项'],
+    'tìm theo tên hoặc ghi chú...': ['tìm theo tên hoặc ghi chú...', 'search by name or note...', '按名称或备注搜索...'],
+    'tải ảnh': ['tải ảnh', 'upload photo', '选择照片'],
+    'chụp ảnh': ['chụp ảnh', 'take photo', '拍照'],
+    'chụp ảnh nhanh': ['chụp ảnh nhanh', 'quick snap', '快速拍照'],
+    'thumb': ['bìa', 'cover', '封面'],
+    'ảnh bìa ✓': ['ảnh bìa ✓', 'cover ✓', '已设封面 ✓'],
+    'đặt làm bìa': ['đặt làm bìa', 'set as cover', '设为封面'],
+    'tùy chỉnh hạng mục': ['tùy chỉnh hạng mục', 'manage categories', '管理分类'],
+    'chưa có hạng mục nào': ['chưa có hạng mục nào', 'no categories yet', '暂无分类'],
+    'tên hạng mục mới...': ['tên hạng mục mới...', 'new category name...', '新分类名称...'],
+    'thêm hạng mục mới...': ['thêm hạng mục mới...', 'add new category...', '添加新分类...'],
+    'thêm': ['thêm', 'add', '添加'],
+    'Hạng mục đã tồn tại': ['Hạng mục đã tồn tại', 'Category already exists', '该分类已存在'],
+    'Đã đổi tên hạng mục': ['Đã đổi tên hạng mục', 'Category renamed', '分类已重命名'],
+    'chưa có quán nào': ['chưa có quán nào', 'no places saved yet', '还没有收藏的店铺'],
+    'chưa lưu quán nào': ['chưa lưu quán nào', 'no places saved yet', '还没有收藏的店铺'],
+    'chưa có phim nào': ['chưa có phim nào', 'no movies saved yet', '还没有收藏的影视'],
+    'chưa lưu phim nào': ['chưa lưu phim nào', 'no movies saved yet', '还没有收藏的影视'],
+    'chưa có bài nhạc nào': ['chưa có bài nhạc nào', 'no music saved yet', '还没有收藏的音乐'],
+    'chưa lưu bài nhạc nào': ['chưa lưu bài nhạc nào', 'no music saved yet', '还没有收藏的音乐'],
+    'chưa có sách hay quote nào': ['chưa có sách hay trích dẫn nào', 'no books or quotes yet', '还没有书籍或摘录'],
+    'chưa lưu sách hay quote nào': ['chưa lưu sách hay trích dẫn nào', 'no books or quotes yet', '还没有书籍或摘录'],
+    'chưa lưu kỷ niệm nào': ['chưa lưu kỷ niệm nào', 'no memories saved yet', '还没有珍藏的回忆'],
 
     // Common actions & popups
-    'Sửa': ['Sửa', 'Edit'],
-    'sửa': ['sửa', 'edit'],
-    'Xóa': ['Xóa', 'Delete'],
-    'xóa': ['xóa', 'delete'],
-    'đóng': ['đóng', 'close'],
-    'chia sẻ': ['chia sẻ', 'share'],
-    'quay lại': ['quay lại', 'spin again'],
-    'câu khác': ['câu khác', 'another quote'],
-    'ký ức khác': ['ký ức khác', 'another memory'],
-    'lưu': ['lưu', 'save'],
-    'Đã lưu': ['Đã lưu', 'Saved'],
-    'Đã cập nhật': ['Đã cập nhật', 'Updated'],
-    'Đã xóa': ['Đã xóa', 'Deleted'],
-    'Đã đổi ảnh bìa': ['Đã đổi ảnh bìa', 'Cover photo updated'],
-    'Đang tạo thẻ ảnh...': ['Đang tạo thẻ ảnh...', 'Creating share card...'],
-    'Đã lưu ảnh thẻ': ['Đã lưu ảnh thẻ', 'Share card saved'],
-    'Không tạo được ảnh chia sẻ': ['Không tạo được ảnh chia sẻ', 'Could not create share card'],
+    'Sửa': ['Sửa', 'Edit', '编辑'],
+    'sửa': ['sửa', 'edit', '编辑'],
+    'Xóa': ['Xóa', 'Delete', '删除'],
+    'xóa': ['xóa', 'delete', '删除'],
+    'đóng': ['đóng', 'close', '关闭'],
+    'chia sẻ': ['chia sẻ', 'share', '分享'],
+    'quay lại': ['quay lại', 'spin again', '再抽一次'],
+    'câu khác': ['câu khác', 'another quote', '换一句'],
+    'ký ức khác': ['ký ức khác', 'another memory', '换一段回忆'],
+    'lưu': ['lưu', 'save', '保存'],
+    'Đã lưu': ['Đã lưu', 'Saved', '已保存'],
+    'Đã cập nhật': ['Đã cập nhật', 'Updated', '已更新'],
+    'Đã xóa': ['Đã xóa', 'Deleted', '已删除'],
+    'Đã đổi ảnh bìa': ['Đã đổi ảnh bìa', 'Cover photo updated', '封面已更换'],
+    'Đang tạo thẻ ảnh...': ['Đang tạo thẻ ảnh...', 'Creating share card...', '正在生成分享卡片...'],
+    'Đã lưu ảnh thẻ': ['Đã lưu ảnh thẻ', 'Share card saved', '分享卡片已保存'],
+    'Không tạo được ảnh chia sẻ': ['Không tạo được ảnh chia sẻ', 'Could not create share card', '无法生成分享卡片'],
 
     // Water My Soul
-    'water your soul': ['tưới mát tâm hồn', 'water your soul'],
-    'water your soul with little happy moments': ['tưới mát tâm hồn bằng những niềm vui nhỏ', 'water your soul with little happy moments'],
-    'trồng chậu mới': ['trồng chậu mới', 'plant a new pot'],
-    'hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...': ['hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...', 'what made you smile or feel grateful today...'],
-    'chỉnh sửa khoảnh khắc': ['chỉnh sửa khoảnh khắc', 'edit moment'],
-    'tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh': ['tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh', 'adjust date, note, and photos'],
-    'ghi chú khoảnh khắc...': ['ghi chú khoảnh khắc...', 'moment note...'],
-    'Plant Gallery': ['Vườn cây của bạn', 'Plant Gallery'],
-    'Nhật ký chậu hiện tại': ['Nhật ký chậu hiện tại', 'Current plant journal'],
-    'cây trong vườn': ['cây trong vườn', 'plants grown'],
-    'happy moments': ['khoảnh khắc vui', 'happy moments'],
-    'chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé': ['chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé', 'no grown plants yet · keep watering your current pot'],
-    'chưa có khoảnh khắc nào tưới cho chậu này': ['chưa có khoảnh khắc nào tưới cho chậu này', 'no moments watered for this plant yet'],
-    'tưới tiếp cây này': ['tưới tiếp cây này', 'keep watering this plant'],
-    'xóa chậu cây': ['xóa chậu cây', 'delete plant'],
-    'đặt tên': ['đặt tên', 'name'],
-    'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant'],
-    'tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)': ['tên riêng hiển thị trong vườn cây (để trống nếu muốn bỏ tên)', 'custom name shown in Plant Gallery (leave blank to clear)'],
-    'nhập tên chậu cây...': ['nhập tên chậu cây...', 'enter a plant name...'],
-    'Xóa chậu cây này?': ['Xóa chậu cây này?', 'Delete this plant?'],
-    'toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn': ['toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn', 'all notes, photos, and data for this plant will be permanently deleted'],
-    '+1 vạch nước vào bình': ['+1 vạch nước vào bình', '+1 water added to can'],
-    'Bấm nút giọt nước để thêm khoảnh khắc trước nhé': ['Bấm nút giọt nước để thêm khoảnh khắc trước nhé', 'Tap the water drop to log a happy moment first'],
-    'Đã gieo chậu cây mới': ['Đã gieo chậu cây mới', 'Planted a new seed'],
-    'Đã cập nhật khoảnh khắc': ['Đã cập nhật khoảnh khắc', 'Moment updated'],
-    'Đã chuyển sang tưới tiếp cây này': ['Đã chuyển sang tưới tiếp cây này', 'Switched to watering this plant'],
-    'Đã lưu tên chậu cây': ['Đã lưu tên chậu cây', 'Plant name saved'],
-    'Đã bỏ tên chậu cây': ['Đã bỏ tên chậu cây', 'Plant name cleared'],
-    'Đã xóa chậu cây': ['Đã xóa chậu cây', 'Plant deleted'],
+    'water your soul': ['tưới mát tâm hồn', 'water your soul', '滋养心灵'],
+    'water your soul with little happy moments': ['tưới mát tâm hồn bằng những niềm vui nhỏ', 'water your soul with little happy moments', '用微小幸福滋养心灵'],
+    'trồng chậu mới': ['trồng chậu mới', 'plant a new pot', '种一盆新植物'],
+    'hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...': ['hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...', 'what made you smile or feel grateful today...', '今天有什么让你微笑或心怀感激的小事...'],
+    'chỉnh sửa khoảnh khắc': ['chỉnh sửa khoảnh khắc', 'edit moment', '编辑瞬间'],
+    'tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh': ['tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh', 'adjust date, note, and photos', '修改时间、文字记录与照片'],
+    'ghi chú khoảnh khắc...': ['ghi chú khoảnh khắc...', 'moment note...', '记录这一刻...'],
+    'Plant Gallery': ['Vườn cây của bạn', 'Plant Gallery', '我的植物园'],
+    'Nhật ký chậu hiện tại': ['Nhật ký chậu hiện tại', 'Current plant journal', '当前盆栽日记'],
+    'cây trong vườn': ['cây trong vườn', 'plants grown', '盆已成长'],
+    'happy moments': ['khoảnh khắc vui', 'happy moments', '快乐瞬间'],
+    'chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé': ['chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé', 'no grown plants yet · keep watering your current pot', '还没有长成的植物 · 继续给现在这盆浇水吧'],
+    'chưa có khoảnh khắc nào tưới cho chậu này': ['chưa có khoảnh khắc nào tưới cho chậu này', 'no moments watered for this plant yet', '这盆植物还没有浇灌过快乐瞬间'],
+    'tưới tiếp cây này': ['tưới tiếp cây này', 'keep watering this plant', '继续照料这盆'],
+    'xóa chậu cây': ['xóa chậu cây', 'delete plant', '删除盆栽'],
+    'đặt tên': ['đặt tên', 'name', '命名'],
+    'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant', '给盆栽起个名字'],
+    'tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)': ['tên riêng hiển thị trong vườn cây (để trống nếu muốn bỏ tên)', 'custom name shown in Plant Gallery (leave blank to clear)', '显示在植物园中的专属名称（留空则清除）'],
+    'nhập tên chậu cây...': ['nhập tên chậu cây...', 'enter a plant name...', '输入盆栽名称...'],
+    'Xóa chậu cây này?': ['Xóa chậu cây này?', 'Delete this plant?', '删除这盆植物？'],
+    'toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn': ['toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn', 'all notes, photos, and data for this plant will be permanently deleted', '该盆栽的所有记录、照片和数据将被永久删除'],
+    '+1 vạch nước vào bình': ['+1 vạch nước vào bình', '+1 water added to can', '水壶 +1 格水'],
+    'Bấm nút giọt nước để thêm khoảnh khắc trước nhé': ['Bấm nút giọt nước để thêm khoảnh khắc trước nhé', 'Tap the water drop to log a happy moment first', '请先点击水滴按钮记录一个快乐瞬间'],
+    'Đã gieo chậu cây mới': ['Đã gieo chậu cây mới', 'Planted a new seed', '已种下新的种子'],
+    'Đã cập nhật khoảnh khắc': ['Đã cập nhật khoảnh khắc', 'Moment updated', '已更新瞬间'],
+    'Đã chuyển sang tưới tiếp cây này': ['Đã chuyển sang tưới tiếp cây này', 'Switched to watering this plant', '已切换为继续照料这盆'],
+    'Đã lưu tên chậu cây': ['Đã lưu tên chậu cây', 'Plant name saved', '已保存盆栽名称'],
+    'Đã bỏ tên chậu cây': ['Đã bỏ tên chậu cây', 'Plant name cleared', '已清除盆栽名称'],
+    'Đã xóa chậu cây': ['Đã xóa chậu cây', 'Plant deleted', '已删除盆栽'],
 
     // All I Can Think
-    'All My Thoughts': ['Tất cả suy nghĩ', 'All My Thoughts'],
-    '← All My Thoughts': ['← Tất cả suy nghĩ', '← All My Thoughts'],
-    'đang nghĩ gì lúc này...': ['đang nghĩ gì lúc này...', 'what is on your mind right now...'],
-    'tìm ghi chú...': ['tìm ghi chú...', 'search notes...'],
-    'chưa có ghi chú nào': ['chưa có ghi chú nào', 'no notes yet'],
-    'không tìm thấy ghi chú phù hợp': ['không tìm thấy ghi chú phù hợp', 'no matching notes found'],
-    'Ghi chú': ['Ghi chú', 'Notes'],
-    'Đã xóa ghi chú': ['Đã xóa ghi chú', 'Note deleted'],
+    'All My Thoughts': ['Tất cả suy nghĩ', 'All My Thoughts', '所有想法'],
+    '← All My Thoughts': ['← Tất cả suy nghĩ', '← All My Thoughts', '← 所有想法'],
+    'đang nghĩ gì lúc này...': ['đang nghĩ gì lúc này...', 'what is on your mind right now...', '此刻在想些什么...'],
+    'tìm ghi chú...': ['tìm ghi chú...', 'search notes...', '搜索笔记...'],
+    'chưa có ghi chú nào': ['chưa có ghi chú nào', 'no notes yet', '还没有笔记'],
+    'không tìm thấy ghi chú phù hợp': ['không tìm thấy ghi chú phù hợp', 'no matching notes found', '未找到匹配的笔记'],
+    'Ghi chú': ['Ghi chú', 'Notes', '笔记'],
+    'Đã xóa ghi chú': ['Đã xóa ghi chú', 'Note deleted', '已删除笔记'],
 
     // the Soul Gardenin'
-    'bật thông báo điện thoại': ['bật thông báo điện thoại', 'enable phone notifications'],
-    'lời nhắc cho bản thân...': ['lời nhắc cho bản thân...', 'write a reminder to yourself...'],
-    '1 lần': ['1 lần', 'once'],
-    'theo giờ': ['theo giờ', 'hourly'],
-    'hàng ngày': ['hàng ngày', 'daily'],
-    'hàng tuần': ['hàng tuần', 'weekly'],
-    'hàng tháng': ['hàng tháng', 'monthly'],
-    'hàng năm': ['hàng năm', 'yearly'],
-    'giờ nhắc': ['giờ nhắc', 'time'],
-    'ngày nhắc': ['ngày nhắc', 'date'],
-    'mỗi (giờ)': ['mỗi (giờ)', 'every (hours)'],
-    'ngày trong tháng': ['ngày trong tháng', 'day of month'],
-    'tháng': ['tháng', 'month'],
-    'ngày': ['ngày', 'day'],
-    'lịch iPhone': ['lịch iPhone', 'iPhone calendar'],
-    'Thông báo điện thoại': ['Thông báo điện thoại', 'Phone notifications'],
-    'đã bật ✓': ['đã bật ✓', 'enabled ✓'],
-    'bị chặn trong Cài đặt iPhone': ['bị chặn trong Cài đặt iPhone', 'blocked in iPhone Settings'],
-    'chưa bật · chạm để cấp quyền': ['chưa bật · chạm để cấp quyền', 'off · tap to allow'],
-    'cần thêm ra Màn hình chính (iOS 16.4+)': ['cần thêm ra Màn hình chính (iOS 16.4+)', 'add to Home Screen first (iOS 16.4+)'],
-    'Thử gửi thông báo ngay': ['Thử gửi thông báo ngay', 'Send test notification'],
-    'kiểm tra thông báo trên điện thoại': ['kiểm tra thông báo trên điện thoại', 'test alert on your phone'],
-    'Xuất sang Lịch iPhone (.ics)': ['Xuất sang Lịch iPhone (.ics)', 'Export to iPhone Calendar (.ics)'],
-    'báo chuẩn cả khi tắt hẳn app': ['báo chuẩn cả khi tắt hẳn app', 'fires even when app is closed'],
-    'Đã bật thông báo điện thoại': ['Đã bật thông báo điện thoại', 'Phone notifications enabled'],
-    'Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính': ['Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính', 'Notifications require Home Screen PWA (iOS 16.4+)'],
-    'Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại': ['Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại', 'Notifications blocked — enable in phone Settings'],
-    'Đã gửi thông báo thử': ['Đã gửi thông báo thử', 'Test notification sent'],
-    'Chưa có lời nhắc nào đang bật': ['Chưa có lời nhắc nào đang bật', 'No active reminders'],
-    'Đã tạo tệp Lịch (.ics)': ['Đã tạo tệp Lịch (.ics)', 'Calendar file (.ics) created'],
-    'Đã lưu lời nhắc': ['Đã lưu lời nhắc', 'Reminder saved'],
-    'Đã xóa lời nhắc': ['Đã xóa lời nhắc', 'Reminder deleted'],
-    'Đã bật lời nhắc': ['Đã bật lời nhắc', 'Reminder enabled'],
-    'Đã tạm tắt lời nhắc': ['Đã tạm tắt lời nhắc', 'Reminder paused'],
-    'tạm tắt': ['tạm tắt', 'paused'],
-    'đã qua': ['đã qua', 'passed'],
-    'Hít thở thật sâu nhé — lời nhắc đã hoạt động!': ['Hít thở thật sâu nhé — lời nhắc đã hoạt động!', 'Take a deep breath — your notifications are working!'],
+    'bật thông báo điện thoại': ['bật thông báo điện thoại', 'enable phone notifications', '开启手机通知'],
+    'lời nhắc cho bản thân...': ['lời nhắc cho bản thân...', 'write a reminder to yourself...', '写给自己的提醒...'],
+    '1 lần': ['1 lần', 'once', '仅一次'],
+    'theo giờ': ['theo giờ', 'hourly', '按小时'],
+    'hàng ngày': ['hàng ngày', 'daily', '每天'],
+    'hàng tuần': ['hàng tuần', 'weekly', '每周'],
+    'hàng tháng': ['hàng tháng', 'monthly', '每月'],
+    'hàng năm': ['hàng năm', 'yearly', '每年'],
+    'giờ nhắc': ['giờ nhắc', 'time', '提醒时间'],
+    'ngày nhắc': ['ngày nhắc', 'date', '提醒日期'],
+    'mỗi (giờ)': ['mỗi (giờ)', 'every (hours)', '间隔（小时）'],
+    'ngày trong tháng': ['ngày trong tháng', 'day of month', '每月日期'],
+    'tháng': ['tháng', 'month', '月份'],
+    'ngày': ['ngày', 'day', '日期'],
+    'lịch iPhone': ['lịch iPhone', 'iPhone calendar', 'iPhone 日历'],
+    'Thông báo điện thoại': ['Thông báo điện thoại', 'Phone notifications', '手机通知'],
+    'đã bật ✓': ['đã bật ✓', 'enabled ✓', '已开启 ✓'],
+    'bị chặn trong Cài đặt iPhone': ['bị chặn trong Cài đặt iPhone', 'blocked in iPhone Settings', '已在手机设置中被阻止'],
+    'chưa bật · chạm để cấp quyền': ['chưa bật · chạm để cấp quyền', 'off · tap to allow', '未开启 · 点击授权'],
+    'cần thêm ra Màn hình chính (iOS 16.4+)': ['cần thêm ra Màn hình chính (iOS 16.4+)', 'add to Home Screen first (iOS 16.4+)', '请先添加到主屏幕 (iOS 16.4+)'],
+    'Thử gửi thông báo ngay': ['Thử gửi thông báo ngay', 'Send test notification', '立即发送测试通知'],
+    'kiểm tra thông báo trên điện thoại': ['kiểm tra thông báo trên điện thoại', 'test alert on your phone', '测试手机通知弹窗'],
+    'Xuất sang Lịch iPhone (.ics)': ['Xuất sang Lịch iPhone (.ics)', 'Export to iPhone Calendar (.ics)', '导出到 iPhone 日历 (.ics)'],
+    'báo chuẩn cả khi tắt hẳn app': ['báo chuẩn cả khi tắt hẳn app', 'fires even when app is closed', '即使关闭应用也能准时提醒'],
+    'Đã bật thông báo điện thoại': ['Đã bật thông báo điện thoại', 'Phone notifications enabled', '已开启手机通知'],
+    'Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính': ['Trình duyệt chưa hỗ trợ thông báo — hãy ghim ra Màn hình chính', 'Notifications require Home Screen PWA (iOS 16.4+)', '请先添加到主屏幕后再开启通知 (iOS 16.4+)'],
+    'Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại': ['Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại', 'Notifications blocked — enable in phone Settings', '通知已被阻止 — 请在手机设置中重新开启'],
+    'Đã gửi thông báo thử': ['Đã gửi thông báo thử', 'Test notification sent', '已发送测试通知'],
+    'Chưa có lời nhắc nào đang bật': ['Chưa có lời nhắc nào đang bật', 'No active reminders', '暂无已开启的提醒'],
+    'Đã tạo tệp Lịch (.ics)': ['Đã tạo tệp Lịch (.ics)', 'Calendar file (.ics) created', '已生成日历文件 (.ics)'],
+    'Đã lưu lời nhắc': ['Đã lưu lời nhắc', 'Reminder saved', '已保存提醒'],
+    'Đã xóa lời nhắc': ['Đã xóa lời nhắc', 'Reminder deleted', '已删除提醒'],
+    'Đã bật lời nhắc': ['Đã bật lời nhắc', 'Reminder enabled', '已开启提醒'],
+    'Đã tạm tắt lời nhắc': ['Đã tạm tắt lời nhắc', 'Reminder paused', '已暂停提醒'],
+    'tạm tắt': ['tạm tắt', 'paused', '已暂停'],
+    'đã qua': ['đã qua', 'passed', '已过期'],
+    'Hít thở thật sâu nhé — lời nhắc đã hoạt động!': ['Hít thở thật sâu nhé — lời nhắc đã hoạt động!', 'Take a deep breath — your notifications are working!', '深呼吸一下 — 手机提醒已经正常工作啦！'],
 
     // Settings, Backup & Language
-    'Language': ['Ngôn ngữ', 'Language'],
-    'chọn ngôn ngữ hiển thị': ['chọn ngôn ngữ hiển thị', 'choose display language'],
-    'bản song ngữ gốc mặc định': ['bản song ngữ gốc mặc định', 'original bilingual default'],
-    'toàn bộ giao diện tiếng Việt': ['toàn bộ giao diện tiếng Việt', 'full Vietnamese interface'],
-    'full English interface': ['toàn bộ giao diện tiếng Anh', 'full English interface'],
-    'tải thông tin': ['tải thông tin', 'export backup'],
-    'lưu tệp vào Tệp / iCloud': ['lưu tệp vào Tệp / iCloud', 'save file to Files / iCloud'],
-    'dán thông tin': ['dán thông tin', 'import backup'],
-    'chọn tệp khôi phục 100%': ['chọn tệp khôi phục 100%', 'pick file to restore 100%'],
-    'TMDB Key (phim)': ['Khóa TMDB (phim)', 'TMDB Key (movies)'],
-    'TMDB API Key (Phim)': ['Khóa TMDB API (Phim)', 'TMDB API Key (Movies)'],
+    'Language': ['Ngôn ngữ', 'Language', '语言'],
+    'chọn ngôn ngữ hiển thị': ['chọn ngôn ngữ hiển thị', 'choose display language', '选择界面显示语言'],
+    'bản song ngữ gốc mặc định': ['bản song ngữ gốc mặc định', 'original bilingual default', '默认原始双语界面'],
+    'toàn bộ giao diện tiếng Việt': ['toàn bộ giao diện tiếng Việt', 'full Vietnamese interface', '全越南语界面'],
+    'full English interface': ['toàn bộ giao diện tiếng Anh', 'full English interface', '全英文界面'],
+    'toàn bộ giao diện tiếng Trung': ['toàn bộ giao diện tiếng Trung', 'full Chinese interface', '全简体中文界面'],
+    'tải thông tin': ['tải thông tin', 'export backup', '导出备份'],
+    'lưu tệp vào Tệp / iCloud': ['lưu tệp vào Tệp / iCloud', 'save file to Files / iCloud', '保存文件到“文件” / iCloud'],
+    'dán thông tin': ['dán thông tin', 'import backup', '导入备份'],
+    'chọn tệp khôi phục 100%': ['chọn tệp khôi phục 100%', 'pick file to restore 100%', '选择备份文件 100% 恢复'],
+    'TMDB Key (phim)': ['Khóa TMDB (phim)', 'TMDB Key (movies)', 'TMDB 密钥（影视）'],
+    'TMDB API Key (Phim)': ['Khóa TMDB API (Phim)', 'TMDB API Key (Movies)', 'TMDB API 密钥（影视）'],
     'dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)': [
       'dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)',
-      'paste a free API key from themoviedb.org for richer movie search (leave blank to use built-in free sources)'
+      'paste a free API key from themoviedb.org for richer movie search (leave blank to use built-in free sources)',
+      '粘贴来自 themoviedb.org 的免费 API 密钥以获得更丰富的影视搜索（留空则使用内置免费源）'
     ],
-    'dán TMDB API key...': ['dán TMDB API key...', 'paste TMDB API key...'],
-    'đã gắn ✓': ['đã gắn ✓', 'connected ✓'],
-    'tùy chọn': ['tùy chọn', 'optional'],
-    'cập nhật bản mới': ['cập nhật bản mới', 'check for updates'],
-    'Khôi phục dữ liệu từ tệp?': ['Khôi phục dữ liệu từ tệp?', 'Restore data from file?'],
-    'đang chép...': ['đang chép...', 'restoring...'],
-    'Đã xuất tệp sao lưu': ['Đã xuất tệp sao lưu', 'Backup file exported'],
-    'Đã tải tệp sao lưu': ['Đã tải tệp sao lưu', 'Backup file downloaded'],
-    'Đã khôi phục 100% dữ liệu': ['Đã khôi phục 100% dữ liệu', '100% of data restored'],
-    'Lỗi khi khôi phục dữ liệu': ['Lỗi khi khôi phục dữ liệu', 'Restore failed'],
-    'Tệp không đúng định dạng sao lưu': ['Tệp không đúng định dạng sao lưu', 'Invalid backup file format'],
-    'Không đọc được tệp sao lưu': ['Không đọc được tệp sao lưu', 'Could not read backup file'],
-    'Đã lưu TMDB Key': ['Đã lưu khóa TMDB', 'TMDB Key saved'],
-    'Đã xóa TMDB Key': ['Đã xóa khóa TMDB', 'TMDB Key removed'],
-    'Đang tải bản mới nhất...': ['Đang tải bản mới nhất...', 'Loading latest version...'],
-    'Đã đổi ngôn ngữ': ['Đã chuyển sang Tiếng Việt', 'Switched to English'],
-    'Phim bộ': ['Phim bộ', 'TV Series'],
-    'Phim lẻ': ['Phim lẻ', 'Movie'],
-    'Nhạc': ['Nhạc', 'Music'],
-    'Album': ['Album', 'Album']
+    'dán TMDB API key...': ['dán TMDB API key...', 'paste TMDB API key...', '粘贴 TMDB API 密钥...'],
+    'đã gắn ✓': ['đã gắn ✓', 'connected ✓', '已绑定 ✓'],
+    'tùy chọn': ['tùy chọn', 'optional', '可选'],
+    'cập nhật bản mới': ['cập nhật bản mới', 'check for updates', '检查更新'],
+    'Khôi phục dữ liệu từ tệp?': ['Khôi phục dữ liệu từ tệp?', 'Restore data from file?', '从文件恢复数据？'],
+    'đang chép...': ['đang chép...', 'restoring...', '恢复中...'],
+    'Đã xuất tệp sao lưu': ['Đã xuất tệp sao lưu', 'Backup file exported', '已导出备份文件'],
+    'Đã tải tệp sao lưu': ['Đã tải tệp sao lưu', 'Backup file downloaded', '已下载备份文件'],
+    'Đã khôi phục 100% dữ liệu': ['Đã khôi phục 100% dữ liệu', '100% of data restored', '已 100% 恢复数据'],
+    'Lỗi khi khôi phục dữ liệu': ['Lỗi khi khôi phục dữ liệu', 'Restore failed', '数据恢复失败'],
+    'Tệp không đúng định dạng sao lưu': ['Tệp không đúng định dạng sao lưu', 'Invalid backup file format', '备份文件格式不正确'],
+    'Không đọc được tệp sao lưu': ['Không đọc được tệp sao lưu', 'Could not read backup file', '无法读取备份文件'],
+    'Đã lưu TMDB Key': ['Đã lưu khóa TMDB', 'TMDB Key saved', '已保存 TMDB 密钥'],
+    'Đã xóa TMDB Key': ['Đã xóa khóa TMDB', 'TMDB Key removed', '已移除 TMDB 密钥'],
+    'Đang tải bản mới nhất...': ['Đang tải bản mới nhất...', 'Loading latest version...', '正在加载最新版本...'],
+    'Đã đổi ngôn ngữ': ['Đã chuyển sang Tiếng Việt', 'Switched to English', '已切换为中文'],
+    'Phim bộ': ['Phim bộ', 'TV Series', '剧集'],
+    'Phim lẻ': ['Phim lẻ', 'Movie', '电影'],
+    'Nhạc': ['Nhạc', 'Music', '音乐'],
+    'Album': ['Album', 'Album', '专辑']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -454,7 +458,8 @@
 
     const exact = I18N_EXACT[trimmed];
     if (exact) {
-      const rep = lang === 'vi' ? exact[0] : exact[1];
+      const idx = lang === 'vi' ? 0 : (lang === 'zh' ? 2 : 1);
+      const rep = exact[idx] ?? exact[1] ?? exact[0];
       return str.replace(trimmed, rep);
     }
 
@@ -522,6 +527,63 @@
         .replace(/^hàng năm (\d{2}\.\d{2}) · (\d{2}:\d{2})$/, 'yearly $1 · $2')
         .replace(/^1 lần · (.+)$/, 'once · $1')
         .replace(/^tiếp: (.+)$/, 'next: $1');
+    } else if (lang === 'zh') {
+      out = out
+        .replace(/^To-Done:\s*(\d+)$/, '已完成：$1')
+        .replace(/^(\d+) việc$/, '$1 项待办')
+        .replace(/^(\d+) xong$/, '$1 项已完成')
+        .replace(/^(\d+) ghi chú$/, '$1 条笔记')
+        .replace(/^(\d+) cây đã lưu$/, '已收藏 $1 盆植物')
+        .replace(/^(\d+) khoảnh khắc$/, '$1 个瞬间')
+        .replace(/^(\d+) khoảnh khắc đã tưới$/, '已浇灌 $1 个瞬间')
+        .replace(/^nở hoa (.+) · (\d+) khoảnh khắc$/, '开花于 $1 · $2 个瞬间')
+        .replace(/^(.*?) · water your soul with little happy moments$/, '$1 · 用微小幸福滋养心灵')
+        .replace(/^(\d+) giọt$/, '$1 滴')
+        .replace(/^(\d+) mục$/, '$1 项')
+        .replace(/^xóa hẳn tất cả \((\d+)\)$/, '永久清空全部 ($1)')
+        .replace(/^xóa lúc (.+)$/, '删除于 $1')
+        .replace(/^(.+) · xóa lúc (.+)$/, '$1 · 删除于 $2')
+        .replace(/^Tháng (\d+) · (\d{4})$/, '$2年$1月')
+        .replace(/^Tháng (\d+)$/, '$1月')
+        .replace(/^Tuần (\d+) · (\d{4})$/, '$2年 第$1周')
+        .replace(/^Chi tiết \((\d+)\)$/, '明细 ($1)')
+        .replace(/^xóa toàn bộ tháng (\d+)$/, '清空 $1 月全部记录')
+        .replace(/^Oblivion tháng (\d+)\?$/, '清空 $1 月记录？')
+        .replace(/^Đã xóa tháng (\d+)$/, '已清空 $1 月记录')
+        .replace(/^Đã thêm: (.+)$/, '已添加：$1')
+        .replace(/^Đã xóa: (.+)$/, '已删除：$1')
+        .replace(/^Đã lên lịch (.+)$/, '已安排于 $1')
+        .replace(/^"(.+)" là mục mặc định$/, '“$1”为系统默认分类')
+        .replace(/^sửa tên hoặc xóa · mục không có hạng mục sẽ tự xếp vào Unknow$/, '重命名或删除 · 未分类项将自动归入“未分类”')
+        .replace(/^hạng mục:\s*$/, '分类：')
+        .replace(/^chưa chọn \(Unknow\)$/, '未选择（未分类）')
+        .replace(/^lọc hạng mục:\s*$/, '筛选分类：')
+        .replace(/^(.+) · xuất lúc (.+)$/, '$1 · 导出于 $2')
+        .replace(/^xuất lúc (.+)$/, '导出于 $1')
+        .replace(/^(\S+) · làm mới ngay$/, '$1 · 立即更新')
+        .replace(/^\[Đồ ăn\](.*)$/, '[餐饮]$1')
+        .replace(/^\[Xăng xe\](.*)$/, '[交通]$1')
+        .replace(/^\[Mua sắm\](.*)$/, '[购物]$1')
+        .replace(/^\[Khác\](.*)$/, '[其他]$1')
+        .replace(/^\[Thêm quỹ\](.*)$/, '[收入]$1')
+        .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, '预算: $1 · 待办: $2 · 笔记: $3 · 植物: $4')
+        .replace(/^Eat: (\d+) · Drink: (\d+) · Watch: (\d+) · Listen: (\d+)$/, '美食: $1 · 饮品: $2 · 影视: $3 · 音乐: $4')
+        .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+)$/, '阅读: $1 · 回忆: $2 · 提醒: $3')
+        .replace(/^Read: (\d+) · Remember: (\d+)$/, '阅读: $1 · 回忆: $2')
+        .replace(/^1 ảnh khoảnh khắc$/, '1 张瞬间照片')
+        .replace(/^(\d+) ảnh khoảnh khắc$/, '$1 张瞬间照片')
+        .replace(/^(\d+) lời nhắc$/, '$1 条提醒')
+        .replace(/^(\d+) đang bật$/, '$1 条已开启')
+        .replace(/^mỗi (\d+) giờ · từ (\d{2}:\d{2})$/, '每 $1 小时 · 自 $2 起')
+        .replace(/^mỗi ngày · (\d{2}:\d{2})$/, '每天 · $1')
+        .replace(/^hàng tuần \((.+)\) · (\d{2}:\d{2})$/, (_, days, t) => {
+          const map = { T2: '周一', T3: '周二', T4: '周三', T5: '周四', T6: '周五', T7: '周六', CN: '周日' };
+          return `每周 (${days.split(', ').map((d) => map[d] || d).join('、')}) · ${t}`;
+        })
+        .replace(/^ngày (\d+) hàng tháng · (\d{2}:\d{2})$/, '每月 $1 日 · $2')
+        .replace(/^hàng năm (\d{2})\.(\d{2}) · (\d{2}:\d{2})$/, '每年 $2月$1日 · $3')
+        .replace(/^1 lần · (.+)$/, '仅一次 · $1')
+        .replace(/^tiếp: (.+)$/, '下次：$1');
     }
 
     return out === trimmed ? str : str.replace(trimmed, out);
@@ -565,7 +627,7 @@
   }
 
   function applyStaticDomLanguage() {
-    document.documentElement.lang = state.lang === 'en' ? 'en' : 'vi';
+    document.documentElement.lang = state.lang === 'en' ? 'en' : (state.lang === 'zh' ? 'zh-CN' : 'vi');
     BASE_CARDS.forEach((c) => {
       const pane = document.getElementById(c.elId);
       const h = pane?.querySelector('.hero-title');
@@ -3919,7 +3981,7 @@
       saveTmdbKey(data.tmdbKey);
     }
 
-    if (data.language === 'vi' || data.language === 'en' || data.language === 'bi') {
+    if (data.language === 'vi' || data.language === 'en' || data.language === 'zh' || data.language === 'bi') {
       state.lang = data.language;
       saveLanguage(state.lang);
       applyStaticDomLanguage();
@@ -4065,7 +4127,7 @@
   }
 
   function applyLanguageChange(nextLang) {
-    if (nextLang !== 'vi' && nextLang !== 'en' && nextLang !== 'bi') return;
+    if (nextLang !== 'vi' && nextLang !== 'en' && nextLang !== 'zh' && nextLang !== 'bi') return;
     state.lang = nextLang;
     saveLanguage(nextLang);
     applyStaticDomLanguage();
@@ -4078,7 +4140,10 @@
     renderOverviewGrid();
     updateBottomStamp();
     renderLanguageSheet();
-    showToast(nextLang === 'bi' ? 'Bilingual' : (nextLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : 'Switched to English'));
+    const toastMsg = nextLang === 'bi'
+      ? 'Bilingual'
+      : (nextLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : (nextLang === 'zh' ? '已切换为中文' : 'Switched to English'));
+    showToast(toastMsg);
   }
 
   function renderLanguageSheet() {
@@ -4086,6 +4151,7 @@
     const opts = [
       { id: 'vi', name: 'Tiếng Việt', desc: 'toàn bộ giao diện tiếng Việt' },
       { id: 'en', name: 'English',    desc: 'full English interface' },
+      { id: 'zh', name: '中文',       desc: 'toàn bộ giao diện tiếng Trung' },
       { id: 'bi', name: 'Bilingual',  desc: 'bản song ngữ gốc mặc định' }
     ];
     els.sheetBody.innerHTML = `
@@ -8288,8 +8354,8 @@
     if (perm === 'granted') {
       const opts = {
         body,
-        icon: './icon-192.png',
-        badge: './icon-192.png',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
         tag: isTest ? 'garden-test' : `garden-${rem.id}`,
         renotify: true,
         data: { cardId: 'garden', reminderId: rem?.id || '' }
