@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const APP_VERSION = 'V17';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -507,15 +508,21 @@
       return fetchItunesJsonp(country, entity, limit);
     };
 
-    const [vnSongs, vnAlbums] = await Promise.all([
-      queryItunes('vn', 'song', 10),
-      queryItunes('vn', 'album', 5)
+    const [vnAlbums, usAlbums, vnSongs, usSongs] = await Promise.all([
+      queryItunes('vn', 'album', 6),
+      queryItunes('us', 'album', 6),
+      queryItunes('vn', 'song', 8),
+      queryItunes('us', 'song', 6)
     ]);
 
-    let raw = [...vnSongs, ...vnAlbums];
-    if (raw.length < 4) {
-      const usSongs = await queryItunes('us', 'song', 8);
-      raw = [...raw, ...usSongs];
+    // Interleave Albums & Songs so famous albums (e.g. "SWAG - Justin Bieber") always show right at the top!
+    const allAlbums = [...vnAlbums, ...usAlbums];
+    const allSongs = [...vnSongs, ...usSongs];
+    const raw = [];
+    const maxLen = Math.max(allAlbums.length, allSongs.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (i < allAlbums.length) raw.push(allAlbums[i]);
+      if (i < allSongs.length) raw.push(allSongs[i]);
     }
 
     const seen = new Set();
@@ -885,6 +892,7 @@
     shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
     overviewGrid: document.getElementById('overviewGrid'),
+    appVersionTag: document.getElementById('appVersionTag'),
     btnOverviewSettings: document.getElementById('btnOverviewSettings'),
     overlay: document.getElementById('overlay'),
     sheetPanel: document.getElementById('sheetPanel'),
@@ -4889,9 +4897,13 @@
     }
   });
 
+  if (els.appVersionTag) els.appVersionTag.textContent = APP_VERSION;
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
     });
   }
 
