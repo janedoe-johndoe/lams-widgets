@@ -1,7 +1,8 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V31';
+  const APP_VERSION = 'V32';
+  const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -116,6 +117,423 @@
 
   function savePlaceCats() {
     try { localStorage.setItem(PLACE_CATS_KEY, JSON.stringify(state.placeCats)); } catch {}
+  }
+
+  function loadLanguage() {
+    try {
+      const v = localStorage.getItem(LANG_STORAGE_KEY);
+      return (v === 'vi' || v === 'en' || v === 'bi') ? v : 'bi';
+    } catch { return 'bi'; }
+  }
+
+  function saveLanguage(lang) {
+    try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch {}
+  }
+
+  const CARD_TITLES_I18N = {
+    budget:   { bi: 'Budget',             vi: 'Ngân sách',        en: 'Budget' },
+    todo:     { bi: 'To-do',              vi: 'Việc cần làm',     en: 'To-do' },
+    eat:      { bi: 'All I Can Eat',      vi: 'Hôm nay ăn gì',    en: 'All I Can Eat' },
+    drink:    { bi: 'All I Can Drink',    vi: 'Hôm nay uống gì',  en: 'All I Can Drink' },
+    watch:    { bi: 'All I Can Watch',    vi: 'Phim muốn xem',    en: 'All I Can Watch' },
+    listen:   { bi: 'All I Can Listen',   vi: 'Nhạc muốn nghe',   en: 'All I Can Listen' },
+    soul:     { bi: 'Water My Soul',      vi: 'Tưới mát tâm hồn', en: 'Water My Soul' },
+    read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read' },
+    remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember' },
+    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think' }
+  };
+
+  function getCardLabel(cardId) {
+    const entry = CARD_TITLES_I18N[cardId];
+    if (!entry) return '';
+    return entry[state?.lang || 'bi'] || entry.bi;
+  }
+
+  function getLanguageDisplayName(lang) {
+    if (lang === 'vi') return 'Tiếng Việt';
+    if (lang === 'en') return 'English';
+    return 'Bilingual';
+  }
+
+  // Exact UI dictionary: Bilingual ('bi') is the canonical baseline (returned untouched).
+  // Keys are exact baseline strings; values are [Tiếng Việt, English].
+  const I18N_EXACT = {
+    // Card titles & modal headers
+    'Budget': ['Ngân sách', 'Budget'],
+    'To-do': ['Việc cần làm', 'To-do'],
+    'All I Can Eat': ['Hôm nay ăn gì', 'All I Can Eat'],
+    'All I Can Drink': ['Hôm nay uống gì', 'All I Can Drink'],
+    'All I Can Watch': ['Phim muốn xem', 'All I Can Watch'],
+    'All I Can Listen': ['Nhạc muốn nghe', 'All I Can Listen'],
+    'Water My Soul': ['Tưới mát tâm hồn', 'Water My Soul'],
+    'All I Can Read': ['Sách & trích dẫn', 'All I Can Read'],
+    'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember'],
+    'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think'],
+
+    // Budget
+    'Thêm budget': ['Thêm ngân sách', 'Add budget'],
+    'Đồ ăn': ['Đồ ăn', 'Food'],
+    'Xăng xe': ['Xăng xe', 'Fuel'],
+    'Mua sắm': ['Mua sắm', 'Shopping'],
+    'Khác': ['Khác', 'Other'],
+    'Thêm quỹ': ['Thêm quỹ', 'Income'],
+    'note': ['ghi chú', 'note'],
+    'Reset': ['Đặt lại', 'Reset'],
+    'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0'],
+    'Oblivion': ['Xóa sạch', 'Oblivion'],
+    'toàn bộ data thu - chi tháng này sẽ bị xóa': ['toàn bộ dữ liệu thu - chi tháng này sẽ bị xóa', 'all income & expense entries this month will be deleted'],
+    'Thống kê': ['Thống kê', 'Statistics'],
+    'thu - chi theo tháng': ['thu - chi theo tháng', 'monthly income & expenses'],
+    'Thu': ['Thu', 'Income'],
+    'Chi': ['Chi', 'Expense'],
+    'Chênh lệch': ['Chênh lệch', 'Net balance'],
+    'Hạng mục chi': ['Hạng mục chi', 'Spending by category'],
+    'chưa có dữ liệu': ['chưa có dữ liệu', 'no data yet'],
+    'Budget đã về 0': ['Ngân sách đã về 0', 'Budget reset to 0'],
+
+    // To-do
+    'to-do': ['việc cần làm', 'to-do'],
+    'to-all': ['tất cả', 'to-all'],
+    'to-did': ['đã xong', 'to-did'],
+    'to-did ×': ['đã xong ×', 'to-did ×'],
+    'to-plan': ['lịch trình', 'to-plan'],
+    'to-done': ['tiến độ', 'to-done'],
+    'Your Achievement': ['Thành tích của bạn', 'Your Achievement'],
+    'to-doing': ['đang làm', 'to-doing'],
+    'daily': ['hàng ngày', 'daily'],
+    'to-morrow': ['ngày mai', 'to-morrow'],
+    'bắt đầu (tùy chọn)': ['bắt đầu (tùy chọn)', 'start time (optional)'],
+    'lịch ngày · tháng': ['lịch ngày · tháng', 'day & month calendar'],
+    'ngày · tuần · tháng': ['ngày · tuần · tháng', 'day · week · month'],
+    'tổng thành tích': ['tổng thành tích', 'total achievements'],
+    'Ngày': ['Ngày', 'Day'],
+    'Tuần': ['Tuần', 'Week'],
+    'Tháng': ['Tháng', 'Month'],
+    'hôm nay': ['hôm nay', 'today'],
+    'hôm qua': ['hôm qua', 'yesterday'],
+    'ngày mai': ['ngày mai', 'tomorrow'],
+    '1 tuần trước': ['1 tuần qua', 'past 7 days'],
+    '1 tháng trước': ['1 tháng qua', 'past 30 days'],
+    '1 năm trước': ['1 năm qua', 'past year'],
+    'chưa có to-do cho ngày này': ['chưa có việc nào cho ngày này', 'no tasks scheduled for this day'],
+    'T2': ['T2', 'Mon'],
+    'T3': ['T3', 'Tue'],
+    'T4': ['T4', 'Wed'],
+    'T5': ['T5', 'Thu'],
+    'T6': ['T6', 'Fri'],
+    'T7': ['T7', 'Sat'],
+    'CN': ['CN', 'Sun'],
+    'Đã thêm to-do': ['Đã thêm việc mới', 'Task added'],
+    'Đã xóa to-do': ['Đã xóa việc', 'Task deleted'],
+    'Đã bật daily': ['Đã bật lặp hàng ngày', 'Daily repeat enabled'],
+    'Đã tắt daily': ['Đã tắt lặp hàng ngày', 'Daily repeat disabled'],
+    'Đã chuyển sang ngày mai': ['Đã chuyển sang ngày mai', 'Moved to tomorrow'],
+
+    // All I Can ... Shared
+    'My Collections': ['Bộ sưu tập', 'My Collections'],
+    'My Favorite': ['Yêu thích', 'My Favorite'],
+    'My Favorite ♥': ['Yêu thích ♥', 'My Favorite ♥'],
+    'Unknow': ['Chưa rõ', 'Unknown'],
+    'Tất cả': ['Tất cả', 'All'],
+    'surprise me': ['chọn giúp tôi', 'surprise me'],
+    'Help-me IDK what to eat': ['Hôm nay ăn gì ngẫu nhiên?', 'Help me — IDK what to eat'],
+    'Help-me IDK what to drink': ['Hôm nay uống gì ngẫu nhiên?', 'Help me — IDK what to drink'],
+    'Help-me IDK what to watch': ['Hôm nay xem phim gì?', 'Help me — IDK what to watch'],
+    'Help-me IDK what to listen': ['Hôm nay nghe nhạc gì?', 'Help me — IDK what to listen'],
+    'Bốc quote ngẫu nhiên': ['Bốc trích dẫn ngẫu nhiên', 'Pick a random quote'],
+    'Time Capsule': ['Hộp ký ức ngẫu nhiên', 'Time Capsule'],
+    'Đã xóa gần đây': ['Đã xóa gần đây', 'Recently Deleted'],
+    'trống': ['trống', 'empty'],
+    'chưa có mục nào đã xóa gần đây': ['chưa có mục nào đã xóa gần đây', 'no recently deleted items'],
+    'khôi phục': ['khôi phục', 'restore'],
+    'xóa hẳn': ['xóa hẳn', 'delete forever'],
+    'bấm lần nữa để xóa tất cả vĩnh viễn': ['bấm lần nữa để xóa tất cả vĩnh viễn', 'tap again to permanently delete all'],
+    'Đã chuyển vào đã xóa gần đây': ['Đã chuyển vào đã xóa gần đây', 'Moved to Recently Deleted'],
+    'Đã khôi phục': ['Đã khôi phục', 'Restored'],
+    'Đã xóa vĩnh viễn': ['Đã xóa vĩnh viễn', 'Permanently deleted'],
+    'Đã dọn sạch thùng rác': ['Đã dọn sạch thùng rác', 'Trash emptied'],
+
+    // Place forms, search, photos, categories
+    'tên quán': ['tên quán', 'place name'],
+    'địa chỉ': ['địa chỉ', 'address'],
+    'giá': ['giá', 'price'],
+    'tên phim': ['tên phim', 'movie / show title'],
+    'nền tảng / nơi xem': ['nền tảng / nơi xem', 'platform / where to watch'],
+    'năm / thời lượng': ['năm / thời lượng', 'year / runtime'],
+    'note / cảm nhận': ['ghi chú / cảm nhận', 'notes / review'],
+    'tên bài hát / album': ['tên bài hát / album', 'song / album title'],
+    'nghệ sĩ / ca sĩ': ['nghệ sĩ / ca sĩ', 'artist'],
+    'album / năm': ['album / năm', 'album / year'],
+    'note / mood': ['ghi chú / tâm trạng', 'notes / mood'],
+    'tên sách / tiêu đề': ['tên sách / tiêu đề', 'book / title'],
+    'tác giả / nguồn': ['tác giả / nguồn', 'author / source'],
+    'trang / năm (tùy chọn)': ['trang / năm (tùy chọn)', 'page / year (optional)'],
+    'trích dẫn / câu quote / đoạn thơ...': ['trích dẫn / câu hay / đoạn thơ...', 'quote / passage / poem...'],
+    'tên khoảnh khắc': ['tên khoảnh khắc', 'memory title'],
+    'địa điểm (tùy chọn)': ['địa điểm (tùy chọn)', 'location (optional)'],
+    'ngày · giờ': ['ngày · giờ', 'date · time'],
+    'tìm phim / anime trên mạng...': ['tìm phim / anime trên mạng...', 'search movies / anime online...'],
+    'tìm bài hát / album trên mạng...': ['tìm bài hát / album trên mạng...', 'search songs / albums online...'],
+    'tìm': ['tìm', 'search'],
+    'đang tìm kiếm...': ['đang tìm kiếm...', 'searching...'],
+    'không tìm thấy kết quả': ['không tìm thấy kết quả', 'no results found'],
+    'không tìm thấy kết quả phù hợp': ['không tìm thấy kết quả phù hợp', 'no matching results'],
+    'tìm theo tên hoặc ghi chú...': ['tìm theo tên hoặc ghi chú...', 'search by name or note...'],
+    'tải ảnh': ['tải ảnh', 'upload photo'],
+    'chụp ảnh': ['chụp ảnh', 'take photo'],
+    'chụp ảnh nhanh': ['chụp ảnh nhanh', 'quick snap'],
+    'thumb': ['bìa', 'cover'],
+    'ảnh bìa ✓': ['ảnh bìa ✓', 'cover ✓'],
+    'đặt làm bìa': ['đặt làm bìa', 'set as cover'],
+    'tùy chỉnh hạng mục': ['tùy chỉnh hạng mục', 'manage categories'],
+    'chưa có hạng mục nào': ['chưa có hạng mục nào', 'no categories yet'],
+    'tên hạng mục mới...': ['tên hạng mục mới...', 'new category name...'],
+    'thêm hạng mục mới...': ['thêm hạng mục mới...', 'add new category...'],
+    'thêm': ['thêm', 'add'],
+    'Hạng mục đã tồn tại': ['Hạng mục đã tồn tại', 'Category already exists'],
+    'Đã đổi tên hạng mục': ['Đã đổi tên hạng mục', 'Category renamed'],
+    'chưa có quán nào': ['chưa có quán nào', 'no places saved yet'],
+    'chưa lưu quán nào': ['chưa lưu quán nào', 'no places saved yet'],
+    'chưa có phim nào': ['chưa có phim nào', 'no movies saved yet'],
+    'chưa lưu phim nào': ['chưa lưu phim nào', 'no movies saved yet'],
+    'chưa có bài nhạc nào': ['chưa có bài nhạc nào', 'no music saved yet'],
+    'chưa lưu bài nhạc nào': ['chưa lưu bài nhạc nào', 'no music saved yet'],
+    'chưa có sách hay quote nào': ['chưa có sách hay trích dẫn nào', 'no books or quotes yet'],
+    'chưa lưu sách hay quote nào': ['chưa lưu sách hay trích dẫn nào', 'no books or quotes yet'],
+    'chưa lưu kỷ niệm nào': ['chưa lưu kỷ niệm nào', 'no memories saved yet'],
+
+    // Common actions & popups
+    'Sửa': ['Sửa', 'Edit'],
+    'sửa': ['sửa', 'edit'],
+    'Xóa': ['Xóa', 'Delete'],
+    'xóa': ['xóa', 'delete'],
+    'đóng': ['đóng', 'close'],
+    'chia sẻ': ['chia sẻ', 'share'],
+    'quay lại': ['quay lại', 'spin again'],
+    'câu khác': ['câu khác', 'another quote'],
+    'ký ức khác': ['ký ức khác', 'another memory'],
+    'lưu': ['lưu', 'save'],
+    'Đã lưu': ['Đã lưu', 'Saved'],
+    'Đã cập nhật': ['Đã cập nhật', 'Updated'],
+    'Đã xóa': ['Đã xóa', 'Deleted'],
+    'Đã đổi ảnh bìa': ['Đã đổi ảnh bìa', 'Cover photo updated'],
+    'Đang tạo thẻ ảnh...': ['Đang tạo thẻ ảnh...', 'Creating share card...'],
+    'Đã lưu ảnh thẻ': ['Đã lưu ảnh thẻ', 'Share card saved'],
+    'Không tạo được ảnh chia sẻ': ['Không tạo được ảnh chia sẻ', 'Could not create share card'],
+
+    // Water My Soul
+    'water your soul': ['tưới mát tâm hồn', 'water your soul'],
+    'water your soul with little happy moments': ['tưới mát tâm hồn bằng những niềm vui nhỏ', 'water your soul with little happy moments'],
+    'trồng chậu mới': ['trồng chậu mới', 'plant a new pot'],
+    'hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...': ['hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng...', 'what made you smile or feel grateful today...'],
+    'chỉnh sửa khoảnh khắc': ['chỉnh sửa khoảnh khắc', 'edit moment'],
+    'tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh': ['tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh', 'adjust date, note, and photos'],
+    'ghi chú khoảnh khắc...': ['ghi chú khoảnh khắc...', 'moment note...'],
+    'Plant Gallery': ['Vườn cây của bạn', 'Plant Gallery'],
+    'Nhật ký chậu hiện tại': ['Nhật ký chậu hiện tại', 'Current plant journal'],
+    'cây trong vườn': ['cây trong vườn', 'plants grown'],
+    'happy moments': ['khoảnh khắc vui', 'happy moments'],
+    'chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé': ['chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé', 'no grown plants yet · keep watering your current pot'],
+    'chưa có khoảnh khắc nào tưới cho chậu này': ['chưa có khoảnh khắc nào tưới cho chậu này', 'no moments watered for this plant yet'],
+    'tưới tiếp cây này': ['tưới tiếp cây này', 'keep watering this plant'],
+    'xóa chậu cây': ['xóa chậu cây', 'delete plant'],
+    'đặt tên': ['đặt tên', 'name'],
+    'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant'],
+    'tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)': ['tên riêng hiển thị trong vườn cây (để trống nếu muốn bỏ tên)', 'custom name shown in Plant Gallery (leave blank to clear)'],
+    'nhập tên chậu cây...': ['nhập tên chậu cây...', 'enter a plant name...'],
+    'Xóa chậu cây này?': ['Xóa chậu cây này?', 'Delete this plant?'],
+    'toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn': ['toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn', 'all notes, photos, and data for this plant will be permanently deleted'],
+    '+1 vạch nước vào bình': ['+1 vạch nước vào bình', '+1 water added to can'],
+    'Bấm nút giọt nước để thêm khoảnh khắc trước nhé': ['Bấm nút giọt nước để thêm khoảnh khắc trước nhé', 'Tap the water drop to log a happy moment first'],
+    'Đã gieo chậu cây mới': ['Đã gieo chậu cây mới', 'Planted a new seed'],
+    'Đã cập nhật khoảnh khắc': ['Đã cập nhật khoảnh khắc', 'Moment updated'],
+    'Đã chuyển sang tưới tiếp cây này': ['Đã chuyển sang tưới tiếp cây này', 'Switched to watering this plant'],
+    'Đã lưu tên chậu cây': ['Đã lưu tên chậu cây', 'Plant name saved'],
+    'Đã bỏ tên chậu cây': ['Đã bỏ tên chậu cây', 'Plant name cleared'],
+    'Đã xóa chậu cây': ['Đã xóa chậu cây', 'Plant deleted'],
+
+    // All I Can Think
+    'All My Thoughts': ['Tất cả suy nghĩ', 'All My Thoughts'],
+    '← All My Thoughts': ['← Tất cả suy nghĩ', '← All My Thoughts'],
+    'đang nghĩ gì lúc này...': ['đang nghĩ gì lúc này...', 'what is on your mind right now...'],
+    'tìm ghi chú...': ['tìm ghi chú...', 'search notes...'],
+    'chưa có ghi chú nào': ['chưa có ghi chú nào', 'no notes yet'],
+    'không tìm thấy ghi chú phù hợp': ['không tìm thấy ghi chú phù hợp', 'no matching notes found'],
+    'Ghi chú': ['Ghi chú', 'Notes'],
+    'Đã xóa ghi chú': ['Đã xóa ghi chú', 'Note deleted'],
+
+    // Settings, Backup & Language
+    'Language': ['Ngôn ngữ', 'Language'],
+    'chọn ngôn ngữ hiển thị': ['chọn ngôn ngữ hiển thị', 'choose display language'],
+    'bản song ngữ gốc mặc định': ['bản song ngữ gốc mặc định', 'original bilingual default'],
+    'toàn bộ giao diện tiếng Việt': ['toàn bộ giao diện tiếng Việt', 'full Vietnamese interface'],
+    'full English interface': ['toàn bộ giao diện tiếng Anh', 'full English interface'],
+    'tải thông tin': ['tải thông tin', 'export backup'],
+    'lưu tệp vào Tệp / iCloud': ['lưu tệp vào Tệp / iCloud', 'save file to Files / iCloud'],
+    'dán thông tin': ['dán thông tin', 'import backup'],
+    'chọn tệp khôi phục 100%': ['chọn tệp khôi phục 100%', 'pick file to restore 100%'],
+    'TMDB Key (phim)': ['Khóa TMDB (phim)', 'TMDB Key (movies)'],
+    'TMDB API Key (Phim)': ['Khóa TMDB API (Phim)', 'TMDB API Key (Movies)'],
+    'dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)': [
+      'dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)',
+      'paste a free API key from themoviedb.org for richer movie search (leave blank to use built-in free sources)'
+    ],
+    'dán TMDB API key...': ['dán TMDB API key...', 'paste TMDB API key...'],
+    'đã gắn ✓': ['đã gắn ✓', 'connected ✓'],
+    'tùy chọn': ['tùy chọn', 'optional'],
+    'cập nhật bản mới': ['cập nhật bản mới', 'check for updates'],
+    'Khôi phục dữ liệu từ tệp?': ['Khôi phục dữ liệu từ tệp?', 'Restore data from file?'],
+    'đang chép...': ['đang chép...', 'restoring...'],
+    'Đã xuất tệp sao lưu': ['Đã xuất tệp sao lưu', 'Backup file exported'],
+    'Đã tải tệp sao lưu': ['Đã tải tệp sao lưu', 'Backup file downloaded'],
+    'Đã khôi phục 100% dữ liệu': ['Đã khôi phục 100% dữ liệu', '100% of data restored'],
+    'Lỗi khi khôi phục dữ liệu': ['Lỗi khi khôi phục dữ liệu', 'Restore failed'],
+    'Tệp không đúng định dạng sao lưu': ['Tệp không đúng định dạng sao lưu', 'Invalid backup file format'],
+    'Không đọc được tệp sao lưu': ['Không đọc được tệp sao lưu', 'Could not read backup file'],
+    'Đã lưu TMDB Key': ['Đã lưu khóa TMDB', 'TMDB Key saved'],
+    'Đã xóa TMDB Key': ['Đã xóa khóa TMDB', 'TMDB Key removed'],
+    'Đang tải bản mới nhất...': ['Đang tải bản mới nhất...', 'Loading latest version...'],
+    'Đã đổi ngôn ngữ': ['Đã chuyển sang Tiếng Việt', 'Switched to English'],
+    'Phim bộ': ['Phim bộ', 'TV Series'],
+    'Phim lẻ': ['Phim lẻ', 'Movie'],
+    'Nhạc': ['Nhạc', 'Music'],
+    'Album': ['Album', 'Album']
+  };
+
+  const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function tr(str) {
+    if (typeof str !== 'string') return str;
+    const lang = state?.lang || 'bi';
+    if (lang === 'bi') return str;
+    const trimmed = str.trim();
+    if (!trimmed) return str;
+
+    const exact = I18N_EXACT[trimmed];
+    if (exact) {
+      const rep = lang === 'vi' ? exact[0] : exact[1];
+      return str.replace(trimmed, rep);
+    }
+
+    let out = trimmed;
+    if (lang === 'vi') {
+      out = out
+        .replace(/^To-Done:\s*(\d+)$/, 'Đã xong: $1')
+        .replace(/^Oblivion tháng (\d+)\?$/, 'Xóa sạch tháng $1?')
+        .replace(/^(.*?) · water your soul with little happy moments$/, '$1 · tưới mát tâm hồn bằng những niềm vui nhỏ')
+        .replace(/^sửa tên hoặc xóa · mục không có hạng mục sẽ tự xếp vào Unknow$/, 'sửa tên hoặc xóa · mục chưa phân loại sẽ tự xếp vào Chưa rõ')
+        .replace(/^chưa chọn \(Unknow\)$/, 'chưa chọn (Chưa rõ)')
+        .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, 'Ngân sách: $1 · Việc: $2 · Suy nghĩ: $3 · Cây: $4')
+        .replace(/^Eat: (\d+) · Drink: (\d+) · Watch: (\d+) · Listen: (\d+)$/, 'Ăn: $1 · Uống: $2 · Phim: $3 · Nhạc: $4')
+        .replace(/^Read: (\d+) · Remember: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2');
+    } else if (lang === 'en') {
+      out = out
+        .replace(/^(\d+) việc$/, (_, n) => `${n} ${n === '1' ? 'task' : 'tasks'}`)
+        .replace(/^(\d+) xong$/, '$1 done')
+        .replace(/^(\d+) ghi chú$/, (_, n) => `${n} ${n === '1' ? 'note' : 'notes'}`)
+        .replace(/^(\d+) cây đã lưu$/, (_, n) => `${n} ${n === '1' ? 'plant' : 'plants'} saved`)
+        .replace(/^(\d+) khoảnh khắc$/, (_, n) => `${n} ${n === '1' ? 'moment' : 'moments'}`)
+        .replace(/^(\d+) khoảnh khắc đã tưới$/, (_, n) => `${n} ${n === '1' ? 'moment' : 'moments'} watered`)
+        .replace(/^nở hoa (.+) · (\d+) khoảnh khắc$/, (_, dt, n) => `bloomed ${dt} · ${n} ${n === '1' ? 'moment' : 'moments'}`)
+        .replace(/^(\d+) giọt$/, (_, n) => `${n} ${n === '1' ? 'drop' : 'drops'}`)
+        .replace(/^(\d+) mục$/, (_, n) => `${n} ${n === '1' ? 'item' : 'items'}`)
+        .replace(/^xóa hẳn tất cả \((\d+)\)$/, 'delete all permanently ($1)')
+        .replace(/^xóa lúc (.+)$/, 'deleted $1')
+        .replace(/^(.+) · xóa lúc (.+)$/, '$1 · deleted $2')
+        .replace(/^Tháng (\d+) · (\d{4})$/, (_, m, y) => `${EN_MONTHS[parseInt(m, 10) - 1] || `Month ${m}`} · ${y}`)
+        .replace(/^Tháng (\d+)$/, (_, m) => EN_MONTHS[parseInt(m, 10) - 1] || `Month ${m}`)
+        .replace(/^Tuần (\d+) · (\d{4})$/, 'Week $1 · $2')
+        .replace(/^Chi tiết \((\d+)\)$/, 'Details ($1)')
+        .replace(/^xóa toàn bộ tháng (\d+)$/, 'clear all of month $1')
+        .replace(/^Oblivion tháng (\d+)\?$/, 'Oblivion month $1?')
+        .replace(/^Đã xóa tháng (\d+)$/, 'Cleared month $1')
+        .replace(/^Đã thêm: (.+)$/, 'Added: $1')
+        .replace(/^Đã xóa: (.+)$/, 'Deleted: $1')
+        .replace(/^Đã lên lịch (.+)$/, 'Scheduled for $1')
+        .replace(/^"(.+)" là mục mặc định$/, '"$1" is a built-in category')
+        .replace(/^sửa tên hoặc xóa · mục không có hạng mục sẽ tự xếp vào Unknow$/, 'rename or delete · uncategorized items go to Unknown')
+        .replace(/^hạng mục:\s*$/, 'category: ')
+        .replace(/^chưa chọn \(Unknow\)$/, 'none (Unknown)')
+        .replace(/^lọc hạng mục:\s*$/, 'filter: ')
+        .replace(/^(.+) · xuất lúc (.+)$/, '$1 · exported $2')
+        .replace(/^xuất lúc (.+)$/, 'exported $1')
+        .replace(/^(\S+) · làm mới ngay$/, '$1 · refresh now')
+        .replace(/^\[Đồ ăn\](.*)$/, '[Food]$1')
+        .replace(/^\[Xăng xe\](.*)$/, '[Fuel]$1')
+        .replace(/^\[Mua sắm\](.*)$/, '[Shopping]$1')
+        .replace(/^\[Khác\](.*)$/, '[Other]$1')
+        .replace(/^\[Thêm quỹ\](.*)$/, '[Income]$1')
+        .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, 'Budget: $1 · To-do: $2 · Think: $3 · Plants: $4')
+        .replace(/^1 ảnh khoảnh khắc$/, '1 moment photo')
+        .replace(/^(\d+) ảnh khoảnh khắc$/, '$1 moment photos');
+    }
+
+    return out === trimmed ? str : str.replace(trimmed, out);
+  }
+
+  const I18N_SKIP_SELECTOR = [
+    '.tx-note', '.todo-card-text', '.plan-todo-text', '.place-name', '.place-price',
+    '.detail-name', '.detail-addr', '.detail-note', '.think-text', '.thought-gal-text',
+    '.thought-detail-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
+    '.collection-name', '.trash-name', '.cat-mgr-name', '.orbit-ring', '.media-res-title',
+    '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name'
+  ].join(',');
+
+  let isTranslatingDom = false;
+  function translateDomTree(root) {
+    if (!root || (state?.lang || 'bi') === 'bi' || isTranslatingDom) return;
+    isTranslatingDom = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE' || parent.tagName === 'TEXTAREA') continue;
+        if (parent.closest(I18N_SKIP_SELECTOR)) continue;
+        const orig = node.nodeValue;
+        if (!orig || !orig.trim()) continue;
+        const next = tr(orig);
+        if (next !== orig) node.nodeValue = next;
+      }
+      if (root.querySelectorAll) {
+        root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((inp) => {
+          const ph = inp.getAttribute('placeholder');
+          if (!ph) return;
+          const nextPh = tr(ph);
+          if (nextPh !== ph) inp.setAttribute('placeholder', nextPh);
+        });
+      }
+    } finally {
+      isTranslatingDom = false;
+    }
+  }
+
+  function applyStaticDomLanguage() {
+    document.documentElement.lang = state.lang === 'en' ? 'en' : 'vi';
+    BASE_CARDS.forEach((c) => {
+      const pane = document.getElementById(c.elId);
+      const h = pane?.querySelector('.hero-title');
+      if (h) h.textContent = getCardLabel(c.id);
+    });
+    if (els.btnSurpriseMe) els.btnSurpriseMe.textContent = tr('surprise me');
+    if (els.btnClearTodoFilter) els.btnClearTodoFilter.textContent = tr('to-did ×');
+  }
+
+  function initLanguageObserver() {
+    if (typeof MutationObserver === 'undefined') return;
+    const targets = [
+      els.sheetBody, els.modalBody, els.winnerCard, els.shareCard,
+      els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList
+    ].filter(Boolean);
+    const observer = new MutationObserver((mutations) => {
+      if ((state?.lang || 'bi') === 'bi' || isTranslatingDom) return;
+      const roots = new Set();
+      mutations.forEach((m) => {
+        if (m.target && m.target.nodeType === 1) roots.add(m.target);
+      });
+      roots.forEach((r) => translateDomTree(r));
+    });
+    targets.forEach((el) => observer.observe(el, { childList: true, subtree: true }));
   }
 
   function loadTmdbKey() {
@@ -942,6 +1360,7 @@
 
   /* ==================== STATE ==================== */
   let state = {
+    lang: loadLanguage(),
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     todoItems: loadTodoItems(),
@@ -1169,7 +1588,7 @@
 
   let toastTimer = null;
   function showToast(message) {
-    els.toast.textContent = message;
+    els.toast.textContent = tr(String(message || ''));
     els.toast.classList.add('is-visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 1700);
@@ -1272,11 +1691,11 @@
       els.bottomStamp.textContent = String(getCurrentMonthInfo().month);
     } else if (id === 'todo') {
       const todayDone = getTodayTodos().filter((t) => t.done).length;
-      els.bottomStamp.textContent = `To-Done: ${todayDone}`;
+      els.bottomStamp.textContent = tr(`To-Done: ${todayDone}`);
     } else if (id === 'soul') {
-      els.bottomStamp.textContent = 'water your soul with little happy moments';
+      els.bottomStamp.textContent = tr('water your soul with little happy moments');
     } else if (id === 'think') {
-      els.bottomStamp.textContent = `${state.thinkItems.length} ghi chú`;
+      els.bottomStamp.textContent = tr(`${state.thinkItems.length} ghi chú`);
     } else {
       els.bottomStamp.textContent = '';
     }
@@ -1378,7 +1797,7 @@
   function renderOverviewGrid() {
     els.overviewGrid.innerHTML = CARDS.map((card, idx) => `
       <button type="button" class="overview-tile ${idx === state.activeCard ? 'is-current' : ''}" data-ov-card="${idx}" style="background:${card.themeColor};color:${card.ink};">
-        <span>${escapeHtml(card.label)}</span>
+        <span>${escapeHtml(getCardLabel(card.id))}</span>
       </button>
     `).join('');
 
@@ -3302,6 +3721,7 @@
         cardOrder: CARDS.map((c) => c.id),
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
+        language: state.lang,
         soul: state.soul,
         thinkItems: state.thinkItems,
         places: {
@@ -3423,6 +3843,12 @@
 
     if (typeof data.tmdbKey === 'string') {
       saveTmdbKey(data.tmdbKey);
+    }
+
+    if (data.language === 'vi' || data.language === 'en' || data.language === 'bi') {
+      state.lang = data.language;
+      saveLanguage(state.lang);
+      applyStaticDomLanguage();
     }
 
     if (data.soul && typeof data.soul === 'object') {
@@ -3556,10 +3982,60 @@
     setTimeout(() => document.getElementById('tmdbKeyInput')?.focus(), 80);
   }
 
+  function applyLanguageChange(nextLang) {
+    if (nextLang !== 'vi' && nextLang !== 'en' && nextLang !== 'bi') return;
+    state.lang = nextLang;
+    saveLanguage(nextLang);
+    applyStaticDomLanguage();
+    renderBudget();
+    renderTodos();
+    renderSoulCard(false);
+    renderThinks();
+    PLACE_KINDS.forEach((k) => renderPlaces(k));
+    renderOverviewGrid();
+    updateBottomStamp();
+    renderLanguageSheet();
+    showToast(nextLang === 'bi' ? 'Bilingual' : (nextLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : 'Switched to English'));
+  }
+
+  function renderLanguageSheet() {
+    const cur = state.lang || 'bi';
+    const opts = [
+      { id: 'vi', name: 'Tiếng Việt', desc: 'toàn bộ giao diện tiếng Việt' },
+      { id: 'en', name: 'English',    desc: 'full English interface' },
+      { id: 'bi', name: 'Bilingual',  desc: 'bản song ngữ gốc mặc định' }
+    ];
+    els.sheetBody.innerHTML = `
+      <div class="cat-mgr-head" style="color:var(--ink);">
+        <h3 class="cat-mgr-title">Language</h3>
+        <div class="cat-mgr-sub">chọn ngôn ngữ hiển thị</div>
+      </div>
+      <div class="menu-list">
+        ${opts.map((o) => `
+          <button type="button" class="menu-item" data-pick-lang="${o.id}" style="${cur === o.id ? 'border-color:#141416;background:#F3F3F5;' : ''}">
+            <span class="menu-item-name">${o.name}${cur === o.id ? ' ✓' : ''}</span>
+            <span class="menu-item-desc">${o.desc}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px;">
+        <button type="button" id="langBackBtn" class="btn-icon-cancel" aria-label="Quay lại">${ICON_CLOSE}</button>
+      </div>
+    `;
+    els.sheetBody.querySelectorAll('[data-pick-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => applyLanguageChange(btn.dataset.pickLang));
+    });
+    document.getElementById('langBackBtn')?.addEventListener('click', renderBackupSheet);
+  }
+
   function renderBackupSheet() {
     const hasTmdb = Boolean(loadTmdbKey());
     els.sheetBody.innerHTML = `
       <div class="menu-list">
+        <button type="button" id="btnLangConfig" class="menu-item">
+          <span class="menu-item-name">Language</span>
+          <span class="menu-item-desc">${getLanguageDisplayName(state.lang)}</span>
+        </button>
         <button type="button" id="btnExportBackup" class="menu-item">
           <span class="menu-item-name">tải thông tin</span>
           <span class="menu-item-desc">lưu tệp vào Tệp / iCloud</span>
@@ -3579,6 +4055,8 @@
         </button>
       </div>
     `;
+
+    document.getElementById('btnLangConfig').addEventListener('click', renderLanguageSheet);
 
     document.getElementById('btnExportBackup').addEventListener('click', () => {
       exportAllDataToFile();
@@ -3941,7 +4419,7 @@
 
   /* ==================== FULL-SCREEN MODALS ==================== */
   function showModal(title, modalTheme = 'budget', options = {}) {
-    els.modalTitle.textContent = title;
+    els.modalTitle.textContent = tr(title);
     els.modalView.classList.remove(
       'is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal',
       'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal'
@@ -4446,7 +4924,7 @@
     ctx.font = `700 24px ${mono}`;
     ctx.fillStyle = cfg.muted;
     ctx.textBaseline = 'top';
-    ctx.fillText(cfg.title.toUpperCase(), leftX, y + 4);
+    ctx.fillText(getCardLabel(kind).toUpperCase(), leftX, y + 4);
     if (p.favorite) {
       ctx.font = `700 32px -apple-system, BlinkMacSystemFont, sans-serif`;
       ctx.fillStyle = '#F43F7A';
@@ -7703,6 +8181,8 @@
 
   state.soul = loadSoulState();
   state.thinkItems = loadThinkItems();
+  initLanguageObserver();
+  applyStaticDomLanguage();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoDragEngine();
