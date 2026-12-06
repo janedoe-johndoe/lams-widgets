@@ -14,42 +14,23 @@
   <script>
     (function () {
       try {
-        var map = {
-          budget: ['#FFFFFF', ''],
-          todo: ['#FBF6E2', 'theme-todo'],
-          eat: ['#FDF0EC', 'theme-eat'],
-          drink: ['#EDF6FC', 'theme-drink'],
-          watch: ['#F3EFFC', 'theme-watch'],
-          listen: ['#EEF8F2', 'theme-listen'],
-          soul: ['#F2F6EA', 'theme-soul'],
-          read: ['#F9F3E8', 'theme-read'],
-          remember: ['#FAF0F4', 'theme-remember'],
-          think: ['#F2F4F8', 'theme-think'],
-          garden: ['#EAF3F0', 'theme-garden']
-        };
-        var raw = localStorage.getItem('lams_card_order_v1');
-        var ids = raw ? JSON.parse(raw) : null;
-        var first = (Array.isArray(ids) && ids[0] && map[ids[0]]) ? map[ids[0]] : map.budget;
-        var color = first[0];
-        var cls = first[1];
         var meta = document.getElementById('themeColorMeta');
-        if (meta) meta.setAttribute('content', color);
-        document.documentElement.style.backgroundColor = color;
-        document.documentElement.style.setProperty('--splash-bg', color);
-        document.documentElement.style.setProperty('--active-bg', color);
-        if (cls) document.documentElement.classList.add(cls);
+        if (meta) meta.setAttribute('content', '#FFFFFF');
+        document.documentElement.style.backgroundColor = '#FFFFFF';
+        document.documentElement.style.setProperty('--splash-bg', '#FFFFFF');
+        document.documentElement.style.setProperty('--active-bg', '#FFFFFF');
       } catch (e) {}
     })();
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=43" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=43" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=43" />
+  <link rel="manifest" href="./manifest.json?v=44" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=44" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=44" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=44" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -260,10 +241,10 @@
         <div id="thinkList" class="think-list" aria-label="Danh sách suy nghĩ"></div>
       </section>
 
-      <!-- ==================== CARD 11: THE SOUL GARDENIN' ==================== -->
-      <section id="cardGarden" class="card-pane is-hidden-right" data-card-index="10" aria-label="the Soul Gardenin’">
+      <!-- ==================== CARD 11: LITTLE REMINDER ==================== -->
+      <section id="cardGarden" class="card-pane is-hidden-right" data-card-index="10" aria-label="little reminder">
         <div class="hero">
-          <h1 class="hero-title is-garden-title">the Soul Gardenin’</h1>
+          <h1 class="hero-title is-garden-title">little reminder</h1>
 
           <div class="todo-add-wrap">
             <button id="btnAddGarden" type="button" class="tactile-circle-btn is-garden-circle" aria-label="Thêm lời nhắc">
@@ -390,7 +371,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V43</div>
+      <div id="appVersionTag" class="overview-version">V44</div>
       <div class="overview-footer-btns">
         <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -464,9 +445,20 @@
     </div>
   </div>
 
+  <!-- Gentle 3-day Water My Soul Reminder Banner -->
+  <div id="soulRemindBanner" class="soul-remind-banner is-gone" role="status" aria-live="polite" aria-hidden="true">
+    <button type="button" id="btnSoulRemindOpen" class="soul-remind-open">
+      <span class="soul-remind-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C12 2.7 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.7 12 2.7Z"/><path d="M9.5 15.2a2.7 2.7 0 0 0 2.7 2.6" opacity="0.6"/></svg>
+      </span>
+      <span id="soulRemindText" class="soul-remind-text"></span>
+    </button>
+    <button type="button" id="btnSoulRemindClose" class="soul-remind-close" aria-label="Đóng">×</button>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=43"></script>
+  <script src="./app.js?v=44"></script>
 </body>
 </html>

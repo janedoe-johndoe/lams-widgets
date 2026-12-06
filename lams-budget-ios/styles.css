@@ -119,8 +119,8 @@ body.no-bg-transition .bg-layer {
   top: 0;
   left: 0;
   right: 0;
-  height: max(env(safe-area-inset-top), 2px);
-  z-index: 65;
+  height: max(env(safe-area-inset-top), 4px);
+  z-index: 88;
   pointer-events: none;
 }
 .top-edge-fill {
@@ -156,7 +156,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   bottom: -60px;
   left: 0;
   z-index: 120;
-  background: var(--splash-bg, var(--bg));
+  background: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -170,7 +170,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   font-size: 16px;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: var(--ink);
+  color: #141416;
   opacity: 0;
   transform: translateY(16px);
   animation: splashFloatUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
@@ -245,6 +245,10 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
               filter 0.4s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter, transform;
+}
+
+.card-pane.is-instant {
+  transition: none !important;
 }
 
 .card-pane.is-active {
@@ -1576,6 +1580,17 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 
 .overview-screen.is-gone {
   display: none;
+}
+
+.overview-screen.is-fast-close {
+  top: env(safe-area-inset-top);
+  background: transparent !important;
+  transition: opacity 0.14s ease, visibility 0s linear 0.14s;
+}
+.overview-screen.is-fast-close .overview-inner {
+  transform: scale(1.02);
+  filter: none;
+  transition: transform 0.14s ease;
 }
 
 .overview-screen.is-open {
@@ -4274,6 +4289,88 @@ textarea.field-place { resize: none; min-height: 64px; }
   white-space: nowrap;
 }
 .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ==================== GENTLE 3-DAY WATER MY SOUL REMINDER BANNER ==================== */
+.soul-remind-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  width: min(360px, calc(100vw - 28px));
+  z-index: 98;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 10px 11px 13px;
+  border-radius: 18px;
+  background: rgba(249, 251, 245, 0.96);
+  border: 1px solid rgba(77, 139, 76, 0.22);
+  box-shadow: 0 12px 30px rgba(34, 48, 28, 0.14), inset 0 1px 0 #FFFFFF;
+  color: var(--ink-soul);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.26s;
+}
+.soul-remind-banner.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+  transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+.soul-remind-open {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.soul-remind-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #EAF4FB;
+  color: #348AC7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.soul-remind-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.soul-remind-text {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--ink-soul);
+}
+.soul-remind-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(34, 48, 28, 0.07);
+  color: var(--muted-soul);
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.soul-remind-close:active {
+  transform: scale(0.9);
+}
 
 /* ==================== CARD 11: THE SOUL GARDENIN' (SELF REMINDERS) ==================== */
 .todo-filter-chip.is-garden-chip {

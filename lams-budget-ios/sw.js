@@ -1,13 +1,13 @@
-const CACHE_NAME = 'lams-budget-v43';
+const CACHE_NAME = 'lams-budget-v44';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=43',
-  './app.js?v=43',
-  './manifest.json?v=43',
-  './icons/icon-192.png?v=43',
-  './icons/icon-512.png?v=43',
-  './icons/apple-touch-icon.png?v=43'
+  './styles.css?v=44',
+  './app.js?v=44',
+  './manifest.json?v=44',
+  './icons/icon-192.png?v=44',
+  './icons/icon-512.png?v=44',
+  './icons/apple-touch-icon.png?v=44'
 ];
 
 self.addEventListener('install', (event) => {
@@ -68,7 +68,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetCard = (event.notification.data && event.notification.data.card) ? event.notification.data.card : 'garden';
+  const targetCard = (event.notification.data && (event.notification.data.cardId || event.notification.data.card)) || 'garden';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
       for (const client of clientsList) {

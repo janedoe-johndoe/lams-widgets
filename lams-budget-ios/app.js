@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V43';
+  const APP_VERSION = 'V44';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -54,7 +54,7 @@
     { id: 'read',     label: 'All I Can Read',     elId: 'cardRead',     themeClass: 'theme-read',     themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216' },
     { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
     { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' },
-    { id: 'garden',   label: 'the Soul Gardenin’', elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' }
+    { id: 'garden',   label: 'little reminder',    elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' }
   ];
 
   function loadOrderedCards() {
@@ -143,7 +143,7 @@
     read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read',     zh: '阅读与摘录' },
     remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember', zh: '珍藏回忆' },
     think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think',    zh: '随手笔记' },
-    garden:   { bi: 'the Soul Gardenin’', vi: 'Chăm sóc tâm hồn', en: 'the Soul Gardenin’', zh: '心灵花园' }
+    garden:   { bi: 'little reminder',    vi: 'nhắc nhở nhỏ',     en: 'little reminder',    zh: '小小提醒' }
   };
 
   function getCardLabel(cardId) {
@@ -173,7 +173,12 @@
     'All I Can Read': ['Sách & trích dẫn', 'All I Can Read', '阅读与摘录'],
     'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember', '珍藏回忆'],
     'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think', '随手笔记'],
-    'the Soul Gardenin’': ['Chăm sóc tâm hồn', 'the Soul Gardenin’', '心灵花园'],
+    'little reminder': ['nhắc nhở nhỏ', 'little reminder', '小小提醒'],
+    'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé': [
+      'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé',
+      'Remember to water your Soul Flower',
+      '别忘了给你的心灵之花浇浇水哦'
+    ],
     'Khoảnh khắc': ['Khoảnh khắc', 'Moments', '回忆瞬间'],
 
     // Budget
@@ -1689,6 +1694,10 @@
     btnCropCancel: document.getElementById('btnCropCancel'),
     btnCropOriginal: document.getElementById('btnCropOriginal'),
     btnCropApply: document.getElementById('btnCropApply'),
+    soulRemindBanner: document.getElementById('soulRemindBanner'),
+    btnSoulRemindOpen: document.getElementById('btnSoulRemindOpen'),
+    soulRemindText: document.getElementById('soulRemindText'),
+    btnSoulRemindClose: document.getElementById('btnSoulRemindClose'),
     toast: document.getElementById('toast')
   };
 
@@ -1900,10 +1909,19 @@
 
   function computeNudgeHex(hexColor) {
     const clean = String(hexColor || '#FFFFFF').trim();
-    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FFFFFE';
-    const last = parseInt(clean.slice(5, 7), 16);
-    const nudged = (last > 0 ? last - 1 : last + 1).toString(16).padStart(2, '0').toUpperCase();
-    return `${clean.slice(0, 5)}${nudged}`;
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FCFCFC';
+    const shift = (ch) => {
+      const v = parseInt(ch, 16);
+      return (v >= 3 ? v - 3 : v + 3).toString(16).padStart(2, '0').toUpperCase();
+    };
+    return `#${shift(clean.slice(1, 3))}${shift(clean.slice(3, 5))}${shift(clean.slice(5, 7))}`;
+  }
+
+  function nudgeTopEdgePaint() {
+    if (!els.topEdgeFill) return;
+    els.topEdgeFill.style.transform = 'translateZ(0)';
+    void els.topEdgeFill.offsetHeight;
+    els.topEdgeFill.style.transform = '';
   }
 
   function setIosStatusBarColor(hexColor, nudgeOrForce = true) {
@@ -1915,32 +1933,46 @@
 
     clearStatusBarTimers();
 
-    // Frame-0 immediate canvas + atomic meta replacement (zero lag, zero white flash)
+    // Frame-0 immediate canvas + top edge strip + atomic meta replacement (zero lag, zero white flash)
     applyThemeColorMeta(normalized);
+    nudgeTopEdgePaint();
 
     if (force) {
-      const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
-        ? nudgeOrForce
-        : computeNudgeHex(normalized);
-      // Separated by >60ms so iOS WebKit IPC cannot coalesce the two updates into a no-op
+      const nudge = computeNudgeHex(normalized);
+      // 1) Fast anti-coalesce cycle (>65ms apart so iOS WebKit IPC cannot drop the update)
       statusBarPostTimers.push(setTimeout(() => {
         if (lastStatusBarColor !== normalized) return;
         replaceThemeColorMeta(nudge);
-      }, 65));
+      }, 70));
       statusBarPostTimers.push(setTimeout(() => {
         if (lastStatusBarColor !== normalized) return;
         applyThemeColorMeta(normalized);
-      }, 145));
+        nudgeTopEdgePaint();
+      }, 160));
+      // 2) Settled post-transition cycle (catches Overview close & iOS keyboard dismissal)
+      statusBarPostTimers.push(setTimeout(() => {
+        if (lastStatusBarColor !== normalized) return;
+        replaceThemeColorMeta(nudge);
+      }, 340));
+      statusBarPostTimers.push(setTimeout(() => {
+        if (lastStatusBarColor !== normalized) return;
+        applyThemeColorMeta(normalized);
+        nudgeTopEdgePaint();
+      }, 430));
     }
   }
 
   function resyncActiveCardStatusBar(force = true) {
+    if (isSplashActive) {
+      setIosStatusBarColor('#FFFFFF', false);
+      return;
+    }
     if (state.isOverviewOpen) {
-      setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
+      setIosStatusBarColor('#FFFFFF', force);
       return;
     }
     const card = CARDS[state.activeCard];
-    if (card) setIosStatusBarColor(card.themeColor, force ? (card.nudgeColor || true) : false);
+    if (card) setIosStatusBarColor(card.themeColor, force);
   }
 
   /* ==================== CARD NAVIGATION (4-CARD CYCLIC BLUR) ==================== */
@@ -1987,14 +2019,20 @@
     }
   }
 
-  function switchCard(targetIndex, direction = 1, forceStatusBar = true) {
+  function switchCard(targetIndex, direction = 1, forceStatusBar = true, instant = false) {
     const count = CARDS.length;
     const next = ((targetIndex % count) + count) % count;
     const prev = state.activeCard;
     state.activeCard = next;
 
+    const panes = CARDS.map((card) => document.getElementById(card.elId)).filter(Boolean);
+    if (instant) {
+      panes.forEach((p) => p.classList.add('is-instant'));
+    }
+
     CARDS.forEach((card, idx) => {
       const pane = document.getElementById(card.elId);
+      if (!pane) return;
       pane.classList.remove('is-active', 'is-hidden-left', 'is-hidden-right');
       if (idx === next) {
         pane.classList.add('is-active');
@@ -2005,8 +2043,15 @@
       }
     });
 
+    if (instant) {
+      void els.cardDeck?.offsetWidth;
+      requestAnimationFrame(() => panes.forEach((p) => p.classList.remove('is-instant')));
+    }
+
     const activeObj = CARDS[next];
-    applyCardThemeClass(activeObj);
+    if (!isSplashActive) {
+      applyCardThemeClass(activeObj);
+    }
     resyncActiveCardStatusBar(forceStatusBar);
     renderDots();
     updateBottomStamp();
@@ -2041,12 +2086,13 @@
     state.isOverviewOpen = true;
     resetOverviewSearch();
     renderOverviewGrid();
+    els.overviewScreen.classList.remove('is-fast-close');
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
     openFixedLayer(els.overviewScreen);
-    setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+    setIosStatusBarColor('#FFFFFF', true);
     overviewHideTimer = setTimeout(() => {
       overviewHideTimer = null;
-      if (state.isOverviewOpen) setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+      if (state.isOverviewOpen) setIosStatusBarColor('#FFFFFF', true);
     }, 280);
   }
 
@@ -2056,22 +2102,25 @@
     state.isOverviewOpen = false;
     resetOverviewSearch();
 
-    // Drop white backdrop immediately so y=0 shows target card color on frame 0
+    // Immediately uncover y=0 safe-area and snap target card cleanly without conflicting double-blur animations
+    els.overviewScreen.classList.add('is-fast-close');
     els.overviewScreen.style.backgroundColor = 'transparent';
-    closeFixedLayer(els.overviewScreen, 230, () => {
-      if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
-        resyncActiveCardStatusBar(true);
-      }
-    });
 
     if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx) && targetIdx !== state.activeCard) {
       const dir = targetIdx >= state.activeCard ? 1 : -1;
-      switchCard(targetIdx, dir, true);
+      switchCard(targetIdx, dir, true, true);
     } else {
       const activeObj = CARDS[state.activeCard];
       if (activeObj) applyCardThemeClass(activeObj);
       resyncActiveCardStatusBar(true);
     }
+
+    closeFixedLayer(els.overviewScreen, 150, () => {
+      els.overviewScreen.classList.remove('is-fast-close');
+      if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    });
   }
 
   function getFilteredOverviewCards() {
@@ -6595,10 +6644,38 @@
     };
   }
 
+  const SOUL_WATER_REMINDER_MS = 3 * 24 * 60 * 60 * 1000;
+  const SOUL_WATER_REMINDER_MESSAGES = [
+    'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé'
+  ];
+
+  function inferSoulLastWateredAt(currentPlant, gallery = []) {
+    let latestMs = 0;
+    const scanPlant = (pl) => {
+      if (!pl || !Array.isArray(pl.moments)) return;
+      pl.moments.forEach((m) => {
+        const ts = new Date(m?.createdAt || 0).getTime();
+        if (!Number.isNaN(ts) && ts > latestMs) latestMs = ts;
+      });
+    };
+    scanPlant(currentPlant);
+    (gallery || []).forEach(scanPlant);
+    if (latestMs > 0) return new Date(latestMs).toISOString();
+    return currentPlant?.createdAt || new Date().toISOString();
+  }
+
   function normalizeSoulState(raw) {
     if (!raw || typeof raw !== 'object') {
       const first = createNewSoulPlant(1, []);
-      return { plantCounter: 1, currentPlant: first, gallery: [], plantTrash: [], momentTrash: [] };
+      return {
+        plantCounter: 1,
+        currentPlant: first,
+        gallery: [],
+        plantTrash: [],
+        momentTrash: [],
+        lastWateredAt: new Date().toISOString(),
+        lastWaterRemindAt: null
+      };
     }
     const gallery = Array.isArray(raw.gallery)
       ? raw.gallery.filter((g) => g && g.dna).map((g, i) => normalizeSoulPlant(g, i + 1, []))
@@ -6622,7 +6699,13 @@
       : [];
     const plantCounter = Number(raw.plantCounter) || Math.max(1, gallery.length + 1);
     const currentPlant = normalizeSoulPlant(raw.currentPlant, plantCounter, gallery);
-    return { plantCounter, currentPlant, gallery, plantTrash, momentTrash };
+    const rawWaterMs = raw.lastWateredAt ? new Date(raw.lastWateredAt).getTime() : NaN;
+    const lastWateredAt = !Number.isNaN(rawWaterMs)
+      ? raw.lastWateredAt
+      : inferSoulLastWateredAt(currentPlant, gallery);
+    const rawRemMs = raw.lastWaterRemindAt ? new Date(raw.lastWaterRemindAt).getTime() : NaN;
+    const lastWaterRemindAt = !Number.isNaN(rawRemMs) ? raw.lastWaterRemindAt : null;
+    return { plantCounter, currentPlant, gallery, plantTrash, momentTrash, lastWateredAt, lastWaterRemindAt };
   }
 
   function loadSoulState() {
@@ -6641,15 +6724,85 @@
       state.soul = normalizeSoulState(saved);
       renderSoulCard(false);
       updateBottomStamp();
+      if (!isSplashActive) checkSoulWateringReminder();
       return;
     }
     // Seamless first-time migration from localStorage -> IndexedDB (for multi-photo support)
     if (!state.soul) state.soul = loadSoulState();
     await idbSet('soul', state.soul);
+    if (!isSplashActive) checkSoulWateringReminder();
   }
 
   function saveSoulState() {
     return idbSet('soul', state.soul);
+  }
+
+  let soulRemindAutoHideTimer = null;
+  function dismissSoulWaterReminderBanner() {
+    clearTimeout(soulRemindAutoHideTimer);
+    soulRemindAutoHideTimer = null;
+    if (!els.soulRemindBanner) return;
+    closeFixedLayer(els.soulRemindBanner, 280);
+  }
+
+  function showSoulWaterReminderBanner(message) {
+    if (!els.soulRemindBanner || !els.soulRemindText) return;
+    els.soulRemindText.textContent = message;
+    openFixedLayer(els.soulRemindBanner);
+    clearTimeout(soulRemindAutoHideTimer);
+    soulRemindAutoHideTimer = setTimeout(() => dismissSoulWaterReminderBanner(), 9000);
+  }
+
+  async function fireSoulWaterPhoneNotification(message) {
+    const title = getCardLabel('soul') || 'Water My Soul';
+    if (getNotifPermissionState() !== 'granted') return false;
+    const opts = {
+      body: message,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: 'soul-water-3d',
+      renotify: true,
+      data: { cardId: 'soul', card: 'soul' }
+    };
+    try {
+      const reg = activeSwReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, opts);
+        return true;
+      }
+    } catch {}
+    try {
+      new Notification(title, opts);
+      return true;
+    } catch {}
+    return false;
+  }
+
+  function checkSoulWateringReminder() {
+    if (!state.soul || SOUL_WATER_REMINDER_MESSAGES.length === 0) return;
+    const now = Date.now();
+    const lastWaterMs = new Date(state.soul.lastWateredAt || 0).getTime();
+    if (Number.isNaN(lastWaterMs) || lastWaterMs <= 0) {
+      state.soul.lastWateredAt = new Date(now).toISOString();
+      saveSoulState();
+      return;
+    }
+    if (now - lastWaterMs < SOUL_WATER_REMINDER_MS) return;
+
+    const lastRemMs = state.soul.lastWaterRemindAt ? new Date(state.soul.lastWaterRemindAt).getTime() : 0;
+    if (!Number.isNaN(lastRemMs) && lastRemMs > 0 && (now - lastRemMs < SOUL_WATER_REMINDER_MS)) {
+      return;
+    }
+
+    const pickedRaw = SOUL_WATER_REMINDER_MESSAGES[Math.floor(Math.random() * SOUL_WATER_REMINDER_MESSAGES.length)];
+    const msg = tr(pickedRaw);
+    state.soul.lastWaterRemindAt = new Date(now).toISOString();
+    saveSoulState();
+
+    fireSoulWaterPhoneNotification(msg);
+    if (!isSplashActive && !document.hidden) {
+      showSoulWaterReminderBanner(msg);
+    }
   }
 
   function formatSoulMomentPreview(m) {
@@ -7855,6 +8008,9 @@
           plant.grownAt = new Date().toISOString();
           if (newPotBtn) newPotBtn.classList.remove('is-hidden');
         }
+        state.soul.lastWateredAt = new Date().toISOString();
+        state.soul.lastWaterRemindAt = null;
+        dismissSoulWaterReminderBanner();
         syncSoulGalleryEntry(plant);
         saveSoulState();
 
@@ -9587,15 +9743,15 @@
     showModal('All My Thoughts', 'think');
   }
 
-  /* ==================== CARD 11: THE SOUL GARDENIN' (SELF REMINDERS & PHONE NOTIFICATIONS) ==================== */
+  /* ==================== CARD 11: LITTLE REMINDER (SELF REMINDERS & PHONE NOTIFICATIONS) ==================== */
   const GARDEN_WEEKDAYS = [
-    { d: 1, label: 'T2', ics: 'MO' },
-    { d: 2, label: 'T3', ics: 'TU' },
-    { d: 3, label: 'T4', ics: 'WE' },
-    { d: 4, label: 'T5', ics: 'TH' },
-    { d: 5, label: 'T6', ics: 'FR' },
-    { d: 6, label: 'T7', ics: 'SA' },
-    { d: 0, label: 'CN', ics: 'SU' }
+    { d: 1, label: 'T2' },
+    { d: 2, label: 'T3' },
+    { d: 3, label: 'T4' },
+    { d: 4, label: 'T5' },
+    { d: 5, label: 'T6' },
+    { d: 6, label: 'T7' },
+    { d: 0, label: 'CN' }
   ];
 
   function parseTimeParts(timeStr) {
@@ -9748,7 +9904,7 @@
   }
 
   async function fireGardenPhoneNotification(rem, isTest = false) {
-    const title = getCardLabel('garden') || 'the Soul Gardenin’';
+    const title = getCardLabel('garden') || 'little reminder';
     const body = isTest
       ? tr('Hít thở thật sâu nhé — lời nhắc đã hoạt động!')
       : rem.text;
@@ -9760,7 +9916,7 @@
         badge: './icons/icon-192.png',
         tag: isTest ? 'garden-test' : `garden-${rem.id}`,
         renotify: true,
-        data: { cardId: 'garden', reminderId: rem?.id || '' }
+        data: { cardId: 'garden', card: 'garden', reminderId: rem?.id || '' }
       };
       try {
         const reg = activeSwReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
@@ -9816,7 +9972,10 @@
   function startGardenScheduler() {
     clearInterval(gardenSchedulerTimer);
     checkDueGardenReminders();
-    gardenSchedulerTimer = setInterval(checkDueGardenReminders, 15000);
+    gardenSchedulerTimer = setInterval(() => {
+      checkDueGardenReminders();
+      checkSoulWateringReminder();
+    }, 15000);
   }
 
   function formatGardenScheduleSummary(rem) {
@@ -9857,101 +10016,6 @@
     if (dk === getTodayKey()) return `tiếp: ${tr('hôm nay')} ${timeStr}`;
     if (dk === getTomorrowKey()) return `tiếp: ${tr('ngày mai')} ${timeStr}`;
     return `tiếp: ${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)} ${timeStr}`;
-  }
-
-  function escapeIcsText(s) {
-    return String(s || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/\n/g, '\\n')
-      .replace(/,/g, '\\,')
-      .replace(/;/g, '\\;');
-  }
-
-  function formatIcsLocalDateTime(dt) {
-    return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
-  }
-
-  function buildIcsRrule(rem) {
-    if (rem.repeat === 'hourly') return `RRULE:FREQ=HOURLY;INTERVAL=${Math.max(1, Math.min(24, parseInt(rem.intervalHours, 10) || 2))}`;
-    if (rem.repeat === 'daily') return 'RRULE:FREQ=DAILY';
-    if (rem.repeat === 'weekly') {
-      const byDay = GARDEN_WEEKDAYS
-        .filter((w) => (rem.weekdays || []).includes(w.d))
-        .map((w) => w.ics);
-      return `RRULE:FREQ=WEEKLY;BYDAY=${byDay.length > 0 ? byDay.join(',') : 'MO'}`;
-    }
-    if (rem.repeat === 'monthly') return `RRULE:FREQ=MONTHLY;BYMONTHDAY=${Math.max(1, Math.min(31, parseInt(rem.monthDay, 10) || 1))}`;
-    if (rem.repeat === 'yearly') return `RRULE:FREQ=YEARLY;BYMONTH=${Math.max(1, Math.min(12, parseInt(rem.yearMonth, 10) || 1))};BYMONTHDAY=${Math.max(1, Math.min(31, parseInt(rem.yearDay, 10) || 1))}`;
-    return '';
-  }
-
-  async function exportGardenIcs(reminders, filename = 'soul-gardenin-reminders.ics') {
-    const active = (reminders || []).filter((r) => r && r.text);
-    if (active.length === 0) {
-      showToast('Chưa có lời nhắc nào đang bật');
-      return;
-    }
-    const nowStamp = `${formatIcsLocalDateTime(new Date())}Z`;
-    const events = active.map((rem) => {
-      const startMs = computeNextGardenTrigger({ ...rem, enabled: true }, Date.now()) || (Date.now() + 60000);
-      const startDt = new Date(startMs);
-      const endDt = new Date(startMs + 5 * 60000);
-      const rrule = buildIcsRrule(rem);
-      const summary = escapeIcsText(rem.text.split('\n')[0].slice(0, 90));
-      const desc = escapeIcsText(`${getCardLabel('garden') || 'the Soul Gardenin’'} — ${rem.text}`);
-      const lines = [
-        'BEGIN:VEVENT',
-        `UID:${rem.id}@lamswidgets`,
-        `DTSTAMP:${nowStamp}`,
-        `DTSTART:${formatIcsLocalDateTime(startDt)}`,
-        `DTEND:${formatIcsLocalDateTime(endDt)}`,
-        `SUMMARY:${summary}`,
-        `DESCRIPTION:${desc}`
-      ];
-      if (rrule) lines.push(rrule);
-      lines.push(
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        'TRIGGER:PT0M',
-        `DESCRIPTION:${summary}`,
-        'END:VALARM',
-        'END:VEVENT'
-      );
-      return lines.join('\r\n');
-    }).join('\r\n');
-
-    const icsContent = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Lam Widgets//the Soul Gardenin//VN',
-      'CALSCALE:GREGORIAN',
-      events,
-      'END:VCALENDAR'
-    ].join('\r\n');
-
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-    if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
-      try {
-        const file = new File([blob], filename, { type: 'text/calendar' });
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: getCardLabel('garden') || 'the Soul Gardenin’' });
-          showToast('Đã tạo tệp Lịch (.ics)');
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast('Đã tạo tệp Lịch (.ics)');
   }
 
   function updateGardenNotifBanner() {
@@ -10003,7 +10067,6 @@
           ${isExp ? `
             <div class="garden-actions">
               <button type="button" class="todo-opt-btn" data-garden-edit="${rem.id}" style="background:rgba(24,43,39,0.08);border-color:transparent;color:var(--ink-garden);">sửa</button>
-              <button type="button" class="todo-opt-btn" data-garden-ics="${rem.id}" style="background:var(--chip-garden);border-color:transparent;color:var(--ink-garden);">lịch iPhone</button>
               <button type="button" class="todo-opt-btn is-delete" data-garden-del="${rem.id}">xóa</button>
             </div>
           ` : ''}
@@ -10013,7 +10076,7 @@
 
     els.gardenList.querySelectorAll('.garden-card').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-ics]') || e.target.closest('[data-garden-del]')) return;
+        if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-del]')) return;
         const id = card.dataset.gardenId;
         state.expandedGardenId = state.expandedGardenId === id ? null : id;
         renderGarden();
@@ -10042,14 +10105,6 @@
         e.stopPropagation();
         const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenEdit);
         if (rem) openSheet('garden-form', rem);
-      });
-    });
-
-    els.gardenList.querySelectorAll('[data-garden-ics]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenIcs);
-        if (rem) exportGardenIcs([rem], `soul-gardenin-${rem.id}.ics`);
       });
     });
 
@@ -10276,10 +10331,6 @@
           <span class="menu-item-name">Thử gửi thông báo ngay</span>
           <span class="menu-item-desc">kiểm tra thông báo trên điện thoại</span>
         </button>
-        <button type="button" id="gardenMenuIcs" class="menu-item is-garden-menu">
-          <span class="menu-item-name">Xuất sang Lịch iPhone (.ics)</span>
-          <span class="menu-item-desc">báo chuẩn cả khi tắt hẳn app</span>
-        </button>
       </div>
     `;
 
@@ -10295,26 +10346,14 @@
         showToast('Đã gửi thông báo thử');
       }
     });
-
-    document.getElementById('gardenMenuIcs').addEventListener('click', () => {
-      const active = (state.gardenItems || []).filter((r) => r.enabled);
-      closeSheet();
-      exportGardenIcs(active.length > 0 ? active : state.gardenItems, 'the-soul-gardenin.ics');
-    });
   }
 
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
-    const firstCard = CARDS[state.activeCard];
-    if (firstCard) {
-      document.documentElement.style.setProperty('--splash-bg', firstCard.themeColor);
-      applyCardThemeClass(firstCard);
-      setIosStatusBarColor(firstCard.themeColor, firstCard.nudgeColor || true);
-      // Extra sync after cold iOS WebClip view attachment settles
-      setTimeout(() => {
-        if (isSplashActive) resyncActiveCardStatusBar(true);
-      }, 220);
-    }
+    // Always keep loading screen pure white (#FFFFFF) with Lam's Widgets
+    document.documentElement.style.setProperty('--splash-bg', '#FFFFFF');
+    setIosStatusBarColor('#FFFFFF', false);
+
     setTimeout(() => {
       isSplashActive = false;
       const activeObj = CARDS[state.activeCard];
@@ -10325,6 +10364,7 @@
       setTimeout(() => {
         els.splash.classList.add('is-gone');
         resyncActiveCardStatusBar(true);
+        checkSoulWateringReminder();
       }, 520);
     }, 1250);
   }
@@ -10341,6 +10381,22 @@
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
   if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
   if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.addEventListener('click', () => requestGardenNotificationPermission());
+  if (els.btnSoulRemindOpen) {
+    els.btnSoulRemindOpen.addEventListener('click', () => {
+      dismissSoulWaterReminderBanner();
+      const soulIdx = CARDS.findIndex((c) => c.id === 'soul');
+      if (soulIdx !== -1) {
+        if (state.isOverviewOpen) closeOverview(soulIdx);
+        else if (soulIdx !== state.activeCard) switchCard(soulIdx, soulIdx > state.activeCard ? 1 : -1, true);
+      }
+    });
+  }
+  if (els.btnSoulRemindClose) {
+    els.btnSoulRemindClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismissSoulWaterReminderBanner();
+    });
+  }
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
   if (els.btnOverviewSearch) {
     els.btnOverviewSearch.addEventListener('click', () => {
@@ -10642,10 +10698,12 @@
       if (activeSwReg) activeSwReg.update().catch(() => {});
       if (ensureDailyTodosForToday()) renderTodos();
       checkDueGardenReminders();
+      checkSoulWateringReminder();
     }
   });
   window.addEventListener('focus', () => {
     checkDueGardenReminders();
+    checkSoulWateringReminder();
   });
   window.addEventListener('pageshow', () => {
     setTimeout(() => resyncActiveCardStatusBar(true), 120);
