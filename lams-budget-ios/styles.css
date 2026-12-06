@@ -4372,7 +4372,7 @@ textarea.field-place { resize: none; min-height: 64px; }
   transform: scale(0.9);
 }
 
-/* ==================== CARD 11: THE SOUL GARDENIN' (SELF REMINDERS) ==================== */
+/* ==================== CARD 11: LITTLE REMINDER (SELF REMINDERS) ==================== */
 .todo-filter-chip.is-garden-chip {
   background: rgba(45, 133, 114, 0.13);
   color: var(--accent-garden);
@@ -4385,13 +4385,90 @@ textarea.field-place { resize: none; min-height: 64px; }
   padding: 18px 22px 48px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
   scrollbar-width: none;
 }
 .garden-list::-webkit-scrollbar { display: none; }
 .garden-list.has-overflow {
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+}
+.garden-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.garden-sec-head {
+  padding: 0 2px;
+}
+.garden-sec-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+.garden-sec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.garden-sec-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.garden-sec-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.48;
+  font-variant-numeric: tabular-nums;
+}
+.garden-sec-line {
+  width: 100%;
+  height: 1px;
+  border-radius: 999px;
+}
+.garden-sec-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.garden-col-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 28px;
+}
+.garden-sort-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.garden-sort-pill {
+  border: 1px solid rgba(24, 43, 39, 0.11);
+  border-radius: 11px;
+  padding: 7px 6px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-garden);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.garden-sort-pill.is-active {
+  background: var(--ink-garden);
+  color: #EAF3F0;
+  border-color: var(--ink-garden);
+  font-weight: 700;
+}
+.garden-filter-opt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 .garden-card {
   background: #F9FDFB;
@@ -4436,13 +4513,19 @@ textarea.field-place { resize: none; min-height: 64px; }
   gap: 6px;
 }
 .garden-badge {
-  padding: 2px 7px;
+  padding: 2.5px 8px;
   border-radius: 999px;
   background: var(--chip-garden);
   color: var(--ink-garden);
   font-weight: 700;
   font-size: 9.5px;
 }
+.garden-badge.is-rep-once { background: #FDE7E2; color: #A84432; }
+.garden-badge.is-rep-hourly { background: #E0F1FC; color: #1F6B99; }
+.garden-badge.is-rep-daily { background: #DCF2E6; color: #1E7051; }
+.garden-badge.is-rep-weekly { background: #ECE5FA; color: #5E43A6; }
+.garden-badge.is-rep-monthly { background: #FBF0D6; color: #966418; }
+.garden-badge.is-rep-yearly { background: #FAE4EE; color: #A13E68; }
 .garden-switch {
   position: relative;
   width: 42px;
@@ -4504,6 +4587,12 @@ textarea.field-place { resize: none; min-height: 64px; }
   border-color: var(--ink-garden);
   font-weight: 700;
 }
+.garden-repeat-pill.is-selected.is-rep-once { background: #D96852; border-color: #D96852; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-hourly { background: #348AC2; border-color: #348AC2; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-daily { background: #2B926B; border-color: #2B926B; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-weekly { background: #7558C2; border-color: #7558C2; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-monthly { background: #C2882A; border-color: #C2882A; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-yearly { background: #CA5688; border-color: #CA5688; color: #FFFFFF; }
 .garden-field-row {
   display: flex;
   align-items: center;

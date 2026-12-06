@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V44';
+  const APP_VERSION = 'V45';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -435,6 +435,13 @@
 
     // the Soul Gardenin'
     'bật thông báo điện thoại': ['bật thông báo điện thoại', 'enable phone notifications', '开启手机通知'],
+    'chưa có lời nhắc nào': ['chưa có lời nhắc nào', 'no reminders yet', '还没有提醒'],
+    'không tìm thấy lời nhắc phù hợp': ['không tìm thấy lời nhắc phù hợp', 'no matching reminders', '未找到匹配的提醒'],
+    'Toàn bộ lời nhắc': ['Toàn bộ lời nhắc', 'All Reminders', '全部提醒'],
+    'tìm lời nhắc...': ['tìm lời nhắc...', 'search reminders...', '搜索提醒...'],
+    'Theo hạng mục': ['Theo hạng mục', 'By category', '按分类'],
+    'Sắp đến giờ': ['Sắp đến giờ', 'Upcoming', '即将提醒'],
+    'Mới nhất': ['Mới nhất', 'Newest', '最新创建'],
     'lời nhắc cho bản thân...': ['lời nhắc cho bản thân...', 'write a reminder to yourself...', '写给自己的提醒...'],
     '1 lần': ['1 lần', 'once', '仅一次'],
     'theo giờ': ['theo giờ', 'hourly', '按小时'],
@@ -1566,6 +1573,12 @@
     expandedThinkId: null,
     gardenItems: [],
     expandedGardenId: null,
+    isGardenSearchOpen: false,
+    gardenSearchQuery: '',
+    gardenFilterCat: '__all__',
+    isGardenFilterDdOpen: false,
+    gardenSortBy: 'category',
+    expandedGardenModalId: null,
     expandedBudgetId: null,
     expandedTodoId: null,
     todoFilterDoneOnly: false,
@@ -3308,6 +3321,7 @@
     const colFilterWrap = document.getElementById('colFilterWrap');
     if (colFilterWrap && colFilterWrap.classList.contains('is-open') && !isInside(colFilterWrap)) {
       state.isColFilterDdOpen = false;
+      state.isGardenFilterDdOpen = false;
       colFilterWrap.classList.remove('is-open');
     }
 
@@ -4855,16 +4869,19 @@
     els.modalTitle.textContent = tr(title);
     els.modalView.classList.remove(
       'is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal',
-      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal'
+      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal', 'is-garden-modal'
     );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
     const showThinkTools = Boolean(options.showThinkTools);
+    const showGardenTools = Boolean(options.showGardenTools);
     const showSoulTrash = Boolean(options.showSoulTrash);
     const hideManageCats = Boolean(options.hideManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
-      const showSearchBtn = showColTools || showThinkTools;
-      const isSearchActive = showThinkTools ? state.isThinkSearchOpen : state.isColSearchOpen;
+      const showSearchBtn = showColTools || showThinkTools || showGardenTools;
+      const isSearchActive = showThinkTools
+        ? state.isThinkSearchOpen
+        : (showGardenTools ? state.isGardenSearchOpen : state.isColSearchOpen);
       els.btnSearchCollections.classList.toggle('is-hidden', !showSearchBtn);
       els.btnSearchCollections.classList.toggle('is-active-tool', showSearchBtn && isSearchActive);
     }
@@ -4910,6 +4927,9 @@
     state.isColSearchOpen = false;
     state.isColFilterDdOpen = false;
     state.isThinkSearchOpen = false;
+    state.isGardenSearchOpen = false;
+    state.isGardenFilterDdOpen = false;
+    state.expandedGardenModalId = null;
     if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
     if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
@@ -10034,6 +10054,112 @@
     el.classList.toggle('has-overflow', overflows && !atBottom);
   }
 
+  const GARDEN_REPEAT_ORDER = ['once', 'hourly', 'daily', 'weekly', 'monthly', 'yearly'];
+  const GARDEN_REPEAT_META = {
+    once:    { label: '1 lần',      dot: '#D96852', ink: '#A84432', line: 'rgba(217, 104, 82, 0.24)' },
+    hourly:  { label: 'theo giờ',   dot: '#348AC2', ink: '#1F6B99', line: 'rgba(52, 138, 194, 0.24)' },
+    daily:   { label: 'hàng ngày',  dot: '#2B926B', ink: '#1E7051', line: 'rgba(43, 146, 107, 0.24)' },
+    weekly:  { label: 'hàng tuần',  dot: '#7558C2', ink: '#5E43A6', line: 'rgba(117, 88, 194, 0.24)' },
+    monthly: { label: 'hàng tháng', dot: '#C2882A', ink: '#966418', line: 'rgba(194, 136, 42, 0.24)' },
+    yearly:  { label: 'hàng năm',   dot: '#CA5688', ink: '#A13E68', line: 'rgba(202, 86, 136, 0.24)' }
+  };
+
+  function getGardenRepeatKey(rem) {
+    return GARDEN_REPEAT_META[rem?.repeat] ? rem.repeat : 'daily';
+  }
+
+  function buildGardenCardHtml(rem, expandedId) {
+    const rep = getGardenRepeatKey(rem);
+    const isExp = expandedId === rem.id;
+    const schedLabel = formatGardenScheduleSummary(rem);
+    const nextLabel = formatGardenNextLabel(rem);
+    return `
+      <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}">
+        <div class="garden-card-top">
+          <div class="garden-card-info">
+            <div class="garden-text">${escapeHtml(rem.text)}</div>
+            <div class="garden-meta">
+              <span class="garden-badge is-rep-${rep}">${escapeHtml(schedLabel)}</span>
+              <span>${escapeHtml(nextLabel)}</span>
+            </div>
+          </div>
+          <button type="button" class="garden-switch ${rem.enabled ? 'is-on' : ''}" data-garden-toggle="${rem.id}" aria-label="Bật tắt lời nhắc">
+            <span class="garden-switch-knob"></span>
+          </button>
+        </div>
+        ${isExp ? `
+          <div class="garden-actions">
+            <button type="button" class="todo-opt-btn" data-garden-edit="${rem.id}" style="background:rgba(24,43,39,0.08);border-color:transparent;color:var(--ink-garden);">sửa</button>
+            <button type="button" class="todo-opt-btn is-delete" data-garden-del="${rem.id}">xóa</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function bindGardenCardEvents(containerEl, { isModal = false } = {}) {
+    if (!containerEl) return;
+    const refresh = () => {
+      renderGarden();
+      if (isModal || (els.modalView.classList.contains('is-open') && state.activeModalType === 'garden-collections')) {
+        renderGardenCollectionsFilterDropdown();
+        renderGardenCollectionsResults();
+      }
+    };
+
+    containerEl.querySelectorAll('.garden-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-del]')) return;
+        const id = card.dataset.gardenId;
+        if (isModal) {
+          state.expandedGardenModalId = state.expandedGardenModalId === id ? null : id;
+          renderGardenCollectionsResults();
+        } else {
+          state.expandedGardenId = state.expandedGardenId === id ? null : id;
+          renderGarden();
+        }
+      });
+    });
+
+    containerEl.querySelectorAll('[data-garden-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenToggle);
+        if (!rem) return;
+        rem.enabled = !rem.enabled;
+        rem.nextTriggerAt = rem.enabled ? computeNextGardenTrigger(rem, Date.now()) : null;
+        if (rem.enabled && rem.repeat === 'once' && !rem.nextTriggerAt) {
+          rem.date = getTomorrowKey();
+          rem.nextTriggerAt = computeNextGardenTrigger(rem, Date.now());
+        }
+        saveGardenItems();
+        refresh();
+        showToast(rem.enabled ? 'Đã bật lời nhắc' : 'Đã tạm tắt lời nhắc');
+      });
+    });
+
+    containerEl.querySelectorAll('[data-garden-edit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenEdit);
+        if (rem) openSheet('garden-form', rem);
+      });
+    });
+
+    containerEl.querySelectorAll('[data-garden-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.gardenDel;
+        state.gardenItems = state.gardenItems.filter((x) => x.id !== delId);
+        if (state.expandedGardenId === delId) state.expandedGardenId = null;
+        if (state.expandedGardenModalId === delId) state.expandedGardenModalId = null;
+        saveGardenItems();
+        refresh();
+        showToast('Đã xóa lời nhắc');
+      });
+    });
+  }
+
   function renderGarden() {
     if (!els.gardenList) return;
     updateGardenNotifBanner();
@@ -10046,81 +10172,238 @@
       return;
     }
 
-    els.gardenList.innerHTML = items.map((rem) => {
-      const isExp = state.expandedGardenId === rem.id;
-      const schedLabel = formatGardenScheduleSummary(rem);
-      const nextLabel = formatGardenNextLabel(rem);
-      return `
-        <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}">
-          <div class="garden-card-top">
-            <div class="garden-card-info">
-              <div class="garden-text">${escapeHtml(rem.text)}</div>
-              <div class="garden-meta">
-                <span class="garden-badge">${escapeHtml(schedLabel)}</span>
-                <span>${escapeHtml(nextLabel)}</span>
+    const grouped = new Map();
+    GARDEN_REPEAT_ORDER.forEach((k) => grouped.set(k, []));
+    items.forEach((rem) => {
+      const k = getGardenRepeatKey(rem);
+      grouped.get(k).push(rem);
+    });
+
+    els.gardenList.innerHTML = GARDEN_REPEAT_ORDER
+      .filter((k) => grouped.get(k).length > 0)
+      .map((k) => {
+        const meta = GARDEN_REPEAT_META[k];
+        const list = grouped.get(k);
+        return `
+          <section class="garden-section">
+            <div class="garden-sec-head">
+              <div class="garden-sec-title-row">
+                <span class="garden-sec-dot" style="background:${meta.dot};"></span>
+                <span class="garden-sec-title" style="color:${meta.ink};">${escapeHtml(meta.label)}</span>
+                <span class="garden-sec-count">${list.length}</span>
               </div>
+              <div class="garden-sec-line" style="background:${meta.line};"></div>
             </div>
-            <button type="button" class="garden-switch ${rem.enabled ? 'is-on' : ''}" data-garden-toggle="${rem.id}" aria-label="Bật tắt lời nhắc">
-              <span class="garden-switch-knob"></span>
-            </button>
-          </div>
-          ${isExp ? `
-            <div class="garden-actions">
-              <button type="button" class="todo-opt-btn" data-garden-edit="${rem.id}" style="background:rgba(24,43,39,0.08);border-color:transparent;color:var(--ink-garden);">sửa</button>
-              <button type="button" class="todo-opt-btn is-delete" data-garden-del="${rem.id}">xóa</button>
+            <div class="garden-sec-cards">
+              ${list.map((rem) => buildGardenCardHtml(rem, state.expandedGardenId)).join('')}
             </div>
-          ` : ''}
-        </div>
-      `;
-    }).join('');
+          </section>
+        `;
+      }).join('');
 
-    els.gardenList.querySelectorAll('.garden-card').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-del]')) return;
-        const id = card.dataset.gardenId;
-        state.expandedGardenId = state.expandedGardenId === id ? null : id;
-        renderGarden();
-      });
-    });
-
-    els.gardenList.querySelectorAll('[data-garden-toggle]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenToggle);
-        if (!rem) return;
-        rem.enabled = !rem.enabled;
-        rem.nextTriggerAt = rem.enabled ? computeNextGardenTrigger(rem, Date.now()) : null;
-        if (rem.enabled && rem.repeat === 'once' && !rem.nextTriggerAt) {
-          rem.date = getTomorrowKey();
-          rem.nextTriggerAt = computeNextGardenTrigger(rem, Date.now());
-        }
-        saveGardenItems();
-        renderGarden();
-        showToast(rem.enabled ? 'Đã bật lời nhắc' : 'Đã tạm tắt lời nhắc');
-      });
-    });
-
-    els.gardenList.querySelectorAll('[data-garden-edit]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenEdit);
-        if (rem) openSheet('garden-form', rem);
-      });
-    });
-
-    els.gardenList.querySelectorAll('[data-garden-del]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.gardenItems = state.gardenItems.filter((x) => x.id !== btn.dataset.gardenDel);
-        state.expandedGardenId = null;
-        saveGardenItems();
-        renderGarden();
-        showToast('Đã xóa lời nhắc');
-      });
-    });
+    bindGardenCardEvents(els.gardenList, { isModal: false });
 
     if (CARDS[state.activeCard]?.id === 'garden') updateBottomStamp();
     requestAnimationFrame(updateGardenOverflowMask);
+  }
+
+  function renderGardenCollectionsFilterDropdown() {
+    const filterWrap = document.getElementById('colFilterWrap');
+    const filterLabel = document.getElementById('colFilterLabel');
+    const filterPanel = document.getElementById('colFilterPanel');
+    if (!filterWrap || !filterLabel || !filterPanel) return;
+
+    const items = state.gardenItems || [];
+    const availableCats = GARDEN_REPEAT_ORDER.filter((k) => items.some((r) => getGardenRepeatKey(r) === k));
+
+    if (state.gardenFilterCat !== '__all__' && !availableCats.includes(state.gardenFilterCat)) {
+      state.gardenFilterCat = '__all__';
+    }
+
+    filterWrap.classList.toggle('is-open', state.isGardenFilterDdOpen);
+    const activeMeta = GARDEN_REPEAT_META[state.gardenFilterCat];
+    filterLabel.innerHTML = state.gardenFilterCat === '__all__'
+      ? `lọc hạng mục: <strong>Tất cả</strong>`
+      : `lọc hạng mục: <strong>${escapeHtml(activeMeta ? activeMeta.label : state.gardenFilterCat)}</strong>`;
+
+    filterPanel.innerHTML = `
+      <button type="button" class="col-filter-opt ${state.gardenFilterCat === '__all__' ? 'is-selected' : ''}" data-gd-fcat="__all__">
+        <span>Tất cả</span>
+        <span>${state.gardenFilterCat === '__all__' ? '✓' : ''}</span>
+      </button>
+      ${availableCats.map((k) => {
+        const meta = GARDEN_REPEAT_META[k];
+        return `
+          <button type="button" class="col-filter-opt ${state.gardenFilterCat === k ? 'is-selected' : ''}" data-gd-fcat="${k}">
+            <span class="garden-filter-opt-label">
+              <span class="garden-sec-dot" style="background:${meta.dot};"></span>
+              <span>${escapeHtml(meta.label)}</span>
+            </span>
+            <span>${state.gardenFilterCat === k ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('')}
+    `;
+
+    filterPanel.querySelectorAll('[data-gd-fcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.gardenFilterCat = btn.dataset.gdFcat;
+        state.isGardenFilterDdOpen = false;
+        renderGardenCollectionsFilterDropdown();
+        renderGardenCollectionsResults();
+      });
+    });
+  }
+
+  function renderGardenCollectionsResults() {
+    const resultsEl = document.getElementById('gardenCollectionResults');
+    if (!resultsEl) return;
+    const all = state.gardenItems || [];
+
+    if (all.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">chưa có lời nhắc nào</div>`;
+      return;
+    }
+
+    const q = normalizeSearchText(state.gardenSearchQuery);
+    const filtered = all.filter((rem) => {
+      const rep = getGardenRepeatKey(rem);
+      if (state.gardenFilterCat !== '__all__' && rep !== state.gardenFilterCat) return false;
+      if (!q) return true;
+      const meta = GARDEN_REPEAT_META[rep];
+      const pool = `${rem.text} ${formatGardenScheduleSummary(rem)} ${meta?.label || ''}`;
+      return normalizeSearchText(pool).includes(q);
+    });
+
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">không tìm thấy lời nhắc phù hợp</div>`;
+      return;
+    }
+
+    const sortByNext = (a, b) => {
+      if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+      const ta = a.nextTriggerAt || computeNextGardenTrigger(a, Date.now()) || Number.MAX_SAFE_INTEGER;
+      const tb = b.nextTriggerAt || computeNextGardenTrigger(b, Date.now()) || Number.MAX_SAFE_INTEGER;
+      return ta - tb;
+    };
+
+    if (state.gardenSortBy === 'category') {
+      const sectionsHtml = GARDEN_REPEAT_ORDER.map((k) => {
+        const list = filtered.filter((r) => getGardenRepeatKey(r) === k).sort(sortByNext);
+        if (list.length === 0) return '';
+        const meta = GARDEN_REPEAT_META[k];
+        return `
+          <section class="col-section">
+            <div class="col-sec-head">
+              <div class="garden-sec-title-row">
+                <span class="garden-sec-dot" style="background:${meta.dot};"></span>
+                <span class="col-sec-title" style="color:${meta.ink};margin-bottom:0;">${escapeHtml(meta.label)}</span>
+                <span class="garden-sec-count">${list.length}</span>
+              </div>
+              <div class="col-sec-line" style="background:${meta.line};width:100%;"></div>
+            </div>
+            <div class="garden-sec-cards">
+              ${list.map((rem) => buildGardenCardHtml(rem, state.expandedGardenModalId)).join('')}
+            </div>
+          </section>
+        `;
+      }).filter(Boolean).join('');
+
+      resultsEl.innerHTML = `<div class="collections-sections">${sectionsHtml}</div>`;
+    } else {
+      const ordered = [...filtered];
+      if (state.gardenSortBy === 'next') {
+        ordered.sort(sortByNext);
+      } else {
+        ordered.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      }
+      resultsEl.innerHTML = `
+        <div class="garden-col-list">
+          ${ordered.map((rem) => buildGardenCardHtml(rem, state.expandedGardenModalId)).join('')}
+        </div>
+      `;
+    }
+
+    bindGardenCardEvents(resultsEl, { isModal: true });
+  }
+
+  function openGardenCollectionsModal() {
+    const wasSame = els.modalView.classList.contains('is-open') && state.activeModalType === 'garden-collections';
+    if (!wasSame) {
+      state.isGardenSearchOpen = false;
+      state.gardenSearchQuery = '';
+      state.gardenFilterCat = '__all__';
+      state.isGardenFilterDdOpen = false;
+      state.gardenSortBy = 'category';
+      state.expandedGardenModalId = null;
+    }
+    state.activeModalType = 'garden-collections';
+
+    const sortOptions = [
+      { id: 'category', label: 'Theo hạng mục' },
+      { id: 'next', label: 'Sắp đến giờ' },
+      { id: 'newest', label: 'Mới nhất' }
+    ];
+
+    els.modalBody.innerHTML = `
+      <div id="colSearchBar" class="col-search-bar ${state.isGardenSearchOpen ? '' : 'is-hidden'}">
+        <div class="col-search-input-wrap" style="background:var(--chip-garden);color:var(--ink-garden);">
+          ${ICON_SEARCH}
+          <input id="colSearchInput" class="col-search-input" type="search" placeholder="tìm lời nhắc..." value="${escapeHtml(state.gardenSearchQuery)}" autocomplete="off" />
+          <button type="button" id="colSearchClear" class="col-search-clear ${state.gardenSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
+        </div>
+        <div id="colFilterWrap" class="col-filter-wrap" data-dropdown-root="col-filter">
+          <button type="button" id="colFilterTrigger" class="col-filter-trigger" style="background:var(--chip-garden);color:var(--ink-garden);">
+            <span id="colFilterLabel" class="cat-dd-label"></span>
+            <span class="col-filter-caret">▾</span>
+          </button>
+          <div id="colFilterPanel" class="col-filter-panel" style="background:#F5FBF8;color:var(--ink-garden);"></div>
+        </div>
+        <div class="garden-sort-row">
+          ${sortOptions.map((opt) => `
+            <button type="button" class="garden-sort-pill ${state.gardenSortBy === opt.id ? 'is-active' : ''}" data-gd-sort="${opt.id}">${opt.label}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div id="gardenCollectionResults"></div>
+    `;
+
+    const searchInput = document.getElementById('colSearchInput');
+    const clearBtn = document.getElementById('colSearchClear');
+    const filterTrigger = document.getElementById('colFilterTrigger');
+
+    searchInput?.addEventListener('input', () => {
+      state.gardenSearchQuery = searchInput.value;
+      clearBtn?.classList.toggle('is-hidden', !state.gardenSearchQuery);
+      renderGardenCollectionsResults();
+    });
+    clearBtn?.addEventListener('click', () => {
+      state.gardenSearchQuery = '';
+      if (searchInput) {
+        searchInput.value = '';
+        searchInput.focus();
+      }
+      clearBtn.classList.add('is-hidden');
+      renderGardenCollectionsResults();
+    });
+    filterTrigger?.addEventListener('click', () => {
+      state.isGardenFilterDdOpen = !state.isGardenFilterDdOpen;
+      renderGardenCollectionsFilterDropdown();
+    });
+
+    els.modalBody.querySelectorAll('[data-gd-sort]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.gardenSortBy = btn.dataset.gdSort;
+        els.modalBody.querySelectorAll('[data-gd-sort]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.gdSort === state.gardenSortBy);
+        });
+        renderGardenCollectionsResults();
+      });
+    });
+
+    renderGardenCollectionsFilterDropdown();
+    renderGardenCollectionsResults();
+    showModal('Toàn bộ lời nhắc', 'garden', { showGardenTools: true, preserveScroll: wasSame });
   }
 
   function renderGardenFormSheet(existing = null) {
@@ -10235,7 +10518,7 @@
       <textarea id="gardenTextInput" class="field-place" placeholder="lời nhắc cho bản thân..." style="background:var(--chip-garden);color:var(--ink-garden);min-height:84px;margin-bottom:6px;">${escapeHtml(draft.text)}</textarea>
       <div class="garden-repeat-grid">
         ${repeatModes.map((m) => `
-          <button type="button" class="garden-repeat-pill ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
+          <button type="button" class="garden-repeat-pill is-rep-${m.id} ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
         `).join('')}
       </div>
       <div id="gardenDynFields"></div>
@@ -10304,6 +10587,10 @@
       saveGardenItems();
       closeSheet();
       renderGarden();
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'garden-collections') {
+        renderGardenCollectionsFilterDropdown();
+        renderGardenCollectionsResults();
+      }
       showToast('Đã lưu lời nhắc');
 
       if (getNotifPermissionState() === 'default') {
@@ -10323,6 +10610,9 @@
 
     els.sheetBody.innerHTML = `
       <div class="menu-list">
+        <button type="button" id="gardenMenuAll" class="menu-item is-garden-menu">
+          <span class="menu-item-name">Toàn bộ lời nhắc</span>
+        </button>
         <button type="button" id="gardenMenuNotif" class="menu-item is-garden-menu">
           <span class="menu-item-name">Thông báo điện thoại</span>
           <span class="menu-item-desc">${permDesc}</span>
@@ -10333,6 +10623,11 @@
         </button>
       </div>
     `;
+
+    document.getElementById('gardenMenuAll').addEventListener('click', () => {
+      closeSheet();
+      openGardenCollectionsModal();
+    });
 
     document.getElementById('gardenMenuNotif').addEventListener('click', async () => {
       await requestGardenNotificationPermission();
@@ -10457,6 +10752,20 @@
         if (bar) bar.classList.toggle('is-hidden', !state.isThinkSearchOpen);
         if (state.isThinkSearchOpen) {
           setTimeout(() => document.getElementById('colSearchInput')?.focus(), 40);
+        }
+        return;
+      }
+      if (state.activeModalType === 'garden-collections') {
+        state.isGardenSearchOpen = !state.isGardenSearchOpen;
+        els.btnSearchCollections.classList.toggle('is-active-tool', state.isGardenSearchOpen);
+        const bar = document.getElementById('colSearchBar');
+        if (bar) bar.classList.toggle('is-hidden', !state.isGardenSearchOpen);
+        if (state.isGardenSearchOpen) {
+          setTimeout(() => document.getElementById('colSearchInput')?.focus(), 40);
+        } else {
+          state.isGardenFilterDdOpen = false;
+          const wrap = document.getElementById('colFilterWrap');
+          if (wrap) wrap.classList.remove('is-open');
         }
         return;
       }
