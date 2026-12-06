@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V52';
+  const APP_VERSION = 'V53';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -2011,7 +2011,7 @@
       document.body.style.backgroundColor = notchHex;
     }
     if (els.bgLayer) els.bgLayer.style.backgroundColor = baseHex;
-    if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = notchHex;
+    if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = baseHex;
   }
 
   function replaceThemeColorMeta(hexColor) {
@@ -2088,31 +2088,24 @@
     const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
 
     syncCanvasBackground(baseNormalized, notchHex);
-    if (!force && lastStatusBarColor === notchHex) {
+    clearStatusBarTimers();
+
+    // When target color changes, fire ONE clean synchronous meta replacement on frame 0
+    // so iOS UIKit animates the status bar immediately without ever being reset mid-fade!
+    if (lastStatusBarColor !== notchHex) {
+      lastStatusBarColor = notchHex;
+      replaceThemeColorMeta(notchHex);
       return;
     }
-    lastStatusBarColor = notchHex;
-
-    clearStatusBarTimers();
-    replaceThemeColorMeta(notchHex);
 
     if (force) {
       const nudge = computeNudgeHex(notchHex);
-      const flushMetaPulse = (delayMs) => {
-        statusBarPostTimers.push(setTimeout(() => {
-          if (lastStatusBarColor !== notchHex) return;
-          replaceThemeColorMeta(nudge);
-          requestAnimationFrame(() => {
-            if (lastStatusBarColor !== notchHex) return;
-            syncCanvasBackground(baseNormalized, notchHex);
-            replaceThemeColorMeta(notchHex);
-          });
-        }, delayMs));
-      };
-      // Pulse 1: fast confirmation; Pulse 2: post-sheet/modal; Pulse 3: post-520ms card blur settle
-      flushMetaPulse(75);
-      flushMetaPulse(280);
-      flushMetaPulse(560);
+      replaceThemeColorMeta(nudge);
+      statusBarPostTimers.push(setTimeout(() => {
+        if (lastStatusBarColor !== notchHex) return;
+        syncCanvasBackground(baseNormalized, notchHex);
+        replaceThemeColorMeta(notchHex);
+      }, 34));
     }
   }
 
@@ -3686,7 +3679,7 @@
     }
     closeActiveSheetDropdown = null;
     state.sheetMode = null;
-    closeFixedLayer(els.overlay, 250, () => {
+    closeFixedLayer(els.overlay, 290, () => {
       if (!els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
