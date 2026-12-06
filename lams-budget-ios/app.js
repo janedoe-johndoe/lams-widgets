@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V41';
+  const APP_VERSION = 'V42';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -6431,7 +6431,7 @@
   }
 
   /* ==================== CARD 7: WATER MY SOUL (HAND-DRAWN CRAYON PLANT) ==================== */
-  const SOUL_POT_SHAPES = ['terracotta', 'round', 'striped', 'tall', 'scallop', 'teacup', 'hex', 'footed', 'amphora', 'basket'];
+  const SOUL_POT_SHAPES = ['terracotta', 'round', 'striped', 'tall', 'scallop', 'teacup', 'hex', 'footed', 'amphora', 'basket', 'bonsai_tray'];
   const SOUL_POT_PATTERNS = ['plain', 'stripes', 'dots', 'waves', 'checkers', 'hearts', 'stars', 'terrazzo'];
   const SOUL_POT_COLORS = [
     '#D98A6C', '#C89B6E', '#8EA89C', '#B98EA7', '#D6AE68', '#7E9EB8', '#C27D78',
@@ -6439,7 +6439,8 @@
   ];
   const SOUL_FORMS = [
     'single_tall', 'twin_arch', 'bouquet', 'bushy', 'weeping', 'spiral_vine',
-    'bonsai_tree', 'rosette', 'cactus_family', 'bamboo_stalks', 'fern_fountain', 'umbrella_tree'
+    'bonsai_tree', 'bonsai_cascade', 'bonsai_windswept',
+    'rosette', 'cactus_family', 'bamboo_stalks', 'fern_fountain', 'umbrella_tree'
   ];
   const SOUL_LEAF_STYLES = ['oval', 'heart', 'monstera', 'needle', 'round', 'maple', 'teardrop', 'clover', 'fern', 'succulent'];
   const SOUL_BLOOM_STYLES = [
@@ -6478,12 +6479,16 @@
       const leafColor2 = pick(SOUL_LEAF_COLORS.filter((c) => c !== leafColor));
       const bloomColor = pick(SOUL_BLOOM_COLORS);
       const bloomColor2 = pick(SOUL_BLOOM_COLORS.filter((c) => c !== bloomColor));
+      const form = preferFresh ? pickFresh(SOUL_FORMS, recentForms) : pick(SOUL_FORMS);
+      const isBonsai = form === 'bonsai_tree' || form === 'bonsai_cascade' || form === 'bonsai_windswept';
+      const potShape = (isBonsai && Math.random() < 0.62) ? 'bonsai_tray' : pick(SOUL_POT_SHAPES);
+      const potPattern = (potShape === 'bonsai_tray' && Math.random() < 0.72) ? 'plain' : pick(SOUL_POT_PATTERNS);
       return {
         v2: true,
-        potShape: pick(SOUL_POT_SHAPES),
-        potPattern: pick(SOUL_POT_PATTERNS),
+        potShape,
+        potPattern,
         potColor: pick(SOUL_POT_COLORS),
-        form: preferFresh ? pickFresh(SOUL_FORMS, recentForms) : pick(SOUL_FORMS),
+        form,
         leafStyle: pick(SOUL_LEAF_STYLES),
         bloomStyle: preferFresh ? pickFresh(SOUL_BLOOM_STYLES, recentBlooms) : pick(SOUL_BLOOM_STYLES),
         accent: pick(SOUL_ACCENTS),
@@ -6675,10 +6680,11 @@
     };
   }
 
-  function buildSoulPlantSvg(rawDna, waterCount, targetWaters, uid = 'main') {
+  function buildSoulPlantSvg(rawDna, waterCount, targetWaters, uid = 'main', opts = {}) {
     const dna = resolveSoulDna(rawDna);
     const rng = makeSeededRand(dna.seed);
     const stroke = '#2D2A24';
+    const layer = opts.layer || 'all';
     const ratio = Math.min(1, waterCount / Math.max(1, targetWaters));
     const stage = waterCount === 0 ? 0 : (ratio >= 1 ? 4 : (ratio >= 0.68 ? 3 : (ratio >= 0.36 ? 2 : 1)));
     const tilt = (rng() - 0.5) * 14;
@@ -6687,6 +6693,7 @@
     const bloom = dna.bloomColor;
     const bloom2 = dna.bloomColor2;
     const pot = dna.potColor;
+    const isBonsaiForm = dna.form === 'bonsai_tree' || dna.form === 'bonsai_cascade' || dna.form === 'bonsai_windswept';
 
     // 1) 10 Hand-drawn pot shapes + 8 independent pattern overlays
     const potPatternMarkup = () => {
@@ -6800,6 +6807,23 @@
       potExtra = `
         <path d="M 65 172 Q 100 180 135 172 M 68 186 Q 100 194 132 186 M 80 160 L 84 205 M 100 161 L 100 207 M 120 160 L 116 205" fill="none" stroke="rgba(45,42,36,0.24)" stroke-width="1.8" stroke-linecap="round" />
         <ellipse cx="100" cy="158" rx="39" ry="7" fill="#7D5D46" stroke="${stroke}" stroke-width="2.2" />
+      `;
+    } else if (dna.potShape === 'bonsai_tray') {
+      potBehind = `
+        <path d="M 59 197 L 56 208 L 72 208 L 75 198 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M 141 197 L 144 208 L 128 208 L 125 198 Z" fill="${pot}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M 48 162 C 64 147 136 147 152 162 C 134 167 66 167 48 162 Z" fill="#7B5E47" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
+        <path d="M 55 159 C 70 150 93 149 107 156 C 90 161 68 162 55 159 Z" fill="#7EA65C" opacity="0.88" />
+        <path d="M 96 157 C 110 150 132 151 146 159 C 131 162 109 162 96 157 Z" fill="#8FB56C" opacity="0.84" />
+        <ellipse cx="70" cy="158" rx="4.6" ry="2.6" fill="#C9C3B4" stroke="${stroke}" stroke-width="1.3" />
+        <ellipse cx="132" cy="157.5" rx="3.4" ry="2" fill="#D4CFC2" stroke="${stroke}" stroke-width="1.2" />
+      `;
+      potBodyPath = 'M 47 166 L 55 199 L 145 199 L 153 166 Z';
+      potExtra = `
+        <rect x="61" y="174" width="78" height="17" rx="4" fill="none" stroke="rgba(45,42,36,0.18)" stroke-width="1.5" />
+        <path d="M 55 193 L 145 193" stroke="rgba(45,42,36,0.14)" stroke-width="2" />
+        <rect x="42" y="160" width="116" height="8.5" rx="3.5" fill="${pot}" stroke="${stroke}" stroke-width="2.5" />
+        <path d="M 50 163.5 L 150 163.5" stroke="rgba(255,255,255,0.34)" stroke-width="1.8" stroke-linecap="round" />
       `;
     }
 
@@ -6992,13 +7016,252 @@
       `;
     };
 
+    // 4b) Artistic Hand-Drawn Bonsai Primitives (Cloud foliage pads, blossom buds, tapered woody trunks & all 3 styles!)
+    const drawBonsaiCloud = (cx, cy, rx, ry, colMain, colLight, rot = 0) => {
+      const px = (u) => (u * rx).toFixed(1);
+      const py = (v) => (v * ry).toFixed(1);
+      const outer = `M ${px(-0.92)} ${py(0.32)} C ${px(-1.08)} ${py(0.04)} ${px(-0.94)} ${py(-0.46)} ${px(-0.58)} ${py(-0.52)} C ${px(-0.48)} ${py(-0.92)} ${px(-0.08)} ${py(-1.06)} ${px(0.14)} ${py(-0.84)} C ${px(0.36)} ${py(-1.02)} ${px(0.76)} ${py(-0.80)} ${px(0.74)} ${py(-0.44)} C ${px(1.06)} ${py(-0.34)} ${px(1.08)} ${py(0.14)} ${px(0.86)} ${py(0.36)} C ${px(0.56)} ${py(0.56)} ${px(0.20)} ${py(0.50)} ${px(0)} ${py(0.46)} C ${px(-0.24)} ${py(0.54)} ${px(-0.68)} ${py(0.54)} ${px(-0.92)} ${py(0.32)} Z`;
+      const hi = `M ${px(-0.66)} ${py(-0.20)} C ${px(-0.54)} ${py(-0.72)} ${px(-0.10)} ${py(-0.88)} ${px(0.13)} ${py(-0.64)} C ${px(0.35)} ${py(-0.80)} ${px(0.64)} ${py(-0.58)} ${px(0.60)} ${py(-0.24)} C ${px(0.32)} ${py(-0.36)} ${px(-0.28)} ${py(-0.36)} ${px(-0.66)} ${py(-0.20)} Z`;
+      const shade = `M ${px(-0.82)} ${py(0.24)} C ${px(-0.46)} ${py(0.16)} ${px(0.44)} ${py(0.16)} ${px(0.78)} ${py(0.26)} C ${px(0.50)} ${py(0.48)} ${px(-0.50)} ${py(0.48)} ${px(-0.82)} ${py(0.24)} Z`;
+      const tex = `<path d="M ${px(-0.48)} ${py(-0.08)} Q ${px(-0.34)} ${py(-0.26)} ${px(-0.19)} ${py(-0.08)} M ${px(0.08)} ${py(-0.22)} Q ${px(0.24)} ${py(-0.40)} ${px(0.40)} ${py(-0.20)} M ${px(-0.14)} ${py(0.12)} Q ${px(0.02)} ${py(-0.04)} ${px(0.18)} ${py(0.12)}" fill="none" stroke="rgba(30,46,26,0.28)" stroke-width="1.35" stroke-linecap="round" />`;
+      return `
+        <g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot})">
+          <path d="${outer}" fill="${colMain}" stroke="${stroke}" stroke-width="2.15" stroke-linejoin="round" />
+          <path d="${hi}" fill="${colLight}" opacity="0.58" />
+          <path d="${shade}" fill="rgba(24,42,24,0.18)" />
+          ${tex}
+          <path d="${outer}" fill="none" stroke="${stroke}" stroke-width="2.15" stroke-linejoin="round" />
+        </g>
+      `;
+    };
+
+    const drawBonsaiBud = (x, y, ang = 0, col = bloom) => `
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">
+        <path d="M 0 3 C -3.6 0.8 -3.6 -5.2 0 -8.2 C 3.6 -5.2 3.6 0.8 0 3 Z" fill="${col}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" />
+        <path d="M -2.5 2.4 Q 0 0.5 2.5 2.4" fill="none" stroke="${leaf}" stroke-width="1.5" stroke-linecap="round" />
+      </g>
+    `;
+
+    const buildBonsaiStageMarkup = (st) => {
+      const bark = '#8D6445';
+      const barkShade = '#67462E';
+      const barkLine = '#432D1D';
+      const soilY = (dna.potShape === 'tall') ? 149 : (['terracotta', 'striped', 'amphora'].includes(dna.potShape) ? 152 : 156);
+      const dy = soilY - 156;
+      const rootMoss = (rx, ry, rw) => `
+        <ellipse cx="${rx}" cy="${ry + 1}" rx="${rw}" ry="4.5" fill="#7CA35A" stroke="${stroke}" stroke-width="1.4" opacity="0.92" />
+      `;
+      let inner = '';
+
+      if (dna.form === 'bonsai_cascade') {
+        // Kengai / Semi-Cascade Bonsai
+        if (st === 1) {
+          inner = `
+            ${rootMoss(88, 156, 11)}
+            <path d="M 83 157 C 84 146 86 135 90 126 C 93 120 96 117 99 115 L 101.5 117.5 C 98 121 95.5 126 94 133 C 92 142 93 150 95 157 C 91 158.5 86.5 158.5 83 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+            <path d="M 92 133 Q 102 128 108 131" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
+            ${drawBonsaiCloud(99, 110, 17, 10.5, leaf, leaf2, -6)}
+            ${drawBonsaiCloud(111, 130, 10, 6.5, leaf2, leaf, 12)}
+            ${drawBonsaiBud(105, 102, 16, bloom)}
+          `;
+        } else if (st === 2) {
+          inner = `
+            ${rootMoss(86, 156, 15)}
+            <path d="M 74 157 C 79 152 81 143 80 130 C 79 116 82 103 86 94 L 93 95 C 91 103 91 107 95 107 C 106 105 117 104 126 109 L 124 114 C 115 110 105 112 96 116 C 92 120 90 132 92 144 C 94 151 98 154 101 157 C 94 158.5 81 158.5 74 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M 85 148 C 85 134 86 121 89 108 M 96 110 Q 108 108 119 111" fill="none" stroke="${barkLine}" stroke-width="1.3" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(86, 87, 24, 14, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(128, 109, 21, 12.5, leaf2, leaf, 12)}
+            ${drawBonsaiBud(79, 78, -14, bloom)}
+            ${drawBonsaiBud(94, 80, 12, bloom2)}
+            ${drawBonsaiBud(134, 101, 20, bloom)}
+          `;
+        } else if (st === 3) {
+          inner = `
+            ${rootMoss(85, 156, 17)}
+            <path d="M 71 157 C 77 151 79 140 77 125 C 75 109 78 93 82 81 L 90 83 C 88 94 88 100 94 99 C 110 95 128 98 144 122 L 138 126 C 125 108 110 105 97 110 C 90 113 89 128 92 142 C 94 150 98 154 102 157 C 93 158.8 78 158.8 71 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.25" stroke-linejoin="round" />
+            <path d="M 83 149 C 82 132 83 115 86 96 M 95 103 C 111 99 124 104 136 119" fill="none" stroke="${barkLine}" stroke-width="1.35" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(114, 92, 22, 13, leaf2, leaf, 6)}
+            ${drawBonsaiCloud(82, 74, 27, 15.5, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(142, 124, 24, 14, leaf, leaf2, 18)}
+            ${drawBonsaiBud(73, 64, -14, bloom)}
+            ${drawBonsaiBud(91, 66, 12, bloom2)}
+            ${drawBonsaiBud(118, 84, 8, bloom)}
+            ${drawBonsaiBud(148, 115, 22, bloom)}
+            ${drawBonsaiBud(138, 128, 30, bloom2)}
+          `;
+        } else {
+          inner = `
+            ${rootMoss(84, 156, 19)}
+            <path d="M 68 157 C 75 151 77 139 74 122 C 71 104 75 86 80 73 L 89 75 C 86 87 87 95 94 93 C 113 88 134 96 146 119 C 151 129 154 139 156 146 L 149 147 C 146 138 142 128 137 120 C 125 103 109 101 96 107 C 89 111 88 128 91 142 C 94 150 98 154 103 157 C 93 159 76 159 68 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+            <path d="M 88 106 C 89 124 91 141 96 153 C 99 155 101 156 103 157 C 98 157.5 93 157.5 89 156 C 85 144 84 126 86 108 Z" fill="${barkShade}" opacity="0.44" />
+            <path d="M 81 149 C 80 130 81 110 85 88 M 94 98 C 112 94 128 101 141 120" fill="none" stroke="${barkLine}" stroke-width="1.35" stroke-linecap="round" opacity="0.65" />
+            <path d="M 76 156 Q 71 158 66 157 M 96 155 Q 102 158 107 156" fill="none" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round" />
+            ${drawBonsaiCloud(116, 86, 25, 14, leaf2, leaf, 6)}
+            ${drawBonsaiCloud(79, 66, 30, 17, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(144, 114, 26, 15, leaf, leaf2, 16)}
+            ${drawBonsaiCloud(154, 145, 21, 12.5, leaf2, leaf, 20)}
+            ${drawBloom(68, 60, 0.56, -12, bloom, bloom2)}
+            ${drawBloom(88, 63, 0.52, 10, bloom2, bloom)}
+            ${drawBloom(118, 82, 0.52, 8, bloom, bloom2)}
+            ${drawBloom(144, 109, 0.56, 16, bloom, bloom2)}
+            ${drawBloom(156, 141, 0.50, 22, bloom2, bloom)}
+            <ellipse cx="116" cy="155" rx="3.4" ry="2" transform="rotate(-14 116 155)" fill="${bloom}" stroke="${stroke}" stroke-width="1" />
+          `;
+        }
+      } else if (dna.form === 'bonsai_windswept') {
+        // Fukinagashi Windswept Bonsai
+        if (st === 1) {
+          inner = `
+            ${rootMoss(88, 156, 11)}
+            <path d="M 83 157 C 87 146 93 136 100 126 C 104 121 107 118 110 116 L 112 119 C 107 123 103 129 99 136 C 95 144 94 150 95 157 C 91 158.5 86 158.5 83 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+            ${drawBonsaiCloud(112, 111, 18, 10.5, leaf, leaf2, -12)}
+            ${drawBonsaiBud(120, 104, 24, bloom)}
+          `;
+        } else if (st === 2) {
+          inner = `
+            ${rootMoss(85, 156, 15)}
+            <path d="M 73 157 C 79 151 84 141 90 128 C 97 112 110 99 124 89 L 128 94 C 116 103 106 115 100 130 C 96 141 97 151 100 157 C 92 158.5 80 158.5 73 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M 96 120 Q 84 114 78 110 M 109 106 Q 124 102 135 103" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M 87 148 C 93 132 103 114 118 98" fill="none" stroke="${barkLine}" stroke-width="1.3" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(82, 107, 19, 11.5, leaf2, leaf, -10)}
+            ${drawBonsaiCloud(135, 102, 20, 11.5, leaf, leaf2, -8)}
+            ${drawBonsaiCloud(125, 82, 24, 14, leaf, leaf2, -12)}
+            ${drawBonsaiBud(118, 74, -8, bloom)}
+            ${drawBonsaiBud(134, 74, 18, bloom2)}
+            ${drawBonsaiBud(142, 96, 22, bloom)}
+          `;
+        } else if (st === 3) {
+          inner = `
+            ${rootMoss(84, 156, 17)}
+            <path d="M 70 157 C 78 150 84 139 91 124 C 100 105 116 88 134 75 L 138 80 C 122 93 109 109 101 128 C 97 139 98 150 102 157 C 92 158.8 78 158.8 70 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.25" stroke-linejoin="round" />
+            <path d="M 95 120 Q 80 112 73 107 M 112 102 Q 130 96 146 95" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+            ${drawBonsaiCloud(76, 104, 21, 12.5, leaf2, leaf, -10)}
+            ${drawBonsaiCloud(110, 86, 24, 13.5, leaf, leaf2, -10)}
+            ${drawBonsaiCloud(146, 92, 24, 13.5, leaf2, leaf, -8)}
+            ${drawBonsaiCloud(132, 66, 28, 16, leaf, leaf2, -12)}
+            ${drawBonsaiBud(124, 57, -6, bloom)}
+            ${drawBonsaiBud(140, 58, 18, bloom2)}
+            ${drawBonsaiBud(152, 84, 20, bloom)}
+            ${drawBonsaiBud(108, 78, 8, bloom)}
+          `;
+        } else {
+          inner = `
+            ${rootMoss(82, 156, 19)}
+            <path d="M 67 157 C 76 150 83 138 91 120 C 101 99 118 81 135 66 L 140 71 C 125 85 111 103 103 124 C 98 138 99 150 104 157 C 93 159 75 159 67 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+            <path d="M 101 122 C 97 136 98 148 103 157 C 98 157.8 93 157.5 89 156 C 90 143 93 130 98 119 Z" fill="${barkShade}" opacity="0.45" />
+            <path d="M 94 118 Q 78 109 70 104 M 112 98 Q 134 90 150 91" fill="none" stroke="${stroke}" stroke-width="7.4" stroke-linecap="round" />
+            <path d="M 94 118 Q 78 109 70 104 M 112 98 Q 134 90 150 91" fill="none" stroke="${bark}" stroke-width="3.4" stroke-linecap="round" />
+            <path d="M 85 148 C 93 130 106 108 126 83" fill="none" stroke="${barkLine}" stroke-width="1.35" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(75, 102, 22, 13, leaf2, leaf, -10)}
+            ${drawBonsaiCloud(110, 82, 27, 15, leaf, leaf2, -10)}
+            ${drawBonsaiCloud(148, 88, 26, 14.5, leaf2, leaf, -8)}
+            ${drawBonsaiCloud(132, 54, 32, 17.5, leaf, leaf2, -12)}
+            ${drawBloom(70, 97, 0.48, -14, bloom2, bloom)}
+            ${drawBloom(104, 77, 0.54, -8, bloom, bloom2)}
+            ${drawBloom(150, 83, 0.54, 14, bloom, bloom2)}
+            ${drawBloom(123, 49, 0.60, -10, bloom, bloom2)}
+            ${drawBloom(142, 51, 0.54, 14, bloom2, bloom)}
+            <ellipse cx="164" cy="66" rx="4" ry="2.2" transform="rotate(-18 164 66)" fill="${bloom}" stroke="${stroke}" stroke-width="1.1" opacity="0.88" />
+            <ellipse cx="172" cy="78" rx="3.4" ry="1.9" transform="rotate(-10 172 78)" fill="${bloom2}" opacity="0.82" />
+            <ellipse cx="122" cy="155" rx="3.4" ry="2" transform="rotate(14 122 155)" fill="${bloom}" stroke="${stroke}" stroke-width="1" />
+          `;
+        }
+      } else {
+        // Classic Moyogi Informal Upright S-Curve Bonsai (signature style + Care Guide star!)
+        if (st === 1) {
+          inner = `
+            ${rootMoss(100, 156, 12)}
+            <path d="M 94.5 157 C 93.5 147 91.5 137 95 127 C 97 121 98.5 117 100 113 L 103.5 114.5 C 102 120 100.5 125 99.5 131 C 99 140 102 148 105.5 157 C 102 158.5 97.5 158.5 94.5 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+            <path d="M 95 135 Q 86 131 82 126" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
+            ${drawBonsaiCloud(80, 123, 11.5, 7.5, leaf2, leaf, -10)}
+            ${drawBonsaiCloud(102, 108, 18.5, 11.5, leaf, leaf2, 4)}
+            ${drawBonsaiBud(108, 100, 14, bloom)}
+            <path d="M 96 100 Q 94 94 98 93 Q 100 97 96 100 Z" fill="${leaf2}" stroke="${stroke}" stroke-width="1.3" />
+          `;
+        } else if (st === 2) {
+          inner = `
+            ${rootMoss(100, 156, 16)}
+            <path d="M 86 157 C 92 151 94 142 89 131 C 85 122 93 111 98 101 C 100 95 97 90 95 85 L 101 84 C 104 91 108 98 106 107 C 103 116 97 123 99 132 C 101 142 106 151 114 157 C 106 159 94 159 86 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M 91 124 Q 78 117 71 111 M 104 105 Q 116 99 124 96" fill="none" stroke="${stroke}" stroke-width="6.6" stroke-linecap="round" />
+            <path d="M 91 124 Q 78 117 71 111 M 104 105 Q 116 99 124 96" fill="none" stroke="${bark}" stroke-width="2.8" stroke-linecap="round" />
+            <path d="M 96 149 C 93 137 94 125 99 112" fill="none" stroke="${barkLine}" stroke-width="1.3" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(69, 107, 22, 13, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(127, 92, 21.5, 12.5, leaf2, leaf, 5)}
+            ${drawBonsaiCloud(98, 75, 25.5, 14.5, leaf, leaf2, 0)}
+            ${drawBonsaiBud(63, 98, -14, bloom)}
+            ${drawBonsaiBud(132, 83, 14, bloom2)}
+            ${drawBonsaiBud(90, 66, -10, bloom)}
+            ${drawBonsaiBud(107, 67, 12, bloom)}
+          `;
+        } else if (st === 3) {
+          inner = `
+            ${rootMoss(100, 156, 19)}
+            <path d="M 83 157 C 90 150 92 140 86 128 C 82 118 93 107 103 96 C 108 90 104 79 97 69 L 103 67 C 111 77 116 89 111 101 C 106 111 96 119 99 130 C 102 141 108 150 117 157 C 108 159.2 92 159.2 83 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.25" stroke-linejoin="round" />
+            <path d="M 89 122 Q 73 114 64 107 M 108 102 Q 123 95 133 90 M 100 84 Q 87 77 79 73" fill="none" stroke="${stroke}" stroke-width="7.0" stroke-linecap="round" />
+            <path d="M 89 122 Q 73 114 64 107 M 108 102 Q 123 95 133 90 M 100 84 Q 87 77 79 73" fill="none" stroke="${bark}" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M 94 150 C 90 137 92 123 102 108" fill="none" stroke="${barkLine}" stroke-width="1.35" stroke-linecap="round" opacity="0.65" />
+            ${drawBonsaiCloud(78, 70, 22, 13, leaf2, leaf, -5)}
+            ${drawBonsaiCloud(62, 102, 25, 14.5, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(136, 87, 25, 14.5, leaf2, leaf, 5)}
+            ${drawBonsaiCloud(103, 55, 30, 17, leaf, leaf2, 0)}
+            ${drawBonsaiBud(54, 93, -16, bloom)}
+            ${drawBonsaiBud(70, 94, 10, bloom2)}
+            ${drawBonsaiBud(130, 78, -8, bloom)}
+            ${drawBonsaiBud(144, 80, 16, bloom2)}
+            ${drawBonsaiBud(74, 62, -12, bloom)}
+            ${drawBonsaiBud(94, 46, -10, bloom)}
+            ${drawBonsaiBud(112, 47, 12, bloom)}
+          `;
+        } else {
+          inner = `
+            ${rootMoss(100, 156, 22)}
+            <!-- Sculpted tapered Moyogi woody trunk with splayed nebari roots -->
+            <path d="M 80 157 C 89 150 91 139 85 126 C 80 115 92 104 103 93 C 109 86 104 74 96 62 L 103 59 C 112 72 118 85 113 98 C 108 110 97 119 100 130 C 103 141 110 150 120 157 C 113 159 106 157 100 158.5 C 94 157 87 159 80 157 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+            <!-- Cylindrical bark shading on underside of curve -->
+            <path d="M 101 124 C 103 137 108 148 117 156 C 112 157.5 107 157 103 156 C 98 146 95 135 97 124 C 98 116 106 108 111 98 C 112 106 104 115 101 124 Z" fill="${barkShade}" opacity="0.45" />
+            <!-- Tapered woody boughs supporting each foliage cloud pad -->
+            <path d="M 88 122 C 77 116 66 111 58 104 L 61 100 C 70 105 80 110 91 115 Z" fill="${bark}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+            <path d="M 111 103 C 122 97 132 92 140 87 L 137 83 C 128 87 118 92 108 96 Z" fill="${bark}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+            <path d="M 101 82 C 91 77 82 73 75 69 L 78 65 C 86 68 95 72 104 76 Z" fill="${bark}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+            <!-- Fine hand-drawn bark grain strokes & root toes -->
+            <path d="M 93 150 C 89 138 91 125 99 112 M 106 98 C 110 89 108 80 103 71" fill="none" stroke="${barkLine}" stroke-width="1.35" stroke-linecap="round" opacity="0.65" />
+            <path d="M 85 156 Q 80 158 75 156.5 M 115 156 Q 120 158 125 156.5 M 100 153 L 100 158" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+            <!-- 4 Tiered Sculpted Bonsai Cloud Foliage Pads (back to front) -->
+            ${drawBonsaiCloud(76, 67, 24.5, 14, leaf2, leaf, -5)}
+            ${drawBonsaiCloud(58, 99, 27.5, 15.5, leaf, leaf2, -4)}
+            ${drawBonsaiCloud(140, 84, 27.5, 15.5, leaf2, leaf, 5)}
+            ${drawBonsaiCloud(105, 48, 34.5, 19.5, leaf, leaf2, 0)}
+            <!-- Delicate Clustered Blossoms tucked into every cloud tier -->
+            ${drawBloom(48, 95, 0.54, -14, bloom, bloom2)}
+            ${drawBloom(66, 91, 0.46, 12, bloom2, bloom)}
+            ${drawBloom(132, 77, 0.54, -8, bloom, bloom2)}
+            ${drawBloom(150, 82, 0.48, 16, bloom2, bloom)}
+            ${drawBloom(70, 62, 0.48, -12, bloom, bloom2)}
+            ${drawBloom(93, 42, 0.62, -10, bloom, bloom2)}
+            ${drawBloom(116, 45, 0.56, 12, bloom, bloom2)}
+            ${drawBloom(105, 53, 0.44, 4, bloom2, bloom)}
+            ${drawBonsaiBud(83, 48, -18, bloom)}
+            ${drawBonsaiBud(126, 48, 20, bloom)}
+            <!-- Fallen blossom petal resting softly on the moss -->
+            <ellipse cx="124" cy="155" rx="3.6" ry="2.1" transform="rotate(-16 124 155)" fill="${bloom}" stroke="${stroke}" stroke-width="1" />
+          `;
+        }
+      }
+
+      return `<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+    };
+
     // 5) Render growth stages 0..4 (all stages reflect the plant's unique DNA!)
     let plantMarkup = '';
     if (stage === 0) {
+      const seedY = dna.potShape === 'bonsai_tray' ? 152 : 148;
       plantMarkup = `
-        <ellipse cx="100" cy="148" rx="9" ry="5.5" fill="#9E7652" stroke="${stroke}" stroke-width="2" />
-        <path d="M 96 146 Q 100 142 104 146" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" />
+        <ellipse cx="100" cy="${seedY}" rx="9" ry="5.5" fill="#9E7652" stroke="${stroke}" stroke-width="2" />
+        <path d="M 96 ${seedY - 2} Q 100 ${seedY - 6} 104 ${seedY - 2}" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" />
       `;
+    } else if (isBonsaiForm) {
+      plantMarkup = buildBonsaiStageMarkup(stage);
+      if (stage === 4) plantMarkup += drawAccent();
     } else if (stage === 1) {
       if (dna.form === 'cactus_family') {
         plantMarkup = `<rect x="89" y="122" width="22" height="30" rx="11" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
@@ -7043,7 +7306,7 @@
           <circle cx="96" cy="72" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
           <circle cx="108" cy="74" r="6" fill="${bloom2}" stroke="${stroke}" stroke-width="1.8" />
         `;
-      } else if (dna.form === 'bonsai_tree' || dna.form === 'umbrella_tree') {
+      } else if (dna.form === 'umbrella_tree') {
         plantMarkup = `
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="#7A563C" stroke-width="7.5" stroke-linecap="round" />
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
@@ -7154,19 +7417,6 @@
           ${drawBloom(124, 66, 0.76, 18, bloom2, bloom)}
           ${drawBloom(100, 48, 1.02, 0, bloom, bloom2)}
         `;
-      } else if (dna.form === 'bonsai_tree') {
-        plantMarkup = `
-          <path d="M 100 152 C 90 130 114 110 96 90 C 86 78 104 68 106 58" fill="none" stroke="#7A563C" stroke-width="8.5" stroke-linecap="round" />
-          <path d="M 100 152 C 90 130 114 110 96 90 C 86 78 104 68 106 58" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M 98 108 Q 74 98 64 88 M 98 94 Q 124 84 134 74" fill="none" stroke="#7A563C" stroke-width="5.2" stroke-linecap="round" />
-          <ellipse cx="64" cy="80" rx="23" ry="15" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
-          <ellipse cx="132" cy="70" rx="23" ry="15" fill="${leaf2}" stroke="${stroke}" stroke-width="2.3" />
-          <ellipse cx="100" cy="52" rx="30" ry="19" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
-          ${drawBloom(60, 76, 0.66, -12, bloom, bloom2)}
-          ${drawBloom(134, 68, 0.68, 14, bloom2, bloom)}
-          ${drawBloom(90, 46, 0.72, -8, bloom, bloom2)}
-          ${drawBloom(112, 54, 0.66, 10, bloom2, bloom)}
-        `;
       } else if (dna.form === 'rosette') {
         plantMarkup = `
           <path d="M 96 144 Q 80 100 72 68 M 104 144 Q 120 96 128 66" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
@@ -7246,6 +7496,21 @@
           ${drawBloom(122, 64, 0.84, 14, bloom2, bloom)}
           ${drawBloom(100, 52, 0.90, 0, bloom, bloom2)}
         `;
+      } else if (dna.form === 'umbrella_tree') {
+        plantMarkup = `
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M 100 96 L 74 78 M 100 94 L 126 78" stroke="#855E42" stroke-width="4.5" stroke-linecap="round" />
+          ${drawLeaf(74, 80, -78, 1.1, leaf2)}
+          ${drawLeaf(126, 80, 78, 1.1, leaf2)}
+          ${drawLeaf(82, 74, -44, 1.15, leaf)}
+          ${drawLeaf(118, 74, 44, 1.15, leaf)}
+          ${drawLeaf(100, 72, -16, 1.12, leaf2)}
+          ${drawLeaf(100, 72, 16, 1.12, leaf)}
+          ${drawBloom(70, 62, 0.78, -14, bloom2, bloom)}
+          ${drawBloom(130, 62, 0.78, 14, bloom2, bloom)}
+          ${drawBloom(100, 48, 0.96, 0, bloom, bloom2)}
+        `;
       } else {
         plantMarkup = `
           <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
@@ -7266,19 +7531,31 @@
       plantMarkup += drawAccent();
     }
 
+    const shadowRx = dna.potShape === 'bonsai_tray' ? 54 : 46;
+    const shadowMarkup = `<ellipse cx="100" cy="211" rx="${shadowRx}" ry="5.5" fill="rgba(34,48,28,0.11)" />`;
+    let bodyContent = '';
+    if (layer === 'pot') {
+      bodyContent = `${shadowMarkup}${potMarkup}`;
+    } else if (layer === 'plant') {
+      bodyContent = `${plantMarkup}`;
+    } else if ((isBonsaiForm && stage > 0) || (dna.potShape === 'bonsai_tray' && stage === 0)) {
+      // Bonsai roots sit organically atop the mossy mound & cascade branches drape cleanly over the rim
+      bodyContent = `${shadowMarkup}${potMarkup}${plantMarkup}`;
+    } else {
+      bodyContent = `${shadowMarkup}${plantMarkup}${potMarkup}`;
+    }
+
     return `
       <svg class="soul-plant-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <filter id="crayon_${uid}" x="-10%" y="-10%" width="120%" height="120%">
+          <filter id="crayon_${uid}" x="-12%" y="-12%" width="124%" height="124%">
             <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="${dna.seed % 99}" result="noise" />
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
           </filter>
           <clipPath id="${potClipId}"><path d="${potBodyPath}" /></clipPath>
         </defs>
         <g filter="url(#crayon_${uid})">
-          <ellipse cx="100" cy="211" rx="46" ry="5.5" fill="rgba(34,48,28,0.11)" />
-          ${plantMarkup}
-          ${potMarkup}
+          ${bodyContent}
         </g>
       </svg>
     `;
@@ -8322,28 +8599,28 @@
   }
 
   function buildSoulGrowthOverlayHtml() {
-    const fallbackDna = {
+    const guideBonsaiDna = {
       v2: true,
-      potShape: 'terracotta',
-      potPattern: 'dots',
-      potColor: '#D98A6C',
-      form: 'bouquet',
-      leafStyle: 'heart',
-      bloomStyle: 'daisy',
-      accent: 'sparkles',
-      species: 'daisy',
-      leafColor: '#5A9B57',
-      leafColor2: '#74A84E',
-      bloomColor: '#F28482',
-      bloomColor2: '#F6BD60',
-      seed: 42
+      potShape: 'bonsai_tray',
+      potPattern: 'plain',
+      potColor: '#C97F62',
+      form: 'bonsai_tree',
+      leafStyle: 'round',
+      bloomStyle: 'sakura',
+      accent: 'floating_petals',
+      species: 'bonsai',
+      leafColor: '#4E8C57',
+      leafColor2: '#75AE62',
+      bloomColor: '#F497A9',
+      bloomColor2: '#F8D46B',
+      seed: 24
     };
-    const dna = state.soul?.currentPlant?.dna || fallbackDna;
     return `
       <div class="pg-growth-overlay" aria-hidden="true">
-        <div class="pg-growth-frame is-f1">${buildSoulPlantSvg(dna, 1, 6, 'gd_f1')}</div>
-        <div class="pg-growth-frame is-f2">${buildSoulPlantSvg(dna, 3, 6, 'gd_f2')}</div>
-        <div class="pg-growth-frame is-f3">${buildSoulPlantSvg(dna, 6, 6, 'gd_f3')}</div>
+        <div class="pg-growth-pot">${buildSoulPlantSvg(guideBonsaiDna, 6, 6, 'gd_pot', { layer: 'pot' })}</div>
+        <div class="pg-growth-frame is-f1">${buildSoulPlantSvg(guideBonsaiDna, 1, 6, 'gd_f1', { layer: 'plant' })}</div>
+        <div class="pg-growth-frame is-f2">${buildSoulPlantSvg(guideBonsaiDna, 3, 6, 'gd_f2', { layer: 'plant' })}</div>
+        <div class="pg-growth-frame is-f3">${buildSoulPlantSvg(guideBonsaiDna, 6, 6, 'gd_f3', { layer: 'plant' })}</div>
       </div>
     `;
   }
