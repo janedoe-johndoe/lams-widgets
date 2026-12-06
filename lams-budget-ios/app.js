@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V48';
+  const APP_VERSION = 'V49';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -1937,6 +1937,19 @@
   let isCardSplashHoldingWhite = false;
   const fixedLayerHideTimers = new WeakMap();
 
+  function isStatusOverlayLayer(el) {
+    return Boolean(
+      el && (
+        el === els.overlay ||
+        el === els.winnerOverlay ||
+        el === els.shareOverlay ||
+        el === els.pencilGuideOverlay ||
+        el === els.photoFullOverlay ||
+        el === els.cropOverlay
+      )
+    );
+  }
+
   function openFixedLayer(el) {
     if (!el) return;
     const prevTimer = fixedLayerHideTimers.get(el);
@@ -1950,6 +1963,9 @@
     }
     el.classList.add('is-open');
     el.setAttribute('aria-hidden', 'false');
+    if (isStatusOverlayLayer(el)) {
+      resyncActiveCardStatusBar(true);
+    }
   }
 
   function closeFixedLayer(el, delayMs = 260, onHidden = null) {
@@ -1961,6 +1977,9 @@
     }
     el.classList.remove('is-open');
     el.setAttribute('aria-hidden', 'true');
+    if (isStatusOverlayLayer(el)) {
+      resyncActiveCardStatusBar(true);
+    }
     const tid = setTimeout(() => {
       fixedLayerHideTimers.delete(el);
       if (!el.classList.contains('is-open')) {
@@ -2005,6 +2024,40 @@
     });
   }
 
+  function blendHexWithDarkOverlay(baseHex, alpha = 0.32) {
+    const clean = String(baseHex || '#FFFFFF').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#ADADAD';
+    const factor = Math.max(0, Math.min(1, 1 - alpha));
+    const ch = (s) => Math.round(parseInt(s, 16) * factor).toString(16).padStart(2, '0').toUpperCase();
+    return `#${ch(clean.slice(1, 3))}${ch(clean.slice(3, 5))}${ch(clean.slice(5, 7))}`;
+  }
+
+  function getUnderlyingSurfaceHex() {
+    if (els.modalView && els.modalView.classList.contains('is-open')) {
+      if (els.modalView.classList.contains('is-todo-modal')) return '#FBF6E2';
+      if (els.modalView.classList.contains('is-soul-modal')) return '#F2F6EA';
+      if (els.modalView.classList.contains('is-think-modal')) return '#F2F4F8';
+      if (els.modalView.classList.contains('is-garden-modal')) return '#EAF3F0';
+      for (const k of PLACE_KINDS) {
+        if (els.modalView.classList.contains(PLACE_THEMES[k].modalClass)) return PLACE_THEMES[k].bg;
+      }
+      return '#FFFFFF';
+    }
+    if (els.orbitView && els.orbitView.classList.contains('is-open')) {
+      return PLACE_THEMES[state.orbitKind]?.bg || '#FDF0EC';
+    }
+    if (state.isOverviewOpen) return '#FFFFFF';
+    return CARDS[state.activeCard]?.themeColor || '#FFFFFF';
+  }
+
+  function getActiveDimmingAlpha() {
+    if (els.pencilGuideOverlay && els.pencilGuideOverlay.classList.contains('is-open')) return 0.58;
+    if (els.shareOverlay && els.shareOverlay.classList.contains('is-open')) return 0.48;
+    if (els.winnerOverlay && els.winnerOverlay.classList.contains('is-open')) return 0.42;
+    if (els.overlay && els.overlay.classList.contains('is-open')) return 0.32;
+    return 0;
+  }
+
   function applyThemeColorMeta(hexColor) {
     syncCanvasBackground(hexColor);
     replaceThemeColorMeta(hexColor);
@@ -2027,55 +2080,67 @@
     els.topEdgeFill.style.transform = '';
   }
 
-  function setIosStatusBarColor(hexColor, nudgeOrForce = true) {
+  function setIosStatusBarColor(hexColor, nudgeOrForce = true, allowDimBlend = true) {
     if (!hexColor) return;
-    const normalized = hexColor.toUpperCase();
+    const baseNormalized = hexColor.toUpperCase();
+    const dimAlpha = (allowDimBlend && !isSplashActive && !isCardSplashActive) ? getActiveDimmingAlpha() : 0;
+    const metaTarget = dimAlpha > 0 ? blendHexWithDarkOverlay(baseNormalized, dimAlpha) : baseNormalized;
     const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
-    if (!force && lastStatusBarColor === normalized) return;
-    lastStatusBarColor = normalized;
+    if (!force && lastStatusBarColor === metaTarget) {
+      syncCanvasBackground(baseNormalized);
+      return;
+    }
+    lastStatusBarColor = metaTarget;
 
     clearStatusBarTimers();
 
-    // Frame-0 immediate canvas + top edge strip + atomic meta replacement (zero lag, zero white flash)
-    applyThemeColorMeta(normalized);
+    // Frame-0 canvas (base pastel) + top-bar theme-color (exact dimmed composite when an overlay is open)
+    syncCanvasBackground(baseNormalized);
+    replaceThemeColorMeta(metaTarget);
     nudgeTopEdgePaint();
 
     if (force) {
-      const nudge = computeNudgeHex(normalized);
+      const nudge = computeNudgeHex(metaTarget);
       // 1) Fast anti-coalesce cycle (>65ms apart so iOS WebKit IPC cannot drop the update)
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== normalized) return;
+        if (lastStatusBarColor !== metaTarget) return;
         replaceThemeColorMeta(nudge);
       }, 70));
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== normalized) return;
-        applyThemeColorMeta(normalized);
+        if (lastStatusBarColor !== metaTarget) return;
+        syncCanvasBackground(baseNormalized);
+        replaceThemeColorMeta(metaTarget);
         nudgeTopEdgePaint();
       }, 160));
       // 2) Settled post-transition cycle (catches Overview close & iOS keyboard dismissal)
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== normalized) return;
+        if (lastStatusBarColor !== metaTarget) return;
         replaceThemeColorMeta(nudge);
       }, 340));
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== normalized) return;
-        applyThemeColorMeta(normalized);
+        if (lastStatusBarColor !== metaTarget) return;
+        syncCanvasBackground(baseNormalized);
+        replaceThemeColorMeta(metaTarget);
         nudgeTopEdgePaint();
       }, 430));
     }
   }
 
   function resyncActiveCardStatusBar(force = true) {
+    if (els.cropOverlay && els.cropOverlay.classList.contains('is-open')) {
+      setIosStatusBarColor('#0B0B0D', force, false);
+      return;
+    }
+    if (els.photoFullOverlay && els.photoFullOverlay.classList.contains('is-open')) {
+      setIosStatusBarColor('#08080A', force, false);
+      return;
+    }
     if (isSplashActive || isCardSplashHoldingWhite) {
-      setIosStatusBarColor('#FFFFFF', false);
+      setIosStatusBarColor('#FFFFFF', false, false);
       return;
     }
-    if (state.isOverviewOpen) {
-      setIosStatusBarColor('#FFFFFF', force);
-      return;
-    }
-    const card = CARDS[state.activeCard];
-    if (card) setIosStatusBarColor(card.themeColor, force);
+    const baseHex = getUnderlyingSurfaceHex();
+    if (baseHex) setIosStatusBarColor(baseHex, force, true);
   }
 
   /* ==================== CARD NAVIGATION (4-CARD CYCLIC BLUR) ==================== */
