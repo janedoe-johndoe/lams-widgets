@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V37';
+  const APP_VERSION = 'V38';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -353,9 +353,11 @@
     'Chậu chưa đặt tên': ['Chậu chưa đặt tên', 'Unnamed plant', '未命名盆栽'],
     'Đã chuyển vào mục đã xóa': ['Đã chuyển vào mục đã xóa', 'Moved to deleted items', '已移至已删除'],
     'Hướng dẫn chăm sóc': ['Hướng dẫn chăm sóc', 'Care Guide', '养护指南'],
+    'Cây hoa Tâm hồn': ['Cây hoa Tâm hồn', 'Soul Plant', '心灵之花'],
     'Hướng dẫn chăm sóc Cây hoa Tâm hồn': ['Hướng dẫn chăm sóc Cây hoa Tâm hồn', 'Soul Plant Care Guide', '心灵之花养护指南'],
     'Hướng dẫn về từng công cụ': ['Hướng dẫn về từng công cụ', 'Guide to each tool', '各项工具使用指南'],
     'Bắt đầu hướng dẫn?': ['Bắt đầu hướng dẫn?', 'Start the guide?', '开始引导教程？'],
+    'Đang nuôi dưỡng': ['Đang nuôi dưỡng', 'Nurturing', '培育中'],
     'Skip': ['Bỏ qua', 'Skip', '跳过'],
     'Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.': [
       'Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.',
@@ -382,15 +384,15 @@
       'Press, hold, and drag the watering can toward the pot to pour the drops of joy you collected.',
       '长按并拖动水壶移向花盆，将你收集的快乐水滴浇灌给植物。'
     ],
-    'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.': [
-      'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.',
-      'Each pour helps your plant grow. Once filled with moments, it blooms into a unique flower and lets you plant a new pot.',
-      '每次浇水都会让植物长大一点。等瞬间足够丰盈，它会开出独一无二的花，届时你也可以种下新的一盆。'
+    'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa': [
+      'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa',
+      'With each pour, your plant grows a little more. When joy overflows, your soul plant matures and blooms.',
+      '每次浇水，植物都会长大一点。当喜悦满溢时，心灵之花便会成长并绽放。'
     ],
-    'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.': [
-      'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.',
-      'Open My Garden to revisit your bloomed plants, or Check on My Plant to view your current pot journal.',
-      '打开“我的花园”欣赏已绽放的植物，或进入“查看当前盆栽”翻看这盆植物的日记。'
+    'Mở My Garden để xem những cây hoa bạn đã nuôi dưỡng': [
+      'Mở My Garden để xem những cây hoa bạn đã nuôi dưỡng',
+      'Open My Garden to view the flowers you have nurtured.',
+      '打开“我的花园”，查看你悉心培育过的花朵。'
     ],
     'xóa chậu cây': ['xóa chậu cây', 'delete plant', '删除盆栽'],
     'đặt tên': ['đặt tên', 'name', '命名'],
@@ -4287,7 +4289,6 @@
   }
 
   function renderBackupSheet() {
-    const hasTmdb = Boolean(loadTmdbKey());
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="btnLangConfig" class="menu-item">
@@ -4303,10 +4304,6 @@
           <span class="menu-item-desc">chọn tệp khôi phục 100%</span>
           <input id="backupImportInput" class="backup-file-input" type="file" accept=".json,application/json,text/plain" />
         </label>
-        <button type="button" id="btnTmdbConfig" class="menu-item">
-          <span class="menu-item-name">TMDB Key (phim)</span>
-          <span class="menu-item-desc">${hasTmdb ? 'đã gắn ✓' : 'tùy chọn'}</span>
-        </button>
         <button type="button" id="btnForceUpdatePwa" class="menu-item">
           <span class="menu-item-name">cập nhật bản mới</span>
           <span class="menu-item-desc">${APP_VERSION} · làm mới ngay</span>
@@ -4319,8 +4316,6 @@
     document.getElementById('btnExportBackup').addEventListener('click', () => {
       exportAllDataToFile();
     });
-
-    document.getElementById('btnTmdbConfig').addEventListener('click', renderTmdbKeySheet);
 
     document.getElementById('btnForceUpdatePwa').addEventListener('click', async () => {
       showToast('Đang tải bản mới nhất...');
@@ -7848,7 +7843,8 @@
 
     // Measure note box height & width first
     const noteEl = els.pencilGuideNote;
-    noteEl.textContent = tr(step.text);
+    const mediaHtml = typeof step.getMediaHtml === 'function' ? step.getMediaHtml() : '';
+    noteEl.innerHTML = `${mediaHtml}<div class="pencil-guide-note-text">${escapeHtml(tr(step.text))}</div>`;
     noteEl.style.left = '22px';
     noteEl.style.top = '0px';
     noteEl.style.opacity = '0';
@@ -7983,6 +7979,39 @@
     requestAnimationFrame(() => renderCurrentPencilGuideStep());
   }
 
+  function buildSoulGrowthAnimHtml() {
+    const demoDna = {
+      v2: true,
+      potShape: 'terracotta',
+      potPattern: 'dots',
+      potColor: '#D98A6C',
+      form: 'bouquet',
+      leafStyle: 'heart',
+      bloomStyle: 'daisy',
+      accent: 'sparkles',
+      species: 'daisy',
+      leafColor: '#5A9B57',
+      leafColor2: '#74A84E',
+      bloomColor: '#F28482',
+      bloomColor2: '#F6BD60',
+      seed: 42
+    };
+    return `
+      <div class="pg-growth-demo" aria-hidden="true">
+        <div class="pg-growth-stage">
+          <div class="pg-growth-frame is-f1">${buildSoulPlantSvg(demoDna, 1, 6, 'gd_f1')}</div>
+          <div class="pg-growth-frame is-f2">${buildSoulPlantSvg(demoDna, 3, 6, 'gd_f2')}</div>
+          <div class="pg-growth-frame is-f3">${buildSoulPlantSvg(demoDna, 6, 6, 'gd_f3')}</div>
+        </div>
+        <div class="pg-growth-dots">
+          <span class="pg-growth-dot is-d1"></span>
+          <span class="pg-growth-dot is-d2"></span>
+          <span class="pg-growth-dot is-d3"></span>
+        </div>
+      </div>
+    `;
+  }
+
   function getSoulGuideSteps() {
     return [
       {
@@ -8008,10 +8037,11 @@
         shape: 'rect',
         pad: 8,
         radius: 26,
-        placement: 'top',
-        arrowSpan: 56,
-        offsetX: 14,
-        text: 'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.'
+        placement: 'bottom',
+        arrowSpan: 48,
+        offsetX: 12,
+        getMediaHtml: buildSoulGrowthAnimHtml,
+        text: 'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa'
       },
       {
         selector: '#btnMenu',
@@ -8020,7 +8050,7 @@
         placement: 'top',
         arrowSpan: 76,
         offsetX: 16,
-        text: 'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.'
+        text: 'Mở My Garden để xem những cây hoa bạn đã nuôi dưỡng'
       }
     ];
   }
@@ -8030,7 +8060,7 @@
     els.modalBody.innerHTML = `
       <div class="soul-guide-wrap">
         <div class="soul-guide-card">
-          <h3 class="soul-guide-title">Hướng dẫn chăm sóc Cây hoa Tâm hồn</h3>
+          <h3 class="soul-guide-title"><span>Hướng dẫn chăm sóc</span><br /><span>Cây hoa Tâm hồn</span></h3>
           <div class="soul-guide-essay">
             <p>Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.</p>
             <p>Ở đây, mỗi niềm vui nhỏ bạn ghi lại sẽ hóa thành một giọt nước để tưới cho chậu cây của riêng mình. Chăm sóc cây hoa cũng chính là cách bạn dừng lại, lắng nghe và nuôi dưỡng tâm hồn mỗi ngày.</p>
@@ -8094,21 +8124,30 @@
     state.activeModalType = 'soul-gallery';
     state.soulDetailFromGallery = false;
     const gallery = state.soul.gallery || [];
+    const curPlant = state.soul.currentPlant;
+    const otherPlants = curPlant ? gallery.filter((g) => g.id !== curPlant.id) : gallery;
     const totalMoments = getSoulTotalMoments();
 
-    const gridHtml = gallery.length === 0
-      ? `<div class="stats-empty">chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé</div>`
-      : `
-        <div class="soul-gal-grid">
-          ${gallery.map((pl, idx) => `
-            <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
-              <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
-              <div class="soul-gal-tile-name">${pl.customName ? escapeHtml(pl.customName) : '&nbsp;'}</div>
-              <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
-            </button>
-          `).join('')}
-        </div>
-      `;
+    const curTileHtml = curPlant ? `
+      <button type="button" class="soul-gal-tile is-nurturing" data-soul-plant="${curPlant.id}">
+        <div class="soul-gal-svg-box">${buildSoulPlantSvg(curPlant.dna, curPlant.waterCount, curPlant.targetWaters, 'gal_cur')}</div>
+        <div class="soul-gal-tile-name">${curPlant.customName ? escapeHtml(curPlant.customName) : '&nbsp;'}</div>
+        <div class="soul-gal-tile-date"><span class="soul-nurturing-tag">Đang nuôi dưỡng</span></div>
+      </button>
+    ` : '';
+
+    const gridHtml = `
+      <div class="soul-gal-grid">
+        ${curTileHtml}
+        ${otherPlants.map((pl, idx) => `
+          <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
+            <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
+            <div class="soul-gal-tile-name">${pl.customName ? escapeHtml(pl.customName) : '&nbsp;'}</div>
+            <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
+          </button>
+        `).join('')}
+      </div>
+    `;
 
     els.modalBody.innerHTML = `
       <div class="soul-gal-summary">
