@@ -119,13 +119,9 @@ body.no-bg-transition .bg-layer {
   top: 0;
   left: 0;
   right: 0;
-  height: max(env(safe-area-inset-top), 6px);
+  height: max(env(safe-area-inset-top), 2px);
   z-index: 130;
   pointer-events: none;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 .top-edge-fill {
   width: 100%;

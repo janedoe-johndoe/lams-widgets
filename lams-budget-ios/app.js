@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V51';
+  const APP_VERSION = 'V52';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -2004,25 +2004,24 @@
   function syncCanvasBackground(baseHex, notchHex = baseHex) {
     document.documentElement.style.setProperty('--active-bg', baseHex);
     document.documentElement.style.setProperty('--notch-bg', notchHex);
+    document.documentElement.style.background = notchHex;
     document.documentElement.style.backgroundColor = notchHex;
-    if (document.body) document.body.style.backgroundColor = notchHex;
+    if (document.body) {
+      document.body.style.background = notchHex;
+      document.body.style.backgroundColor = notchHex;
+    }
     if (els.bgLayer) els.bgLayer.style.backgroundColor = baseHex;
     if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = notchHex;
   }
 
   function replaceThemeColorMeta(hexColor) {
-    let meta = els.themeColorMeta || document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.setAttribute('name', 'theme-color');
-      meta.id = 'themeColorMeta';
-      document.head.appendChild(meta);
-    }
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
     meta.setAttribute('content', hexColor);
+    meta.id = 'themeColorMeta';
+    document.head.appendChild(meta);
     els.themeColorMeta = meta;
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-      if (m !== meta) m.remove();
-    });
   }
 
   function blendHexOverBase(baseHex, overlayHex = '#000000', alpha = 0.32) {
@@ -2071,12 +2070,14 @@
     return null;
   }
 
-  function compute1BitNudgeHex(hexColor) {
+  function computeNudgeHex(hexColor) {
     const clean = String(hexColor || '#FFFFFF').trim();
-    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FEFEFE';
-    const b = parseInt(clean.slice(5, 7), 16);
-    const nextB = (b > 0 ? b - 1 : 1).toString(16).padStart(2, '0').toUpperCase();
-    return `${clean.slice(0, 5).toUpperCase()}${nextB}`;
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FCFCFC';
+    const shift = (ch) => {
+      const v = parseInt(ch, 16);
+      return (v >= 2 ? v - 2 : v + 2).toString(16).padStart(2, '0').toUpperCase();
+    };
+    return `#${shift(clean.slice(1, 3))}${shift(clean.slice(3, 5))}${shift(clean.slice(5, 7))}`;
   }
 
   function setIosStatusBarColor(hexColor, nudgeOrForce = true, allowDimBlend = true) {
@@ -2086,10 +2087,8 @@
     const notchHex = dimSpec ? blendHexOverBase(baseNormalized, dimSpec.color, dimSpec.alpha) : baseNormalized;
     const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
 
-    // Always keep html, body, #topEdgeFill (notch) & #bgLayer (card surface) synchronously locked on frame 0
     syncCanvasBackground(baseNormalized, notchHex);
     if (!force && lastStatusBarColor === notchHex) {
-      replaceThemeColorMeta(notchHex);
       return;
     }
     lastStatusBarColor = notchHex;
@@ -2098,22 +2097,22 @@
     replaceThemeColorMeta(notchHex);
 
     if (force) {
-      // Non-destructive 1-LSB meta-only IPC flush (never touches #topEdgeFill transform or html/body paint!)
-      const nudge = compute1BitNudgeHex(notchHex);
-      statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== notchHex) return;
-        replaceThemeColorMeta(nudge);
-      }, 50));
-      statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== notchHex) return;
-        syncCanvasBackground(baseNormalized, notchHex);
-        replaceThemeColorMeta(notchHex);
-      }, 115));
-      statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== notchHex) return;
-        syncCanvasBackground(baseNormalized, notchHex);
-        replaceThemeColorMeta(notchHex);
-      }, 540));
+      const nudge = computeNudgeHex(notchHex);
+      const flushMetaPulse = (delayMs) => {
+        statusBarPostTimers.push(setTimeout(() => {
+          if (lastStatusBarColor !== notchHex) return;
+          replaceThemeColorMeta(nudge);
+          requestAnimationFrame(() => {
+            if (lastStatusBarColor !== notchHex) return;
+            syncCanvasBackground(baseNormalized, notchHex);
+            replaceThemeColorMeta(notchHex);
+          });
+        }, delayMs));
+      };
+      // Pulse 1: fast confirmation; Pulse 2: post-sheet/modal; Pulse 3: post-520ms card blur settle
+      flushMetaPulse(75);
+      flushMetaPulse(280);
+      flushMetaPulse(560);
     }
   }
 
@@ -2302,12 +2301,13 @@
       els.app.classList.add('is-ready');
     }, 2080));
 
-    // 7) Cleanly unmount splash overlay once reveal settles
+    // 7) Cleanly unmount splash overlay once reveal settles & force status-bar resync
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-gone');
       els.cardSplash.classList.remove('is-leaving', 'is-title-leaving');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
+      resyncActiveCardStatusBar(true);
     }, 2600));
 
     return true;
@@ -11464,7 +11464,7 @@
       setTimeout(() => {
         els.splash?.classList.add('is-gone');
         els.splash?.classList.remove('is-leaving', 'is-title-leaving');
-        resyncActiveCardStatusBar(false);
+        resyncActiveCardStatusBar(true);
         checkSoulWateringReminder();
       }, 780);
     }, 2150);
