@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V46';
+  const APP_VERSION = 'V47';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -446,12 +446,15 @@
     '1 lần': ['1 lần', 'once', '仅一次'],
     'theo giờ': ['theo giờ', 'hourly', '按小时'],
     'hàng ngày': ['hàng ngày', 'daily', '每天'],
+    'mỗi thứ X': ['mỗi thứ X', 'every weekday', '每周某天'],
     'hàng tuần': ['hàng tuần', 'weekly', '每周'],
+    'mỗi ngày X': ['mỗi ngày X', 'every day X', '每月某日'],
     'hàng tháng': ['hàng tháng', 'monthly', '每月'],
     'hàng năm': ['hàng năm', 'yearly', '每年'],
     'giờ nhắc': ['giờ nhắc', 'time', '提醒时间'],
     'ngày nhắc': ['ngày nhắc', 'date', '提醒日期'],
     'mỗi (giờ)': ['mỗi (giờ)', 'every (hours)', '间隔（小时）'],
+    'mỗi (ngày)': ['mỗi (ngày)', 'every (days)', '间隔（天）'],
     'ngày trong tháng': ['ngày trong tháng', 'day of month', '每月日期'],
     'tháng': ['tháng', 'month', '月份'],
     'ngày': ['ngày', 'day', '日期'],
@@ -591,6 +594,12 @@
         .replace(/^(\d+) lời nhắc$/, (_, n) => `${n} ${n === '1' ? 'reminder' : 'reminders'}`)
         .replace(/^(\d+) đang bật$/, '$1 active')
         .replace(/^mỗi (\d+) giờ · từ (\d{2}:\d{2})$/, 'every $1h · from $2')
+        .replace(/^mỗi (\d+) ngày · (\d{2}:\d{2})$/, 'every $1 days · $2')
+        .replace(/^mỗi ngày (\d+) · (\d{2}:\d{2})$/, 'every day $1 · $2')
+        .replace(/^mỗi (Thứ [2-7]|Chủ Nhật) · (\d{2}:\d{2})$/, (_, wd, t) => {
+          const map = { 'Thứ 2': 'Monday', 'Thứ 3': 'Tuesday', 'Thứ 4': 'Wednesday', 'Thứ 5': 'Thursday', 'Thứ 6': 'Friday', 'Thứ 7': 'Saturday', 'Chủ Nhật': 'Sunday' };
+          return `every ${map[wd] || wd} · ${t}`;
+        })
         .replace(/^mỗi ngày · (\d{2}:\d{2})$/, 'daily · $1')
         .replace(/^hàng tuần \((.+)\) · (\d{2}:\d{2})$/, (_, days, t) => {
           const map = { T2: 'Mon', T3: 'Tue', T4: 'Wed', T5: 'Thu', T6: 'Fri', T7: 'Sat', CN: 'Sun' };
@@ -649,6 +658,12 @@
         .replace(/^(\d+) lời nhắc$/, '$1 条提醒')
         .replace(/^(\d+) đang bật$/, '$1 条已开启')
         .replace(/^mỗi (\d+) giờ · từ (\d{2}:\d{2})$/, '每 $1 小时 · 自 $2 起')
+        .replace(/^mỗi (\d+) ngày · (\d{2}:\d{2})$/, '每 $1 天 · $2')
+        .replace(/^mỗi ngày (\d+) · (\d{2}:\d{2})$/, '每月 $1 日 · $2')
+        .replace(/^mỗi (Thứ [2-7]|Chủ Nhật) · (\d{2}:\d{2})$/, (_, wd, t) => {
+          const map = { 'Thứ 2': '周一', 'Thứ 3': '周二', 'Thứ 4': '周三', 'Thứ 5': '周四', 'Thứ 6': '周五', 'Thứ 7': '周六', 'Chủ Nhật': '周日' };
+          return `每${map[wd] || wd} · ${t}`;
+        })
         .replace(/^mỗi ngày · (\d{2}:\d{2})$/, '每天 · $1')
         .replace(/^hàng tuần \((.+)\) · (\d{2}:\d{2})$/, (_, days, t) => {
           const map = { T2: '周一', T3: '周二', T4: '周三', T5: '周四', T6: '周五', T7: '周六', CN: '周日' };
@@ -2148,14 +2163,14 @@
       els.app.classList.add('is-ready');
     }, 580));
 
-    // 6) Cleanly finish and resync top status bar once settled
+    // 6) Cleanly finish and resync top status bar once settled (matches +0.5s smoother blur fade)
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-gone');
       els.cardSplash.classList.remove('is-leaving');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
       resyncActiveCardStatusBar(true);
-    }, 1060));
+    }, 1560));
 
     return true;
   }
@@ -5004,7 +5019,7 @@
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
     closeSharePopup();
-    closeFixedLayer(els.modalView, 350, () => {
+    closeFixedLayer(els.modalView, 860, () => {
       if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
@@ -5634,7 +5649,7 @@
 
   function closeSharePopup() {
     if (!els.shareOverlay) return;
-    closeFixedLayer(els.shareOverlay, 260);
+    closeFixedLayer(els.shareOverlay, 760);
   }
 
   /* ==================== FULL-SCREEN PHOTO LIGHTBOX ==================== */
@@ -6114,7 +6129,7 @@
     state.isOrbitCatMenuOpen = false;
     if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
     closeWinnerPopup();
-    closeFixedLayer(els.orbitView, 350, () => {
+    closeFixedLayer(els.orbitView, 860, () => {
       if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !els.modalView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
@@ -6185,7 +6200,7 @@
   }
 
   function closeWinnerPopup() {
-    closeFixedLayer(els.winnerOverlay, 260);
+    closeFixedLayer(els.winnerOverlay, 760);
   }
 
   /* --- Budget Monthly Stats --- */
@@ -9833,13 +9848,13 @@
 
   /* ==================== CARD 11: LITTLE REMINDER (SELF REMINDERS & PHONE NOTIFICATIONS) ==================== */
   const GARDEN_WEEKDAYS = [
-    { d: 1, label: 'T2' },
-    { d: 2, label: 'T3' },
-    { d: 3, label: 'T4' },
-    { d: 4, label: 'T5' },
-    { d: 5, label: 'T6' },
-    { d: 6, label: 'T7' },
-    { d: 0, label: 'CN' }
+    { d: 1, label: 'T2', full: 'Thứ 2' },
+    { d: 2, label: 'T3', full: 'Thứ 3' },
+    { d: 3, label: 'T4', full: 'Thứ 4' },
+    { d: 4, label: 'T5', full: 'Thứ 5' },
+    { d: 5, label: 'T6', full: 'Thứ 6' },
+    { d: 6, label: 'T7', full: 'Thứ 7' },
+    { d: 0, label: 'CN', full: 'Chủ Nhật' }
   ];
 
   function parseTimeParts(timeStr) {
@@ -9874,9 +9889,36 @@
     }
 
     if (repeat === 'daily') {
-      const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0);
-      if (cand.getTime() <= fromMs) cand.setDate(cand.getDate() + 1);
-      return cand.getTime();
+      const ivDays = Math.max(1, Math.min(30, parseInt(rem.intervalDays, 10) || 1));
+      if (ivDays <= 1) {
+        const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0);
+        if (cand.getTime() <= fromMs) cand.setDate(cand.getDate() + 1);
+        return cand.getTime();
+      }
+      const createdDt = rem.createdAt ? new Date(rem.createdAt) : base;
+      const anchorDay = Number.isNaN(createdDt.getTime())
+        ? new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0)
+        : new Date(createdDt.getFullYear(), createdDt.getMonth(), createdDt.getDate(), h, min, 0, 0);
+      const dayMs = 86400000;
+      const diffDays = Math.floor((new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min, 0, 0) - anchorDay) / dayMs);
+      let steps = Math.max(0, Math.floor(diffDays / ivDays));
+      for (let guard = 0; guard < 40; guard++) {
+        const cand = new Date(anchorDay.getFullYear(), anchorDay.getMonth(), anchorDay.getDate() + steps * ivDays, h, min, 0, 0);
+        if (cand.getTime() > fromMs) return cand.getTime();
+        steps++;
+      }
+      return null;
+    }
+
+    if (repeat === 'every_weekday') {
+      const targetWd = (typeof rem.weekday === 'number' && rem.weekday >= 0 && rem.weekday <= 6)
+        ? rem.weekday
+        : base.getDay();
+      for (let off = 0; off <= 8; off++) {
+        const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate() + off, h, min, 0, 0);
+        if (cand.getDay() === targetWd && cand.getTime() > fromMs) return cand.getTime();
+      }
+      return null;
     }
 
     if (repeat === 'weekly') {
@@ -9890,7 +9932,7 @@
       return null;
     }
 
-    if (repeat === 'monthly') {
+    if (repeat === 'monthly' || repeat === 'every_day_of_month') {
       const targetDay = Math.max(1, Math.min(31, parseInt(rem.monthDay, 10) || 1));
       for (let mOff = 0; mOff <= 14; mOff++) {
         const y = base.getFullYear();
@@ -9920,16 +9962,20 @@
   function normalizeGardenItems(list) {
     if (!Array.isArray(list)) return [];
     const now = Date.now();
+    const validRepeats = ['once', 'hourly', 'daily', 'every_weekday', 'weekly', 'every_day_of_month', 'monthly', 'yearly'];
     return list
       .filter((x) => x && typeof x === 'object' && String(x.text || '').trim())
       .map((x) => {
+        const rawWd = parseInt(x.weekday, 10);
         const clean = {
           id: x.id || `gd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           text: String(x.text || '').trim(),
-          repeat: ['once', 'hourly', 'daily', 'weekly', 'monthly', 'yearly'].includes(x.repeat) ? x.repeat : 'daily',
+          repeat: validRepeats.includes(x.repeat) ? x.repeat : 'daily',
           time: /^\d{1,2}:\d{2}$/.test(String(x.time || '')) ? String(x.time) : '09:00',
           date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? String(x.date) : getTodayKey(),
           intervalHours: Math.max(1, Math.min(24, parseInt(x.intervalHours, 10) || 2)),
+          intervalDays: Math.max(1, Math.min(30, parseInt(x.intervalDays, 10) || 1)),
+          weekday: (!Number.isNaN(rawWd) && rawWd >= 0 && rawWd <= 6) ? rawWd : 1,
           weekdays: Array.isArray(x.weekdays) && x.weekdays.length > 0 ? x.weekdays : [1, 2, 3, 4, 5],
           monthDay: Math.max(1, Math.min(31, parseInt(x.monthDay, 10) || 1)),
           yearMonth: Math.max(1, Math.min(12, parseInt(x.yearMonth, 10) || 1)),
@@ -10077,13 +10123,21 @@
       return `mỗi ${rem.intervalHours || 2} giờ · từ ${t}`;
     }
     if (rem.repeat === 'daily') {
-      return `mỗi ngày · ${t}`;
+      const ivDays = Math.max(1, parseInt(rem.intervalDays, 10) || 1);
+      return ivDays > 1 ? `mỗi ${ivDays} ngày · ${t}` : `mỗi ngày · ${t}`;
+    }
+    if (rem.repeat === 'every_weekday') {
+      const wd = GARDEN_WEEKDAYS.find((w) => w.d === rem.weekday) || GARDEN_WEEKDAYS[0];
+      return `mỗi ${wd.full} · ${t}`;
     }
     if (rem.repeat === 'weekly') {
       const days = GARDEN_WEEKDAYS
         .filter((w) => (rem.weekdays || []).includes(w.d))
         .map((w) => w.label);
       return `hàng tuần (${days.join(', ') || 'T2'}) · ${t}`;
+    }
+    if (rem.repeat === 'every_day_of_month') {
+      return `mỗi ngày ${rem.monthDay || 1} · ${t}`;
     }
     if (rem.repeat === 'monthly') {
       return `ngày ${rem.monthDay || 1} hàng tháng · ${t}`;
@@ -10122,14 +10176,16 @@
     el.classList.toggle('has-overflow', overflows && !atBottom);
   }
 
-  const GARDEN_REPEAT_ORDER = ['once', 'hourly', 'daily', 'weekly', 'monthly', 'yearly'];
+  const GARDEN_REPEAT_ORDER = ['once', 'hourly', 'daily', 'every_weekday', 'weekly', 'every_day_of_month', 'monthly', 'yearly'];
   const GARDEN_REPEAT_META = {
-    once:    { label: '1 lần',      dot: '#D96852', ink: '#A84432', line: 'rgba(217, 104, 82, 0.24)' },
-    hourly:  { label: 'theo giờ',   dot: '#348AC2', ink: '#1F6B99', line: 'rgba(52, 138, 194, 0.24)' },
-    daily:   { label: 'hàng ngày',  dot: '#2B926B', ink: '#1E7051', line: 'rgba(43, 146, 107, 0.24)' },
-    weekly:  { label: 'hàng tuần',  dot: '#7558C2', ink: '#5E43A6', line: 'rgba(117, 88, 194, 0.24)' },
-    monthly: { label: 'hàng tháng', dot: '#C2882A', ink: '#966418', line: 'rgba(194, 136, 42, 0.24)' },
-    yearly:  { label: 'hàng năm',   dot: '#CA5688', ink: '#A13E68', line: 'rgba(202, 86, 136, 0.24)' }
+    once:               { label: '1 lần',       dot: '#D96852', ink: '#A84432', line: 'rgba(217, 104, 82, 0.24)' },
+    hourly:             { label: 'theo giờ',    dot: '#348AC2', ink: '#1F6B99', line: 'rgba(52, 138, 194, 0.24)' },
+    daily:              { label: 'hàng ngày',   dot: '#2B926B', ink: '#1E7051', line: 'rgba(43, 146, 107, 0.24)' },
+    every_weekday:      { label: 'mỗi thứ X',   dot: '#2A969E', ink: '#1A6E75', line: 'rgba(42, 150, 158, 0.24)' },
+    weekly:             { label: 'hàng tuần',   dot: '#7558C2', ink: '#5E43A6', line: 'rgba(117, 88, 194, 0.24)' },
+    every_day_of_month: { label: 'mỗi ngày X',  dot: '#6E9B3B', ink: '#4A6E24', line: 'rgba(110, 155, 59, 0.24)' },
+    monthly:            { label: 'hàng tháng',  dot: '#C2882A', ink: '#966418', line: 'rgba(194, 136, 42, 0.24)' },
+    yearly:             { label: 'hàng năm',    dot: '#CA5688', ink: '#A13E68', line: 'rgba(202, 86, 136, 0.24)' }
   };
 
   function getGardenRepeatKey(rem) {
@@ -10483,6 +10539,8 @@
       time: existing?.time || defaultTime,
       date: existing?.date || getTodayKey(),
       intervalHours: existing?.intervalHours || 2,
+      intervalDays: existing?.intervalDays || 1,
+      weekday: typeof existing?.weekday === 'number' ? existing.weekday : now.getDay(),
       weekdays: Array.isArray(existing?.weekdays) && existing.weekdays.length > 0 ? [...existing.weekdays] : [1, 2, 3, 4, 5],
       monthDay: existing?.monthDay || now.getDate(),
       yearMonth: existing?.yearMonth || (now.getMonth() + 1),
@@ -10495,7 +10553,9 @@
       { id: 'daily', label: 'hàng ngày' },
       { id: 'weekly', label: 'hàng tuần' },
       { id: 'monthly', label: 'hàng tháng' },
-      { id: 'yearly', label: 'hàng năm' }
+      { id: 'yearly', label: 'hàng năm' },
+      { id: 'every_weekday', label: 'mỗi thứ X', wide: true },
+      { id: 'every_day_of_month', label: 'mỗi ngày X', wide: true }
     ];
 
     function renderDynamicFields() {
@@ -10519,6 +10579,23 @@
             </select>
           </div>
         `;
+      } else if (draft.repeat === 'daily') {
+        html += `
+          <div class="garden-field-row">
+            <span>mỗi (ngày)</span>
+            <select id="gdIntervalDaysSel">
+              ${[1, 2, 3, 4, 5, 7, 10, 14].map((n) => `<option value="${n}" ${draft.intervalDays === n ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      } else if (draft.repeat === 'every_weekday') {
+        html += `
+          <div class="garden-weekdays-row">
+            ${GARDEN_WEEKDAYS.map((w) => `
+              <button type="button" class="garden-wd-btn ${draft.weekday === w.d ? 'is-selected' : ''}" data-gd-single-wd="${w.d}">${w.label}</button>
+            `).join('')}
+          </div>
+        `;
       } else if (draft.repeat === 'weekly') {
         html += `
           <div class="garden-weekdays-row">
@@ -10527,7 +10604,7 @@
             `).join('')}
           </div>
         `;
-      } else if (draft.repeat === 'monthly') {
+      } else if (draft.repeat === 'monthly' || draft.repeat === 'every_day_of_month') {
         html += `
           <div class="garden-field-row">
             <span>ngày trong tháng</span>
@@ -10564,10 +10641,18 @@
 
       document.getElementById('gdDateInput')?.addEventListener('change', (e) => { draft.date = e.target.value || getTodayKey(); });
       document.getElementById('gdIntervalSel')?.addEventListener('change', (e) => { draft.intervalHours = parseInt(e.target.value, 10) || 2; });
+      document.getElementById('gdIntervalDaysSel')?.addEventListener('change', (e) => { draft.intervalDays = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdMonthDaySel')?.addEventListener('change', (e) => { draft.monthDay = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdYearMonthSel')?.addEventListener('change', (e) => { draft.yearMonth = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdYearDaySel')?.addEventListener('change', (e) => { draft.yearDay = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdTimeInput')?.addEventListener('change', (e) => { draft.time = e.target.value || '09:00'; });
+
+      wrap.querySelectorAll('[data-gd-single-wd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.weekday = parseInt(btn.dataset.gdSingleWd, 10);
+          renderDynamicFields();
+        });
+      });
 
       wrap.querySelectorAll('[data-gd-wd]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -10586,7 +10671,7 @@
       <textarea id="gardenTextInput" class="field-place" placeholder="lời nhắc cho bản thân..." style="background:var(--chip-garden);color:var(--ink-garden);min-height:84px;margin-bottom:6px;">${escapeHtml(draft.text)}</textarea>
       <div class="garden-repeat-grid">
         ${repeatModes.map((m) => `
-          <button type="button" class="garden-repeat-pill is-rep-${m.id} ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
+          <button type="button" class="garden-repeat-pill is-rep-${m.id} ${m.wide ? 'is-wide-pill' : ''} ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
         `).join('')}
       </div>
       <div id="gardenDynFields"></div>
@@ -10625,6 +10710,8 @@
         existing.time = draft.time;
         existing.date = draft.date;
         existing.intervalHours = draft.intervalHours;
+        existing.intervalDays = draft.intervalDays;
+        existing.weekday = draft.weekday;
         existing.weekdays = [...draft.weekdays];
         existing.monthDay = draft.monthDay;
         existing.yearMonth = draft.yearMonth;
@@ -10639,6 +10726,8 @@
           time: draft.time,
           date: draft.date,
           intervalHours: draft.intervalHours,
+          intervalDays: draft.intervalDays,
+          weekday: draft.weekday,
           weekdays: [...draft.weekdays],
           monthDay: draft.monthDay,
           yearMonth: draft.yearMonth,
@@ -10728,7 +10817,7 @@
         els.splash.classList.add('is-gone');
         resyncActiveCardStatusBar(true);
         checkSoulWateringReminder();
-      }, 520);
+      }, 1020);
     }, 1250);
   }
 

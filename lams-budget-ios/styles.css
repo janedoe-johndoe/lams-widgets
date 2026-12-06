@@ -161,7 +161,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   align-items: center;
   justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
-  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.98s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
 }
 
@@ -174,9 +174,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   transform: translateY(16px);
   animation: splashFloatUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes splashFloatUp {
@@ -201,7 +201,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 .splash.is-card-splash {
   z-index: 118;
   background: #FFFFFF;
-  transition: opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.94s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .splash.is-card-splash .splash-brand {
   animation: splashFloatUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
@@ -224,9 +224,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   filter: blur(14px);
   transform: scale(0.985);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter, transform;
 }
 
@@ -254,9 +254,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   inset: 0;
   display: flex;
   flex-direction: column;
-  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter, transform;
 }
 
@@ -1239,9 +1239,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   visibility: hidden;
   filter: blur(12px);
   pointer-events: none;
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.34s;
+  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.84s;
 }
 
 .orbit-view.is-drink-orbit {
@@ -1264,8 +1264,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   visibility: visible;
   filter: blur(0px);
   pointer-events: auto;
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -1516,14 +1516,14 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+  transition: opacity 0.74s ease, visibility 0s linear 0.74s;
 }
 
 .winner-overlay.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.24s ease, visibility 0s linear 0s;
+  transition: opacity 0.74s ease, visibility 0s linear 0s;
 }
 
 .winner-card {
@@ -1536,7 +1536,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
   transform: scale(0.92);
   filter: blur(8px);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1), filter 0.84s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .winner-overlay.is-open .winner-card {
@@ -1587,8 +1587,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.22s;
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.72s;
 }
 
 .overview-screen.is-gone {
@@ -1610,7 +1610,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.76s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -1626,8 +1626,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   scrollbar-width: none;
   transform: scale(1.05);
   filter: blur(10px);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.74s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.74s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .overview-screen.is-open .overview-inner {
   transform: scale(1);
@@ -2330,10 +2330,10 @@ textarea.field-place { resize: none; min-height: 64px; }
   filter: blur(12px);
   pointer-events: none;
   transform: scale(0.985);
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.34s;
+  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.84s;
 }
 .modal-view.is-todo-modal { background: var(--bg-todo); color: var(--ink-todo); }
 .modal-view.is-eat-modal { background: var(--bg-eat); color: var(--ink-eat); }
@@ -2352,9 +2352,9 @@ textarea.field-place { resize: none; min-height: 64px; }
   filter: blur(0px);
   pointer-events: auto;
   transform: scale(1);
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -3079,13 +3079,13 @@ textarea.field-place { resize: none; min-height: 64px; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+  transition: opacity 0.74s ease, visibility 0s linear 0.74s;
 }
 .share-overlay.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.24s ease, visibility 0s linear 0s;
+  transition: opacity 0.74s ease, visibility 0s linear 0s;
 }
 .share-modal-card {
   width: 100%;
@@ -3099,7 +3099,7 @@ textarea.field-place { resize: none; min-height: 64px; }
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.26);
   transform: scale(0.92);
   filter: blur(8px);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.82s cubic-bezier(0.22, 1, 0.36, 1), filter 0.82s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .share-modal-card::-webkit-scrollbar { display: none; }
 .share-overlay.is-open .share-modal-card {
@@ -4536,7 +4536,9 @@ textarea.field-place { resize: none; min-height: 64px; }
 .garden-badge.is-rep-once { background: #FDE7E2; color: #A84432; }
 .garden-badge.is-rep-hourly { background: #E0F1FC; color: #1F6B99; }
 .garden-badge.is-rep-daily { background: #DCF2E6; color: #1E7051; }
+.garden-badge.is-rep-every_weekday { background: #E1F3F2; color: #1A6E75; }
 .garden-badge.is-rep-weekly { background: #ECE5FA; color: #5E43A6; }
+.garden-badge.is-rep-every_day_of_month { background: #EBF4DC; color: #4A6E24; }
 .garden-badge.is-rep-monthly { background: #FBF0D6; color: #966418; }
 .garden-badge.is-rep-yearly { background: #FAE4EE; color: #A13E68; }
 .garden-switch {
@@ -4577,12 +4579,13 @@ textarea.field-place { resize: none; min-height: 64px; }
 }
 .garden-repeat-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
   margin-top: 6px;
   margin-bottom: 10px;
 }
 .garden-repeat-pill {
+  grid-column: span 2;
   border: 1px solid rgba(24, 43, 39, 0.11);
   border-radius: 12px;
   padding: 8px 6px;
@@ -4594,6 +4597,9 @@ textarea.field-place { resize: none; min-height: 64px; }
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
+.garden-repeat-pill.is-wide-pill {
+  grid-column: span 3;
+}
 .garden-repeat-pill.is-selected {
   background: var(--ink-garden);
   color: #FFFFFF;
@@ -4603,7 +4609,9 @@ textarea.field-place { resize: none; min-height: 64px; }
 .garden-repeat-pill.is-selected.is-rep-once { background: #D96852; border-color: #D96852; color: #FFFFFF; }
 .garden-repeat-pill.is-selected.is-rep-hourly { background: #348AC2; border-color: #348AC2; color: #FFFFFF; }
 .garden-repeat-pill.is-selected.is-rep-daily { background: #2B926B; border-color: #2B926B; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-every_weekday { background: #2A969E; border-color: #2A969E; color: #FFFFFF; }
 .garden-repeat-pill.is-selected.is-rep-weekly { background: #7558C2; border-color: #7558C2; color: #FFFFFF; }
+.garden-repeat-pill.is-selected.is-rep-every_day_of_month { background: #6E9B3B; border-color: #6E9B3B; color: #FFFFFF; }
 .garden-repeat-pill.is-selected.is-rep-monthly { background: #C2882A; border-color: #C2882A; color: #FFFFFF; }
 .garden-repeat-pill.is-selected.is-rep-yearly { background: #CA5688; border-color: #CA5688; color: #FFFFFF; }
 .garden-field-row {
