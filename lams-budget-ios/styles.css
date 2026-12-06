@@ -109,9 +109,25 @@ body.no-bg-transition .bg-layer {
   bottom: -60px;
   left: 0;
   z-index: 0;
-  background: var(--bg);
+  background: var(--active-bg, var(--bg));
   pointer-events: none;
-  transition: background-color 0.26s ease-out;
+  transition: none;
+}
+
+.top-edge-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(env(safe-area-inset-top), 2px);
+  z-index: 65;
+  pointer-events: none;
+}
+.top-edge-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--active-bg, var(--bg));
+  transition: none;
 }
 
 body.theme-todo .bg-layer { background: var(--bg-todo); }
@@ -128,6 +144,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 .is-hidden {
   display: none !important;
 }
+.is-gone {
+  display: none !important;
+}
 
 /* ==================== SPLASH SCREEN ==================== */
 .splash {
@@ -142,10 +161,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   align-items: center;
   justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, filter, transform;
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
 .splash-brand {
@@ -157,6 +174,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   transform: translateY(16px);
   animation: splashFloatUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes splashFloatUp {
@@ -166,9 +186,12 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 
 .splash.is-leaving {
   opacity: 0;
-  filter: blur(18px);
-  transform: translateY(-6px) scale(1.03);
   pointer-events: none;
+}
+.splash.is-leaving .splash-brand {
+  opacity: 0;
+  filter: blur(14px);
+  transform: translateY(-6px) scale(1.03);
 }
 
 .splash.is-gone {
@@ -1524,13 +1547,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   background: #FFFFFF;
   opacity: 0;
   visibility: hidden;
-  filter: blur(14px);
-  transform: scale(1.06);
   pointer-events: none;
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.34s;
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.22s;
 }
 
 .overview-screen.is-gone {
@@ -1540,12 +1559,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 .overview-screen.is-open {
   opacity: 1;
   visibility: visible;
-  filter: blur(0px);
-  transform: scale(1);
   pointer-events: auto;
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -1559,6 +1574,14 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  transform: scale(1.05);
+  filter: blur(10px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.overview-screen.is-open .overview-inner {
+  transform: scale(1);
+  filter: blur(0px);
 }
 .overview-inner::-webkit-scrollbar { display: none; }
 
@@ -3589,6 +3612,20 @@ textarea.field-place { resize: none; min-height: 64px; }
   gap: 10px;
 }
 .soul-moment-body { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.soul-moment-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.soul-back-btn {
+  align-self: flex-start;
+  border: none;
+  border-radius: 999px;
+  background: var(--chip-soul);
+  color: var(--ink-soul);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.soul-back-btn:active { transform: scale(0.96); }
 .soul-moment-text { font-size: 12px; line-height: 1.42; color: var(--ink-soul); word-break: break-word; }
 .soul-moment-time { font-size: 10px; color: var(--muted-soul); margin-top: 4px; }
 .draft-photo-item.is-soul-draft {

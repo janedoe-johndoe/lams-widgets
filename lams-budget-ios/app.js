@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V34';
+  const APP_VERSION = 'V35';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -335,8 +335,11 @@
     'chỉnh sửa khoảnh khắc': ['chỉnh sửa khoảnh khắc', 'edit moment', '编辑瞬间'],
     'tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh': ['tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh', 'adjust date, note, and photos', '修改时间、文字记录与照片'],
     'ghi chú khoảnh khắc...': ['ghi chú khoảnh khắc...', 'moment note...', '记录这一刻...'],
-    'Plant Gallery': ['Vườn cây của bạn', 'Plant Gallery', '我的植物园'],
-    'Nhật ký chậu hiện tại': ['Nhật ký chậu hiện tại', 'Current plant journal', '当前盆栽日记'],
+    'My Garden': ['Khu vườn của tôi', 'My Garden', '我的花园'],
+    '← My Garden': ['← Khu vườn của tôi', '← My Garden', '← 我的花园'],
+    'Check on My Plant': ['Xem chậu cây hiện tại', 'Check on My Plant', '查看当前盆栽'],
+    'Plant Gallery': ['Khu vườn của tôi', 'My Garden', '我的花园'],
+    'Nhật ký chậu hiện tại': ['Xem chậu cây hiện tại', 'Check on My Plant', '查看当前盆栽'],
     'cây trong vườn': ['cây trong vườn', 'plants grown', '盆已成长'],
     'happy moments': ['khoảnh khắc vui', 'happy moments', '快乐瞬间'],
     'chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé': ['chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé', 'no grown plants yet · keep watering your current pot', '还没有长成的植物 · 继续给现在这盆浇水吧'],
@@ -345,14 +348,17 @@
     'xóa chậu cây': ['xóa chậu cây', 'delete plant', '删除盆栽'],
     'đặt tên': ['đặt tên', 'name', '命名'],
     'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant', '给盆栽起个名字'],
-    'tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)': ['tên riêng hiển thị trong vườn cây (để trống nếu muốn bỏ tên)', 'custom name shown in Plant Gallery (leave blank to clear)', '显示在植物园中的专属名称（留空则清除）'],
+    'tên riêng hiển thị trong My Garden (để trống nếu muốn bỏ tên)': ['tên riêng hiển thị trong khu vườn (để trống nếu muốn bỏ tên)', 'custom name shown in My Garden (leave blank to clear)', '显示在我的花园中的专属名称（留空则清除）'],
     'nhập tên chậu cây...': ['nhập tên chậu cây...', 'enter a plant name...', '输入盆栽名称...'],
     'Xóa chậu cây này?': ['Xóa chậu cây này?', 'Delete this plant?', '删除这盆植物？'],
     'toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn': ['toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn', 'all notes, photos, and data for this plant will be permanently deleted', '该盆栽的所有记录、照片和数据将被永久删除'],
+    'Xóa khoảnh khắc này?': ['Xóa khoảnh khắc này?', 'Delete this moment?', '删除这个瞬间？'],
+    'ghi chú và hình ảnh của khoảnh khắc này sẽ bị xóa vĩnh viễn': ['ghi chú và hình ảnh của khoảnh khắc này sẽ bị xóa vĩnh viễn', 'the note and photos of this moment will be permanently deleted', '该瞬间的文字和照片将被永久删除'],
     '+1 vạch nước vào bình': ['+1 vạch nước vào bình', '+1 water added to can', '水壶 +1 格水'],
     'Bấm nút giọt nước để thêm khoảnh khắc trước nhé': ['Bấm nút giọt nước để thêm khoảnh khắc trước nhé', 'Tap the water drop to log a happy moment first', '请先点击水滴按钮记录一个快乐瞬间'],
     'Đã gieo chậu cây mới': ['Đã gieo chậu cây mới', 'Planted a new seed', '已种下新的种子'],
     'Đã cập nhật khoảnh khắc': ['Đã cập nhật khoảnh khắc', 'Moment updated', '已更新瞬间'],
+    'Đã xóa khoảnh khắc': ['Đã xóa khoảnh khắc', 'Moment deleted', '已删除瞬间'],
     'Đã chuyển sang tưới tiếp cây này': ['Đã chuyển sang tưới tiếp cây này', 'Switched to watering this plant', '已切换为继续照料这盆'],
     'Đã lưu tên chậu cây': ['Đã lưu tên chậu cây', 'Plant name saved', '已保存盆栽名称'],
     'Đã bỏ tên chậu cây': ['Đã bỏ tên chậu cây', 'Plant name cleared', '已清除盆栽名称'],
@@ -1488,6 +1494,7 @@
     places: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     soul: null,
+    soulDetailFromGallery: false,
     thinkItems: [],
     thinkSearchQuery: '',
     isThinkSearchOpen: false,
@@ -1528,6 +1535,8 @@
   };
 
   const els = {
+    bgLayer: document.getElementById('bgLayer'),
+    topEdgeFill: document.getElementById('topEdgeFill'),
     splash: document.getElementById('splash'),
     app: document.getElementById('app'),
     themeColorMeta: document.getElementById('themeColorMeta'),
@@ -1719,35 +1728,88 @@
     toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 1700);
   }
 
-  /* ==================== iOS STATUS BAR COLOR SYNC (SMOOTH + FORCE REPAINT AFTER SPLASH/OVERVIEW/RESUME) ==================== */
+  /* ==================== iOS STATUS BAR COLOR SYNC (INSTANT FRAME-0 + ATOMIC META REPLACE + ANTI-COALESCE) ==================== */
   let lastStatusBarColor = null;
-  let statusBarNudgeRaf = null;
-  let statusBarNudgeTimer = null;
   let statusBarPostTimers = [];
   let overviewHideTimer = null;
   let isSplashActive = true;
+  const fixedLayerHideTimers = new WeakMap();
 
-  function clearOverviewStatusTimers() {
-    clearTimeout(overviewHideTimer);
-    overviewHideTimer = null;
+  function openFixedLayer(el) {
+    if (!el) return;
+    const prevTimer = fixedLayerHideTimers.get(el);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      fixedLayerHideTimers.delete(el);
+    }
+    if (el.classList.contains('is-gone')) {
+      el.classList.remove('is-gone');
+      void el.offsetWidth;
+    }
+    el.classList.add('is-open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeFixedLayer(el, delayMs = 260, onHidden = null) {
+    if (!el) return;
+    const prevTimer = fixedLayerHideTimers.get(el);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      fixedLayerHideTimers.delete(el);
+    }
+    el.classList.remove('is-open');
+    el.setAttribute('aria-hidden', 'true');
+    const tid = setTimeout(() => {
+      fixedLayerHideTimers.delete(el);
+      if (!el.classList.contains('is-open')) {
+        el.classList.add('is-gone');
+        if (typeof onHidden === 'function') onHidden();
+      }
+    }, delayMs);
+    fixedLayerHideTimers.set(el, tid);
+  }
+
+  function clearStatusBarTimers() {
     statusBarPostTimers.forEach((t) => clearTimeout(t));
     statusBarPostTimers = [];
   }
 
-  function applyThemeColorMeta(hexColor) {
-    let meta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.setAttribute('name', 'theme-color');
-      meta.id = 'themeColorMeta';
-      meta.setAttribute('content', hexColor);
-      document.head.appendChild(meta);
-    } else {
-      meta.setAttribute('content', hexColor);
-    }
-    els.themeColorMeta = meta;
+  function clearOverviewStatusTimers() {
+    clearTimeout(overviewHideTimer);
+    overviewHideTimer = null;
+    clearStatusBarTimers();
+  }
+
+  function syncCanvasBackground(hexColor) {
+    document.documentElement.style.setProperty('--active-bg', hexColor);
     document.documentElement.style.backgroundColor = hexColor;
     if (document.body) document.body.style.backgroundColor = hexColor;
+    if (els.bgLayer) els.bgLayer.style.backgroundColor = hexColor;
+    if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = hexColor;
+  }
+
+  function replaceThemeColorMeta(hexColor) {
+    const oldMeta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
+    const fresh = document.createElement('meta');
+    fresh.setAttribute('name', 'theme-color');
+    fresh.id = 'themeColorMeta';
+    fresh.setAttribute('content', hexColor);
+    // Insert fresh BEFORE oldMeta, then remove oldMeta -> NEVER a meta-less moment (zero white flash), yet forces WebKit to re-evaluate!
+    if (oldMeta && oldMeta.parentNode) {
+      oldMeta.parentNode.insertBefore(fresh, oldMeta);
+      oldMeta.remove();
+    } else {
+      document.head.appendChild(fresh);
+    }
+    els.themeColorMeta = fresh;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      if (m !== fresh) m.remove();
+    });
+  }
+
+  function applyThemeColorMeta(hexColor) {
+    syncCanvasBackground(hexColor);
+    replaceThemeColorMeta(hexColor);
   }
 
   function computeNudgeHex(hexColor) {
@@ -1758,35 +1820,35 @@
     return `${clean.slice(0, 5)}${nudged}`;
   }
 
-  function setIosStatusBarColor(hexColor, nudgeOrForce = false) {
+  function setIosStatusBarColor(hexColor, nudgeOrForce = true) {
     if (!hexColor) return;
     const normalized = hexColor.toUpperCase();
     const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
     if (!force && lastStatusBarColor === normalized) return;
     lastStatusBarColor = normalized;
 
-    cancelAnimationFrame(statusBarNudgeRaf);
-    clearTimeout(statusBarNudgeTimer);
-    statusBarNudgeTimer = null;
+    clearStatusBarTimers();
 
-    // Always apply target color IMMEDIATELY in-place on the user gesture frame (zero lag, no meta.remove flash!)
+    // Frame-0 immediate canvas + atomic meta replacement (zero lag, zero white flash)
     applyThemeColorMeta(normalized);
 
     if (force) {
       const nudge = (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'))
         ? nudgeOrForce
         : computeNudgeHex(normalized);
-      statusBarNudgeRaf = requestAnimationFrame(() => {
+      // Separated by >60ms so iOS WebKit IPC cannot coalesce the two updates into a no-op
+      statusBarPostTimers.push(setTimeout(() => {
         if (lastStatusBarColor !== normalized) return;
-        applyThemeColorMeta(nudge);
-        statusBarNudgeRaf = requestAnimationFrame(() => {
-          if (lastStatusBarColor === normalized) applyThemeColorMeta(normalized);
-        });
-      });
+        replaceThemeColorMeta(nudge);
+      }, 65));
+      statusBarPostTimers.push(setTimeout(() => {
+        if (lastStatusBarColor !== normalized) return;
+        applyThemeColorMeta(normalized);
+      }, 145));
     }
   }
 
-  function resyncActiveCardStatusBar(force = false) {
+  function resyncActiveCardStatusBar(force = true) {
     if (state.isOverviewOpen) {
       setIosStatusBarColor('#FFFFFF', force ? '#FFFFFE' : false);
       return;
@@ -1839,7 +1901,7 @@
     }
   }
 
-  function switchCard(targetIndex, direction = 1, forceStatusBar = false) {
+  function switchCard(targetIndex, direction = 1, forceStatusBar = true) {
     const count = CARDS.length;
     const next = ((targetIndex % count) + count) % count;
     const prev = state.activeCard;
@@ -1881,11 +1943,12 @@
     state.isOverviewOpen = true;
     renderOverviewGrid();
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
-    els.overviewScreen.classList.remove('is-gone');
-    void els.overviewScreen.offsetWidth;
-    els.overviewScreen.classList.add('is-open');
-    els.overviewScreen.setAttribute('aria-hidden', 'false');
-    setIosStatusBarColor('#FFFFFF', false);
+    openFixedLayer(els.overviewScreen);
+    setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+    overviewHideTimer = setTimeout(() => {
+      overviewHideTimer = null;
+      if (state.isOverviewOpen) setIosStatusBarColor('#FFFFFF', '#FFFFFE');
+    }, 280);
   }
 
   function closeOverview(targetIdx = null) {
@@ -1893,34 +1956,22 @@
     clearOverviewStatusTimers();
     state.isOverviewOpen = false;
 
-    // Immediately drop the white backdrop on overviewScreen & snap root bg so y=0 matches target card on frame 1!
-    document.documentElement.classList.add('no-bg-transition');
-    document.body.classList.add('no-bg-transition');
+    // Drop white backdrop immediately so y=0 shows target card color on frame 0
     els.overviewScreen.style.backgroundColor = 'transparent';
-    els.overviewScreen.classList.remove('is-open');
-    els.overviewScreen.setAttribute('aria-hidden', 'true');
+    closeFixedLayer(els.overviewScreen, 230, () => {
+      if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    });
 
     if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx) && targetIdx !== state.activeCard) {
       const dir = targetIdx >= state.activeCard ? 1 : -1;
-      switchCard(targetIdx, dir, false);
+      switchCard(targetIdx, dir, true);
     } else {
       const activeObj = CARDS[state.activeCard];
       if (activeObj) applyCardThemeClass(activeObj);
-      resyncActiveCardStatusBar(false);
+      resyncActiveCardStatusBar(true);
     }
-
-    requestAnimationFrame(() => {
-      document.documentElement.classList.remove('no-bg-transition');
-      document.body.classList.remove('no-bg-transition');
-    });
-
-    overviewHideTimer = setTimeout(() => {
-      overviewHideTimer = null;
-      if (!state.isOverviewOpen) {
-        els.overviewScreen.classList.add('is-gone');
-        resyncActiveCardStatusBar(true);
-      }
-    }, 340);
   }
 
   function renderOverviewGrid() {
@@ -3101,7 +3152,7 @@
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || (mode === 'menu' && activeId === 'soul')) {
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
     } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
@@ -3163,6 +3214,8 @@
       renderSoulAddMomentSheet();
     } else if (mode === 'soul-edit-moment' && payload) {
       renderSoulEditMomentSheet(payload);
+    } else if (mode === 'soul-delete-moment' && payload) {
+      renderSoulDeleteMomentConfirmSheet(payload);
     } else if (mode === 'soul-delete-plant' && payload) {
       renderSoulDeletePlantConfirmSheet(payload);
     } else if (mode === 'soul-rename-plant' && payload) {
@@ -3182,8 +3235,7 @@
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
-    els.overlay.classList.add('is-open');
-    els.overlay.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.overlay);
   }
 
   function closeSheet() {
@@ -3192,12 +3244,12 @@
       activePasteHandler = null;
     }
     closeActiveSheetDropdown = null;
-    els.overlay.classList.remove('is-open');
-    els.overlay.setAttribute('aria-hidden', 'true');
     state.sheetMode = null;
-    if (!els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
-      resyncActiveCardStatusBar();
-    }
+    closeFixedLayer(els.overlay, 250, () => {
+      if (!els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(true);
+      }
+    });
   }
 
   /* --- Place / Movie / Music Add & Edit Sheet (Multi-Category Dropdown + 2 Separate Photo Buttons) --- */
@@ -4597,21 +4649,23 @@
     }
     if (modalTheme === 'todo') {
       els.modalView.classList.add('is-todo-modal');
-      setIosStatusBarColor('#FBF6E2');
+      setIosStatusBarColor('#FBF6E2', true);
     } else if (modalTheme === 'soul') {
       els.modalView.classList.add('is-soul-modal');
-      setIosStatusBarColor('#F2F6EA');
+      setIosStatusBarColor('#F2F6EA', true);
     } else if (modalTheme === 'think') {
       els.modalView.classList.add('is-think-modal');
-      setIosStatusBarColor('#F2F4F8');
+      setIosStatusBarColor('#F2F4F8', true);
+    } else if (modalTheme === 'garden') {
+      els.modalView.classList.add('is-garden-modal');
+      setIosStatusBarColor('#EAF3F0', true);
     } else if (PLACE_THEMES[modalTheme]) {
       els.modalView.classList.add(PLACE_THEMES[modalTheme].modalClass);
-      setIosStatusBarColor(PLACE_THEMES[modalTheme].bg);
+      setIosStatusBarColor(PLACE_THEMES[modalTheme].bg, true);
     } else {
-      setIosStatusBarColor('#FFFFFF');
+      setIosStatusBarColor('#FFFFFF', true);
     }
-    els.modalView.classList.add('is-open');
-    els.modalView.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.modalView);
     if (!options.preserveScroll) els.modalBody.scrollTop = 0;
   }
 
@@ -4629,14 +4683,12 @@
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
     closeSharePopup();
-    els.modalView.classList.remove('is-open');
-    els.modalView.setAttribute('aria-hidden', 'true');
-    resyncActiveCardStatusBar(true);
-    setTimeout(() => {
+    closeFixedLayer(els.modalView, 350, () => {
       if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
-    }, 360);
+    });
+    resyncActiveCardStatusBar(true);
   }
 
   /* --- My Collections (My Favorite + Multi-Category + Search Bar + Category Filter + Unknow) --- */
@@ -5253,8 +5305,7 @@
         showToast('Đã lưu ảnh thẻ');
       });
 
-      els.shareOverlay.classList.add('is-open');
-      els.shareOverlay.setAttribute('aria-hidden', 'false');
+      openFixedLayer(els.shareOverlay);
     } catch {
       showToast('Không tạo được ảnh chia sẻ');
     }
@@ -5262,8 +5313,7 @@
 
   function closeSharePopup() {
     if (!els.shareOverlay) return;
-    els.shareOverlay.classList.remove('is-open');
-    els.shareOverlay.setAttribute('aria-hidden', 'true');
+    closeFixedLayer(els.shareOverlay, 260);
   }
 
   /* --- Place / Movie / Music Detail Modal --- */
@@ -5523,27 +5573,24 @@
     els.orbitView.classList.remove('is-drink-orbit', 'is-watch-orbit', 'is-listen-orbit');
     if (cfg.orbitClass) els.orbitView.classList.add(cfg.orbitClass);
 
-    setIosStatusBarColor(cfg.bg);
+    setIosStatusBarColor(cfg.bg, true);
 
     renderOrbitCatBar(kind);
     renderOrbitRings(kind);
 
-    els.orbitView.classList.add('is-open');
-    els.orbitView.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.orbitView);
   }
 
   function closeOrbitSpinner() {
     state.isOrbitCatMenuOpen = false;
     if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
-    els.orbitView.classList.remove('is-open');
-    els.orbitView.setAttribute('aria-hidden', 'true');
     closeWinnerPopup();
-    resyncActiveCardStatusBar(true);
-    setTimeout(() => {
+    closeFixedLayer(els.orbitView, 350, () => {
       if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !els.modalView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
-    }, 360);
+    });
+    resyncActiveCardStatusBar(true);
   }
 
   function spinOrbit() {
@@ -5596,8 +5643,7 @@
 
     document.getElementById('winnerOpenBtn').addEventListener('click', () => {
       closeWinnerPopup();
-      els.orbitView.classList.remove('is-open');
-      els.orbitView.setAttribute('aria-hidden', 'true');
+      closeFixedLayer(els.orbitView, 260);
       openPlaceDetail(kind, place.id);
     });
     document.getElementById('winnerCloseBtn').addEventListener('click', closeWinnerPopup);
@@ -5606,13 +5652,11 @@
       setTimeout(spinOrbit, 160);
     });
 
-    els.winnerOverlay.classList.add('is-open');
-    els.winnerOverlay.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.winnerOverlay);
   }
 
   function closeWinnerPopup() {
-    els.winnerOverlay.classList.remove('is-open');
-    els.winnerOverlay.setAttribute('aria-hidden', 'true');
+    closeFixedLayer(els.winnerOverlay, 260);
   }
 
   /* --- Budget Monthly Stats --- */
@@ -7467,8 +7511,7 @@
     }
 
     renderViewer();
-    els.shareOverlay.classList.add('is-open');
-    els.shareOverlay.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.shareOverlay);
   }
 
   function renderSoulAddMomentSheet() {
@@ -7584,8 +7627,55 @@
       saveSoulState();
       closeSheet();
       if (state.soul.currentPlant.id === plantId) renderSoulCard(false);
-      openSoulPlantDetail(plantId);
+      openSoulPlantDetail(plantId, state.soulDetailFromGallery);
       showToast('Đã cập nhật khoảnh khắc');
+    });
+  }
+
+  function renderSoulDeleteMomentConfirmSheet({ plantId, momentId }) {
+    els.sheetBody.innerHTML = `
+      <div class="confirm-box">
+        <p class="confirm-text" style="color:var(--ink-soul);">
+          Xóa khoảnh khắc này?
+          <span class="confirm-sub">ghi chú và hình ảnh của khoảnh khắc này sẽ bị xóa vĩnh viễn</span>
+        </p>
+        <div class="sheet-actions">
+          <button type="button" id="soulDelMomCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="soulDelMomConfirm" class="btn-icon-save is-expense" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">xóa hẳn</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('soulDelMomCancel').addEventListener('click', closeSheet);
+    document.getElementById('soulDelMomConfirm').addEventListener('click', async () => {
+      const targets = [];
+      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
+        targets.push(state.soul.currentPlant);
+      }
+      const galItem = (state.soul.gallery || []).find((g) => g.id === plantId);
+      if (galItem && !targets.includes(galItem)) {
+        targets.push(galItem);
+      }
+
+      targets.forEach((pl) => {
+        const beforeLen = Array.isArray(pl.moments) ? pl.moments.length : 0;
+        pl.moments = (pl.moments || []).filter((m) => m.id !== momentId);
+        if (pl.moments.length < beforeLen) {
+          if (!pl.grownAt) {
+            pl.waterCount = Math.max(0, (pl.waterCount || 0) - 1);
+          } else {
+            pl.waterCount = Math.max(pl.targetWaters || 4, (pl.waterCount || 0) - 1);
+          }
+        }
+      });
+
+      await saveSoulState();
+      closeSheet();
+      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
+        renderSoulCard(false);
+      }
+      updateBottomStamp();
+      openSoulPlantDetail(plantId, state.soulDetailFromGallery);
+      showToast('Đã xóa khoảnh khắc');
     });
   }
 
@@ -7594,21 +7684,22 @@
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="soulMenuGallery" class="menu-item is-soul-menu">
-          <span class="menu-item-name">Plant Gallery</span>
+          <span class="menu-item-name">My Garden</span>
           <span class="menu-item-desc">${grownCount} cây đã lưu</span>
         </button>
         <button type="button" id="soulMenuCurrent" class="menu-item is-soul-menu">
-          <span class="menu-item-name">Nhật ký chậu hiện tại</span>
+          <span class="menu-item-name">Check on My Plant</span>
           <span class="menu-item-desc">${state.soul.currentPlant.moments.length} khoảnh khắc</span>
         </button>
       </div>
     `;
     document.getElementById('soulMenuGallery').addEventListener('click', () => { closeSheet(); openSoulGalleryModal(); });
-    document.getElementById('soulMenuCurrent').addEventListener('click', () => { closeSheet(); openSoulPlantDetail(state.soul.currentPlant.id); });
+    document.getElementById('soulMenuCurrent').addEventListener('click', () => { closeSheet(); openSoulPlantDetail(state.soul.currentPlant.id, false); });
   }
 
   function openSoulGalleryModal() {
     state.activeModalType = 'soul-gallery';
+    state.soulDetailFromGallery = false;
     const gallery = state.soul.gallery || [];
     const totalMoments = getSoulTotalMoments();
 
@@ -7641,9 +7732,9 @@
     `;
 
     els.modalBody.querySelectorAll('[data-soul-plant]').forEach((btn) => {
-      btn.addEventListener('click', () => openSoulPlantDetail(btn.dataset.soulPlant));
+      btn.addEventListener('click', () => openSoulPlantDetail(btn.dataset.soulPlant, true));
     });
-    showModal('Plant Gallery', 'soul');
+    showModal('My Garden', 'soul');
   }
 
   function resumeWateringPlantFromGallery(plantId) {
@@ -7685,7 +7776,7 @@
     els.sheetBody.innerHTML = `
       <div class="cat-mgr-head" style="color:var(--ink-soul);">
         <h3 class="cat-mgr-title">đặt tên chậu cây</h3>
-        <div class="cat-mgr-sub">tên riêng hiển thị trong Plant Gallery (để trống nếu muốn bỏ tên)</div>
+        <div class="cat-mgr-sub">tên riêng hiển thị trong My Garden (để trống nếu muốn bỏ tên)</div>
       </div>
       <input id="soulPlantNameInput" class="field-place" type="text" maxlength="40" placeholder="nhập tên chậu cây..." value="${escapeHtml(plant.customName || '')}" autocomplete="off" style="background:var(--chip-soul);color:var(--ink-soul);font-weight:700;" />
       <div class="sheet-actions">
@@ -7705,7 +7796,7 @@
       }
       saveSoulState();
       closeSheet();
-      openSoulPlantDetail(plantId);
+      openSoulPlantDetail(plantId, state.soulDetailFromGallery);
       showToast(nextName ? 'Đã lưu tên chậu cây' : 'Đã bỏ tên chậu cây');
     };
 
@@ -7746,12 +7837,13 @@
     });
   }
 
-  function openSoulPlantDetail(plantId) {
+  function openSoulPlantDetail(plantId, fromGallery = state.soulDetailFromGallery) {
     const plant = (state.soul.currentPlant.id === plantId)
       ? state.soul.currentPlant
       : state.soul.gallery.find((g) => g.id === plantId);
     if (!plant) return;
     state.activeModalType = 'soul-detail';
+    state.soulDetailFromGallery = Boolean(fromGallery);
     const isCurrent = state.soul.currentPlant.id === plant.id;
 
     const moments = plant.moments || [];
@@ -7776,7 +7868,10 @@
                   ` : ''}
                   <div class="soul-moment-time">${formatIsoStamp(m.createdAt)}</div>
                 </div>
-                <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa khoảnh khắc">${ICON_PENCIL}</button>
+                <div class="soul-moment-actions">
+                  <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa khoảnh khắc">${ICON_PENCIL}</button>
+                  <button type="button" class="cat-mgr-icon-btn is-danger" data-soul-del-m="${m.id}" aria-label="Xóa khoảnh khắc">${ICON_TRASH}</button>
+                </div>
               </div>
             `;
           }).join('')}
@@ -7785,6 +7880,7 @@
 
     els.modalBody.innerHTML = `
       <div class="detail-wrap">
+        ${state.soulDetailFromGallery ? `<button type="button" id="btnBackSoulGallery" class="soul-back-btn">← My Garden</button>` : ''}
         <div style="width:186px;height:198px;margin:0 auto;">
           ${buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'detail')}
         </div>
@@ -7802,6 +7898,11 @@
         <button type="button" id="btnDeleteSoulPlant" class="soul-del-plant-btn">xóa chậu cây</button>
       </div>
     `;
+
+    const backGalBtn = document.getElementById('btnBackSoulGallery');
+    if (backGalBtn) {
+      backGalBtn.addEventListener('click', openSoulGalleryModal);
+    }
 
     const renameBtn = document.getElementById('btnRenameSoulPlant');
     if (renameBtn) {
@@ -7838,7 +7939,13 @@
       });
     });
 
-    showModal('Water My Soul', 'soul');
+    els.modalBody.querySelectorAll('[data-soul-del-m]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openSheet('soul-delete-moment', { plantId: plant.id, momentId: btn.dataset.soulDelM });
+      });
+    });
+
+    showModal(state.soulDetailFromGallery ? 'My Garden' : 'Check on My Plant', 'soul');
   }
 
   /* ==================== CARD 8 & 9 SPECIALS: RANDOM QUOTE (READ) & TIME CAPSULE (REMEMBER) ==================== */
@@ -7870,8 +7977,7 @@
 
     document.getElementById('capCloseBtn').addEventListener('click', closeWinnerPopup);
     document.getElementById('capNextBtn').addEventListener('click', () => openRandomQuotePopup(picked.id));
-    els.winnerOverlay.classList.add('is-open');
-    els.winnerOverlay.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.winnerOverlay);
   }
 
   function openTimeCapsulePopup(excludeId = null) {
@@ -7913,8 +8019,7 @@
     });
     document.getElementById('capCloseBtn').addEventListener('click', closeWinnerPopup);
     document.getElementById('capNextBtn').addEventListener('click', () => openTimeCapsulePopup(picked.id));
-    els.winnerOverlay.classList.add('is-open');
-    els.winnerOverlay.setAttribute('aria-hidden', 'false');
+    openFixedLayer(els.winnerOverlay);
   }
 
   /* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY NOTES & ALL MY THOUGHTS GALLERY) ==================== */
@@ -8908,6 +9013,10 @@
       document.documentElement.style.setProperty('--splash-bg', firstCard.themeColor);
       applyCardThemeClass(firstCard);
       setIosStatusBarColor(firstCard.themeColor, firstCard.nudgeColor || true);
+      // Extra sync after cold iOS WebClip view attachment settles
+      setTimeout(() => {
+        if (isSplashActive) resyncActiveCardStatusBar(true);
+      }, 220);
     }
     setTimeout(() => {
       isSplashActive = false;
@@ -8918,9 +9027,8 @@
       els.app.classList.add('is-ready');
       setTimeout(() => {
         els.splash.classList.add('is-gone');
-        // Force iOS WebKit to recreate meta[name=theme-color] after the z-120 splash layer is removed
         resyncActiveCardStatusBar(true);
-      }, 740);
+      }, 520);
     }, 1250);
   }
 
