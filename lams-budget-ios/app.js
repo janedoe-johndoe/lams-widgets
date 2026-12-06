@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V47';
+  const APP_VERSION = 'V48';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -9,6 +9,7 @@
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
+  const LOVE_RANK_STORAGE_KEY = 'lams_love_rank_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
   const PLACE_CATS_KEY = 'lams_place_cats_v1';
   const TMDB_KEY_STORAGE = 'lams_tmdb_key_v1';
@@ -519,7 +520,22 @@
     'Phim bộ': ['Phim bộ', 'TV Series', '剧集'],
     'Phim lẻ': ['Phim lẻ', 'Movie', '电影'],
     'Nhạc': ['Nhạc', 'Music', '音乐'],
-    'Album': ['Album', 'Album', '专辑']
+    'Album': ['Album', 'Album', '专辑'],
+    'What I Love The Most': ['What I Love The Most', 'What I Love The Most', '我最喜欢的'],
+    'Đấu hạng': ['Đấu hạng', 'Tournament', '对决'],
+    'Bảng xếp hạng': ['Bảng xếp hạng', 'Leaderboard', '排行榜'],
+    'Lịch sử': ['Lịch sử', 'History', '历史记录'],
+    'Số lượng tham gia': ['Số lượng tham gia', 'Number of contenders', '参与数量'],
+    'hoặc nhập số khác...': ['hoặc nhập số khác...', 'or enter a custom number...', '或输入其他数量...'],
+    'Bắt đầu': ['Bắt đầu', 'Start', '开始'],
+    'Chơi lại': ['Chơi lại', 'Play again', '再来一局'],
+    'Xem chi tiết': ['Xem chi tiết', 'View details', '查看详情'],
+    'Thoát vòng đấu': ['Thoát vòng đấu', 'Exit match', '退出对决'],
+    'Champion': ['Champion', 'Champion', '冠军'],
+    'cần ít nhất 2 mục đã lưu để bắt đầu': ['cần ít nhất 2 mục đã lưu để bắt đầu', 'need at least 2 saved items to start', '至少需要 2 个已保存项目才能开始'],
+    'chưa có nhà vô địch nào': ['chưa có nhà vô địch nào', 'no champions yet', '暂无冠军记录'],
+    'chưa có lịch sử đấu hạng nào': ['chưa có lịch sử đấu hạng nào', 'no tournament history yet', '暂无对决历史'],
+    'Đã xóa khỏi lịch sử': ['Đã xóa khỏi lịch sử', 'Removed from history', '已从历史记录删除']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -608,7 +624,17 @@
         .replace(/^ngày (\d+) hàng tháng · (\d{2}:\d{2})$/, 'monthly day $1 · $2')
         .replace(/^hàng năm (\d{2}\.\d{2}) · (\d{2}:\d{2})$/, 'yearly $1 · $2')
         .replace(/^1 lần · (.+)$/, 'once · $1')
-        .replace(/^tiếp: (.+)$/, 'next: $1');
+        .replace(/^tiếp: (.+)$/, 'next: $1')
+        .replace(/^Tất cả \((\d+)\)$/, 'All ($1)')
+        .replace(/^(\d+) mục đã lưu$/, (_, n) => `${n} saved ${n === '1' ? 'item' : 'items'}`)
+        .replace(/^Vòng (\d+) \/ (\d+)$/, 'Round $1 / $2')
+        .replace(/^(\d+) thắng$/, (_, n) => `${n} ${n === '1' ? 'win' : 'wins'}`)
+        .replace(/^(\d+) lần vô địch$/, (_, n) => `${n} ${n === '1' ? 'title' : 'titles'}`)
+        .replace(/^Vượt qua (\d+) lựa chọn$/, (_, n) => `Beat ${n} ${n === '1' ? 'choice' : 'choices'}`)
+        .replace(/^Á quân: (.+)$/, 'Runner-up: $1')
+        .replace(/^(\d+) tham gia · (.+)$/, '$1 contenders · $2')
+        .replace(/^(\d+) tham gia$/, '$1 contenders')
+        .replace(/^Vui lòng nhập số từ 2 đến (\d+)$/, 'Please enter a number from 2 to $1');
     } else if (lang === 'zh') {
       out = out
         .replace(/^To-Done:\s*(\d+)$/, '已完成：$1')
@@ -672,7 +698,17 @@
         .replace(/^ngày (\d+) hàng tháng · (\d{2}:\d{2})$/, '每月 $1 日 · $2')
         .replace(/^hàng năm (\d{2})\.(\d{2}) · (\d{2}:\d{2})$/, '每年 $2月$1日 · $3')
         .replace(/^1 lần · (.+)$/, '仅一次 · $1')
-        .replace(/^tiếp: (.+)$/, '下次：$1');
+        .replace(/^tiếp: (.+)$/, '下次：$1')
+        .replace(/^Tất cả \((\d+)\)$/, '全部 ($1)')
+        .replace(/^(\d+) mục đã lưu$/, '已保存 $1 项')
+        .replace(/^Vòng (\d+) \/ (\d+)$/, '第 $1 / $2 轮')
+        .replace(/^(\d+) thắng$/, '$1 连胜')
+        .replace(/^(\d+) lần vô địch$/, '$1 次冠军')
+        .replace(/^Vượt qua (\d+) lựa chọn$/, '击败 $1 个选项')
+        .replace(/^Á quân: (.+)$/, '亚军：$1')
+        .replace(/^(\d+) tham gia · (.+)$/, '$1 项参与 · $2')
+        .replace(/^(\d+) tham gia$/, '$1 项参与')
+        .replace(/^Vui lòng nhập số từ 2 đến (\d+)$/, '请输入 2 到 $1 之间的数字');
     }
 
     return out === trimmed ? str : str.replace(trimmed, out);
@@ -684,7 +720,9 @@
     '.thought-detail-text', '.garden-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
     '.soul-trash-text', '.soul-trash-plant-name',
     '.collection-name', '.trash-name', '.cat-mgr-name', '.orbit-ring', '.media-res-title',
-    '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name'
+    '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name',
+    '.love-contender-name', '.love-contender-sub', '.love-contender-quote',
+    '.love-champ-name', '.love-champ-sub', '.love-row-title'
   ].join(',');
 
   let isTranslatingDom = false;
@@ -1579,6 +1617,7 @@
     placeCats: loadPlaceCats(),
     places: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
+    loveRankings: loadLoveRankings(),
     soul: null,
     soulDetailFromGallery: false,
     thinkItems: [],
@@ -1775,6 +1814,41 @@
 
   function saveDailyTemplates() {
     try { localStorage.setItem(TODO_DAILY_KEY, JSON.stringify(state.dailyTemplates)); } catch {}
+  }
+
+  function normalizeLoveRankings(raw) {
+    const out = {};
+    PLACE_KINDS.forEach((k) => {
+      const arr = raw && Array.isArray(raw[k]) ? raw[k] : [];
+      out[k] = arr
+        .filter((r) => r && typeof r === 'object' && (r.championId || r.championName))
+        .map((r) => ({
+          id: String(r.id || `lr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+          championId: r.championId ? String(r.championId) : '',
+          championName: String(r.championName || ''),
+          championSub: String(r.championSub || ''),
+          runnerUpId: r.runnerUpId ? String(r.runnerUpId) : '',
+          runnerUpName: String(r.runnerUpName || ''),
+          totalEntrants: Math.max(2, parseInt(r.totalEntrants, 10) || 2),
+          totalRounds: Math.max(1, parseInt(r.totalRounds, 10) || 1),
+          createdAt: r.createdAt || new Date().toISOString()
+        }));
+    });
+    return out;
+  }
+
+  function loadLoveRankings() {
+    try {
+      const raw = localStorage.getItem(LOVE_RANK_STORAGE_KEY);
+      if (!raw) return normalizeLoveRankings(null);
+      return normalizeLoveRankings(JSON.parse(raw));
+    } catch {
+      return normalizeLoveRankings(null);
+    }
+  }
+
+  function saveLoveRankings() {
+    try { localStorage.setItem(LOVE_RANK_STORAGE_KEY, JSON.stringify(state.loveRankings)); } catch {}
   }
 
   function ensureDailyTodosForToday() {
@@ -2118,9 +2192,9 @@
     clearCardSplashTimers();
     clearOverviewStatusTimers();
     isCardSplashActive = true;
-    isCardSplashHoldingWhite = true;
+    isCardSplashHoldingWhite = false;
 
-    // 1) Immediately unmount Overview on frame 0 so its WKScrollView cannot hold onto the iOS status bar
+    // 1) Immediately unmount Overview on frame 0 so its WKScrollView releases the iOS status bar
     state.isOverviewOpen = false;
     resetOverviewSearch();
     const prevTimer = fixedLayerHideTimers.get(els.overviewScreen);
@@ -2132,17 +2206,18 @@
     els.overviewScreen.classList.add('is-gone');
     els.overviewScreen.setAttribute('aria-hidden', 'true');
 
-    // 2) Show minimalist pure-white Card Loading Screen with the selected card's title
+    // 2) Match card loading screen color theme & title ink directly to target card from frame 0
+    els.cardSplash.style.backgroundColor = targetCard.themeColor;
+    els.cardSplashTitle.style.color = targetCard.ink;
     els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
-    els.cardSplash.classList.remove('is-leaving', 'is-gone');
+    els.cardSplash.classList.remove('is-leaving', 'is-shown', 'is-gone');
     els.cardSplash.setAttribute('aria-hidden', 'false');
-    els.cardSplashTitle.style.animation = 'none';
-    void els.cardSplashTitle.offsetWidth;
-    els.cardSplashTitle.style.animation = '';
 
-    setIosStatusBarColor('#FFFFFF', false);
+    // 3) Sync backdrop, card theme class & iOS status bar on frame 0 (anti-coalesce settles by 430ms, well before reveal)
+    applyCardThemeClass(targetCard);
+    setIosStatusBarColor(targetCard.themeColor, true);
 
-    // 3) Reset app shell into pre-reveal blur state & snap card deck silently underneath
+    // 4) Reset app shell into pre-reveal blur state & snap card deck silently underneath (hides other 10 cards immediately)
     els.app.classList.add('is-instant-reset');
     els.app.classList.remove('is-ready');
     const dir = targetIdx >= state.activeCard ? 1 : -1;
@@ -2150,27 +2225,33 @@
     void els.app.offsetWidth;
     els.app.classList.remove('is-instant-reset');
 
-    // 4) Switch status bar & backdrop 100ms before blur reveal so the top bar merges smoothly inside the dissolve
-    cardSplashTimers.push(setTimeout(() => {
-      isCardSplashHoldingWhite = false;
-      applyCardThemeClass(targetCard);
-      setIosStatusBarColor(targetCard.themeColor, true);
-    }, 480));
+    // 5) Trigger pure-CSS slow float-up fade-in (1.3s–1.38s) on next painted frame
+    void els.cardSplash.offsetWidth;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (isCardSplashActive) {
+          els.cardSplash.classList.add('is-shown');
+        }
+      });
+    });
 
-    // 5) Smooth blur transition from the card title screen into the card UI
+    // 6) Linger calmly on card title, then smoothly dissolve title into card UI at 60fps
     cardSplashTimers.push(setTimeout(() => {
+      els.cardSplash.classList.remove('is-shown');
       els.cardSplash.classList.add('is-leaving');
-      els.app.classList.add('is-ready');
-    }, 580));
+    }, 1850));
 
-    // 6) Cleanly finish and resync top status bar once settled (matches +0.5s smoother blur fade)
+    cardSplashTimers.push(setTimeout(() => {
+      els.app.classList.add('is-ready');
+    }, 2000));
+
+    // 7) Cleanly unmount splash overlay once both curves finish
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-gone');
       els.cardSplash.classList.remove('is-leaving');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
-      resyncActiveCardStatusBar(true);
-    }, 1560));
+    }, 3050));
 
     return true;
   }
@@ -4256,7 +4337,8 @@
           listen: state.placeTrash.listen || [],
           read: state.placeTrash.read || [],
           remember: state.placeTrash.remember || []
-        }
+        },
+        loveRankings: state.loveRankings || normalizeLoveRankings(null)
       }
     };
   }
@@ -4311,7 +4393,8 @@
       (d.places && typeof d.places === 'object') ||
       (d.soul && typeof d.soul === 'object') ||
       Array.isArray(d.thinkItems) ||
-      Array.isArray(d.gardenItems)
+      Array.isArray(d.gardenItems) ||
+      (d.loveRankings && typeof d.loveRankings === 'object')
     );
     if (!hasKnownKey) return null;
     return { exportedAt: rawObj.exportedAt || null, data: d };
@@ -4397,6 +4480,11 @@
         state.placeTrash[k] = Array.isArray(data.placeTrash[k]) ? data.placeTrash[k] : [];
         return idbSet(`trash_${k}`, state.placeTrash[k]);
       }));
+    }
+
+    if (data.loveRankings && typeof data.loveRankings === 'object') {
+      state.loveRankings = normalizeLoveRankings(data.loveRankings);
+      saveLoveRankings();
     }
 
     if (Array.isArray(data.cardOrder)) {
@@ -4830,6 +4918,9 @@
         <button type="button" id="placesMenuWheel" class="menu-item ${cfg.menuClass}">
           <span class="menu-item-name">${cfg.helpLabel}</span>
         </button>
+        <button type="button" id="placesMenuLove" class="menu-item ${cfg.menuClass}">
+          <span class="menu-item-name">What I Love The Most</span>
+        </button>
       </div>
     `;
     document.getElementById('placesMenuCol').addEventListener('click', () => { closeSheet(); openCollectionsModal(kind); });
@@ -4839,6 +4930,492 @@
       else if (kind === 'remember') openTimeCapsulePopup();
       else openOrbitSpinner(kind);
     });
+    document.getElementById('placesMenuLove').addEventListener('click', () => {
+      closeSheet();
+      openLoveTournamentModal(kind);
+    });
+  }
+
+  /* ==================== WHAT I LOVE THE MOST (KING-OF-THE-HILL TOURNAMENT) ==================== */
+  function openLoveTournamentModal(kind) {
+    const cfg = PLACE_THEMES[kind];
+    if (!cfg) return;
+    state.activeModalType = 'love-rank';
+    state.activeCollectionsKind = kind;
+    state.activeDetailCtx = null;
+
+    const ICON_CROWN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18Z"/></svg>`;
+
+    let activeTab = 'play'; // 'play' | 'leaderboard' | 'history'
+    const initialTotal = (state.places[kind] || []).length;
+    let selectedMode = initialTotal >= 10 ? 'preset' : 'all'; // 'preset' | 'all' | 'custom'
+    let selectedPreset = 10;
+    let customInputVal = '';
+    let match = null;
+    let championResult = null;
+
+    function getPrimarySub(item) {
+      if (!item) return '';
+      return (kind === 'listen' || kind === 'read')
+        ? (item.address || item.price || '')
+        : (item.price || item.address || '');
+    }
+
+    function resolveLiveItem(id) {
+      if (!id) return null;
+      const live = (state.places[kind] || []).find((p) => p.id === id);
+      if (live) return { item: live, alive: true };
+      const trashed = (state.placeTrash[kind] || []).find((p) => p.id === id);
+      if (trashed) return { item: trashed, alive: false };
+      return null;
+    }
+
+    function buildContenderMedia(item) {
+      const thumb = getPlaceThumb(item);
+      if (thumb) {
+        return `<img src="${thumb}" alt="${escapeHtml(item.name)}" />`;
+      }
+      if (cfg.isQuoteCard && item.note) {
+        return `<div class="love-contender-quote">“${escapeHtml(item.note)}”</div>`;
+      }
+      return `<div class="love-contender-fallback">${escapeHtml((item.name || '?').slice(0, 1).toUpperCase())}</div>`;
+    }
+
+    function shufflePool(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startTournament(count) {
+      const items = state.places[kind] || [];
+      if (items.length < 2) {
+        showToast('cần ít nhất 2 mục đã lưu để bắt đầu');
+        return;
+      }
+      const clamped = Math.max(2, Math.min(items.length, count));
+      const pool = shufflePool(items).slice(0, clamped);
+      championResult = null;
+      match = {
+        left: pool[0],
+        right: pool[1],
+        queue: pool.slice(2),
+        leftStreak: 0,
+        rightStreak: 0,
+        round: 1,
+        totalRounds: pool.length - 1,
+        totalEntrants: pool.length,
+        enteringSide: null,
+        isAdvancing: false
+      };
+      renderBody();
+    }
+
+    function handlePick(side) {
+      if (!match || match.isAdvancing) return;
+      match.isAdvancing = true;
+
+      const leftCard = els.modalBody.querySelector('[data-love-side="left"]');
+      const rightCard = els.modalBody.querySelector('[data-love-side="right"]');
+      const pickedEl = side === 'left' ? leftCard : rightCard;
+      const knockedEl = side === 'left' ? rightCard : leftCard;
+
+      if (pickedEl) pickedEl.classList.add('is-picked');
+      if (knockedEl) knockedEl.classList.add('is-knocked');
+
+      const winner = side === 'left' ? match.left : match.right;
+      const loser = side === 'left' ? match.right : match.left;
+
+      setTimeout(() => {
+        if (!match) return;
+        if (match.queue.length === 0) {
+          const rec = {
+            id: `lr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            championId: winner.id,
+            championName: winner.name || '',
+            championSub: getPrimarySub(winner),
+            runnerUpId: loser ? loser.id : '',
+            runnerUpName: loser ? (loser.name || '') : '',
+            totalEntrants: match.totalEntrants,
+            totalRounds: match.totalRounds,
+            createdAt: new Date().toISOString()
+          };
+          if (!state.loveRankings || typeof state.loveRankings !== 'object') {
+            state.loveRankings = normalizeLoveRankings(null);
+          }
+          if (!Array.isArray(state.loveRankings[kind])) state.loveRankings[kind] = [];
+          state.loveRankings[kind].unshift(rec);
+          saveLoveRankings();
+
+          championResult = {
+            winner,
+            runnerUp: loser,
+            totalEntrants: match.totalEntrants,
+            totalRounds: match.totalRounds,
+            recordId: rec.id
+          };
+          match = null;
+          renderBody();
+          return;
+        }
+
+        const nextChallenger = match.queue.shift();
+        if (side === 'left') {
+          match.leftStreak += 1;
+          match.right = nextChallenger;
+          match.rightStreak = 0;
+          match.enteringSide = 'right';
+        } else {
+          match.rightStreak += 1;
+          match.left = nextChallenger;
+          match.leftStreak = 0;
+          match.enteringSide = 'left';
+        }
+        match.round += 1;
+        match.isAdvancing = false;
+        renderBody();
+      }, 260);
+    }
+
+    function buildLeaderboardEntries() {
+      const history = (state.loveRankings && Array.isArray(state.loveRankings[kind])) ? state.loveRankings[kind] : [];
+      const map = new Map();
+      history.forEach((rec) => {
+        const key = rec.championId || `name:${rec.championName}`;
+        const existing = map.get(key);
+        if (existing) {
+          existing.wins += 1;
+          if (rec.createdAt && (!existing.lastWonAt || rec.createdAt > existing.lastWonAt)) {
+            existing.lastWonAt = rec.createdAt;
+          }
+        } else {
+          map.set(key, {
+            key,
+            championId: rec.championId,
+            championName: rec.championName,
+            championSub: rec.championSub,
+            wins: 1,
+            lastWonAt: rec.createdAt || ''
+          });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => {
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        return String(b.lastWonAt).localeCompare(String(a.lastWonAt));
+      });
+    }
+
+    function renderPlayTab() {
+      const items = state.places[kind] || [];
+
+      if (match) {
+        const pct = Math.min(100, Math.round(((match.round - 1) / Math.max(1, match.totalRounds)) * 100));
+        const sqClass = cfg.isSquare ? 'is-square' : '';
+        const renderContender = (item, side, streak) => {
+          const sub = getPrimarySub(item);
+          const enterCls = match.enteringSide === side ? 'is-entering' : '';
+          return `
+            <button type="button" class="love-contender ${enterCls}" data-love-side="${side}">
+              <div class="love-contender-photo ${sqClass}">
+                ${streak > 0 ? `<span class="love-streak-badge">${streak} thắng</span>` : ''}
+                ${buildContenderMedia(item)}
+              </div>
+              <div class="love-contender-body">
+                <div class="love-contender-name">${escapeHtml(item.name)}</div>
+                ${sub ? `<div class="love-contender-sub">${escapeHtml(sub)}</div>` : ''}
+              </div>
+            </button>
+          `;
+        };
+        return `
+          <div class="love-arena">
+            <div class="love-arena-head">
+              <span class="love-round-label">Vòng ${match.round} / ${match.totalRounds}</span>
+              <button type="button" id="btnLoveExit" class="love-exit-btn">Thoát vòng đấu</button>
+            </div>
+            <div class="love-progress-track">
+              <div class="love-progress-fill" style="width:${pct}%;"></div>
+            </div>
+            <div class="love-battle-stage">
+              ${renderContender(match.left, 'left', match.leftStreak)}
+              <div class="love-vs-badge" aria-hidden="true">VS</div>
+              ${renderContender(match.right, 'right', match.rightStreak)}
+            </div>
+          </div>
+        `;
+      }
+
+      if (championResult) {
+        const w = championResult.winner;
+        const sub = getPrimarySub(w);
+        const liveExists = (state.places[kind] || []).some((p) => p.id === w.id);
+        return `
+          <div class="love-champ-card">
+            <div class="love-champ-pill">${ICON_CROWN}<span>#1 · Champion</span></div>
+            <div class="love-champ-photo">${buildContenderMedia(w)}</div>
+            <div class="love-champ-name">${escapeHtml(w.name)}</div>
+            ${sub ? `<div class="love-champ-sub">${escapeHtml(sub)}</div>` : ''}
+            <div class="love-champ-meta">
+              <div>Vượt qua ${championResult.totalRounds} lựa chọn</div>
+              ${championResult.runnerUp ? `<div>Á quân: ${escapeHtml(championResult.runnerUp.name)}</div>` : ''}
+            </div>
+            <div class="love-champ-actions ${liveExists ? '' : 'is-single'}">
+              ${liveExists ? `<button type="button" id="btnLoveChampDetail" class="love-champ-btn is-secondary">Xem chi tiết</button>` : ''}
+              <button type="button" id="btnLovePlayAgain" class="love-champ-btn is-primary">Chơi lại</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (items.length < 2) {
+        return `<div class="stats-empty">cần ít nhất 2 mục đã lưu để bắt đầu</div>`;
+      }
+
+      if (selectedMode === 'preset' && items.length < selectedPreset) {
+        selectedMode = 'all';
+      }
+
+      const presets = [10, 20, 30];
+      return `
+        <div class="love-setup-card">
+          <div class="love-setup-head">
+            <span class="love-setup-label">Số lượng tham gia</span>
+            <span class="love-setup-total">${items.length} mục đã lưu</span>
+          </div>
+          <div class="love-count-grid">
+            ${presets.map((n) => {
+              const disabled = items.length < n;
+              const active = !disabled && selectedMode === 'preset' && selectedPreset === n;
+              return `
+                <button type="button" class="love-count-pill ${active ? 'is-active' : ''}" data-love-preset="${n}" ${disabled ? 'disabled' : ''}>${n}</button>
+              `;
+            }).join('')}
+            <button type="button" class="love-count-pill ${selectedMode === 'all' ? 'is-active' : ''}" data-love-preset="all">Tất cả (${items.length})</button>
+          </div>
+          <div class="love-custom-row">
+            <input type="number" inputmode="numeric" id="loveCustomCount" class="love-custom-input" min="2" max="${items.length}" value="${escapeHtml(customInputVal)}" placeholder="hoặc nhập số khác..." />
+          </div>
+          <button type="button" id="btnLoveStart" class="love-start-btn">Bắt đầu</button>
+        </div>
+      `;
+    }
+
+    function renderLeaderboardTab() {
+      const entries = buildLeaderboardEntries();
+      if (entries.length === 0) {
+        return `<div class="stats-empty">chưa có nhà vô địch nào</div>`;
+      }
+      return `
+        <div class="love-list">
+          ${entries.map((e, idx) => {
+            const rank = idx + 1;
+            const rankCls = rank === 1 ? 'is-r1' : (rank === 2 ? 'is-r2' : (rank === 3 ? 'is-r3' : ''));
+            const resolved = resolveLiveItem(e.championId);
+            const liveItem = resolved ? resolved.item : null;
+            const displayName = liveItem ? liveItem.name : e.championName;
+            const thumb = liveItem ? getPlaceThumb(liveItem) : null;
+            const sub = (liveItem ? getPrimarySub(liveItem) : e.championSub) || (e.lastWonAt ? formatIsoStamp(e.lastWonAt) : '');
+            const clickable = Boolean(resolved && resolved.alive);
+            return `
+              <div class="love-rank-row ${clickable ? 'is-clickable' : ''}" ${clickable ? `data-love-open="${escapeHtml(e.championId)}"` : ''}>
+                <div class="love-rank-num ${rankCls}">${rank}</div>
+                <div class="love-row-thumb">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${escapeHtml(displayName)}" />`
+                    : `<span style="font-size:15px;font-weight:700;opacity:0.45;">${escapeHtml((displayName || '?').slice(0, 1).toUpperCase())}</span>`
+                  }
+                </div>
+                <div class="love-row-info">
+                  <div class="love-row-title">${escapeHtml(displayName)}</div>
+                  ${sub ? `<div class="love-row-sub">${escapeHtml(sub)}</div>` : ''}
+                </div>
+                <div class="love-wins-pill">${e.wins} lần vô địch</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderHistoryTab() {
+      const history = (state.loveRankings && Array.isArray(state.loveRankings[kind])) ? state.loveRankings[kind] : [];
+      if (history.length === 0) {
+        return `<div class="stats-empty">chưa có lịch sử đấu hạng nào</div>`;
+      }
+      return `
+        <div class="love-list">
+          ${history.map((rec) => {
+            const resolved = resolveLiveItem(rec.championId);
+            const liveItem = resolved ? resolved.item : null;
+            const displayName = liveItem ? liveItem.name : rec.championName;
+            const thumb = liveItem ? getPlaceThumb(liveItem) : null;
+            const clickable = Boolean(resolved && resolved.alive);
+            const stamp = rec.createdAt ? formatIsoStamp(rec.createdAt) : '';
+            const metaLine = `${rec.totalEntrants} tham gia${stamp ? ` · ${stamp}` : ''}`;
+            return `
+              <div class="love-rank-row ${clickable ? 'is-clickable' : ''}" ${clickable ? `data-love-open="${escapeHtml(rec.championId)}"` : ''}>
+                <div class="love-row-thumb">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${escapeHtml(displayName)}" />`
+                    : `<span style="font-size:15px;font-weight:700;opacity:0.45;">${escapeHtml((displayName || '?').slice(0, 1).toUpperCase())}</span>`
+                  }
+                </div>
+                <div class="love-row-info">
+                  <div class="love-row-title">${escapeHtml(displayName)}</div>
+                  ${rec.runnerUpName ? `<div class="love-row-sub">Á quân: ${escapeHtml(rec.runnerUpName)}</div>` : ''}
+                  <div class="love-row-sub">${escapeHtml(metaLine)}</div>
+                </div>
+                <button type="button" class="love-hist-del" data-love-del="${escapeHtml(rec.id)}" aria-label="Xóa">${ICON_TRASH}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderBody() {
+      const styleVars = `--love-accent:${cfg.accent};--love-chip:${cfg.chip};--love-grad:${cfg.btnGrad};`;
+      const contentHtml = activeTab === 'leaderboard'
+        ? renderLeaderboardTab()
+        : (activeTab === 'history' ? renderHistoryTab() : renderPlayTab());
+
+      els.modalBody.innerHTML = `
+        <div class="love-wrap" style="${styleVars}">
+          <div class="love-tabs">
+            <button type="button" class="love-tab ${activeTab === 'play' ? 'is-active' : ''}" data-love-tab="play">Đấu hạng</button>
+            <button type="button" class="love-tab ${activeTab === 'leaderboard' ? 'is-active' : ''}" data-love-tab="leaderboard">Bảng xếp hạng</button>
+            <button type="button" class="love-tab ${activeTab === 'history' ? 'is-active' : ''}" data-love-tab="history">Lịch sử</button>
+          </div>
+          ${contentHtml}
+        </div>
+      `;
+
+      // Bind tabs
+      els.modalBody.querySelectorAll('[data-love-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextTab = btn.dataset.loveTab;
+          if (nextTab === activeTab) return;
+          activeTab = nextTab;
+          renderBody();
+        });
+      });
+
+      // Bind setup controls
+      els.modalBody.querySelectorAll('[data-love-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const val = btn.dataset.lovePreset;
+          customInputVal = '';
+          const inp = document.getElementById('loveCustomCount');
+          if (inp) inp.value = '';
+          if (val === 'all') {
+            selectedMode = 'all';
+          } else {
+            selectedMode = 'preset';
+            selectedPreset = parseInt(val, 10) || 10;
+          }
+          els.modalBody.querySelectorAll('[data-love-preset]').forEach((p) => {
+            p.classList.toggle('is-active', p === btn);
+          });
+        });
+      });
+
+      const customInp = document.getElementById('loveCustomCount');
+      if (customInp) {
+        customInp.addEventListener('input', () => {
+          customInputVal = customInp.value;
+          if (customInputVal.trim() !== '') {
+            selectedMode = 'custom';
+            els.modalBody.querySelectorAll('[data-love-preset]').forEach((p) => p.classList.remove('is-active'));
+          } else {
+            selectedMode = (state.places[kind] || []).length >= 10 ? 'preset' : 'all';
+            selectedPreset = 10;
+            els.modalBody.querySelectorAll('[data-love-preset]').forEach((p) => {
+              const matchActive = (selectedMode === 'all' && p.dataset.lovePreset === 'all')
+                || (selectedMode === 'preset' && parseInt(p.dataset.lovePreset, 10) === selectedPreset);
+              p.classList.toggle('is-active', matchActive);
+            });
+          }
+        });
+      }
+
+      const startBtn = document.getElementById('btnLoveStart');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          const total = (state.places[kind] || []).length;
+          if (total < 2) {
+            showToast('cần ít nhất 2 mục đã lưu để bắt đầu');
+            return;
+          }
+          let count = total;
+          if (customInputVal.trim() !== '') {
+            const parsed = parseInt(customInputVal.trim(), 10);
+            if (Number.isNaN(parsed) || parsed < 2 || parsed > total) {
+              showToast(`Vui lòng nhập số từ 2 đến ${total}`);
+              document.getElementById('loveCustomCount')?.focus();
+              return;
+            }
+            count = parsed;
+          } else if (selectedMode === 'preset') {
+            count = Math.min(total, selectedPreset);
+          } else {
+            count = total;
+          }
+          startTournament(count);
+        });
+      }
+
+      // Bind live A vs B arena contenders
+      els.modalBody.querySelectorAll('[data-love-side]').forEach((btn) => {
+        btn.addEventListener('click', () => handlePick(btn.dataset.loveSide));
+      });
+      const exitBtn = document.getElementById('btnLoveExit');
+      if (exitBtn) {
+        exitBtn.addEventListener('click', () => {
+          match = null;
+          renderBody();
+        });
+      }
+
+      // Bind Champion screen actions
+      const champDetailBtn = document.getElementById('btnLoveChampDetail');
+      if (champDetailBtn && championResult?.winner?.id) {
+        champDetailBtn.addEventListener('click', () => openPlaceDetail(kind, championResult.winner.id));
+      }
+      const playAgainBtn = document.getElementById('btnLovePlayAgain');
+      if (playAgainBtn) {
+        playAgainBtn.addEventListener('click', () => {
+          championResult = null;
+          renderBody();
+        });
+      }
+
+      // Bind Leaderboard / History row clicks & delete buttons
+      els.modalBody.querySelectorAll('[data-love-open]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-love-del]')) return;
+          openPlaceDetail(kind, row.dataset.loveOpen);
+        });
+      });
+      els.modalBody.querySelectorAll('[data-love-del]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const delId = btn.dataset.loveDel;
+          if (state.loveRankings && Array.isArray(state.loveRankings[kind])) {
+            state.loveRankings[kind] = state.loveRankings[kind].filter((r) => r.id !== delId);
+            saveLoveRankings();
+            renderBody();
+            showToast('Đã xóa khỏi lịch sử');
+          }
+        });
+      });
+    }
+
+    renderBody();
+    showModal('What I Love The Most', kind);
   }
 
   function openPlaceTrashModal(kind) {
@@ -10802,23 +11379,37 @@
 
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
-    // Always keep loading screen pure white (#FFFFFF) with Lam's Widgets
+    // Always keep cold-boot loading screen pure white (#FFFFFF) with Lam's Widgets
     document.documentElement.style.setProperty('--splash-bg', '#FFFFFF');
     setIosStatusBarColor('#FFFFFF', false);
 
+    // Trigger pure-CSS slow float-up fade-in (1.3s–1.38s) on next painted frame
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        els.splash?.classList.add('is-shown');
+      });
+    });
+
+    // Linger calmly on Lam's Widgets, then smoothly dissolve into the app UI
     setTimeout(() => {
       isSplashActive = false;
       const activeObj = CARDS[state.activeCard];
       if (activeObj) applyCardThemeClass(activeObj);
       resyncActiveCardStatusBar(true);
-      els.splash.classList.add('is-leaving');
-      els.app.classList.add('is-ready');
+      els.splash?.classList.remove('is-shown');
+      els.splash?.classList.add('is-leaving');
+
       setTimeout(() => {
-        els.splash.classList.add('is-gone');
-        resyncActiveCardStatusBar(true);
+        els.app?.classList.add('is-ready');
+      }, 150);
+
+      setTimeout(() => {
+        els.splash?.classList.add('is-gone');
+        els.splash?.classList.remove('is-leaving');
+        resyncActiveCardStatusBar(false);
         checkSoulWateringReminder();
-      }, 1020);
-    }, 1250);
+      }, 1150);
+    }, 2150);
   }
 
   els.btnPlus.addEventListener('click', () => openSheet('income'));
