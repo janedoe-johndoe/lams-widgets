@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V50';
+  const APP_VERSION = 'V51';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -2001,12 +2001,13 @@
     clearStatusBarTimers();
   }
 
-  function syncCanvasBackground(hexColor) {
-    document.documentElement.style.setProperty('--active-bg', hexColor);
-    document.documentElement.style.backgroundColor = hexColor;
-    if (document.body) document.body.style.backgroundColor = hexColor;
-    if (els.bgLayer) els.bgLayer.style.backgroundColor = hexColor;
-    if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = hexColor;
+  function syncCanvasBackground(baseHex, notchHex = baseHex) {
+    document.documentElement.style.setProperty('--active-bg', baseHex);
+    document.documentElement.style.setProperty('--notch-bg', notchHex);
+    document.documentElement.style.backgroundColor = notchHex;
+    if (document.body) document.body.style.backgroundColor = notchHex;
+    if (els.bgLayer) els.bgLayer.style.backgroundColor = baseHex;
+    if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = notchHex;
   }
 
   function replaceThemeColorMeta(hexColor) {
@@ -2024,12 +2025,16 @@
     });
   }
 
-  function blendHexWithDarkOverlay(baseHex, alpha = 0.32) {
-    const clean = String(baseHex || '#FFFFFF').trim();
-    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#ADADAD';
-    const factor = Math.max(0, Math.min(1, 1 - alpha));
-    const ch = (s) => Math.round(parseInt(s, 16) * factor).toString(16).padStart(2, '0').toUpperCase();
-    return `#${ch(clean.slice(1, 3))}${ch(clean.slice(3, 5))}${ch(clean.slice(5, 7))}`;
+  function blendHexOverBase(baseHex, overlayHex = '#000000', alpha = 0.32) {
+    const b = String(baseHex || '#FFFFFF').trim();
+    const o = String(overlayHex || '#000000').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(b) || !/^#[0-9a-fA-F]{6}$/.test(o)) return '#ADADAD';
+    const a = Math.max(0, Math.min(1, alpha));
+    const mix = (bs, os) => Math.round(parseInt(bs, 16) * (1 - a) + parseInt(os, 16) * a)
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+    return `#${mix(b.slice(1, 3), o.slice(1, 3))}${mix(b.slice(3, 5), o.slice(3, 5))}${mix(b.slice(5, 7), o.slice(5, 7))}`;
   }
 
   function getUnderlyingSurfaceHex() {
@@ -2050,79 +2055,65 @@
     return CARDS[state.activeCard]?.themeColor || '#FFFFFF';
   }
 
-  function getActiveDimmingAlpha() {
-    if (els.pencilGuideOverlay && els.pencilGuideOverlay.classList.contains('is-open')) return 0.58;
-    if (els.shareOverlay && els.shareOverlay.classList.contains('is-open')) return 0.48;
-    if (els.winnerOverlay && els.winnerOverlay.classList.contains('is-open')) return 0.42;
-    if (els.overlay && els.overlay.classList.contains('is-open')) return 0.32;
-    return 0;
+  function getActiveDimmingSpec() {
+    if (els.pencilGuideOverlay && els.pencilGuideOverlay.classList.contains('is-open')) {
+      return { color: '#121A11', alpha: 0.58 };
+    }
+    if (els.shareOverlay && els.shareOverlay.classList.contains('is-open')) {
+      return { color: '#000000', alpha: 0.48 };
+    }
+    if (els.winnerOverlay && els.winnerOverlay.classList.contains('is-open')) {
+      return { color: '#000000', alpha: 0.42 };
+    }
+    if (els.overlay && els.overlay.classList.contains('is-open')) {
+      return { color: '#000000', alpha: 0.32 };
+    }
+    return null;
   }
 
-  function applyThemeColorMeta(hexColor) {
-    syncCanvasBackground(hexColor);
-    replaceThemeColorMeta(hexColor);
-  }
-
-  function computeNudgeHex(hexColor) {
+  function compute1BitNudgeHex(hexColor) {
     const clean = String(hexColor || '#FFFFFF').trim();
-    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FCFCFC';
-    const shift = (ch) => {
-      const v = parseInt(ch, 16);
-      return (v >= 3 ? v - 3 : v + 3).toString(16).padStart(2, '0').toUpperCase();
-    };
-    return `#${shift(clean.slice(1, 3))}${shift(clean.slice(3, 5))}${shift(clean.slice(5, 7))}`;
-  }
-
-  function nudgeTopEdgePaint() {
-    if (!els.topEdgeFill) return;
-    els.topEdgeFill.style.transform = 'translateZ(0)';
-    void els.topEdgeFill.offsetHeight;
-    els.topEdgeFill.style.transform = '';
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return '#FEFEFE';
+    const b = parseInt(clean.slice(5, 7), 16);
+    const nextB = (b > 0 ? b - 1 : 1).toString(16).padStart(2, '0').toUpperCase();
+    return `${clean.slice(0, 5).toUpperCase()}${nextB}`;
   }
 
   function setIosStatusBarColor(hexColor, nudgeOrForce = true, allowDimBlend = true) {
     if (!hexColor) return;
     const baseNormalized = hexColor.toUpperCase();
-    const dimAlpha = (allowDimBlend && !isSplashActive && !isCardSplashActive) ? getActiveDimmingAlpha() : 0;
-    const metaTarget = dimAlpha > 0 ? blendHexWithDarkOverlay(baseNormalized, dimAlpha) : baseNormalized;
+    const dimSpec = (allowDimBlend && !isSplashActive && !isCardSplashActive) ? getActiveDimmingSpec() : null;
+    const notchHex = dimSpec ? blendHexOverBase(baseNormalized, dimSpec.color, dimSpec.alpha) : baseNormalized;
     const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
-    if (!force && lastStatusBarColor === metaTarget) {
-      syncCanvasBackground(baseNormalized);
+
+    // Always keep html, body, #topEdgeFill (notch) & #bgLayer (card surface) synchronously locked on frame 0
+    syncCanvasBackground(baseNormalized, notchHex);
+    if (!force && lastStatusBarColor === notchHex) {
+      replaceThemeColorMeta(notchHex);
       return;
     }
-    lastStatusBarColor = metaTarget;
+    lastStatusBarColor = notchHex;
 
     clearStatusBarTimers();
-
-    // Frame-0 canvas (base pastel) + top-bar theme-color (exact dimmed composite when an overlay is open)
-    syncCanvasBackground(baseNormalized);
-    replaceThemeColorMeta(metaTarget);
-    nudgeTopEdgePaint();
+    replaceThemeColorMeta(notchHex);
 
     if (force) {
-      const nudge = computeNudgeHex(metaTarget);
-      // 1) Fast anti-coalesce cycle (>65ms apart so iOS WebKit IPC cannot drop the update)
+      // Non-destructive 1-LSB meta-only IPC flush (never touches #topEdgeFill transform or html/body paint!)
+      const nudge = compute1BitNudgeHex(notchHex);
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== metaTarget) return;
+        if (lastStatusBarColor !== notchHex) return;
         replaceThemeColorMeta(nudge);
-      }, 70));
+      }, 50));
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== metaTarget) return;
-        syncCanvasBackground(baseNormalized);
-        replaceThemeColorMeta(metaTarget);
-        nudgeTopEdgePaint();
-      }, 160));
-      // 2) Settled post-transition cycle (catches Overview close & iOS keyboard dismissal)
+        if (lastStatusBarColor !== notchHex) return;
+        syncCanvasBackground(baseNormalized, notchHex);
+        replaceThemeColorMeta(notchHex);
+      }, 115));
       statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== metaTarget) return;
-        replaceThemeColorMeta(nudge);
-      }, 340));
-      statusBarPostTimers.push(setTimeout(() => {
-        if (lastStatusBarColor !== metaTarget) return;
-        syncCanvasBackground(baseNormalized);
-        replaceThemeColorMeta(metaTarget);
-        nudgeTopEdgePaint();
-      }, 430));
+        if (lastStatusBarColor !== notchHex) return;
+        syncCanvasBackground(baseNormalized, notchHex);
+        replaceThemeColorMeta(notchHex);
+      }, 540));
     }
   }
 
@@ -2182,7 +2173,6 @@
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card.themeClass) {
-      document.documentElement.classList.add(card.themeClass);
       document.body.classList.add(card.themeClass);
     }
   }
@@ -11783,6 +11773,15 @@
   });
   document.addEventListener('focusin', (e) => {
     closeAllDropdownsExcept(e);
+  });
+  document.addEventListener('focusout', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        resyncActiveCardStatusBar(true);
+      }, 80);
+    }
   });
   els.orbitView.addEventListener('click', (e) => {
     closeAllDropdownsExcept(e);
