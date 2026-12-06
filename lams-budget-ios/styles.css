@@ -1596,6 +1596,34 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   gap: 7px;
   z-index: 4;
 }
+.overview-footer-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.overview-search-bar {
+  margin-bottom: 16px;
+  animation: todoActionsIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.overview-search-wrap {
+  background: #F4F4F6;
+  color: #141416;
+  border: 1px solid rgba(20, 20, 22, 0.08);
+}
+.overview-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 46px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(20, 20, 22, 0.46);
+}
+.overview-settings-btn.is-active {
+  background: #141416;
+  color: #FFFFFF;
+  border-color: #141416;
+}
 
 .overview-version {
   font-family: var(--font-mono);

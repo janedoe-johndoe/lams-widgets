@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V40';
+  const APP_VERSION = 'V41';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -421,6 +421,8 @@
     '← All My Thoughts': ['← Tất cả suy nghĩ', '← All My Thoughts', '← 所有想法'],
     'đang nghĩ gì lúc này...': ['đang nghĩ gì lúc này...', 'what is on your mind right now...', '此刻在想些什么...'],
     'tìm ghi chú...': ['tìm ghi chú...', 'search notes...', '搜索笔记...'],
+    'tìm kiếm thẻ...': ['tìm kiếm thẻ...', 'search cards...', '搜索卡片...'],
+    'không tìm thấy thẻ phù hợp': ['không tìm thấy thẻ phù hợp', 'no matching cards', '未找到匹配的卡片'],
     'chưa có ghi chú nào': ['chưa có ghi chú nào', 'no notes yet', '还没有笔记'],
     'không tìm thấy ghi chú phù hợp': ['không tìm thấy ghi chú phù hợp', 'no matching notes found', '未找到匹配的笔记'],
     'Ghi chú': ['Ghi chú', 'Notes', '笔记'],
@@ -697,6 +699,7 @@
     if (els.btnSurpriseMe) els.btnSurpriseMe.textContent = tr('surprise me');
     if (els.btnClearTodoFilter) els.btnClearTodoFilter.textContent = tr('to-did ×');
     if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.textContent = tr('bật thông báo điện thoại');
+    if (els.overviewSearchInput) els.overviewSearchInput.setAttribute('placeholder', tr('tìm kiếm thẻ...'));
   }
 
   function initLanguageObserver() {
@@ -1572,6 +1575,8 @@
     isDraggingOverview: false,
     lastOverviewDragEnd: 0,
     isOverviewOpen: false,
+    isOverviewSearchOpen: false,
+    overviewSearchQuery: '',
     activeModalType: null,
     activeCollectionsKind: null,
     activeDetailCtx: null,
@@ -1653,8 +1658,12 @@
     shareOverlay: document.getElementById('shareOverlay'),
     shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
+    overviewSearchBar: document.getElementById('overviewSearchBar'),
+    overviewSearchInput: document.getElementById('overviewSearchInput'),
+    overviewSearchClear: document.getElementById('overviewSearchClear'),
     overviewGrid: document.getElementById('overviewGrid'),
     appVersionTag: document.getElementById('appVersionTag'),
+    btnOverviewSearch: document.getElementById('btnOverviewSearch'),
     btnOverviewSettings: document.getElementById('btnOverviewSettings'),
     overlay: document.getElementById('overlay'),
     sheetPanel: document.getElementById('sheetPanel'),
@@ -2011,6 +2020,18 @@
   }
 
   /* ==================== PINCH-IN / PINCH-OUT OVERVIEW (2 FINGERS) ==================== */
+  function resetOverviewSearch() {
+    state.isOverviewSearchOpen = false;
+    state.overviewSearchQuery = '';
+    if (els.overviewSearchBar) els.overviewSearchBar.classList.add('is-hidden');
+    if (els.btnOverviewSearch) els.btnOverviewSearch.classList.remove('is-active');
+    if (els.overviewSearchInput) {
+      els.overviewSearchInput.value = '';
+      els.overviewSearchInput.blur();
+    }
+    if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
+  }
+
   function openOverview() {
     if (state.isOverviewOpen) return;
     if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
@@ -2018,6 +2039,7 @@
     }
     clearOverviewStatusTimers();
     state.isOverviewOpen = true;
+    resetOverviewSearch();
     renderOverviewGrid();
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
     openFixedLayer(els.overviewScreen);
@@ -2032,6 +2054,7 @@
     if (!state.isOverviewOpen && targetIdx === null) return;
     clearOverviewStatusTimers();
     state.isOverviewOpen = false;
+    resetOverviewSearch();
 
     // Drop white backdrop immediately so y=0 shows target card color on frame 0
     els.overviewScreen.style.backgroundColor = 'transparent';
@@ -2051,8 +2074,25 @@
     }
   }
 
+  function getFilteredOverviewCards() {
+    const q = normalizeSearchText(state.overviewSearchQuery);
+    const list = CARDS.map((card, idx) => ({ card, idx }));
+    if (!q) return list;
+    return list.filter(({ card }) => {
+      const i18n = CARD_TITLES_I18N[card.id] || {};
+      const pool = [card.id, card.label, i18n.bi, i18n.vi, i18n.en, i18n.zh].filter(Boolean).join(' ');
+      return normalizeSearchText(pool).includes(q);
+    });
+  }
+
   function renderOverviewGrid() {
-    els.overviewGrid.innerHTML = CARDS.map((card, idx) => `
+    const matched = getFilteredOverviewCards();
+    if (matched.length === 0) {
+      els.overviewGrid.innerHTML = `<div class="overview-empty">${escapeHtml(tr('không tìm thấy thẻ phù hợp'))}</div>`;
+      return;
+    }
+
+    els.overviewGrid.innerHTML = matched.map(({ card, idx }) => `
       <button type="button" class="overview-tile ${idx === state.activeCard ? 'is-current' : ''}" data-ov-card="${idx}" style="background:${card.themeColor};color:${card.ink};">
         <span>${escapeHtml(getCardLabel(card.id))}</span>
       </button>
@@ -3167,6 +3207,10 @@
         if (!active) state.lastOverviewDragEnd = Date.now();
       },
       onCommit: (fromIdx, toIdx) => {
+        if (state.overviewSearchQuery.trim()) {
+          renderOverviewGrid();
+          return;
+        }
         if (fromIdx < 0 || toIdx < 0 || fromIdx >= CARDS.length || toIdx >= CARDS.length) return;
         const activeId = CARDS[state.activeCard]?.id;
         const [moved] = CARDS.splice(fromIdx, 1);
@@ -9973,6 +10017,53 @@
   if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
   if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.addEventListener('click', () => requestGardenNotificationPermission());
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
+  if (els.btnOverviewSearch) {
+    els.btnOverviewSearch.addEventListener('click', () => {
+      state.isOverviewSearchOpen = !state.isOverviewSearchOpen;
+      els.btnOverviewSearch.classList.toggle('is-active', state.isOverviewSearchOpen);
+      if (els.overviewSearchBar) {
+        els.overviewSearchBar.classList.toggle('is-hidden', !state.isOverviewSearchOpen);
+      }
+      if (state.isOverviewSearchOpen) {
+        setTimeout(() => els.overviewSearchInput?.focus(), 40);
+      } else {
+        state.overviewSearchQuery = '';
+        if (els.overviewSearchInput) {
+          els.overviewSearchInput.value = '';
+          els.overviewSearchInput.blur();
+        }
+        if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
+        renderOverviewGrid();
+      }
+    });
+  }
+  if (els.overviewSearchInput) {
+    els.overviewSearchInput.addEventListener('input', () => {
+      state.overviewSearchQuery = els.overviewSearchInput.value;
+      if (els.overviewSearchClear) {
+        els.overviewSearchClear.classList.toggle('is-hidden', !state.overviewSearchQuery);
+      }
+      renderOverviewGrid();
+    });
+    els.overviewSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const matched = getFilteredOverviewCards();
+        if (matched.length > 0) closeOverview(matched[0].idx);
+      }
+    });
+  }
+  if (els.overviewSearchClear) {
+    els.overviewSearchClear.addEventListener('click', () => {
+      state.overviewSearchQuery = '';
+      if (els.overviewSearchInput) {
+        els.overviewSearchInput.value = '';
+        els.overviewSearchInput.focus();
+      }
+      els.overviewSearchClear.classList.add('is-hidden');
+      renderOverviewGrid();
+    });
+  }
   if (els.btnOverviewSettings) {
     els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
   }
