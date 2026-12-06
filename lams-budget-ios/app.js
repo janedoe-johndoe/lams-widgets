@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V35';
+  const APP_VERSION = 'V36';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -344,7 +344,14 @@
     'happy moments': ['khoảnh khắc vui', 'happy moments', '快乐瞬间'],
     'chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé': ['chưa có cây trưởng thành nào · hãy tiếp tục tưới cho chậu hiện tại nhé', 'no grown plants yet · keep watering your current pot', '还没有长成的植物 · 继续给现在这盆浇水吧'],
     'chưa có khoảnh khắc nào tưới cho chậu này': ['chưa có khoảnh khắc nào tưới cho chậu này', 'no moments watered for this plant yet', '这盆植物还没有浇灌过快乐瞬间'],
-    'tưới tiếp cây này': ['tưới tiếp cây này', 'keep watering this plant', '继续照料这盆'],
+    'Tiếp tục chăm sóc': ['Tiếp tục chăm sóc', 'Keep caring', '继续照料'],
+    'tưới tiếp cây này': ['Tiếp tục chăm sóc', 'Keep caring', '继续照料'],
+    'Chậu cây đã xóa': ['Chậu cây đã xóa', 'Deleted Plants', '已删除的植物'],
+    'Khoảnh khắc đã xóa': ['Khoảnh khắc đã xóa', 'Deleted Moments', '已删除的瞬间'],
+    'chưa có chậu cây nào đã xóa': ['chưa có chậu cây nào đã xóa', 'no deleted plants', '没有已删除的植物'],
+    'chưa có khoảnh khắc nào đã xóa': ['chưa có khoảnh khắc nào đã xóa', 'no deleted moments', '没有已删除的瞬间'],
+    'Chậu chưa đặt tên': ['Chậu chưa đặt tên', 'Unnamed plant', '未命名盆栽'],
+    'Đã chuyển vào mục đã xóa': ['Đã chuyển vào mục đã xóa', 'Moved to deleted items', '已移至已删除'],
     'xóa chậu cây': ['xóa chậu cây', 'delete plant', '删除盆栽'],
     'đặt tên': ['đặt tên', 'name', '命名'],
     'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant', '给盆栽起个名字'],
@@ -489,6 +496,7 @@
         .replace(/^(\d+) cây đã lưu$/, (_, n) => `${n} ${n === '1' ? 'plant' : 'plants'} saved`)
         .replace(/^(\d+) khoảnh khắc$/, (_, n) => `${n} ${n === '1' ? 'moment' : 'moments'}`)
         .replace(/^(\d+) khoảnh khắc đã tưới$/, (_, n) => `${n} ${n === '1' ? 'moment' : 'moments'} watered`)
+        .replace(/^Nở hoa vào (\d{2}:\d{2}) ngày (\d{2}\.\d{2}\.\d{4}) nhờ (\d+) khoảnh khắc của bạn$/, (_, t, d, n) => `Bloomed at ${t} on ${d} thanks to your ${n} ${n === '1' ? 'moment' : 'moments'}`)
         .replace(/^nở hoa (.+) · (\d+) khoảnh khắc$/, (_, dt, n) => `bloomed ${dt} · ${n} ${n === '1' ? 'moment' : 'moments'}`)
         .replace(/^(\d+) giọt$/, (_, n) => `${n} ${n === '1' ? 'drop' : 'drops'}`)
         .replace(/^(\d+) mục$/, (_, n) => `${n} ${n === '1' ? 'item' : 'items'}`)
@@ -542,6 +550,7 @@
         .replace(/^(\d+) cây đã lưu$/, '已收藏 $1 盆植物')
         .replace(/^(\d+) khoảnh khắc$/, '$1 个瞬间')
         .replace(/^(\d+) khoảnh khắc đã tưới$/, '已浇灌 $1 个瞬间')
+        .replace(/^Nở hoa vào (\d{2}:\d{2}) ngày (\d{2}\.\d{2}\.\d{4}) nhờ (\d+) khoảnh khắc của bạn$/, '于 $2 $1 绽放 · 凝聚了你的 $3 个瞬间')
         .replace(/^nở hoa (.+) · (\d+) khoảnh khắc$/, '开花于 $1 · $2 个瞬间')
         .replace(/^(.*?) · water your soul with little happy moments$/, '$1 · 用微小幸福滋养心灵')
         .replace(/^(\d+) giọt$/, '$1 滴')
@@ -599,6 +608,7 @@
     '.tx-note', '.todo-card-text', '.plan-todo-text', '.place-name', '.place-price',
     '.detail-name', '.detail-addr', '.detail-note', '.think-text', '.thought-gal-text',
     '.thought-detail-text', '.garden-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
+    '.soul-trash-text', '.soul-trash-plant-name',
     '.collection-name', '.trash-name', '.cat-mgr-name', '.orbit-ring', '.media-res-title',
     '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name'
   ].join(',');
@@ -4627,6 +4637,7 @@
     );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
     const showThinkTools = Boolean(options.showThinkTools);
+    const showSoulTrash = Boolean(options.showSoulTrash);
     const hideManageCats = Boolean(options.hideManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
@@ -4639,7 +4650,7 @@
       els.btnManageCats.classList.toggle('is-hidden', !showColTools || hideManageCats);
     }
     if (els.btnTrashCollections) {
-      els.btnTrashCollections.classList.toggle('is-hidden', !showColTools);
+      els.btnTrashCollections.classList.toggle('is-hidden', !(showColTools || showSoulTrash));
     }
     if (els.btnDetailFav) {
       els.btnDetailFav.classList.toggle('is-hidden', !showDetTools);
@@ -6201,14 +6212,31 @@
   function normalizeSoulState(raw) {
     if (!raw || typeof raw !== 'object') {
       const first = createNewSoulPlant(1, []);
-      return { plantCounter: 1, currentPlant: first, gallery: [] };
+      return { plantCounter: 1, currentPlant: first, gallery: [], plantTrash: [], momentTrash: [] };
     }
     const gallery = Array.isArray(raw.gallery)
       ? raw.gallery.filter((g) => g && g.dna).map((g, i) => normalizeSoulPlant(g, i + 1, []))
       : [];
+    const plantTrash = Array.isArray(raw.plantTrash)
+      ? raw.plantTrash.filter((g) => g && g.dna).map((g, i) => ({
+          ...normalizeSoulPlant(g, i + 1, []),
+          deletedAt: g.deletedAt || new Date().toISOString()
+        }))
+      : [];
+    const momentTrash = Array.isArray(raw.momentTrash)
+      ? raw.momentTrash.filter((m) => m && typeof m === 'object').map((m) => ({
+          id: m.id || `sm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          text: typeof m.text === 'string' ? m.text : '',
+          photos: Array.isArray(m.photos) ? m.photos.filter((x) => typeof x === 'string' && x) : [],
+          createdAt: m.createdAt || new Date().toISOString(),
+          plantId: m.plantId || null,
+          plantName: typeof m.plantName === 'string' ? m.plantName : '',
+          deletedAt: m.deletedAt || new Date().toISOString()
+        }))
+      : [];
     const plantCounter = Number(raw.plantCounter) || Math.max(1, gallery.length + 1);
     const currentPlant = normalizeSoulPlant(raw.currentPlant, plantCounter, gallery);
-    return { plantCounter, currentPlant, gallery };
+    return { plantCounter, currentPlant, gallery, plantTrash, momentTrash };
   }
 
   function loadSoulState() {
@@ -7562,6 +7590,74 @@
     setTimeout(() => document.getElementById('soulMomentInput')?.focus(), 140);
   }
 
+  function formatSoulBloomedLine(plant) {
+    const count = (plant.moments || []).length;
+    if (!plant.grownAt) return `${count} khoảnh khắc đã tưới`;
+    const dt = new Date(plant.grownAt);
+    if (Number.isNaN(dt.getTime())) return `${count} khoảnh khắc đã tưới`;
+    const timeStr = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+    const dateStr = `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()}`;
+    return `Nở hoa vào ${timeStr} ngày ${dateStr} nhờ ${count} khoảnh khắc của bạn`;
+  }
+
+  function fitDatetimeInputFont(inp) {
+    if (!inp) return;
+    let sz = 14;
+    inp.style.fontSize = `${sz}px`;
+    while (sz > 10 && inp.scrollWidth > inp.clientWidth + 1) {
+      sz -= 0.5;
+      inp.style.fontSize = `${sz}px`;
+    }
+  }
+
+  async function moveSoulMomentToTrash(plantId, momentId) {
+    const targets = [];
+    if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
+      targets.push(state.soul.currentPlant);
+    }
+    const galItem = (state.soul.gallery || []).find((g) => g.id === plantId);
+    if (galItem && !targets.includes(galItem)) {
+      targets.push(galItem);
+    }
+    if (targets.length === 0) return;
+
+    const sourcePlant = targets[0];
+    const targetMoment = (sourcePlant.moments || []).find((m) => m.id === momentId);
+    if (targetMoment) {
+      if (!Array.isArray(state.soul.momentTrash)) state.soul.momentTrash = [];
+      state.soul.momentTrash.unshift({
+        id: targetMoment.id,
+        text: targetMoment.text || '',
+        photos: Array.isArray(targetMoment.photos) ? [...targetMoment.photos] : [],
+        createdAt: targetMoment.createdAt || new Date().toISOString(),
+        plantId,
+        plantName: sourcePlant.customName || '',
+        deletedAt: new Date().toISOString()
+      });
+    }
+
+    targets.forEach((pl) => {
+      const beforeLen = Array.isArray(pl.moments) ? pl.moments.length : 0;
+      pl.moments = (pl.moments || []).filter((m) => m.id !== momentId);
+      if (pl.moments.length < beforeLen) {
+        if (!pl.grownAt) {
+          pl.waterCount = Math.max(0, (pl.waterCount || 0) - 1);
+        } else {
+          pl.waterCount = Math.max(pl.targetWaters || 4, (pl.waterCount || 0) - 1);
+        }
+      }
+    });
+
+    await saveSoulState();
+    closeSheet();
+    if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
+      renderSoulCard(false);
+    }
+    updateBottomStamp();
+    openSoulPlantDetail(plantId, state.soulDetailFromGallery);
+    showToast('Đã chuyển vào mục đã xóa');
+  }
+
   function renderSoulEditMomentSheet({ plantId, momentId }) {
     const plant = (state.soul.currentPlant.id === plantId)
       ? state.soul.currentPlant
@@ -7572,11 +7668,9 @@
     const draftPhotos = Array.isArray(moment.photos) ? [...moment.photos] : [];
 
     els.sheetBody.innerHTML = `
-      <div class="cat-mgr-head" style="color:var(--ink-soul);">
-        <h3 class="cat-mgr-title">chỉnh sửa khoảnh khắc</h3>
-        <div class="cat-mgr-sub">tùy chỉnh lại mốc thời gian, ghi chú và hình ảnh</div>
+      <div class="soul-dt-box">
+        <input id="soulEditDt" class="soul-dt-input" type="datetime-local" value="${toDatetimeLocalValue(moment.createdAt)}" />
       </div>
-      <input id="soulEditDt" class="field-place" type="datetime-local" value="${toDatetimeLocalValue(moment.createdAt)}" style="background:var(--chip-soul);color:var(--ink-soul);" />
       <textarea id="soulEditNote" class="field-place" placeholder="ghi chú khoảnh khắc..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text || '')}</textarea>
       <div class="photo-btn-row">
         <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
@@ -7589,17 +7683,25 @@
         </label>
       </div>
       <div id="soulEditDraftPhotosRow" class="draft-photos-row"></div>
-      <div class="sheet-actions">
+      <div class="sheet-actions is-triple">
         <button type="button" id="soulEditCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="soulEditDelete" class="btn-icon-delete" aria-label="Xóa khoảnh khắc">${ICON_TRASH}</button>
         <button type="button" id="soulEditSave" class="btn-icon-save is-soul-save" aria-label="Lưu">${ICON_CHECK}</button>
       </div>
     `;
 
+    const dtInput = document.getElementById('soulEditDt');
+    requestAnimationFrame(() => fitDatetimeInputFont(dtInput));
+    dtInput?.addEventListener('change', () => fitDatetimeInputFont(dtInput));
+
     bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', 'soulEditUploadInput', 'soulEditCameraInput');
     document.getElementById('soulEditCancel').addEventListener('click', closeSheet);
+    document.getElementById('soulEditDelete').addEventListener('click', () => {
+      moveSoulMomentToTrash(plantId, momentId);
+    });
     document.getElementById('soulEditSave').addEventListener('click', () => {
       const nextText = (document.getElementById('soulEditNote')?.value || '').trim();
-      const dtVal = document.getElementById('soulEditDt')?.value;
+      const dtVal = dtInput?.value;
       if (!nextText && draftPhotos.length === 0) return;
       moment.text = nextText;
       moment.photos = [...draftPhotos];
@@ -7633,59 +7735,14 @@
   }
 
   function renderSoulDeleteMomentConfirmSheet({ plantId, momentId }) {
-    els.sheetBody.innerHTML = `
-      <div class="confirm-box">
-        <p class="confirm-text" style="color:var(--ink-soul);">
-          Xóa khoảnh khắc này?
-          <span class="confirm-sub">ghi chú và hình ảnh của khoảnh khắc này sẽ bị xóa vĩnh viễn</span>
-        </p>
-        <div class="sheet-actions">
-          <button type="button" id="soulDelMomCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="soulDelMomConfirm" class="btn-icon-save is-expense" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">xóa hẳn</button>
-        </div>
-      </div>
-    `;
-    document.getElementById('soulDelMomCancel').addEventListener('click', closeSheet);
-    document.getElementById('soulDelMomConfirm').addEventListener('click', async () => {
-      const targets = [];
-      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
-        targets.push(state.soul.currentPlant);
-      }
-      const galItem = (state.soul.gallery || []).find((g) => g.id === plantId);
-      if (galItem && !targets.includes(galItem)) {
-        targets.push(galItem);
-      }
-
-      targets.forEach((pl) => {
-        const beforeLen = Array.isArray(pl.moments) ? pl.moments.length : 0;
-        pl.moments = (pl.moments || []).filter((m) => m.id !== momentId);
-        if (pl.moments.length < beforeLen) {
-          if (!pl.grownAt) {
-            pl.waterCount = Math.max(0, (pl.waterCount || 0) - 1);
-          } else {
-            pl.waterCount = Math.max(pl.targetWaters || 4, (pl.waterCount || 0) - 1);
-          }
-        }
-      });
-
-      await saveSoulState();
-      closeSheet();
-      if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
-        renderSoulCard(false);
-      }
-      updateBottomStamp();
-      openSoulPlantDetail(plantId, state.soulDetailFromGallery);
-      showToast('Đã xóa khoảnh khắc');
-    });
+    moveSoulMomentToTrash(plantId, momentId);
   }
 
   function renderSoulMenuSheet() {
-    const grownCount = state.soul.gallery.length;
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="soulMenuGallery" class="menu-item is-soul-menu">
           <span class="menu-item-name">My Garden</span>
-          <span class="menu-item-desc">${grownCount} cây đã lưu</span>
         </button>
         <button type="button" id="soulMenuCurrent" class="menu-item is-soul-menu">
           <span class="menu-item-name">Check on My Plant</span>
@@ -7710,7 +7767,7 @@
           ${gallery.map((pl, idx) => `
             <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
               <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
-              ${pl.customName ? `<div class="soul-gal-tile-name">${escapeHtml(pl.customName)}</div>` : ''}
+              <div class="soul-gal-tile-name">${pl.customName ? escapeHtml(pl.customName) : '&nbsp;'}</div>
               <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
             </button>
           `).join('')}
@@ -7734,7 +7791,208 @@
     els.modalBody.querySelectorAll('[data-soul-plant]').forEach((btn) => {
       btn.addEventListener('click', () => openSoulPlantDetail(btn.dataset.soulPlant, true));
     });
-    showModal('My Garden', 'soul');
+    showModal('My Garden', 'soul', { showSoulTrash: true });
+  }
+
+  function openSoulTrashModal(initialTab = 'plants') {
+    state.activeModalType = 'soul-trash';
+    let activeTab = initialTab === 'moments' ? 'moments' : 'plants';
+    let armedClearAll = false;
+
+    function renderSoulTrashBody() {
+      const plantTrash = Array.isArray(state.soul.plantTrash) ? state.soul.plantTrash : [];
+      const momentTrash = Array.isArray(state.soul.momentTrash) ? state.soul.momentTrash : [];
+
+      let listHtml = '';
+      if (activeTab === 'plants') {
+        if (plantTrash.length === 0) {
+          listHtml = `<div class="stats-empty">chưa có chậu cây nào đã xóa</div>`;
+        } else {
+          listHtml = `
+            <div class="trash-list">
+              ${plantTrash.map((pl, idx) => {
+                const delStamp = pl.deletedAt ? `xóa lúc ${formatIsoStamp(pl.deletedAt)}` : '';
+                const countText = `${(pl.moments || []).length} khoảnh khắc`;
+                const subLine = [countText, delStamp].filter(Boolean).join(' · ');
+                return `
+                  <div class="trash-row">
+                    <div class="soul-trash-svg">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `trp_${idx}`)}</div>
+                    <div class="trash-info">
+                      <div class="${pl.customName ? 'soul-trash-plant-name' : 'trash-name'}">${pl.customName ? escapeHtml(pl.customName) : escapeHtml(tr('Chậu chưa đặt tên'))}</div>
+                      <div class="trash-meta">${escapeHtml(subLine)}</div>
+                    </div>
+                    <div class="trash-actions">
+                      <button type="button" class="trash-btn" data-sp-restore="${pl.id}" style="background:var(--chip-soul);color:var(--ink-soul);">khôi phục</button>
+                      <button type="button" class="trash-btn trash-btn-del" data-sp-purge="${pl.id}">xóa hẳn</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+              ${plantTrash.length >= 2 ? `
+                <button type="button" id="btnSoulTrashClearAll" class="trash-empty-all-btn">
+                  ${armedClearAll ? 'bấm lần nữa để xóa tất cả vĩnh viễn' : `xóa hẳn tất cả (${plantTrash.length})`}
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }
+      } else {
+        if (momentTrash.length === 0) {
+          listHtml = `<div class="stats-empty">chưa có khoảnh khắc nào đã xóa</div>`;
+        } else {
+          listHtml = `
+            <div class="trash-list">
+              ${momentTrash.map((m) => {
+                const thumb = Array.isArray(m.photos) && m.photos.length > 0 ? m.photos[0] : null;
+                const delStamp = m.deletedAt ? `xóa lúc ${formatIsoStamp(m.deletedAt)}` : '';
+                const subLine = [m.plantName, delStamp].filter(Boolean).join(' · ');
+                const bodyLabel = m.text
+                  ? `<div class="soul-trash-text">${escapeHtml(m.text)}</div>`
+                  : `<div class="trash-meta" style="opacity:0.8;">${(m.photos?.length || 1) === 1 ? '1 ảnh khoảnh khắc' : `${m.photos.length} ảnh khoảnh khắc`}</div>`;
+                return `
+                  <div class="trash-row">
+                    ${thumb ? `<div class="trash-thumb is-square"><img src="${thumb}" alt="ảnh" /></div>` : ''}
+                    <div class="trash-info">
+                      ${bodyLabel}
+                      ${subLine ? `<div class="trash-meta">${escapeHtml(subLine)}</div>` : ''}
+                    </div>
+                    <div class="trash-actions">
+                      <button type="button" class="trash-btn" data-sm-restore="${m.id}" style="background:var(--chip-soul);color:var(--ink-soul);">khôi phục</button>
+                      <button type="button" class="trash-btn trash-btn-del" data-sm-purge="${m.id}">xóa hẳn</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+              ${momentTrash.length >= 2 ? `
+                <button type="button" id="btnSoulTrashClearAll" class="trash-empty-all-btn">
+                  ${armedClearAll ? 'bấm lần nữa để xóa tất cả vĩnh viễn' : `xóa hẳn tất cả (${momentTrash.length})`}
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }
+      }
+
+      els.modalBody.innerHTML = `
+        <div class="detail-wrap" style="gap:12px;">
+          <button type="button" id="btnBackFromSoulTrash" class="soul-back-btn">← My Garden</button>
+          <div class="soul-trash-tabs">
+            <button type="button" class="soul-trash-tab ${activeTab === 'plants' ? 'is-active' : ''}" data-st-tab="plants">Chậu cây đã xóa</button>
+            <button type="button" class="soul-trash-tab ${activeTab === 'moments' ? 'is-active' : ''}" data-st-tab="moments">Khoảnh khắc đã xóa</button>
+          </div>
+          ${listHtml}
+        </div>
+      `;
+
+      document.getElementById('btnBackFromSoulTrash')?.addEventListener('click', openSoulGalleryModal);
+
+      els.modalBody.querySelectorAll('[data-st-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.stTab;
+          armedClearAll = false;
+          renderSoulTrashBody();
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-sp-restore]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.spRestore;
+          const idx = state.soul.plantTrash.findIndex((p) => p.id === id);
+          if (idx === -1) return;
+          const [restored] = state.soul.plantTrash.splice(idx, 1);
+          delete restored.deletedAt;
+          if (!state.soul.gallery.some((g) => g.id === restored.id)) {
+            state.soul.gallery.unshift(restored);
+          }
+          await saveSoulState();
+          armedClearAll = false;
+          renderSoulTrashBody();
+          showToast('Đã khôi phục');
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-sp-purge]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.spPurge;
+          state.soul.plantTrash = state.soul.plantTrash.filter((p) => p.id !== id);
+          await saveSoulState();
+          armedClearAll = false;
+          renderSoulTrashBody();
+          showToast('Đã xóa vĩnh viễn');
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-sm-restore]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.smRestore;
+          const idx = state.soul.momentTrash.findIndex((m) => m.id === id);
+          if (idx === -1) return;
+          const [entry] = state.soul.momentTrash.splice(idx, 1);
+          const cleanMoment = {
+            id: entry.id,
+            text: entry.text || '',
+            photos: Array.isArray(entry.photos) ? [...entry.photos] : [],
+            createdAt: entry.createdAt || new Date().toISOString()
+          };
+
+          const targets = [];
+          if (entry.plantId && state.soul.currentPlant && state.soul.currentPlant.id === entry.plantId) {
+            targets.push(state.soul.currentPlant);
+          }
+          const galMatch = entry.plantId ? (state.soul.gallery || []).find((g) => g.id === entry.plantId) : null;
+          if (galMatch && !targets.includes(galMatch)) {
+            targets.push(galMatch);
+          }
+          if (targets.length === 0 && state.soul.currentPlant) {
+            targets.push(state.soul.currentPlant);
+          }
+
+          targets.forEach((pl) => {
+            if (!Array.isArray(pl.moments)) pl.moments = [];
+            if (!pl.moments.some((m) => m.id === cleanMoment.id)) {
+              pl.moments.unshift({ ...cleanMoment, photos: [...cleanMoment.photos] });
+              pl.moments.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+              if (!pl.grownAt) pl.waterCount = (pl.waterCount || 0) + 1;
+            }
+          });
+
+          await saveSoulState();
+          renderSoulCard(false);
+          updateBottomStamp();
+          armedClearAll = false;
+          renderSoulTrashBody();
+          showToast('Đã khôi phục');
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-sm-purge]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.smPurge;
+          state.soul.momentTrash = state.soul.momentTrash.filter((m) => m.id !== id);
+          await saveSoulState();
+          armedClearAll = false;
+          renderSoulTrashBody();
+          showToast('Đã xóa vĩnh viễn');
+        });
+      });
+
+      document.getElementById('btnSoulTrashClearAll')?.addEventListener('click', async () => {
+        if (!armedClearAll) {
+          armedClearAll = true;
+          renderSoulTrashBody();
+          return;
+        }
+        if (activeTab === 'plants') state.soul.plantTrash = [];
+        else state.soul.momentTrash = [];
+        await saveSoulState();
+        armedClearAll = false;
+        renderSoulTrashBody();
+        showToast('Đã dọn sạch thùng rác');
+      });
+    }
+
+    renderSoulTrashBody();
+    showModal('Chậu cây đã xóa', 'soul');
   }
 
   function resumeWateringPlantFromGallery(plantId) {
@@ -7811,18 +8069,32 @@
   function renderSoulDeletePlantConfirmSheet({ plantId }) {
     els.sheetBody.innerHTML = `
       <div class="confirm-box">
-        <p class="confirm-text" style="color:var(--ink-soul);">
-          Xóa chậu cây này?
-          <span class="confirm-sub">toàn bộ ghi chú, hình ảnh và dữ liệu của chậu sẽ bị xóa vĩnh viễn</span>
-        </p>
+        <p class="confirm-text" style="color:var(--ink-soul);">Xóa chậu cây này?</p>
         <div class="sheet-actions">
           <button type="button" id="soulDelCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="soulDelConfirm" class="btn-icon-save is-expense" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">xóa hẳn</button>
+          <button type="button" id="soulDelConfirm" class="btn-icon-save is-expense" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">xóa</button>
         </div>
       </div>
     `;
     document.getElementById('soulDelCancel').addEventListener('click', closeSheet);
     document.getElementById('soulDelConfirm').addEventListener('click', async () => {
+      const targetPlant = (state.soul.currentPlant && state.soul.currentPlant.id === plantId)
+        ? state.soul.currentPlant
+        : (state.soul.gallery || []).find((g) => g.id === plantId);
+
+      if (targetPlant) {
+        if (!Array.isArray(state.soul.plantTrash)) state.soul.plantTrash = [];
+        const snapshot = {
+          ...targetPlant,
+          canWater: 0,
+          pendingMoments: [],
+          moments: Array.isArray(targetPlant.moments) ? targetPlant.moments.map((m) => ({ ...m, photos: Array.isArray(m.photos) ? [...m.photos] : [] })) : [],
+          deletedAt: new Date().toISOString()
+        };
+        state.soul.plantTrash = state.soul.plantTrash.filter((p) => p.id !== plantId);
+        state.soul.plantTrash.unshift(snapshot);
+      }
+
       state.soul.gallery = (state.soul.gallery || []).filter((g) => g.id !== plantId);
       if (state.soul.currentPlant && state.soul.currentPlant.id === plantId) {
         state.soul.plantCounter += 1;
@@ -7833,7 +8105,7 @@
       renderSoulCard(false);
       updateBottomStamp();
       openSoulGalleryModal();
-      showToast('Đã xóa chậu cây');
+      showToast('Đã chuyển vào mục đã xóa');
     });
   }
 
@@ -7868,10 +8140,7 @@
                   ` : ''}
                   <div class="soul-moment-time">${formatIsoStamp(m.createdAt)}</div>
                 </div>
-                <div class="soul-moment-actions">
-                  <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa khoảnh khắc">${ICON_PENCIL}</button>
-                  <button type="button" class="cat-mgr-icon-btn is-danger" data-soul-del-m="${m.id}" aria-label="Xóa khoảnh khắc">${ICON_TRASH}</button>
-                </div>
+                <button type="button" class="cat-mgr-icon-btn" data-soul-edit-m="${m.id}" aria-label="Sửa khoảnh khắc">${ICON_PENCIL}</button>
               </div>
             `;
           }).join('')}
@@ -7889,11 +8158,9 @@
             <span>${plant.customName ? escapeHtml(plant.customName) : 'đặt tên'}</span>
             ${ICON_PENCIL}
           </button>
-          <div style="font-size:11px;color:var(--muted-soul);margin-top:4px;">
-            ${plant.grownAt ? `nở hoa ${formatIsoStamp(plant.grownAt)} · ${moments.length} khoảnh khắc` : `${moments.length} khoảnh khắc đã tưới`}
-          </div>
+          <div class="soul-bloom-meta">${escapeHtml(formatSoulBloomedLine(plant))}</div>
         </div>
-        ${!isCurrent ? `<button type="button" id="btnResumeSoulPlant" class="soul-resume-btn">tưới tiếp cây này</button>` : ''}
+        ${!isCurrent ? `<button type="button" id="btnResumeSoulPlant" class="soul-resume-btn">Tiếp tục chăm sóc</button>` : ''}
         ${momentsHtml}
         <button type="button" id="btnDeleteSoulPlant" class="soul-del-plant-btn">xóa chậu cây</button>
       </div>
@@ -7936,12 +8203,6 @@
     els.modalBody.querySelectorAll('[data-soul-edit-m]').forEach((btn) => {
       btn.addEventListener('click', () => {
         openSheet('soul-edit-moment', { plantId: plant.id, momentId: btn.dataset.soulEditM });
-      });
-    });
-
-    els.modalBody.querySelectorAll('[data-soul-del-m]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        openSheet('soul-delete-moment', { plantId: plant.id, momentId: btn.dataset.soulDelM });
       });
     });
 
@@ -9083,6 +9344,10 @@
   }
   if (els.btnTrashCollections) {
     els.btnTrashCollections.addEventListener('click', () => {
+      if (state.activeModalType === 'soul-gallery') {
+        openSoulTrashModal('plants');
+        return;
+      }
       if (state.activeCollectionsKind && PLACE_THEMES[state.activeCollectionsKind]) {
         openPlaceTrashModal(state.activeCollectionsKind);
       }
