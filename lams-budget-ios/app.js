@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V36';
+  const APP_VERSION = 'V37';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -352,6 +352,46 @@
     'chưa có khoảnh khắc nào đã xóa': ['chưa có khoảnh khắc nào đã xóa', 'no deleted moments', '没有已删除的瞬间'],
     'Chậu chưa đặt tên': ['Chậu chưa đặt tên', 'Unnamed plant', '未命名盆栽'],
     'Đã chuyển vào mục đã xóa': ['Đã chuyển vào mục đã xóa', 'Moved to deleted items', '已移至已删除'],
+    'Hướng dẫn chăm sóc': ['Hướng dẫn chăm sóc', 'Care Guide', '养护指南'],
+    'Hướng dẫn chăm sóc Cây hoa Tâm hồn': ['Hướng dẫn chăm sóc Cây hoa Tâm hồn', 'Soul Plant Care Guide', '心灵之花养护指南'],
+    'Hướng dẫn về từng công cụ': ['Hướng dẫn về từng công cụ', 'Guide to each tool', '各项工具使用指南'],
+    'Bắt đầu hướng dẫn?': ['Bắt đầu hướng dẫn?', 'Start the guide?', '开始引导教程？'],
+    'Skip': ['Bỏ qua', 'Skip', '跳过'],
+    'Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.': [
+      'Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.',
+      'Every day holds tiny moments that make you smile, feel grateful, or breathe a little easier — even just a great cup of coffee, an unexpected compliment, or a few quiet minutes at dusk.',
+      '每一天都藏着许多微小的瞬间，让你微笑、心怀感激或感到片刻轻盈——也许只是一杯好喝的咖啡、一句意外的夸赞，或是傍晚几分钟的宁静。'
+    ],
+    'Ở đây, mỗi niềm vui nhỏ bạn ghi lại sẽ hóa thành một giọt nước để tưới cho chậu cây của riêng mình. Chăm sóc cây hoa cũng chính là cách bạn dừng lại, lắng nghe và nuôi dưỡng tâm hồn mỗi ngày.': [
+      'Ở đây, mỗi niềm vui nhỏ bạn ghi lại sẽ hóa thành một giọt nước để tưới cho chậu cây của riêng mình. Chăm sóc cây hoa cũng chính là cách bạn dừng lại, lắng nghe và nuôi dưỡng tâm hồn mỗi ngày.',
+      'Here, each small joy you record becomes a drop of water for your own plant. Tending to it is a gentle way to pause, listen, and nourish your soul every day.',
+      '在这里，你记下的每一份小确幸都会化作一滴水，用来浇灌属于你的盆栽。悉心照料它，也是你每天停下脚步、倾听并滋养心灵的方式。'
+    ],
+    'Khi đủ đầy khoảnh khắc, cây sẽ nở thành một dáng hoa độc nhất và lưu lại trong khu vườn của bạn — như một cuốn nhật ký dịu dàng về những điều tử tế đã từng ghé qua.': [
+      'Khi đủ đầy khoảnh khắc, cây sẽ nở thành một dáng hoa độc nhất và lưu lại trong khu vườn của bạn — như một cuốn nhật ký dịu dàng về những điều tử tế đã từng ghé qua.',
+      'When enough moments gather, your plant blooms into a one-of-a-kind flower and stays in your garden — a quiet journal of all the kind things that passed through your life.',
+      '当快乐的瞬间慢慢汇聚，盆栽会绽放出独一无二的花朵，珍藏在你的花园里——就像一本温柔的日记，记录着所有曾到访过你生活的美好。'
+    ],
+    'Bấm để lưu lại khoảnh khắc của bạn, và chuyển hóa nó thành sự sống cho cây hoa.': [
+      'Bấm để lưu lại khoảnh khắc của bạn, và chuyển hóa nó thành sự sống cho cây hoa.',
+      'Tap to save your happy moment and turn it into life for your plant.',
+      '点击记录你的快乐瞬间，将它化作盆栽生长的养分。'
+    ],
+    'Nhấn giữ và kéo bình nghiêng về phía chậu để tưới những giọt niềm vui bạn vừa tích góp.': [
+      'Nhấn giữ và kéo bình nghiêng về phía chậu để tưới những giọt niềm vui bạn vừa tích góp.',
+      'Press, hold, and drag the watering can toward the pot to pour the drops of joy you collected.',
+      '长按并拖动水壶移向花盆，将你收集的快乐水滴浇灌给植物。'
+    ],
+    'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.': [
+      'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.',
+      'Each pour helps your plant grow. Once filled with moments, it blooms into a unique flower and lets you plant a new pot.',
+      '每次浇水都会让植物长大一点。等瞬间足够丰盈，它会开出独一无二的花，届时你也可以种下新的一盆。'
+    ],
+    'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.': [
+      'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.',
+      'Open My Garden to revisit your bloomed plants, or Check on My Plant to view your current pot journal.',
+      '打开“我的花园”欣赏已绽放的植物，或进入“查看当前盆栽”翻看这盆植物的日记。'
+    ],
     'xóa chậu cây': ['xóa chậu cây', 'delete plant', '删除盆栽'],
     'đặt tên': ['đặt tên', 'name', '命名'],
     'đặt tên chậu cây': ['đặt tên chậu cây', 'name this plant', '给盆栽起个名字'],
@@ -1613,6 +1653,11 @@
     overlay: document.getElementById('overlay'),
     sheetPanel: document.getElementById('sheetPanel'),
     sheetBody: document.getElementById('sheetBody'),
+    pencilGuideOverlay: document.getElementById('pencilGuideOverlay'),
+    pencilGuideSvg: document.getElementById('pencilGuideSvg'),
+    pencilGuideCounter: document.getElementById('pencilGuideCounter'),
+    btnPencilGuideSkip: document.getElementById('btnPencilGuideSkip'),
+    pencilGuideNote: document.getElementById('pencilGuideNote'),
     toast: document.getElementById('toast')
   };
 
@@ -1946,7 +1991,7 @@
   /* ==================== PINCH-IN / PINCH-OUT OVERVIEW (2 FINGERS) ==================== */
   function openOverview() {
     if (state.isOverviewOpen) return;
-    if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open')) {
+    if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open')) {
       return;
     }
     clearOverviewStatusTimers();
@@ -3162,7 +3207,7 @@
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
     if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || (mode === 'menu' && activeId === 'soul')) {
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
     } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
@@ -3230,6 +3275,8 @@
       renderSoulDeletePlantConfirmSheet(payload);
     } else if (mode === 'soul-rename-plant' && payload) {
       renderSoulRenamePlantSheet(payload);
+    } else if (mode === 'soul-guide-confirm') {
+      renderSoulGuideConfirmSheet();
     } else if (mode === 'think-form') {
       renderThinkFormSheet(payload);
     } else if (mode === 'garden-form') {
@@ -7738,6 +7785,291 @@
     moveSoulMomentToTrash(plantId, momentId);
   }
 
+  /* ==================== REUSABLE HAND-DRAWN PENCIL SPOTLIGHT GUIDE ENGINE ==================== */
+  let activePencilGuide = null;
+
+  function stopPencilGuide() {
+    if (!activePencilGuide) return;
+    activePencilGuide = null;
+    if (els.pencilGuideOverlay) {
+      closeFixedLayer(els.pencilGuideOverlay, 250, () => {
+        if (els.pencilGuideSvg) els.pencilGuideSvg.innerHTML = '';
+      });
+    }
+  }
+
+  function renderCurrentPencilGuideStep() {
+    if (!activePencilGuide || !els.pencilGuideOverlay || !els.pencilGuideSvg || !els.pencilGuideNote) return;
+    const { steps, index } = activePencilGuide;
+    const step = steps[index];
+    if (!step) {
+      stopPencilGuide();
+      return;
+    }
+
+    const targetEl = typeof step.getTarget === 'function' ? step.getTarget() : document.querySelector(step.selector);
+    if (!targetEl) {
+      advancePencilGuide();
+      return;
+    }
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = targetEl.getBoundingClientRect();
+    const pad = step.pad ?? 11;
+
+    let sx, sy, sw, sh, sr;
+    if (step.shape === 'circle') {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const side = Math.max(rect.width, rect.height) + pad * 2;
+      sx = cx - side / 2;
+      sy = cy - side / 2;
+      sw = side;
+      sh = side;
+      sr = side / 2;
+    } else {
+      sx = rect.left - pad;
+      sy = rect.top - pad;
+      sw = rect.width + pad * 2;
+      sh = rect.height + pad * 2;
+      sr = step.radius ?? 22;
+    }
+
+    const tcx = sx + sw / 2;
+    const tcy = sy + sh / 2;
+
+    if (els.pencilGuideCounter) {
+      els.pencilGuideCounter.textContent = `${index + 1}/${steps.length}`;
+    }
+    if (els.btnPencilGuideSkip) {
+      els.btnPencilGuideSkip.textContent = tr('Skip');
+    }
+
+    // Measure note box height & width first
+    const noteEl = els.pencilGuideNote;
+    noteEl.textContent = tr(step.text);
+    noteEl.style.left = '22px';
+    noteEl.style.top = '0px';
+    noteEl.style.opacity = '0';
+    const noteW = noteEl.offsetWidth || 248;
+    const noteH = noteEl.offsetHeight || 74;
+
+    const topBarRect = els.pencilGuideOverlay.querySelector('.pencil-guide-top')?.getBoundingClientRect();
+    const topSafeLimit = topBarRect && topBarRect.bottom > 0 ? Math.ceil(topBarRect.bottom + 16) : 118;
+    const arrowSpan = step.arrowSpan ?? 72;
+    let place = step.placement || (tcy > vh * 0.5 ? 'top' : 'bottom');
+    if (place === 'top' && (sy - topSafeLimit - noteH) < 42 && (vh - 36 - (sy + sh) - noteH) >= 48) {
+      place = 'bottom';
+    } else if (place === 'bottom' && (vh - 36 - (sy + sh) - noteH) < 42 && (sy - topSafeLimit - noteH) >= 48) {
+      place = 'top';
+    }
+
+    let noteTop;
+    if (place === 'top') {
+      noteTop = sy - arrowSpan - noteH;
+      if (noteTop < topSafeLimit) noteTop = topSafeLimit;
+    } else {
+      noteTop = sy + sh + arrowSpan;
+      if (noteTop + noteH > vh - 36) noteTop = Math.max(topSafeLimit, vh - 36 - noteH);
+    }
+
+    const offsetX = step.offsetX ?? (tcx < vw * 0.45 ? 36 : (tcx > vw * 0.55 ? -36 : 16));
+    let noteLeft = tcx - noteW / 2 + offsetX;
+    noteLeft = Math.max(20, Math.min(vw - noteW - 20, noteLeft));
+
+    noteEl.style.left = `${Math.round(noteLeft)}px`;
+    noteEl.style.top = `${Math.round(noteTop)}px`;
+    noteEl.style.opacity = '1';
+
+    // Compute hand-drawn curved arrow with breathing gap at BOTH ends (13px from note & 13px from spotlight)
+    const gapNote = 13;
+    const gapSpot = 13;
+    const ncx = noteLeft + noteW / 2;
+    const noteBelowTarget = noteTop >= sy + sh * 0.5;
+
+    let x1, y1, x2, y2;
+    if (noteBelowTarget) {
+      x1 = Math.max(noteLeft + 26, Math.min(noteLeft + noteW - 26, ncx + (tcx - ncx) * 0.25));
+      y1 = noteTop - gapNote;
+      if (step.shape === 'circle') {
+        const angToNote = Math.atan2(y1 - tcy, x1 - tcx);
+        x2 = tcx + Math.cos(angToNote) * (sr + gapSpot);
+        y2 = tcy + Math.sin(angToNote) * (sr + gapSpot);
+      } else {
+        x2 = Math.max(sx + 24, Math.min(sx + sw - 24, tcx + (x1 - tcx) * 0.25));
+        y2 = sy + sh + gapSpot;
+      }
+    } else {
+      x1 = Math.max(noteLeft + 26, Math.min(noteLeft + noteW - 26, ncx + (tcx - ncx) * 0.25));
+      y1 = noteTop + noteH + gapNote;
+      if (step.shape === 'circle') {
+        const angToNote = Math.atan2(y1 - tcy, x1 - tcx);
+        x2 = tcx + Math.cos(angToNote) * (sr + gapSpot);
+        y2 = tcy + Math.sin(angToNote) * (sr + gapSpot);
+      } else {
+        x2 = Math.max(sx + 24, Math.min(sx + sw - 24, tcx + (x1 - tcx) * 0.25));
+        y2 = sy - gapSpot;
+      }
+    }
+
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy) || 1;
+    const bendSign = (x1 <= x2) ? -1 : 1;
+    const bendAmt = Math.min(28, Math.max(12, dist * 0.24)) * bendSign;
+    const ctrlX = (x1 + x2) / 2 + (-dy / dist) * bendAmt;
+    const ctrlY = (y1 + y2) / 2 + (dx / dist) * bendAmt;
+
+    const endAng = Math.atan2(y2 - ctrlY, x2 - ctrlX);
+    const barb1X = x2 + Math.cos(endAng + 2.52) * 13;
+    const barb1Y = y2 + Math.sin(endAng + 2.52) * 13;
+    const barb2X = x2 + Math.cos(endAng - 2.62) * 11.5;
+    const barb2Y = y2 + Math.sin(endAng - 2.62) * 11.5;
+
+    const shaftD = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const headD = `M ${barb1X.toFixed(1)} ${barb1Y.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${barb2X.toFixed(1)} ${barb2Y.toFixed(1)}`;
+
+    els.pencilGuideSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    els.pencilGuideSvg.innerHTML = `
+      <defs>
+        <mask id="pgSpotlightMask">
+          <rect x="0" y="0" width="${vw}" height="${vh}" fill="#FFFFFF" />
+          <rect x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="${sr.toFixed(1)}" ry="${sr.toFixed(1)}" fill="#000000" />
+        </mask>
+        <filter id="pgPencilFilter" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.75" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <rect x="0" y="0" width="${vw}" height="${vh}" fill="rgba(18, 26, 17, 0.58)" mask="url(#pgSpotlightMask)" />
+      <rect x="${(sx - 2).toFixed(1)}" y="${(sy - 2).toFixed(1)}" width="${(sw + 4).toFixed(1)}" height="${(sh + 4).toFixed(1)}" rx="${(sr + 2).toFixed(1)}" ry="${(sr + 2).toFixed(1)}" fill="none" stroke="rgba(255, 253, 245, 0.62)" stroke-width="1.6" stroke-dasharray="5 5" filter="url(#pgPencilFilter)" />
+      <g filter="url(#pgPencilFilter)">
+        <path id="pgArrowShaft" class="pencil-guide-arrow-shaft" d="${shaftD}" fill="none" stroke="#FFFDF5" stroke-width="2.3" stroke-linecap="round" />
+        <path id="pgArrowHead" class="pencil-guide-arrow-head" d="${headD}" fill="none" stroke="#FFFDF5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    `;
+
+    const shaftEl = document.getElementById('pgArrowShaft');
+    const headEl = document.getElementById('pgArrowHead');
+    if (shaftEl && typeof shaftEl.getTotalLength === 'function') {
+      const len = Math.ceil(shaftEl.getTotalLength());
+      shaftEl.style.strokeDasharray = `${len}`;
+      shaftEl.style.strokeDashoffset = `${len}`;
+      shaftEl.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        shaftEl.style.strokeDashoffset = '0';
+        if (headEl) headEl.classList.add('is-drawn');
+      });
+    } else if (headEl) {
+      headEl.classList.add('is-drawn');
+    }
+  }
+
+  function advancePencilGuide() {
+    if (!activePencilGuide) return;
+    activePencilGuide.index += 1;
+    if (activePencilGuide.index >= activePencilGuide.steps.length) {
+      stopPencilGuide();
+    } else {
+      renderCurrentPencilGuideStep();
+    }
+  }
+
+  function startPencilGuide(steps) {
+    if (!Array.isArray(steps) || steps.length === 0 || !els.pencilGuideOverlay) return;
+    activePencilGuide = { steps, index: 0 };
+    openFixedLayer(els.pencilGuideOverlay);
+    requestAnimationFrame(() => renderCurrentPencilGuideStep());
+  }
+
+  function getSoulGuideSteps() {
+    return [
+      {
+        selector: '#btnSoulAddMoment',
+        shape: 'circle',
+        pad: 11,
+        placement: 'top',
+        arrowSpan: 76,
+        offsetX: -18,
+        text: 'Bấm để lưu lại khoảnh khắc của bạn, và chuyển hóa nó thành sự sống cho cây hoa.'
+      },
+      {
+        selector: '#soulCanBtn',
+        shape: 'circle',
+        pad: 10,
+        placement: 'bottom',
+        arrowSpan: 68,
+        offsetX: 34,
+        text: 'Nhấn giữ và kéo bình nghiêng về phía chậu để tưới những giọt niềm vui bạn vừa tích góp.'
+      },
+      {
+        selector: '#soulPlantWrap',
+        shape: 'rect',
+        pad: 8,
+        radius: 26,
+        placement: 'top',
+        arrowSpan: 56,
+        offsetX: 14,
+        text: 'Mỗi lần tưới cây sẽ lớn thêm một chút. Khi đủ đầy khoảnh khắc, cây sẽ nở ra dáng hoa độc nhất và bạn có thể gieo chậu mới.'
+      },
+      {
+        selector: '#btnMenu',
+        shape: 'circle',
+        pad: 10,
+        placement: 'top',
+        arrowSpan: 76,
+        offsetX: 16,
+        text: 'Mở My Garden để ngắm lại khu vườn đã nở hoa, hoặc Check on My Plant để xem nhật ký chậu hiện tại.'
+      }
+    ];
+  }
+
+  function openSoulCareGuideModal() {
+    state.activeModalType = 'soul-care-guide';
+    els.modalBody.innerHTML = `
+      <div class="soul-guide-wrap">
+        <div class="soul-guide-card">
+          <h3 class="soul-guide-title">Hướng dẫn chăm sóc Cây hoa Tâm hồn</h3>
+          <div class="soul-guide-essay">
+            <p>Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.</p>
+            <p>Ở đây, mỗi niềm vui nhỏ bạn ghi lại sẽ hóa thành một giọt nước để tưới cho chậu cây của riêng mình. Chăm sóc cây hoa cũng chính là cách bạn dừng lại, lắng nghe và nuôi dưỡng tâm hồn mỗi ngày.</p>
+            <p>Khi đủ đầy khoảnh khắc, cây sẽ nở thành một dáng hoa độc nhất và lưu lại trong khu vườn của bạn — như một cuốn nhật ký dịu dàng về những điều tử tế đã từng ghé qua.</p>
+          </div>
+        </div>
+        <button type="button" id="btnSoulToolGuide" class="soul-guide-cta-btn">Hướng dẫn về từng công cụ</button>
+      </div>
+    `;
+    document.getElementById('btnSoulToolGuide')?.addEventListener('click', () => {
+      openSheet('soul-guide-confirm');
+    });
+    showModal('Water My Soul', 'soul');
+  }
+
+  function renderSoulGuideConfirmSheet() {
+    els.sheetBody.innerHTML = `
+      <div class="confirm-box">
+        <p class="confirm-text" style="color:var(--ink-soul);">Bắt đầu hướng dẫn?</p>
+        <div class="sheet-actions">
+          <button type="button" id="soulGuideNo" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="soulGuideYes" class="btn-icon-save is-soul-save" aria-label="Bắt đầu">${ICON_CHECK}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('soulGuideNo')?.addEventListener('click', closeSheet);
+    document.getElementById('soulGuideYes')?.addEventListener('click', () => {
+      closeSheet();
+      closeModal();
+      setTimeout(() => {
+        const soulIdx = CARDS.findIndex((c) => c.id === 'soul');
+        if (soulIdx !== -1 && state.activeCard !== soulIdx) {
+          switchCard(soulIdx, 1, true);
+        }
+        startPencilGuide(getSoulGuideSteps());
+      }, 280);
+    });
+  }
+
   function renderSoulMenuSheet() {
     els.sheetBody.innerHTML = `
       <div class="menu-list">
@@ -7748,10 +8080,14 @@
           <span class="menu-item-name">Check on My Plant</span>
           <span class="menu-item-desc">${state.soul.currentPlant.moments.length} khoảnh khắc</span>
         </button>
+        <button type="button" id="soulMenuGuide" class="menu-item is-soul-menu">
+          <span class="menu-item-name">Hướng dẫn chăm sóc</span>
+        </button>
       </div>
     `;
     document.getElementById('soulMenuGallery').addEventListener('click', () => { closeSheet(); openSoulGalleryModal(); });
     document.getElementById('soulMenuCurrent').addEventListener('click', () => { closeSheet(); openSoulPlantDetail(state.soul.currentPlant.id, false); });
+    document.getElementById('soulMenuGuide').addEventListener('click', () => { closeSheet(); openSoulCareGuideModal(); });
   }
 
   function openSoulGalleryModal() {
@@ -9379,6 +9715,21 @@
   if (els.gardenList) els.gardenList.addEventListener('scroll', updateGardenOverflowMask, { passive: true });
   els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
+  if (els.btnPencilGuideSkip) {
+    els.btnPencilGuideSkip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopPencilGuide();
+    });
+  }
+  if (els.pencilGuideOverlay) {
+    els.pencilGuideOverlay.addEventListener('click', (e) => {
+      if (e.target.closest('#btnPencilGuideSkip')) return;
+      advancePencilGuide();
+    });
+  }
+  window.addEventListener('resize', () => {
+    if (activePencilGuide) renderCurrentPencilGuideStep();
+  });
   document.addEventListener('click', (e) => {
     closeAllDropdownsExcept(e);
   });
