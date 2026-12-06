@@ -198,6 +198,15 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   display: none;
 }
 
+.splash.is-card-splash {
+  z-index: 118;
+  background: #FFFFFF;
+  transition: opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.splash.is-card-splash .splash-brand {
+  animation: splashFloatUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+}
+
 /* ==================== APP SHELL ==================== */
 .app {
   position: relative;
@@ -219,6 +228,10 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
               filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter, transform;
+}
+
+.app.is-instant-reset {
+  transition: none !important;
 }
 
 .app.is-ready {

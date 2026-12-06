@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V45';
+  const APP_VERSION = 'V46';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -1617,6 +1617,8 @@
     bgLayer: document.getElementById('bgLayer'),
     topEdgeFill: document.getElementById('topEdgeFill'),
     splash: document.getElementById('splash'),
+    cardSplash: document.getElementById('cardSplash'),
+    cardSplashTitle: document.getElementById('cardSplashTitle'),
     app: document.getElementById('app'),
     themeColorMeta: document.getElementById('themeColorMeta'),
     cardDeck: document.getElementById('cardDeck'),
@@ -1840,7 +1842,10 @@
   let lastStatusBarColor = null;
   let statusBarPostTimers = [];
   let overviewHideTimer = null;
+  let cardSplashTimers = [];
   let isSplashActive = true;
+  let isCardSplashActive = false;
+  let isCardSplashHoldingWhite = false;
   const fixedLayerHideTimers = new WeakMap();
 
   function openFixedLayer(el) {
@@ -1897,21 +1902,17 @@
   }
 
   function replaceThemeColorMeta(hexColor) {
-    const oldMeta = els.themeColorMeta || document.querySelector('meta[name="theme-color"]');
-    const fresh = document.createElement('meta');
-    fresh.setAttribute('name', 'theme-color');
-    fresh.id = 'themeColorMeta';
-    fresh.setAttribute('content', hexColor);
-    // Insert fresh BEFORE oldMeta, then remove oldMeta -> NEVER a meta-less moment (zero white flash), yet forces WebKit to re-evaluate!
-    if (oldMeta && oldMeta.parentNode) {
-      oldMeta.parentNode.insertBefore(fresh, oldMeta);
-      oldMeta.remove();
-    } else {
-      document.head.appendChild(fresh);
+    let meta = els.themeColorMeta || document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      meta.id = 'themeColorMeta';
+      document.head.appendChild(meta);
     }
-    els.themeColorMeta = fresh;
+    meta.setAttribute('content', hexColor);
+    els.themeColorMeta = meta;
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-      if (m !== fresh) m.remove();
+      if (m !== meta) m.remove();
     });
   }
 
@@ -1976,7 +1977,7 @@
   }
 
   function resyncActiveCardStatusBar(force = true) {
-    if (isSplashActive) {
+    if (isSplashActive || isCardSplashHoldingWhite) {
       setIosStatusBarColor('#FFFFFF', false);
       return;
     }
@@ -2062,7 +2063,7 @@
     }
 
     const activeObj = CARDS[next];
-    if (!isSplashActive) {
+    if (!isSplashActive && !isCardSplashHoldingWhite) {
       applyCardThemeClass(activeObj);
     }
     resyncActiveCardStatusBar(forceStatusBar);
@@ -2090,8 +2091,77 @@
     if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
   }
 
+  function clearCardSplashTimers() {
+    cardSplashTimers.forEach((t) => clearTimeout(t));
+    cardSplashTimers = [];
+  }
+
+  function playCardTransitionSplash(targetIdx) {
+    const targetCard = CARDS[targetIdx];
+    if (!targetCard || !els.cardSplash || !els.cardSplashTitle) return false;
+
+    clearCardSplashTimers();
+    clearOverviewStatusTimers();
+    isCardSplashActive = true;
+    isCardSplashHoldingWhite = true;
+
+    // 1) Immediately unmount Overview on frame 0 so its WKScrollView cannot hold onto the iOS status bar
+    state.isOverviewOpen = false;
+    resetOverviewSearch();
+    const prevTimer = fixedLayerHideTimers.get(els.overviewScreen);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      fixedLayerHideTimers.delete(els.overviewScreen);
+    }
+    els.overviewScreen.classList.remove('is-open', 'is-fast-close');
+    els.overviewScreen.classList.add('is-gone');
+    els.overviewScreen.setAttribute('aria-hidden', 'true');
+
+    // 2) Show minimalist pure-white Card Loading Screen with the selected card's title
+    els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
+    els.cardSplash.classList.remove('is-leaving', 'is-gone');
+    els.cardSplash.setAttribute('aria-hidden', 'false');
+    els.cardSplashTitle.style.animation = 'none';
+    void els.cardSplashTitle.offsetWidth;
+    els.cardSplashTitle.style.animation = '';
+
+    setIosStatusBarColor('#FFFFFF', false);
+
+    // 3) Reset app shell into pre-reveal blur state & snap card deck silently underneath
+    els.app.classList.add('is-instant-reset');
+    els.app.classList.remove('is-ready');
+    const dir = targetIdx >= state.activeCard ? 1 : -1;
+    switchCard(targetIdx, dir, false, true);
+    void els.app.offsetWidth;
+    els.app.classList.remove('is-instant-reset');
+
+    // 4) Switch status bar & backdrop 100ms before blur reveal so the top bar merges smoothly inside the dissolve
+    cardSplashTimers.push(setTimeout(() => {
+      isCardSplashHoldingWhite = false;
+      applyCardThemeClass(targetCard);
+      setIosStatusBarColor(targetCard.themeColor, true);
+    }, 480));
+
+    // 5) Smooth blur transition from the card title screen into the card UI
+    cardSplashTimers.push(setTimeout(() => {
+      els.cardSplash.classList.add('is-leaving');
+      els.app.classList.add('is-ready');
+    }, 580));
+
+    // 6) Cleanly finish and resync top status bar once settled
+    cardSplashTimers.push(setTimeout(() => {
+      els.cardSplash.classList.add('is-gone');
+      els.cardSplash.classList.remove('is-leaving');
+      els.cardSplash.setAttribute('aria-hidden', 'true');
+      isCardSplashActive = false;
+      resyncActiveCardStatusBar(true);
+    }, 1060));
+
+    return true;
+  }
+
   function openOverview() {
-    if (state.isOverviewOpen) return;
+    if (state.isOverviewOpen || isCardSplashActive) return;
     if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
@@ -2111,22 +2181,20 @@
 
   function closeOverview(targetIdx = null) {
     if (!state.isOverviewOpen && targetIdx === null) return;
+    if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx)) {
+      if (playCardTransitionSplash(targetIdx)) return;
+    }
     clearOverviewStatusTimers();
     state.isOverviewOpen = false;
     resetOverviewSearch();
 
-    // Immediately uncover y=0 safe-area and snap target card cleanly without conflicting double-blur animations
+    // Immediately uncover y=0 safe-area and snap target card cleanly
     els.overviewScreen.classList.add('is-fast-close');
     els.overviewScreen.style.backgroundColor = 'transparent';
 
-    if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx) && targetIdx !== state.activeCard) {
-      const dir = targetIdx >= state.activeCard ? 1 : -1;
-      switchCard(targetIdx, dir, true, true);
-    } else {
-      const activeObj = CARDS[state.activeCard];
-      if (activeObj) applyCardThemeClass(activeObj);
-      resyncActiveCardStatusBar(true);
-    }
+    const activeObj = CARDS[state.activeCard];
+    if (activeObj) applyCardThemeClass(activeObj);
+    resyncActiveCardStatusBar(true);
 
     closeFixedLayer(els.overviewScreen, 150, () => {
       els.overviewScreen.classList.remove('is-fast-close');
