@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V38';
+  const APP_VERSION = 'V39';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -1657,6 +1657,7 @@
     sheetBody: document.getElementById('sheetBody'),
     pencilGuideOverlay: document.getElementById('pencilGuideOverlay'),
     pencilGuideSvg: document.getElementById('pencilGuideSvg'),
+    pencilGuideTargetOverlay: document.getElementById('pencilGuideTargetOverlay'),
     pencilGuideCounter: document.getElementById('pencilGuideCounter'),
     btnPencilGuideSkip: document.getElementById('btnPencilGuideSkip'),
     pencilGuideNote: document.getElementById('pencilGuideNote'),
@@ -7782,8 +7783,21 @@
 
   /* ==================== REUSABLE HAND-DRAWN PENCIL SPOTLIGHT GUIDE ENGINE ==================== */
   let activePencilGuide = null;
+  let hiddenGuideTargetEl = null;
+
+  function clearPencilGuideTargetOverlay() {
+    if (hiddenGuideTargetEl) {
+      hiddenGuideTargetEl.style.visibility = '';
+      hiddenGuideTargetEl = null;
+    }
+    if (els.pencilGuideTargetOverlay) {
+      els.pencilGuideTargetOverlay.innerHTML = '';
+      els.pencilGuideTargetOverlay.classList.add('is-hidden');
+    }
+  }
 
   function stopPencilGuide() {
+    clearPencilGuideTargetOverlay();
     if (!activePencilGuide) return;
     activePencilGuide = null;
     if (els.pencilGuideOverlay) {
@@ -7794,6 +7808,7 @@
   }
 
   function renderCurrentPencilGuideStep() {
+    clearPencilGuideTargetOverlay();
     if (!activePencilGuide || !els.pencilGuideOverlay || !els.pencilGuideSvg || !els.pencilGuideNote) return;
     const { steps, index } = activePencilGuide;
     const step = steps[index];
@@ -7812,6 +7827,17 @@
     const vh = window.innerHeight;
     const rect = targetEl.getBoundingClientRect();
     const pad = step.pad ?? 11;
+
+    if (typeof step.getTargetOverlayHtml === 'function' && els.pencilGuideTargetOverlay) {
+      targetEl.style.visibility = 'hidden';
+      hiddenGuideTargetEl = targetEl;
+      els.pencilGuideTargetOverlay.style.left = `${rect.left}px`;
+      els.pencilGuideTargetOverlay.style.top = `${rect.top}px`;
+      els.pencilGuideTargetOverlay.style.width = `${rect.width}px`;
+      els.pencilGuideTargetOverlay.style.height = `${rect.height}px`;
+      els.pencilGuideTargetOverlay.innerHTML = step.getTargetOverlayHtml();
+      els.pencilGuideTargetOverlay.classList.remove('is-hidden');
+    }
 
     let sx, sy, sw, sh, sr;
     if (step.shape === 'circle') {
@@ -7843,8 +7869,7 @@
 
     // Measure note box height & width first
     const noteEl = els.pencilGuideNote;
-    const mediaHtml = typeof step.getMediaHtml === 'function' ? step.getMediaHtml() : '';
-    noteEl.innerHTML = `${mediaHtml}<div class="pencil-guide-note-text">${escapeHtml(tr(step.text))}</div>`;
+    noteEl.textContent = tr(step.text);
     noteEl.style.left = '22px';
     noteEl.style.top = '0px';
     noteEl.style.opacity = '0';
@@ -7979,8 +8004,8 @@
     requestAnimationFrame(() => renderCurrentPencilGuideStep());
   }
 
-  function buildSoulGrowthAnimHtml() {
-    const demoDna = {
+  function buildSoulGrowthOverlayHtml() {
+    const fallbackDna = {
       v2: true,
       potShape: 'terracotta',
       potPattern: 'dots',
@@ -7996,18 +8021,12 @@
       bloomColor2: '#F6BD60',
       seed: 42
     };
+    const dna = state.soul?.currentPlant?.dna || fallbackDna;
     return `
-      <div class="pg-growth-demo" aria-hidden="true">
-        <div class="pg-growth-stage">
-          <div class="pg-growth-frame is-f1">${buildSoulPlantSvg(demoDna, 1, 6, 'gd_f1')}</div>
-          <div class="pg-growth-frame is-f2">${buildSoulPlantSvg(demoDna, 3, 6, 'gd_f2')}</div>
-          <div class="pg-growth-frame is-f3">${buildSoulPlantSvg(demoDna, 6, 6, 'gd_f3')}</div>
-        </div>
-        <div class="pg-growth-dots">
-          <span class="pg-growth-dot is-d1"></span>
-          <span class="pg-growth-dot is-d2"></span>
-          <span class="pg-growth-dot is-d3"></span>
-        </div>
+      <div class="pg-growth-overlay" aria-hidden="true">
+        <div class="pg-growth-frame is-f1">${buildSoulPlantSvg(dna, 1, 6, 'gd_f1')}</div>
+        <div class="pg-growth-frame is-f2">${buildSoulPlantSvg(dna, 3, 6, 'gd_f2')}</div>
+        <div class="pg-growth-frame is-f3">${buildSoulPlantSvg(dna, 6, 6, 'gd_f3')}</div>
       </div>
     `;
   }
@@ -8037,10 +8056,10 @@
         shape: 'rect',
         pad: 8,
         radius: 26,
-        placement: 'bottom',
-        arrowSpan: 48,
-        offsetX: 12,
-        getMediaHtml: buildSoulGrowthAnimHtml,
+        placement: 'top',
+        arrowSpan: 56,
+        offsetX: 14,
+        getTargetOverlayHtml: buildSoulGrowthOverlayHtml,
         text: 'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa'
       },
       {
