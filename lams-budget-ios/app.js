@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V39';
+  const APP_VERSION = 'V40';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -326,6 +326,9 @@
     'Đang tạo thẻ ảnh...': ['Đang tạo thẻ ảnh...', 'Creating share card...', '正在生成分享卡片...'],
     'Đã lưu ảnh thẻ': ['Đã lưu ảnh thẻ', 'Share card saved', '分享卡片已保存'],
     'Không tạo được ảnh chia sẻ': ['Không tạo được ảnh chia sẻ', 'Could not create share card', '无法生成分享卡片'],
+    'Gốc': ['Gốc', 'Original', '原图'],
+    'giữ nguyên': ['giữ nguyên', 'keep original', '保留原图'],
+    'Đã cắt ảnh': ['Đã cắt ảnh', 'Photo cropped', '已裁剪照片'],
 
     // Water My Soul
     'water your soul': ['tưới mát tâm hồn', 'water your soul', '滋养心灵'],
@@ -748,6 +751,7 @@
   const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
   const ICON_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>`;
   const ICON_PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+  const ICON_CROP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`;
   const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
   const ICON_PLANE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7Z"/></svg>`;
   const ICON_SEARCH = `<svg class="col-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.8"/><path d="M20 20l-4.2-4.2"/></svg>`;
@@ -1661,6 +1665,21 @@
     pencilGuideCounter: document.getElementById('pencilGuideCounter'),
     btnPencilGuideSkip: document.getElementById('btnPencilGuideSkip'),
     pencilGuideNote: document.getElementById('pencilGuideNote'),
+    photoFullOverlay: document.getElementById('photoFullOverlay'),
+    photoFullCounter: document.getElementById('photoFullCounter'),
+    btnPhotoFullClose: document.getElementById('btnPhotoFullClose'),
+    photoFullStage: document.getElementById('photoFullStage'),
+    photoFullImg: document.getElementById('photoFullImg'),
+    photoFullStrip: document.getElementById('photoFullStrip'),
+    cropOverlay: document.getElementById('cropOverlay'),
+    cropStage: document.getElementById('cropStage'),
+    cropFrame: document.getElementById('cropFrame'),
+    cropImg: document.getElementById('cropImg'),
+    cropRatios: document.getElementById('cropRatios'),
+    cropZoomSlider: document.getElementById('cropZoomSlider'),
+    btnCropCancel: document.getElementById('btnCropCancel'),
+    btnCropOriginal: document.getElementById('btnCropOriginal'),
+    btnCropApply: document.getElementById('btnCropApply'),
     toast: document.getElementById('toast')
   };
 
@@ -1994,7 +2013,7 @@
   /* ==================== PINCH-IN / PINCH-OUT OVERVIEW (2 FINGERS) ==================== */
   function openOverview() {
     if (state.isOverviewOpen) return;
-    if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open')) {
+    if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
     clearOverviewStatusTimers();
@@ -2068,6 +2087,7 @@
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
+      if (els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) return;
       if (e.touches.length !== 2 || pinchStartDist === null || pinchHandled) return;
       e.preventDefault();
       const curDist = getDist(e.touches[0], e.touches[1]);
@@ -3507,15 +3527,31 @@
         <div class="draft-photo-item ${cfg.isSquare ? 'is-square' : ''} ${idx === draftThumb ? 'is-thumb' : ''}" data-pick-thumb="${idx}">
           <img src="${src}" alt="ảnh ${idx + 1}" />
           ${idx === draftThumb ? `<span class="draft-thumb-tag">thumb</span>` : ''}
+          <button type="button" class="draft-crop-btn" data-crop-photo="${idx}" aria-label="Cắt ảnh">${ICON_CROP}</button>
           <button type="button" class="draft-rm-btn" data-rm-photo="${idx}" aria-label="Xóa ảnh">×</button>
         </div>
       `).join('');
 
       row.querySelectorAll('[data-pick-thumb]').forEach((el) => {
         el.addEventListener('click', (e) => {
-          if (e.target.closest('[data-rm-photo]')) return;
+          if (e.target.closest('[data-rm-photo]') || e.target.closest('[data-crop-photo]')) return;
           draftThumb = parseInt(el.dataset.pickThumb, 10);
           renderDrafts();
+        });
+      });
+
+      row.querySelectorAll('[data-crop-photo]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const i = parseInt(btn.dataset.cropPhoto, 10);
+          const src = draftPhotos[i];
+          if (!src) return;
+          const res = await openImageCropper(src, cfg.isSquare ? '1:1' : '4:5');
+          if (res && res.dataUrl) {
+            draftPhotos[i] = res.dataUrl;
+            renderDrafts();
+            if (res.cropped) showToast('Đã cắt ảnh');
+          }
         });
       });
 
@@ -3533,6 +3569,17 @@
     async function handleFiles(fileList) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
+      if (files.length === 1) {
+        const compressed = await compressImageFile(files[0]);
+        if (!compressed) return;
+        const res = await openImageCropper(compressed, cfg.isSquare ? '1:1' : '4:5');
+        if (res && res.dataUrl) {
+          draftPhotos.push(res.dataUrl);
+          renderDrafts();
+          if (res.cropped) showToast('Đã cắt ảnh');
+        }
+        return;
+      }
       for (const f of files) {
         const compressed = await compressImageFile(f);
         if (compressed) {
@@ -4537,7 +4584,6 @@
 
   function renderPlacesMenuSheet(kind) {
     const cfg = PLACE_THEMES[kind];
-    const trashCnt = (state.placeTrash[kind] || []).length;
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="placesMenuCol" class="menu-item ${cfg.menuClass}">
@@ -4545,10 +4591,6 @@
         </button>
         <button type="button" id="placesMenuWheel" class="menu-item ${cfg.menuClass}">
           <span class="menu-item-name">${cfg.helpLabel}</span>
-        </button>
-        <button type="button" id="placesMenuTrash" class="menu-item ${cfg.menuClass}">
-          <span class="menu-item-name menu-item-with-icon">${ICON_TRASH}<span>Đã xóa gần đây</span></span>
-          <span class="menu-item-desc">${trashCnt > 0 ? `${trashCnt} mục` : 'trống'}</span>
         </button>
       </div>
     `;
@@ -4558,10 +4600,6 @@
       if (kind === 'read') openRandomQuotePopup();
       else if (kind === 'remember') openTimeCapsulePopup();
       else openOrbitSpinner(kind);
-    });
-    document.getElementById('placesMenuTrash').addEventListener('click', () => {
-      closeSheet();
-      openPlaceTrashModal(kind);
     });
   }
 
@@ -5370,6 +5408,206 @@
     closeFixedLayer(els.shareOverlay, 260);
   }
 
+  /* ==================== FULL-SCREEN PHOTO LIGHTBOX ==================== */
+  let fullPhotoCtx = null;
+
+  function renderFullPhotoView() {
+    if (!fullPhotoCtx || !els.photoFullImg) return;
+    const { photos, index } = fullPhotoCtx;
+    const src = photos[index];
+    if (!src) return;
+    els.photoFullImg.classList.remove('is-zoomed');
+    els.photoFullImg.src = src;
+    if (els.photoFullCounter) {
+      els.photoFullCounter.textContent = photos.length > 1 ? `${index + 1} / ${photos.length}` : '';
+    }
+    if (els.photoFullStrip) {
+      if (photos.length <= 1) {
+        els.photoFullStrip.innerHTML = '';
+      } else {
+        els.photoFullStrip.innerHTML = photos.map((p, i) => `
+          <button type="button" class="photo-full-thumb ${i === index ? 'is-active' : ''}" data-pf-idx="${i}">
+            <img src="${p}" alt="ảnh ${i + 1}" />
+          </button>
+        `).join('');
+        els.photoFullStrip.querySelectorAll('[data-pf-idx]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fullPhotoCtx.index = parseInt(btn.dataset.pfIdx, 10);
+            renderFullPhotoView();
+          });
+        });
+      }
+    }
+  }
+
+  function openFullScreenPhotoViewer(photos, startIdx = 0) {
+    if (!els.photoFullOverlay || !Array.isArray(photos) || photos.length === 0) return;
+    fullPhotoCtx = {
+      photos: [...photos],
+      index: Math.max(0, Math.min(startIdx, photos.length - 1))
+    };
+    renderFullPhotoView();
+    openFixedLayer(els.photoFullOverlay);
+  }
+
+  function closeFullScreenPhotoViewer() {
+    if (!els.photoFullOverlay) return;
+    fullPhotoCtx = null;
+    if (els.photoFullImg) els.photoFullImg.classList.remove('is-zoomed');
+    closeFixedLayer(els.photoFullOverlay, 240);
+  }
+
+  /* ==================== INTERACTIVE IMAGE CROPPER (PAN + PINCH/SLIDER ZOOM + ASPECT RATIOS) ==================== */
+  let cropSession = null;
+
+  function openImageCropper(src, defaultRatio = '4:5') {
+    if (!els.cropOverlay || !els.cropStage || !els.cropFrame || !els.cropImg) {
+      return Promise.resolve({ dataUrl: src, cropped: false });
+    }
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const natW = img.naturalWidth || img.width || 1;
+        const natH = img.naturalHeight || img.height || 1;
+
+        const ratioDefs = [
+          { id: '4:5', label: '4:5', val: 4 / 5 },
+          { id: '1:1', label: '1:1', val: 1 },
+          { id: '3:4', label: '3:4', val: 3 / 4 },
+          { id: '16:9', label: '16:9', val: 16 / 9 },
+          { id: 'orig', label: 'Gốc', val: natW / natH }
+        ];
+
+        const session = {
+          src,
+          img,
+          natW,
+          natH,
+          ratioId: ratioDefs.some((r) => r.id === defaultRatio) ? defaultRatio : '4:5',
+          ratioDefs,
+          frameW: 260,
+          frameH: 260,
+          baseScale: 1,
+          zoom: 1,
+          panX: 0,
+          panY: 0,
+          resolve
+        };
+        cropSession = session;
+
+        els.cropImg.src = src;
+        if (els.btnCropOriginal) els.btnCropOriginal.textContent = tr('giữ nguyên');
+
+        function renderRatioPills() {
+          if (!els.cropRatios) return;
+          els.cropRatios.innerHTML = session.ratioDefs.map((r) => `
+            <button type="button" class="crop-ratio-pill ${session.ratioId === r.id ? 'is-active' : ''}" data-crop-ratio="${r.id}">${escapeHtml(tr(r.label))}</button>
+          `).join('');
+          els.cropRatios.querySelectorAll('[data-crop-ratio]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              session.ratioId = btn.dataset.cropRatio;
+              session.zoom = 1;
+              session.panX = 0;
+              session.panY = 0;
+              if (els.cropZoomSlider) els.cropZoomSlider.value = '1';
+              renderRatioPills();
+              layoutCropFrame();
+            });
+          });
+        }
+
+        function clampCropPan() {
+          const dispW = session.natW * session.baseScale * session.zoom;
+          const dispH = session.natH * session.baseScale * session.zoom;
+          const maxX = Math.max(0, (dispW - session.frameW) / 2);
+          const maxY = Math.max(0, (dispH - session.frameH) / 2);
+          session.panX = Math.max(-maxX, Math.min(maxX, session.panX));
+          session.panY = Math.max(-maxY, Math.min(maxY, session.panY));
+        }
+
+        function applyCropTransform() {
+          clampCropPan();
+          els.cropImg.style.transform = `translate3d(${session.panX}px, ${session.panY}px, 0) scale(${session.zoom})`;
+          if (els.cropZoomSlider) els.cropZoomSlider.value = String(session.zoom.toFixed(2));
+        }
+
+        function layoutCropFrame() {
+          const stRect = els.cropStage.getBoundingClientRect();
+          const availW = Math.max(180, Math.min(stRect.width - 44, 380));
+          const availH = Math.max(180, stRect.height - 44);
+          const def = session.ratioDefs.find((r) => r.id === session.ratioId) || session.ratioDefs[0];
+          const aspect = Math.max(0.4, Math.min(2.4, def.val || 1));
+
+          let fw = availW;
+          let fh = fw / aspect;
+          if (fh > availH) {
+            fh = availH;
+            fw = fh * aspect;
+          }
+          session.frameW = Math.round(fw);
+          session.frameH = Math.round(fh);
+          session.baseScale = Math.max(session.frameW / session.natW, session.frameH / session.natH);
+
+          els.cropFrame.style.width = `${session.frameW}px`;
+          els.cropFrame.style.height = `${session.frameH}px`;
+          els.cropImg.style.width = `${session.natW * session.baseScale}px`;
+          els.cropImg.style.height = `${session.natH * session.baseScale}px`;
+          applyCropTransform();
+        }
+
+        session.applyCropTransform = applyCropTransform;
+        session.layoutCropFrame = layoutCropFrame;
+
+        renderRatioPills();
+        openFixedLayer(els.cropOverlay);
+        requestAnimationFrame(() => layoutCropFrame());
+      };
+      img.onerror = () => resolve({ dataUrl: src, cropped: false });
+      if (/^https?:\/\//i.test(src)) img.crossOrigin = 'anonymous';
+      img.src = src;
+    });
+  }
+
+  function finishImageCropper(result) {
+    const s = cropSession;
+    cropSession = null;
+    if (els.cropOverlay) closeFixedLayer(els.cropOverlay, 240);
+    if (s && typeof s.resolve === 'function') s.resolve(result);
+  }
+
+  function exportCroppedImage() {
+    if (!cropSession) return;
+    const s = cropSession;
+    const scale = s.baseScale * s.zoom;
+    const dispW = s.natW * scale;
+    const dispH = s.natH * scale;
+    const leftDisp = (dispW - s.frameW) / 2 - s.panX;
+    const topDisp = (dispH - s.frameH) / 2 - s.panY;
+
+    const srcX = Math.max(0, Math.min(s.natW - 1, leftDisp / scale));
+    const srcY = Math.max(0, Math.min(s.natH - 1, topDisp / scale));
+    const srcW = Math.max(1, Math.min(s.natW - srcX, s.frameW / scale));
+    const srcH = Math.max(1, Math.min(s.natH - srcY, s.frameH / scale));
+
+    const maxEdge = 1200;
+    const outScale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+    const outW = Math.max(1, Math.round(srcW * outScale));
+    const outH = Math.max(1, Math.round(srcH * outScale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(s.img, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      finishImageCropper({ dataUrl, cropped: true });
+    } catch {
+      finishImageCropper({ dataUrl: s.src, cropped: false });
+    }
+  }
+
   /* --- Place / Movie / Music Detail Modal --- */
   function openPlaceDetail(kind, id) {
     const p = (state.places[kind] || []).find((x) => x.id === id);
@@ -5396,7 +5634,7 @@
 
       els.modalBody.innerHTML = `
         <div class="detail-wrap">
-          <div class="detail-photo-hero ${sqClass}">
+          <div id="detailPhotoHero" class="detail-photo-hero ${sqClass} ${curPhoto ? 'is-zoomable' : ''}">
             ${curPhoto
               ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
               : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:32px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`
@@ -5438,6 +5676,14 @@
           </div>
         </div>
       `;
+
+      const heroBox = document.getElementById('detailPhotoHero');
+      if (heroBox && curPhoto) {
+        heroBox.addEventListener('click', (e) => {
+          if (e.target.closest('#setThumbBtn')) return;
+          openFullScreenPhotoViewer(photos, activeIdx);
+        });
+      }
 
       els.modalBody.querySelectorAll('[data-photo-idx]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -7494,9 +7740,25 @@
       row.innerHTML = draftPhotos.map((src, idx) => `
         <div class="draft-photo-item is-square is-soul-draft">
           <img src="${src}" alt="ảnh ${idx + 1}" />
+          <button type="button" class="draft-crop-btn" data-soul-crop-photo="${idx}" aria-label="Cắt ảnh">${ICON_CROP}</button>
           <button type="button" class="draft-rm-btn" data-soul-rm-photo="${idx}" aria-label="Xóa ảnh">×</button>
         </div>
       `).join('');
+
+      row.querySelectorAll('[data-soul-crop-photo]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const i = parseInt(btn.dataset.soulCropPhoto, 10);
+          const src = draftPhotos[i];
+          if (!src) return;
+          const res = await openImageCropper(src, '1:1');
+          if (res && res.dataUrl) {
+            draftPhotos[i] = res.dataUrl;
+            renderDrafts();
+            if (res.cropped) showToast('Đã cắt ảnh');
+          }
+        });
+      });
 
       row.querySelectorAll('[data-soul-rm-photo]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -7511,6 +7773,17 @@
     async function handleFiles(fileList) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
+      if (files.length === 1) {
+        const compressed = await compressImageFile(files[0]);
+        if (!compressed) return;
+        const res = await openImageCropper(compressed, '1:1');
+        if (res && res.dataUrl) {
+          draftPhotos.push(res.dataUrl);
+          renderDrafts();
+          if (res.cropped) showToast('Đã cắt ảnh');
+        }
+        return;
+      }
       for (const f of files) {
         const compressed = await compressImageFile(f);
         if (compressed) {
@@ -9787,7 +10060,127 @@
   }
   window.addEventListener('resize', () => {
     if (activePencilGuide) renderCurrentPencilGuideStep();
+    if (cropSession && typeof cropSession.layoutCropFrame === 'function') cropSession.layoutCropFrame();
   });
+
+  // Full-Screen Photo Lightbox interactions (close, double-tap zoom, swipe left/right)
+  if (els.btnPhotoFullClose) {
+    els.btnPhotoFullClose.addEventListener('click', closeFullScreenPhotoViewer);
+  }
+  if (els.photoFullStage) {
+    let pfTouchX = null;
+    let pfLastTap = 0;
+    els.photoFullStage.addEventListener('click', (e) => {
+      if (e.target === els.photoFullStage) {
+        closeFullScreenPhotoViewer();
+        return;
+      }
+      if (e.target === els.photoFullImg) {
+        const now = Date.now();
+        if (now - pfLastTap < 300) {
+          els.photoFullImg.classList.toggle('is-zoomed');
+          pfLastTap = 0;
+        } else {
+          pfLastTap = now;
+        }
+      }
+    });
+    els.photoFullStage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) pfTouchX = e.touches[0].clientX;
+    }, { passive: true });
+    els.photoFullStage.addEventListener('touchend', (e) => {
+      if (pfTouchX === null || !fullPhotoCtx || fullPhotoCtx.photos.length <= 1) { pfTouchX = null; return; }
+      if (els.photoFullImg?.classList.contains('is-zoomed')) { pfTouchX = null; return; }
+      const dx = e.changedTouches[0].clientX - pfTouchX;
+      pfTouchX = null;
+      if (Math.abs(dx) > 44) {
+        const len = fullPhotoCtx.photos.length;
+        fullPhotoCtx.index = (fullPhotoCtx.index + (dx < 0 ? 1 : -1) + len) % len;
+        renderFullPhotoView();
+      }
+    }, { passive: true });
+  }
+
+  // Interactive Image Cropper touch / mouse / slider controls
+  if (els.btnCropCancel) els.btnCropCancel.addEventListener('click', () => finishImageCropper(null));
+  if (els.btnCropOriginal) els.btnCropOriginal.addEventListener('click', () => {
+    if (!cropSession) return;
+    finishImageCropper({ dataUrl: cropSession.src, cropped: false });
+  });
+  if (els.btnCropApply) els.btnCropApply.addEventListener('click', exportCroppedImage);
+  if (els.cropZoomSlider) {
+    els.cropZoomSlider.addEventListener('input', () => {
+      if (!cropSession) return;
+      cropSession.zoom = Math.max(1, Math.min(3.5, parseFloat(els.cropZoomSlider.value) || 1));
+      cropSession.applyCropTransform();
+    });
+  }
+  if (els.cropStage) {
+    let dragMode = null;
+    let startX = 0;
+    let startY = 0;
+    let basePanX = 0;
+    let basePanY = 0;
+    let pinchDist0 = 0;
+    let pinchZoom0 = 1;
+
+    els.cropStage.addEventListener('touchstart', (e) => {
+      if (!cropSession) return;
+      if (e.touches.length === 2) {
+        dragMode = 'pinch';
+        pinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+        pinchZoom0 = cropSession.zoom;
+      } else if (e.touches.length === 1) {
+        dragMode = 'pan';
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        basePanX = cropSession.panX;
+        basePanY = cropSession.panY;
+      }
+    }, { passive: true });
+
+    els.cropStage.addEventListener('touchmove', (e) => {
+      if (!cropSession || !dragMode) return;
+      e.preventDefault();
+      if (dragMode === 'pinch' && e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+        cropSession.zoom = Math.max(1, Math.min(3.5, pinchZoom0 * (d / pinchDist0)));
+        cropSession.applyCropTransform();
+      } else if (dragMode === 'pan' && e.touches.length === 1) {
+        cropSession.panX = basePanX + (e.touches[0].clientX - startX);
+        cropSession.panY = basePanY + (e.touches[0].clientY - startY);
+        cropSession.applyCropTransform();
+      }
+    }, { passive: false });
+
+    els.cropStage.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) dragMode = null;
+      else if (e.touches.length === 1 && cropSession) {
+        dragMode = 'pan';
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        basePanX = cropSession.panX;
+        basePanY = cropSession.panY;
+      }
+    }, { passive: true });
+
+    let mousePan = false;
+    els.cropStage.addEventListener('mousedown', (e) => {
+      if (!cropSession || e.button !== 0) return;
+      mousePan = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      basePanX = cropSession.panX;
+      basePanY = cropSession.panY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mousePan || !cropSession) return;
+      cropSession.panX = basePanX + (e.clientX - startX);
+      cropSession.panY = basePanY + (e.clientY - startY);
+      cropSession.applyCropTransform();
+    });
+    window.addEventListener('mouseup', () => { mousePan = false; });
+  }
   document.addEventListener('click', (e) => {
     closeAllDropdownsExcept(e);
   });
