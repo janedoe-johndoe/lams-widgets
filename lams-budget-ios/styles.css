@@ -395,22 +395,44 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 0 0 9px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
 }
 
-.tx-del {
-  background: transparent;
+.tx-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tx-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   border: none;
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-family: var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--red);
+  background: rgba(17, 17, 17, 0.055);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.tx-icon-btn:active {
+  transform: scale(0.9);
+}
+.tx-icon-btn svg {
+  width: 14.5px;
+  height: 14.5px;
+}
+.tx-icon-btn.tx-del {
+  background: rgba(217, 45, 32, 0.085);
+  color: var(--red);
 }
 
 /* ==================== CARD 2: TO-DO ==================== */

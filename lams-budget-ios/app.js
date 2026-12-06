@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V42';
+  const APP_VERSION = 'V43';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -2271,7 +2271,10 @@
           ${isExpanded ? `
             <div class="tx-detail">
               <span>[${escapeHtml(catLabel)}] · ${escapeHtml(item.time || '')}</span>
-              <button type="button" class="tx-del" data-del="${item.id}">Xóa</button>
+              <div class="tx-actions">
+                <button type="button" class="tx-icon-btn tx-edit" data-edit="${item.id}" aria-label="Chỉnh sửa">${ICON_PENCIL}</button>
+                <button type="button" class="tx-icon-btn tx-del" data-del="${item.id}" aria-label="Xóa">${ICON_TRASH}</button>
+              </div>
             </div>
           ` : ''}
         </div>
@@ -2283,6 +2286,15 @@
         const id = btn.dataset.id;
         state.expandedBudgetId = state.expandedBudgetId === id ? null : id;
         renderBudget();
+      });
+    });
+
+    els.ledger.querySelectorAll('.tx-edit').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.edit;
+        const target = state.budgetItems.find((x) => x.id === id);
+        if (target) openSheet('edit-budget', target);
       });
     });
 
@@ -3312,6 +3324,27 @@
         </div>
       `;
       bindBudgetSheetEvents();
+    } else if (mode === 'edit-budget' && payload) {
+      const isExpense = payload.type !== 'income';
+      state.selectedCat = isExpense
+        ? (SPEND_CATS.includes(payload.cat) ? payload.cat : 'other')
+        : 'income';
+      els.sheetBody.innerHTML = `
+        <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${formatVND(payload.amount)}" autocomplete="off" />
+        <input id="noteInput" class="field-note" type="text" placeholder="note" value="${escapeHtml(payload.note)}" autocomplete="off" />
+        ${isExpense ? `
+          <div class="cat-grid">
+            ${SPEND_CATS.map((key) => `
+              <button type="button" class="cat-pill ${key === state.selectedCat ? 'is-selected' : ''}" data-cat="${key}">${CATEGORIES[key]}</button>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="sheet-actions">
+          <button type="button" id="cancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="saveBtn" class="btn-icon-save ${isExpense ? 'is-expense' : 'is-income'}" aria-label="Lưu thay đổi">${ICON_CHECK}</button>
+        </div>
+      `;
+      bindBudgetSheetEvents(payload);
     } else if (mode === 'add-todo') {
       const targetDateKey = (payload && payload.dateKey) ? payload.dateKey : getTodayKey();
       const isCustomDate = targetDateKey !== getTodayKey();
@@ -4445,7 +4478,7 @@
   }
 
   /* --- Budget Sheet Events --- */
-  function bindBudgetSheetEvents() {
+  function bindBudgetSheetEvents(editingItem = null) {
     const amtInput = document.getElementById('amtInput');
     const noteInput = document.getElementById('noteInput');
 
@@ -4454,7 +4487,7 @@
       amtInput.value = val > 0 ? formatVND(val) : '';
     });
 
-    if (state.sheetMode === 'expense') {
+    if (state.sheetMode === 'expense' || (state.sheetMode === 'edit-budget' && editingItem && editingItem.type !== 'income')) {
       els.sheetBody.querySelectorAll('.cat-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
           state.selectedCat = pill.dataset.cat;
@@ -4466,16 +4499,31 @@
     }
 
     document.getElementById('cancelBtn').addEventListener('click', closeSheet);
-    document.getElementById('saveBtn').addEventListener('click', () => submitBudgetSheet(amtInput, noteInput));
+    document.getElementById('saveBtn').addEventListener('click', () => submitBudgetSheet(amtInput, noteInput, editingItem));
     noteInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); submitBudgetSheet(amtInput, noteInput); }
+      if (e.key === 'Enter') { e.preventDefault(); submitBudgetSheet(amtInput, noteInput, editingItem); }
     });
     setTimeout(() => amtInput.focus(), 140);
   }
 
-  function submitBudgetSheet(amtInput, noteInput) {
+  function submitBudgetSheet(amtInput, noteInput, editingItem = null) {
     const amount = parseDigits(amtInput.value);
     if (!amount) { amtInput.focus(); return; }
+
+    if (state.sheetMode === 'edit-budget' && editingItem) {
+      editingItem.amount = amount;
+      if (editingItem.type === 'income') {
+        editingItem.note = noteInput.value.trim() || 'Thêm budget';
+      } else {
+        editingItem.cat = state.selectedCat;
+        editingItem.note = noteInput.value.trim() || CATEGORIES[state.selectedCat];
+      }
+      saveBudgetItems();
+      closeSheet();
+      renderBudget();
+      showToast('Đã cập nhật');
+      return;
+    }
 
     const now = new Date();
     const { key: monthKey } = getCurrentMonthInfo();
