@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V49';
+  const APP_VERSION = 'V50';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -2275,7 +2275,7 @@
     els.cardSplash.style.backgroundColor = targetCard.themeColor;
     els.cardSplashTitle.style.color = targetCard.ink;
     els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
-    els.cardSplash.classList.remove('is-leaving', 'is-shown', 'is-gone');
+    els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-shown', 'is-gone');
     els.cardSplash.setAttribute('aria-hidden', 'false');
 
     // 3) Sync backdrop, card theme class & iOS status bar on frame 0 (anti-coalesce settles by 430ms, well before reveal)
@@ -2300,23 +2300,25 @@
       });
     });
 
-    // 6) Linger calmly on card title, then smoothly dissolve title into card UI at 60fps
+    // 6a) Dissolve title out FIRST over solid matching backdrop (eliminates title/card overlap!)
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.remove('is-shown');
-      els.cardSplash.classList.add('is-leaving');
-    }, 1850));
+      els.cardSplash.classList.add('is-title-leaving');
+    }, 1820));
 
+    // 6b) Once title has melted away, dissolve veil & focus-unblur card UI cleanly at 60fps
     cardSplashTimers.push(setTimeout(() => {
+      els.cardSplash.classList.add('is-leaving');
       els.app.classList.add('is-ready');
-    }, 2000));
+    }, 2080));
 
-    // 7) Cleanly unmount splash overlay once both curves finish
+    // 7) Cleanly unmount splash overlay once reveal settles
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-gone');
-      els.cardSplash.classList.remove('is-leaving');
+      els.cardSplash.classList.remove('is-leaving', 'is-title-leaving');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
-    }, 3050));
+    }, 2600));
 
     return true;
   }
@@ -5661,7 +5663,7 @@
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
     closeSharePopup();
-    closeFixedLayer(els.modalView, 860, () => {
+    closeFixedLayer(els.modalView, 400, () => {
       if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
@@ -6291,7 +6293,7 @@
 
   function closeSharePopup() {
     if (!els.shareOverlay) return;
-    closeFixedLayer(els.shareOverlay, 760);
+    closeFixedLayer(els.shareOverlay, 380);
   }
 
   /* ==================== FULL-SCREEN PHOTO LIGHTBOX ==================== */
@@ -6771,7 +6773,7 @@
     state.isOrbitCatMenuOpen = false;
     if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
     closeWinnerPopup();
-    closeFixedLayer(els.orbitView, 860, () => {
+    closeFixedLayer(els.orbitView, 400, () => {
       if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !els.modalView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
@@ -6842,7 +6844,7 @@
   }
 
   function closeWinnerPopup() {
-    closeFixedLayer(els.winnerOverlay, 760);
+    closeFixedLayer(els.winnerOverlay, 380);
   }
 
   /* --- Budget Monthly Stats --- */
@@ -11455,25 +11457,26 @@
       });
     });
 
-    // Linger calmly on Lam's Widgets, then smoothly dissolve into the app UI
+    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing card UI
     setTimeout(() => {
       isSplashActive = false;
       const activeObj = CARDS[state.activeCard];
       if (activeObj) applyCardThemeClass(activeObj);
       resyncActiveCardStatusBar(true);
       els.splash?.classList.remove('is-shown');
-      els.splash?.classList.add('is-leaving');
+      els.splash?.classList.add('is-title-leaving');
 
       setTimeout(() => {
+        els.splash?.classList.add('is-leaving');
         els.app?.classList.add('is-ready');
-      }, 150);
+      }, 250);
 
       setTimeout(() => {
         els.splash?.classList.add('is-gone');
-        els.splash?.classList.remove('is-leaving');
+        els.splash?.classList.remove('is-leaving', 'is-title-leaving');
         resyncActiveCardStatusBar(false);
         checkSoulWateringReminder();
-      }, 1150);
+      }, 780);
     }, 2150);
   }
 

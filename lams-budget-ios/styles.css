@@ -163,7 +163,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   padding: 0 28px env(safe-area-inset-bottom);
   text-align: center;
   opacity: 1;
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -192,17 +192,19 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   filter: blur(0px);
 }
 
-.splash.is-leaving {
-  opacity: 0;
-  pointer-events: none;
-}
+.splash.is-title-leaving .splash-brand,
 .splash.is-leaving .splash-brand {
   opacity: 0;
   filter: blur(8px);
-  transform: translate3d(0, -12px, 0) scale(1.015);
-  transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, -10px, 0) scale(1.012);
+  transition: opacity 0.32s ease-out,
+              transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.34s ease-out;
+}
+
+.splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .splash.is-gone {
@@ -213,7 +215,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   z-index: 118;
   background: var(--active-bg, #FFFFFF);
   opacity: 1;
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .splash.is-card-splash.is-leaving {
   opacity: 0;
@@ -234,11 +236,11 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
   background: transparent;
   opacity: 0;
-  filter: blur(5px);
-  transform: translate3d(0, 8px, 0) scale(0.992);
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: blur(7px);
+  transform: translate3d(0, 6px, 0) scale(0.99);
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, filter, transform;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -254,7 +256,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* ==================== MULTI-CARD DECK (BLUR TRANSITION) ==================== */
+/* ==================== MULTI-CARD DECK (SEQUENCED BLUR TRANSITION) ==================== */
 .card-deck {
   position: relative;
   flex: 1;
@@ -268,10 +270,10 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   inset: 0;
   display: flex;
   flex-direction: column;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.9s;
+  transition: opacity 0.2s ease-out 0s,
+              filter 0.22s ease-out 0s,
+              transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+              visibility 0s linear 0.26s;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -287,16 +289,16 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   visibility: visible;
   pointer-events: auto;
   z-index: 2;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+              filter 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.09s,
+              transform 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.09s,
               visibility 0s linear 0s;
 }
 
 .card-pane.is-hidden-left {
   opacity: 0;
-  filter: blur(10px);
-  transform: translate3d(-24px, 0, 0) scale(0.975);
+  filter: blur(8px);
+  transform: translate3d(-18px, 0, 0) scale(0.985);
   visibility: hidden;
   pointer-events: none;
   z-index: 1;
@@ -304,8 +306,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
 
 .card-pane.is-hidden-right {
   opacity: 0;
-  filter: blur(10px);
-  transform: translate3d(24px, 0, 0) scale(0.975);
+  filter: blur(8px);
+  transform: translate3d(18px, 0, 0) scale(0.985);
   visibility: hidden;
   pointer-events: none;
   z-index: 1;
@@ -1260,11 +1262,11 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   justify-content: center;
   opacity: 0;
   visibility: hidden;
-  filter: blur(12px);
+  filter: blur(7px);
   pointer-events: none;
-  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.84s;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.36s;
 }
 
 .orbit-view.is-drink-orbit {
@@ -1287,8 +1289,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   visibility: visible;
   filter: blur(0px);
   pointer-events: auto;
-  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -1542,7 +1544,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.74s ease, visibility 0s linear 0.74s;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
   will-change: opacity;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
@@ -1553,7 +1555,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.74s ease, visibility 0s linear 0s;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
 }
 
 .winner-card {
@@ -1564,9 +1566,9 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   padding: 18px;
   text-align: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
-  transform: scale(0.92);
-  filter: blur(8px);
-  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1), filter 0.84s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(0.94);
+  filter: blur(6px);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .winner-overlay.is-open .winner-card {
@@ -1617,8 +1619,8 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.72s;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.24s;
 }
 
 .overview-screen.is-gone {
@@ -1640,7 +1642,7 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.76s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -1654,10 +1656,10 @@ body.theme-garden .bg-layer { background: var(--bg-garden); }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  transform: scale(1.05);
-  filter: blur(10px);
-  transition: transform 0.74s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.74s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.03);
+  filter: blur(7px);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .overview-screen.is-open .overview-inner {
   transform: scale(1);
@@ -2365,13 +2367,15 @@ textarea.field-place { resize: none; min-height: 64px; }
   color: var(--ink);
   opacity: 0;
   visibility: hidden;
-  filter: blur(12px);
+  filter: blur(7px);
   pointer-events: none;
-  transform: scale(0.985);
-  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.84s;
+  transform: translate3d(0, 6px, 0) scale(0.988);
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.36s;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .modal-view.is-todo-modal { background: var(--bg-todo); color: var(--ink-todo); }
 .modal-view.is-eat-modal { background: var(--bg-eat); color: var(--ink-eat); }
@@ -2389,10 +2393,10 @@ textarea.field-place { resize: none; min-height: 64px; }
   visibility: visible;
   filter: blur(0px);
   pointer-events: auto;
-  transform: scale(1);
-  transition: opacity 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              filter 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
 
@@ -3120,7 +3124,7 @@ textarea.field-place { resize: none; min-height: 64px; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.74s ease, visibility 0s linear 0.74s;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
   will-change: opacity;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
@@ -3130,7 +3134,7 @@ textarea.field-place { resize: none; min-height: 64px; }
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.74s ease, visibility 0s linear 0s;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
 }
 .share-modal-card {
   width: 100%;
@@ -3142,9 +3146,9 @@ textarea.field-place { resize: none; min-height: 64px; }
   padding: 16px;
   text-align: center;
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.26);
-  transform: scale(0.92);
-  filter: blur(8px);
-  transition: transform 0.82s cubic-bezier(0.22, 1, 0.36, 1), filter 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(0.94);
+  filter: blur(6px);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .share-modal-card::-webkit-scrollbar { display: none; }
 .share-overlay.is-open .share-modal-card {
