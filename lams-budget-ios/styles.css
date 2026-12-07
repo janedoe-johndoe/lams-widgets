@@ -1864,34 +1864,43 @@ body.theme-garden .page-dot.is-active { background: var(--ink-garden); }
 /* ==================== BOTTOM SHEET ==================== */
 .overlay {
   position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.overlay-backdrop {
+  position: fixed;
   top: -60px;
   right: 0;
   bottom: -60px;
   left: 0;
-  z-index: 90;
-  background-color: rgba(0, 0, 0, 0);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 60px;
-  visibility: hidden;
+  z-index: 0;
+  background: rgba(0, 0, 0, 0.32);
+  opacity: 0;
   pointer-events: none;
-  transition: background-color 0.28s cubic-bezier(0.42, 0, 0.58, 1),
-              visibility 0s linear 0.28s;
+  transition: opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1);
+  will-change: opacity;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .overlay.is-open {
-  background-color: rgba(0, 0, 0, 0.32);
-  visibility: visible;
   pointer-events: auto;
-  transition: background-color 0.28s cubic-bezier(0.42, 0, 0.58, 1),
-              visibility 0s linear 0s;
+}
+
+.overlay.is-open .overlay-backdrop {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .sheet {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
   max-height: 88dvh;
@@ -1901,7 +1910,7 @@ body.theme-garden .page-dot.is-active { background: var(--ink-garden); }
   border-radius: 28px 28px 0 0;
   padding: 12px 24px calc(env(safe-area-inset-bottom) + 26px);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.12);
-  transform: translateY(100%);
+  transform: translateY(calc(100% + 48px));
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 .sheet::-webkit-scrollbar { display: none; }

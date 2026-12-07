@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V53';
+  const APP_VERSION = 'V54';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -1959,8 +1959,10 @@
     }
     if (el.classList.contains('is-gone')) {
       el.classList.remove('is-gone');
-      void el.offsetWidth;
     }
+    const bd = el.querySelector('.overlay-backdrop');
+    if (bd) void bd.offsetWidth;
+    void el.offsetWidth;
     el.classList.add('is-open');
     el.setAttribute('aria-hidden', 'false');
     if (isStatusOverlayLayer(el)) {
@@ -11624,7 +11626,9 @@
   if (els.rememberGrid) els.rememberGrid.addEventListener('scroll', () => updatePlacesOverflowMask('remember'), { passive: true });
   if (els.thinkList) els.thinkList.addEventListener('scroll', updateThinkOverflowMask, { passive: true });
   if (els.gardenList) els.gardenList.addEventListener('scroll', updateGardenOverflowMask, { passive: true });
-  els.overlay.addEventListener('click', (e) => { if (e.target === els.overlay) closeSheet(); });
+  els.overlay.addEventListener('click', (e) => {
+    if (e.target === els.overlay || e.target.classList.contains('overlay-backdrop')) closeSheet();
+  });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
   if (els.btnPencilGuideSkip) {
     els.btnPencilGuideSkip.addEventListener('click', (e) => {
