@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V66';
+  const APP_VERSION = 'V67';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -9280,12 +9280,13 @@
   const SOUL_FORMS = [
     'single_tall', 'twin_arch', 'bouquet', 'bushy', 'weeping', 'spiral_vine',
     'bonsai_tree', 'bonsai_cascade', 'bonsai_windswept',
+    'lotus_pond', 'sakura_tree', 'bell_arch',
     'iris_fan', 'gerbera_crown', 'rose_bush',
     'rosette', 'cactus_family', 'bamboo_stalks', 'fern_fountain', 'umbrella_tree'
   ];
   const SOUL_LEAF_STYLES = [
     'oval', 'heart', 'monstera', 'needle', 'round', 'maple', 'teardrop', 'clover', 'fern', 'succulent',
-    'iris_blade', 'rose_leaf', 'gerbera_leaf'
+    'iris_blade', 'rose_leaf', 'gerbera_leaf', 'lotus_pad', 'sakura_leaf'
   ];
   const SOUL_BLOOM_STYLES = [
     'daisy', 'sunflower', 'iris', 'gerbera', 'rose', 'tulip', 'sakura', 'bell', 'lavender',
@@ -9608,17 +9609,19 @@
     const dna = rawDna || {};
     const seed = Number(dna.seed) || 101;
     const legacyMap = {
-      sunflower:  { form: 'single_tall',   leafStyle: 'oval',      bloomStyle: 'sunflower' },
-      tulip:      { form: 'bouquet',       leafStyle: 'needle',    bloomStyle: 'tulip' },
-      monstera:   { form: 'bushy',         leafStyle: 'monstera',  bloomStyle: 'berries' },
-      cactus:     { form: 'cactus_family', leafStyle: 'succulent', bloomStyle: 'lotus' },
-      bonsai:     { form: 'bonsai_tree',   leafStyle: 'round',     bloomStyle: 'sakura' },
-      bellflower: { form: 'twin_arch',     leafStyle: 'heart',        bloomStyle: 'bell' },
-      lavender:   { form: 'bouquet',       leafStyle: 'needle',       bloomStyle: 'lavender' },
-      iris:       { form: 'iris_fan',      leafStyle: 'iris_blade',   bloomStyle: 'iris' },
-      gerbera:    { form: 'gerbera_crown', leafStyle: 'gerbera_leaf', bloomStyle: 'gerbera' },
-      rose:       { form: 'rose_bush',     leafStyle: 'rose_leaf',    bloomStyle: 'rose' },
-      daisy:      { form: 'bushy',         leafStyle: 'oval',         bloomStyle: 'daisy' }
+      sunflower:  { form: 'single_tall',   leafStyle: 'oval',        bloomStyle: 'sunflower' },
+      tulip:      { form: 'bouquet',       leafStyle: 'needle',      bloomStyle: 'tulip' },
+      monstera:   { form: 'bushy',         leafStyle: 'monstera',    bloomStyle: 'berries' },
+      cactus:     { form: 'cactus_family', leafStyle: 'succulent',   bloomStyle: 'lotus' },
+      bonsai:     { form: 'bonsai_tree',   leafStyle: 'round',       bloomStyle: 'sakura' },
+      sakura:     { form: 'sakura_tree',   leafStyle: 'sakura_leaf', bloomStyle: 'sakura' },
+      lotus:      { form: 'lotus_pond',    leafStyle: 'lotus_pad',   bloomStyle: 'lotus' },
+      bellflower: { form: 'bell_arch',     leafStyle: 'heart',       bloomStyle: 'bell' },
+      lavender:   { form: 'bouquet',       leafStyle: 'needle',      bloomStyle: 'lavender' },
+      iris:       { form: 'iris_fan',      leafStyle: 'iris_blade',  bloomStyle: 'iris' },
+      gerbera:    { form: 'gerbera_crown', leafStyle: 'gerbera_leaf',bloomStyle: 'gerbera' },
+      rose:       { form: 'rose_bush',     leafStyle: 'rose_leaf',   bloomStyle: 'rose' },
+      daisy:      { form: 'bushy',         leafStyle: 'oval',        bloomStyle: 'daisy' }
     };
     const mapped = legacyMap[dna.species] || legacyMap.daisy;
     return {
@@ -9841,12 +9844,32 @@
           <path d="M 0 0 C -6 -3 -9 -7 -6 -11 C -11 -14 -10 -20 -5 -22 C -6 -26 -2 -29 0 -29 C 2 -29 6 -26 5 -22 C 10 -20 11 -14 6 -11 C 9 -7 6 -3 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
           <path d="M 0 -2 L 0 -24" stroke="rgba(45,42,36,0.26)" stroke-width="1.25" stroke-linecap="round" />
         `;
+      } else if (style === 'lotus_pad') {
+        inner = `
+          <line x1="0" y1="0" x2="0" y2="-11" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
+          <path d="M -13 -15 C -14 -18 -9 -21 -4 -20.5 C 0 -22.5 5 -22 9 -20 C 14 -18.5 14.5 -14.5 11 -12 C 7 -9.5 2 -9.5 -3 -10 C -8 -9.5 -12.5 -11.5 -13 -15 Z" fill="${col}" stroke="${stroke}" stroke-width="1.85" stroke-linejoin="round" />
+          <ellipse cx="0" cy="-15" rx="1.7" ry="1" fill="#DCE8A8" />
+          <path d="M 0 -15 L -9 -16 M 0 -15 L 9 -16 M 0 -15 L -5 -19.5 M 0 -15 L 5 -19.5 M 0 -15 L 0 -11" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1" stroke-linecap="round" />
+        `;
+      } else if (style === 'sakura_leaf') {
+        inner = `
+          <path d="M 0 0 L 0 -3 L -3.8 -6.5 L -2.8 -8.2 L -6.2 -12 L -4.8 -13.8 L -6.2 -17.8 L -3.8 -19.5 L 0 -25.5 L 3.8 -19.5 L 6.2 -17.8 L 4.8 -13.8 L 6.2 -12 L 2.8 -8.2 L 3.8 -6.5 L 0 -3 Z" fill="${col}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
+          <path d="M 0 -3 L 0 -21.5 M 0 -8.5 L -3.2 -11.5 M 0 -10.5 L 3.2 -13.5 M 0 -14.5 L -3 -17.2 M 0 -16 L 2.8 -18.5" fill="none" stroke="rgba(45,42,36,0.28)" stroke-width="1.1" stroke-linecap="round" />
+        `;
       } else {
         inner = `<path d="M 0 0 C -11 -6 -11 -20 0 -25 C 11 -20 11 -6 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
                  <path d="M 0 -3 L 0 -19" stroke="rgba(45,42,36,0.28)" stroke-width="1.3" stroke-linecap="round" />`;
       }
       return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
     };
+
+    const drawBellCorolla = (ox, oy, bCol = bloom, bCol2 = bloom2) => `
+      <path d="M ${(ox - 4.8).toFixed(1)} ${(oy - 0.5).toFixed(1)} Q ${ox.toFixed(1)} ${(oy - 5).toFixed(1)} ${(ox + 4.8).toFixed(1)} ${(oy - 0.5).toFixed(1)} L ${(ox + 3.2).toFixed(1)} ${(oy + 2.5).toFixed(1)} L ${ox.toFixed(1)} ${(oy + 0.8).toFixed(1)} L ${(ox - 3.2).toFixed(1)} ${(oy + 2.5).toFixed(1)} Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" />
+      <path d="M ${(ox - 4.5).toFixed(1)} ${(oy + 1.2).toFixed(1)} C ${(ox - 5.4).toFixed(1)} ${(oy + 8).toFixed(1)} ${(ox - 9.2).toFixed(1)} ${(oy + 12.5).toFixed(1)} ${(ox - 10.2).toFixed(1)} ${(oy + 14.8).toFixed(1)} C ${(ox - 7.4).toFixed(1)} ${(oy + 17.6).toFixed(1)} ${(ox - 4.6).toFixed(1)} ${(oy + 16.8).toFixed(1)} ${(ox - 3.1).toFixed(1)} ${(oy + 15.0).toFixed(1)} C ${(ox - 1.4).toFixed(1)} ${(oy + 18.0).toFixed(1)} ${(ox + 1.4).toFixed(1)} ${(oy + 18.0).toFixed(1)} ${(ox + 3.1).toFixed(1)} ${(oy + 15.0).toFixed(1)} C ${(ox + 4.6).toFixed(1)} ${(oy + 16.8).toFixed(1)} ${(ox + 7.4).toFixed(1)} ${(oy + 17.6).toFixed(1)} ${(ox + 10.2).toFixed(1)} ${(oy + 14.8).toFixed(1)} C ${(ox + 9.2).toFixed(1)} ${(oy + 12.5).toFixed(1)} ${(ox + 5.4).toFixed(1)} ${(oy + 8).toFixed(1)} ${(ox + 4.5).toFixed(1)} ${(oy + 1.2).toFixed(1)} C ${(ox + 2.8).toFixed(1)} ${(oy - 1.2).toFixed(1)} ${(ox - 2.8).toFixed(1)} ${(oy - 1.2).toFixed(1)} ${(ox - 4.5).toFixed(1)} ${(oy + 1.2).toFixed(1)} Z" fill="${bCol}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+      <path d="M ${(ox - 2.2).toFixed(1)} ${(oy + 3.2).toFixed(1)} Q ${(ox - 2.8).toFixed(1)} ${(oy + 9.5).toFixed(1)} ${(ox - 3.1).toFixed(1)} ${(oy + 14.6).toFixed(1)} M ${(ox + 2.2).toFixed(1)} ${(oy + 3.2).toFixed(1)} Q ${(ox + 2.8).toFixed(1)} ${(oy + 9.5).toFixed(1)} ${(ox + 3.1).toFixed(1)} ${(oy + 14.6).toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.44)" stroke-width="1.15" stroke-linecap="round" />
+      <line x1="${ox.toFixed(1)}" y1="${(oy + 16.4).toFixed(1)}" x2="${ox.toFixed(1)}" y2="${(oy + 18.9).toFixed(1)}" stroke="${stroke}" stroke-width="1.35" stroke-linecap="round" />
+      <circle cx="${ox.toFixed(1)}" cy="${(oy + 19.8).toFixed(1)}" r="2.2" fill="${bCol2}" stroke="${stroke}" stroke-width="1.3" />
+    `;
 
     // 3) Reusable hand-drawn bloom/fruit primitive (16 styles!)
     const drawBloom = (x, y, sc = 1, rot = 0, col = bloom, col2 = bloom2, style = dna.bloomStyle) => {
@@ -9914,24 +9937,63 @@
           <path d="M -6 -2 C -7 -8 4 -9 6 -3 C 8 4 -3 8 -7 2 C -4 -4 3 -4 3 0 C 3 2 0 3 -1 1" fill="none" stroke="${stroke}" stroke-width="1.85" stroke-linecap="round" />
         `;
       } else if (style === 'sakura') {
-        const p = [0, 72, 144, 216, 288].map((a) =>
-          `<path d="M 0 -2 C -6 -9 -6 -16 -1.5 -16 L 0 -13 L 1.5 -16 C 6 -16 6 -9 0 -2 Z" fill="${col}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(${a})" />`
+        const eyeCol = dna.isCanonical ? '#DF6186' : col2;
+        const antherCol = dna.isCanonical ? '#F7D365' : col2;
+        const petals = [0, 72, 144, 216, 288].map((a) =>
+          `<path d="M 0 -1.2 C -7.4 -5.5 -8.4 -14.2 -2.3 -17.4 L 0 -14.2 L 2.3 -17.4 C 8.4 -14.2 7.4 -5.5 0 -1.2 Z" fill="${col}" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round" transform="rotate(${a})" />`
         ).join('');
-        inner = `${p}<circle cx="0" cy="0" r="3.6" fill="${col2}" stroke="${stroke}" stroke-width="1.4" />`;
+        const throatBlush = [0, 72, 144, 216, 288].map((a) =>
+          `<path d="M 0 -1.4 C -2.3 -4.2 -2.1 -7.6 0 -9.2 C 2.1 -7.6 2.3 -4.2 0 -1.4 Z" fill="${eyeCol}" opacity="0.48" transform="rotate(${a})" />`
+        ).join('');
+        const stamens = Array.from({ length: 10 }).map((_, i) => {
+          const rad = (i * 36 * Math.PI) / 180;
+          const len = i % 2 === 0 ? 6.1 : 4.7;
+          const sx = (Math.sin(rad) * len).toFixed(1);
+          const sy = (-Math.cos(rad) * len).toFixed(1);
+          return `<line x1="0" y1="0" x2="${sx}" y2="${sy}" stroke="#7C364A" stroke-width="1.0" stroke-linecap="round" />
+                  <circle cx="${sx}" cy="${sy}" r="1.05" fill="${antherCol}" stroke="${stroke}" stroke-width="0.65" />`;
+        }).join('');
+        inner = `${petals}${throatBlush}${stamens}<circle cx="0" cy="0" r="1.8" fill="${eyeCol}" stroke="${stroke}" stroke-width="0.9" />`;
       } else if (style === 'bell') {
-        inner = `<path d="M -8 -4 C -9 8 -13 12 -13 14 L 13 14 C 13 12 9 8 8 -4 C 7 -11 -7 -11 -8 -4 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
-                 <circle cx="0" cy="16" r="2.6" fill="${col2}" stroke="${stroke}" stroke-width="1.4" />`;
+        inner = `
+          <path d="M 0 2 C 0 -8.5 9 -10.5 9 -4.5" fill="none" stroke="${stroke}" stroke-width="2.0" stroke-linecap="round" />
+          ${drawBellCorolla(9, -4.5, col, col2)}
+        `;
       } else if (style === 'lavender') {
-        inner = Array.from({ length: 5 }).map((_, i) => `
-          <ellipse cx="-4.5" cy="${-i * 6.5}" rx="4.3" ry="2.9" fill="${col}" stroke="${stroke}" stroke-width="1.4" />
-          <ellipse cx="4.5" cy="${-i * 6.5 + 2.5}" rx="4.3" ry="2.9" fill="${i % 2 ? col2 : col}" stroke="${stroke}" stroke-width="1.4" />
+        const florets = Array.from({ length: 5 }).map((_, i) => `
+          <ellipse cx="-4.3" cy="${-i * 6.2}" rx="4.2" ry="2.8" fill="${col}" stroke="${stroke}" stroke-width="1.4" />
+          <ellipse cx="4.3" cy="${-i * 6.2 + 2.2}" rx="4.2" ry="2.8" fill="${i % 2 ? col2 : col}" stroke="${stroke}" stroke-width="1.4" />
         `).join('');
+        inner = `
+          <path d="M 0 5 L 0 -28" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <ellipse cx="0" cy="-28.5" rx="3.3" ry="4.3" fill="${col2}" stroke="${stroke}" stroke-width="1.4" />
+          ${florets}
+        `;
       } else if (style === 'lotus') {
         inner = `
-          <path d="M -14 4 C -15 -6 -8 -12 -2 -6" fill="${col2}" stroke="${stroke}" stroke-width="1.8" />
-          <path d="M 14 4 C 15 -6 8 -12 2 -6" fill="${col2}" stroke="${stroke}" stroke-width="1.8" />
-          <path d="M -9 6 C -11 -8 -4 -17 0 -19 C 4 -17 11 -8 9 6 Z" fill="${col}" stroke="${stroke}" stroke-width="2" />
-          <path d="M -15 6 C -9 10 9 10 15 6 C 11 -2 -11 -2 -15 6 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" />
+          <!-- Layer 1: Back pointed lotus petals -->
+          <path d="M -2 6 C -15 3 -23 -4 -22 -11 C -15 -11 -7 -5 -2 2 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round" />
+          <path d="M 2 6 C 15 3 23 -4 22 -11 C 15 -11 7 -5 2 2 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round" />
+          <path d="M -1 5 C -11 -2 -15 -14 -10 -21 C -4 -17 -1 -8 -1 5 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M 1 5 C 11 -2 15 -14 10 -21 C 4 -17 1 -8 1 5 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M 0 5 C -7.2 -4 -7.6 -17 0 -24 C 7.6 -17 7.2 -4 0 5 Z" fill="${col}" stroke="${stroke}" stroke-width="1.85" stroke-linejoin="round" />
+          <path d="M 0 -20 L 0 -7" stroke="rgba(255,255,255,0.44)" stroke-width="1.15" stroke-linecap="round" />
+          <!-- Layer 2: Sacred golden receptacle (gương sen) & golden stamens -->
+          <path d="M -6 -3 L -7.5 -8.5 M -3.2 -3.5 L -4.2 -9.6 M 0 -3.8 L 0 -10.2 M 3.2 -3.5 L 4.2 -9.6 M 6 -3 L 7.5 -8.5" stroke="#E2A41E" stroke-width="1.35" stroke-linecap="round" />
+          <circle cx="-7.5" cy="-8.8" r="1.05" fill="#FFF0A6" /><circle cx="-4.2" cy="-9.9" r="1.05" fill="#FFF0A6" /><circle cx="0" cy="-10.5" r="1.1" fill="#FFF0A6" /><circle cx="4.2" cy="-9.9" r="1.05" fill="#FFF0A6" /><circle cx="7.5" cy="-8.8" r="1.05" fill="#FFF0A6" />
+          <ellipse cx="0" cy="-3.2" rx="6.2" ry="2.6" fill="#F2BE38" stroke="${stroke}" stroke-width="1.4" />
+          <circle cx="-2.3" cy="-3.3" r="0.75" fill="#8C6414" /><circle cx="0" cy="-2.8" r="0.75" fill="#8C6414" /><circle cx="2.3" cy="-3.3" r="0.75" fill="#8C6414" />
+          <!-- Layer 3: Spreading lateral & cupped front boat-shaped petals -->
+          <path d="M -1 7 C -14 7.5 -24 2 -24 -4 C -16 -6 -8 -1 -1 4 Z" fill="${col}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
+          <path d="M 1 7 C 14 7.5 24 2 24 -4 C 16 -6 8 -1 1 4 Z" fill="${col}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
+          <path d="M -1 8 C -11 6 -15 -4 -9 -11.5 C -3.8 -7.5 -1 -1 -1 8 Z" fill="${col}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M 1 8 C 11 6 15 -4 9 -11.5 C 3.8 -7.5 1 -1 1 8 Z" fill="${col}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M 0 8.8 C -7.4 7.6 -8.2 -1.8 0 -9.2 C 8.2 -1.8 7.4 7.6 0 8.8 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.85" stroke-linejoin="round" />
+          <path d="M 0 7.2 C -4.6 5.8 -5.2 -0.8 0 -7.2 C 5.2 -0.8 4.6 5.8 0 7.2 Z" fill="${col}" opacity="0.56" />
+          <!-- Layer 4: Basal guard petals & green receptacle cup -->
+          <path d="M -2.5 8.2 C -8.5 11.2 -13.5 11 -15.5 8 C -10.5 6.2 -5.5 6.4 -1.8 7.6 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" />
+          <path d="M 2.5 8.2 C 8.5 11.2 13.5 11 15.5 8 C 10.5 6.2 5.5 6.4 1.8 7.6 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" />
+          <path d="M -3.8 8.4 Q 0 11.4 3.8 8.4 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" />
         `;
       } else if (style === 'starflower') {
         const pts = [0, 72, 144, 216, 288].map((a) =>
@@ -10271,6 +10333,294 @@
       return `<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
     };
 
+    // 4c) True-to-life Sacred Lotus, Sakura Tree & Arching Bellflower Stage Builders + Bezier helper
+    const qBezPt = (x0, y0, cx, cy, x1, y1, t) => {
+      const u = 1 - t;
+      return {
+        x: u * u * x0 + 2 * u * t * cx + t * t * x1,
+        y: u * u * y0 + 2 * u * t * cy + t * t * y1
+      };
+    };
+
+    const getPotOpeningSpec = () => {
+      switch (dna.potShape) {
+        case 'tall':        return { y: 148, rx: 28.2, ry: 5.2 };
+        case 'amphora':     return { y: 151, rx: 29.2, ry: 4.4 };
+        case 'terracotta':  return { y: 151, rx: 33.2, ry: 4.5 };
+        case 'striped':     return { y: 151, rx: 33.2, ry: 4.9 };
+        case 'scallop':     return { y: 156, rx: 32.2, ry: 4.5 };
+        case 'round':       return { y: 156, rx: 35.2, ry: 6.2 };
+        case 'hex':         return { y: 156, rx: 36.2, ry: 5.3 };
+        case 'footed':      return { y: 156, rx: 38.2, ry: 5.8 };
+        case 'teacup':      return { y: 157, rx: 37.2, ry: 5.8 };
+        case 'basket':      return { y: 158, rx: 37.2, ry: 5.8 };
+        case 'bonsai_tray': return { y: 156, rx: 42.0, ry: 3.4 };
+        default:            return { y: 154, rx: 33.0, ry: 5.0 };
+      }
+    };
+
+    const drawSakuraBud = (x, y, ang = 0, col = bloom) => `
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">
+        <line x1="0" y1="0" x2="0" y2="-4.2" stroke="#5E4039" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M -2.2 -3.6 L 0 -5.8 L 2.2 -3.6 Q 0 -2.5 -2.2 -3.6 Z" fill="#783D4A" stroke="${stroke}" stroke-width="1.15" stroke-linejoin="round" />
+        <path d="M 0 -4.0 C -3.4 -5.0 -3.5 -9.5 0 -11.8 C 3.5 -9.5 3.4 -5.0 0 -4.0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
+      </g>
+    `;
+
+    const buildSakuraTreeStageMarkup = (st) => {
+      const bark = '#5E4039';
+      const barkShade = '#422B26';
+      const lenticel = '#A58379';
+      const sLeaf = dna.isCanonical ? 'sakura_leaf' : dna.leafStyle;
+      const openSpec = getPotOpeningSpec();
+      const dy = openSpec.y - 156;
+      let inner = '';
+
+      if (st === 1) {
+        inner = `
+          <path d="M 95.5 156.5 C 96.5 145 97.5 133 98.5 122 L 101.8 122 C 102.5 133 103.5 145 104.8 156.5 C 101.8 157.8 98.2 157.8 95.5 156.5 Z" fill="${bark}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <path d="M 98 144 L 102 144 M 98.5 133 L 101.5 133" stroke="${lenticel}" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M 99 125 Q 92 118 88 113 M 101 124 Q 108 117 112 112 M 100 122 L 100 112" fill="none" stroke="${stroke}" stroke-width="2.05" stroke-linecap="round" />
+          ${drawLeaf(88, 113, -48, 0.68, leaf, sLeaf)}
+          ${drawLeaf(112, 112, 48, 0.68, leaf2, sLeaf)}
+          ${drawSakuraBud(100, 112, 4, bloom)}
+        `;
+      } else if (st === 2) {
+        inner = `
+          <path d="M 92.5 156.5 C 94.5 142 96 125 97 108 L 103 108 C 104 125 105.5 142 107.8 156.5 C 103 158.2 97 158.2 92.5 156.5 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
+          <path d="M 96.5 144 L 103 144 M 97.5 131 L 102.5 131 M 98 119 L 102 119" stroke="${lenticel}" stroke-width="1.25" stroke-linecap="round" />
+          <path d="M 98 114 Q 84 103 75 96 M 102 111 Q 116 100 125 93 M 100 108 Q 98 94 96 84" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLeaf(84, 103, -58, 0.72, leaf, sLeaf)}
+          ${drawLeaf(116, 100, 58, 0.72, leaf2, sLeaf)}
+          ${drawLeaf(98, 94, 34, 0.68, leaf, sLeaf)}
+          ${drawSakuraBud(75, 96, -46, bloom)}
+          ${drawSakuraBud(125, 93, 46, bloom2)}
+          ${drawSakuraBud(96, 84, -8, bloom)}
+        `;
+      } else if (st === 3) {
+        inner = `
+          <path d="M 90 156.5 C 93 141 95 122 96 104 L 103.5 104 C 104.5 122 106.5 141 110 156.5 C 104 158.5 96 158.5 90 156.5 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M 95.5 145 L 103.5 145 M 96.5 133 L 103 133 M 97 121 L 102.5 121" stroke="${lenticel}" stroke-width="1.3" stroke-linecap="round" />
+          <path d="M 97 112 Q 78 100 58 95 M 103 108 Q 122 96 142 90 M 99 104 Q 93 84 85 64 M 99 94 Q 109 79 116 66" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round" />
+          <path d="M 97 112 Q 78 100 58 95 M 103 108 Q 122 96 142 90 M 99 104 Q 93 84 85 64 M 99 94 Q 109 79 116 66" fill="none" stroke="${bark}" stroke-width="2.1" stroke-linecap="round" />
+          <path d="M 76 101 Q 68 89 64 80 M 123 96 Q 131 84 135 76" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          ${drawLeaf(74, 100, -112, 0.72, leaf, sLeaf)}
+          ${drawLeaf(125, 95, 110, 0.72, leaf2, sLeaf)}
+          ${drawLeaf(93, 84, -48, 0.70, leaf2, sLeaf)}
+          ${drawLeaf(109, 78, 48, 0.70, leaf, sLeaf)}
+          ${drawSakuraBud(58, 95, -64, bloom)}
+          ${drawSakuraBud(64, 80, -24, bloom2)}
+          ${drawSakuraBud(142, 90, 64, bloom)}
+          ${drawSakuraBud(135, 76, 24, bloom2)}
+          ${drawSakuraBud(85, 64, -18, bloom)}
+          ${drawSakuraBud(116, 66, 20, bloom)}
+          ${drawBloom(95, 76, 0.68, -6, bloom, bloom2)}
+        `;
+      } else {
+        inner = `
+          <!-- Sculpted dark mahogany cherry trunk with horizontal bark lenticels -->
+          <path d="M 88 156.5 C 92.5 142 94.5 123 95.5 104 L 104 104 C 105 123 107.5 142 112 156.5 C 105 158.8 95 158.8 88 156.5 Z" fill="${bark}" stroke="${stroke}" stroke-width="2.25" stroke-linejoin="round" />
+          <path d="M 100.5 105 C 101.5 123 104 141 109.5 156 C 106 157.4 102.5 157.5 100 156.8 C 98.5 141 98 123 98.5 105 Z" fill="${barkShade}" opacity="0.42" />
+          <path d="M 94.5 146 L 103.5 146 M 95.5 135 L 103 135 M 96.5 124 L 102.5 124 M 97 114 L 102 114" stroke="${lenticel}" stroke-width="1.35" stroke-linecap="round" />
+          <!-- Spreading woody cherry boughs -->
+          <path d="M 96.5 112 C 84 103 73 97 64 95 L 65.5 91.5 C 75 93.5 86 99 98 107 Z" fill="${bark}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <path d="M 103 108 C 115 99 125 92 134 89 L 132.5 85.5 C 123 88.5 113 95 101.5 103 Z" fill="${bark}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <path d="M 96.5 105 C 95 94 93.5 85 92.5 77 L 97 76.5 C 98 85 99.5 94 102 105 Z" fill="${bark}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <!-- Fine slender cherry twigs connecting every blossom & outer bud -->
+          <path d="M 65 93.5 Q 51 92 39 97 M 75 98 Q 64 86 57 75 M 84 103 Q 78 93 75 86" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M 133 87.5 Q 146 86 158 90 M 123 93 Q 133 80 140 69 M 115 98 Q 121 87 123 80" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M 94.5 77 Q 88 65 82 55 M 88 66 Q 79 63 71 61 M 95 77 Q 99 61 102 47 M 99 88 Q 110 72 118 57 M 112 66 Q 121 61 129 57" fill="none" stroke="${stroke}" stroke-width="2.25" stroke-linecap="round" />
+          <!-- Tender serrated spring cherry leaves tucked at branch forks -->
+          ${drawLeaf(66, 94, -118, 0.72, leaf, sLeaf)}
+          ${drawLeaf(132, 88, 115, 0.72, leaf2, sLeaf)}
+          ${drawLeaf(88, 68, -54, 0.72, leaf2, sLeaf)}
+          ${drawLeaf(111, 70, 52, 0.72, leaf, sLeaf)}
+          ${drawLeaf(98, 61, 24, 0.68, leaf, sLeaf)}
+          <!-- Unopened pink cherry buds at outer twig tips -->
+          ${drawSakuraBud(39, 97, -68, bloom)}
+          ${drawSakuraBud(158, 90, 68, bloom2)}
+          ${drawSakuraBud(71, 61, -54, bloom2)}
+          ${drawSakuraBud(129, 57, 54, bloom)}
+          <!-- Lush clustered blossoms seated directly on the branches & twigs -->
+          ${drawBloom(51, 93.5, 0.70, -18, bloom2, bloom)}
+          ${drawBloom(75, 86, 0.68, -8, bloom2, bloom)}
+          ${drawBloom(65, 93.5, 0.84, 8, bloom, bloom2)}
+          ${drawBloom(57, 75, 0.78, -12, bloom, bloom2)}
+          ${drawBloom(147, 87.5, 0.70, 18, bloom2, bloom)}
+          ${drawBloom(123, 80, 0.68, 10, bloom2, bloom)}
+          ${drawBloom(133, 87.5, 0.84, -10, bloom, bloom2)}
+          ${drawBloom(140, 69, 0.78, 14, bloom, bloom2)}
+          ${drawBloom(94.5, 77, 0.76, 6, bloom2, bloom)}
+          ${drawBloom(82, 55, 0.86, -12, bloom, bloom2)}
+          ${drawBloom(118, 57, 0.86, 12, bloom, bloom2)}
+          ${drawBloom(102, 47, 0.96, 0, bloom, bloom2)}
+          <!-- Fallen sakura petals resting softly on the pot soil -->
+          <ellipse cx="82" cy="155.2" rx="3.5" ry="1.9" transform="rotate(-14 82 155.2)" fill="${bloom}" stroke="${stroke}" stroke-width="0.95" />
+          <ellipse cx="119" cy="155.5" rx="3.2" ry="1.8" transform="rotate(16 119 155.5)" fill="${bloom2}" stroke="${stroke}" stroke-width="0.95" />
+        `;
+      }
+      return `<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+    };
+
+    const drawLotusPad = (cx, cy, rx, ry, rotDeg, colMain, colLight) => {
+      if (!dna.isCanonical && dna.leafStyle !== 'lotus_pad') {
+        return drawLeaf(cx, cy + 3, rotDeg * 2.2, Math.max(0.68, rx / 18), colMain);
+      }
+      const px = (u) => (u * rx).toFixed(1);
+      const py = (v) => (v * ry).toFixed(1);
+      const rim = `M ${px(-1.0)} ${py(0.05)} C ${px(-1.04)} ${py(-0.36)} ${px(-0.78)} ${py(-0.76)} ${px(-0.42)} ${py(-0.84)} C ${px(-0.20)} ${py(-1.06)} ${px(0.20)} ${py(-1.06)} ${px(0.42)} ${py(-0.84)} C ${px(0.78)} ${py(-0.76)} ${px(1.04)} ${py(-0.36)} ${px(1.0)} ${py(0.05)} C ${px(0.98)} ${py(0.48)} ${px(0.68)} ${py(0.86)} ${px(0.32)} ${py(0.92)} C ${px(0.10)} ${py(1.06)} ${px(-0.14)} ${py(1.04)} ${px(-0.34)} ${py(0.90)} C ${px(-0.70)} ${py(0.86)} ${px(-0.98)} ${py(0.48)} ${px(-1.0)} ${py(0.05)} Z`;
+      const veins = `M 0 ${py(0.08)} L ${px(-0.78)} ${py(-0.14)} M 0 ${py(0.08)} L ${px(0.78)} ${py(-0.14)} M 0 ${py(0.08)} L ${px(-0.44)} ${py(-0.68)} M 0 ${py(0.08)} L ${px(0.44)} ${py(-0.68)} M 0 ${py(0.08)} L 0 ${py(-0.82)} M 0 ${py(0.08)} L ${px(-0.46)} ${py(0.66)} M 0 ${py(0.08)} L ${px(0.46)} ${py(0.66)}`;
+      return `
+        <g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rotDeg})">
+          <path d="${rim}" fill="${colMain}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <path d="M ${px(-0.66)} ${py(-0.36)} C ${px(-0.34)} ${py(-0.86)} ${px(0.34)} ${py(-0.86)} ${px(0.66)} ${py(-0.36)} C ${px(0.28)} ${py(-0.52)} ${px(-0.28)} ${py(-0.52)} ${px(-0.66)} ${py(-0.36)} Z" fill="${colLight}" opacity="0.45" />
+          <path d="${veins}" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.05" stroke-linecap="round" />
+          <ellipse cx="0" cy="${py(0.08)}" rx="2.0" ry="1.15" fill="#E3EDA8" stroke="${stroke}" stroke-width="0.85" />
+        </g>
+      `;
+    };
+
+    const drawLotusBud = (x, y, sc = 1, rotDeg = 0, colMain = bloom, colLight = bloom2) => `
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+        <path d="M 0 6 C -7.8 4.8 -9.2 -4.8 0 -16.5 C 9.2 -4.8 7.8 4.8 0 6 Z" fill="${colLight}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M 0 6 C -8.2 4.2 -8.2 -5.5 -1.6 -14.2 C -1.0 -5.5 -0.8 1.2 0 6 Z" fill="${colMain}" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round" />
+        <path d="M 0 6 C 8.2 4.2 8.2 -5.5 1.6 -14.2 C 1.0 -5.5 0.8 1.2 0 6 Z" fill="${colMain}" fill-opacity="0.88" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round" />
+        <path d="M -4.2 5.2 Q 0 8.2 4.2 5.2 L 2.2 2.6 Q 0 4.2 -2.2 2.6 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
+      </g>
+    `;
+
+    const drawLotusPod = (x, y, sc = 1, rotDeg = 0) => `
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+        <path d="M 0 6.5 C -2.8 5.4 -7.5 -0.6 -9.4 -5.0 L 9.4 -5.0 C 7.5 -0.6 2.8 5.4 0 6.5 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
+        <ellipse cx="0" cy="-5.2" rx="9.4" ry="3.5" fill="#CEDE82" stroke="${stroke}" stroke-width="1.65" />
+        <circle cx="-4.4" cy="-5.2" r="0.95" fill="#5D6E2E" /><circle cx="0" cy="-6.1" r="0.95" fill="#5D6E2E" /><circle cx="4.4" cy="-5.2" r="0.95" fill="#5D6E2E" /><circle cx="-2.0" cy="-4.1" r="0.9" fill="#5D6E2E" /><circle cx="2.2" cy="-4.1" r="0.9" fill="#5D6E2E" />
+      </g>
+    `;
+
+    const buildLotusPondStageMarkup = (st) => {
+      const openSpec = getPotOpeningSpec();
+      const sy = openSpec.y;
+      const dy = sy - 156;
+      const waterSurface = `
+        <ellipse cx="100" cy="${sy}" rx="${openSpec.rx.toFixed(1)}" ry="${openSpec.ry.toFixed(1)}" fill="#7BB5AE" opacity="0.88" />
+        <path d="M ${(100 - openSpec.rx * 0.58).toFixed(1)} ${(sy - 0.6).toFixed(1)} Q 96 ${(sy - 2.2).toFixed(1)} ${(100 + openSpec.rx * 0.48).toFixed(1)} ${(sy - 0.4).toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.2" stroke-linecap="round" />
+      `;
+      const ripple = (rxX) => `<ellipse cx="${rxX}" cy="156.2" rx="4.2" ry="1.2" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.0" />`;
+
+      let inner = '';
+      if (st === 1) {
+        inner = `
+          ${ripple(94)}${ripple(106)}
+          <path d="M 94 156.2 Q 89 141 86 128 M 106 156.2 Q 110 140 113 124" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
+          ${drawLotusPad(86, 126, 13.5, 6.0, -7, leaf, leaf2)}
+          ${drawLotusPad(113, 122, 11.2, 5.0, 9, leaf2, leaf)}
+        `;
+      } else if (st === 2) {
+        inner = `
+          ${ripple(91)}${ripple(100)}${ripple(109)}
+          <path d="M 91 156.2 Q 82 135 76 115 M 109 156.2 Q 117 137 123 119 M 100 156.2 Q 99 125 100 96" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLotusPad(76, 113, 17.5, 7.6, -8, leaf2, leaf)}
+          ${drawLotusPad(123, 117, 16.5, 7.2, 8, leaf, leaf2)}
+          ${dna.bloomStyle === 'lotus' ? drawLotusBud(100, 93, 0.88, 0, bloom, bloom2) : `<circle cx="100" cy="94" r="6.5" fill="${bloom}" stroke="${stroke}" stroke-width="2" />`}
+        `;
+      } else if (st === 3) {
+        inner = `
+          ${ripple(89)}${ripple(96)}${ripple(100)}${ripple(105)}${ripple(111)}
+          <path d="M 89 156.2 Q 77 129 69 104 M 111 156.2 Q 122 132 131 109 M 96 156.2 Q 90 144 85 134" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M 105 156.2 Q 113 120 118 85 M 100 156.2 Q 99 112 100 69" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          ${drawLotusPad(69, 102, 19.5, 8.5, -8, leaf2, leaf)}
+          ${drawLotusPad(131, 107, 18.5, 8.0, 9, leaf, leaf2)}
+          ${drawLotusPad(85, 132, 16.5, 7.0, -4, leaf, leaf2)}
+          ${dna.bloomStyle === 'lotus' ? drawLotusBud(118, 82, 0.84, 9, bloom2, bloom) : `<ellipse cx="118" cy="83" rx="6.2" ry="8.5" fill="${bloom2}" stroke="${stroke}" stroke-width="1.9" />`}
+          ${dna.bloomStyle === 'lotus' ? drawLotusBud(100, 65, 1.06, 0, bloom, bloom2) : `<ellipse cx="100" cy="66" rx="8.0" ry="11.0" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />`}
+        `;
+      } else {
+        inner = `
+          ${ripple(89)}${ripple(95)}${ripple(97)}${ripple(100)}${ripple(105)}${ripple(111)}
+          <!-- Floating baby coin lotus pad resting right on the water surface -->
+          ${dna.isCanonical || dna.leafStyle === 'lotus_pad' ? `<ellipse cx="114" cy="155.2" rx="8.2" ry="2.7" fill="${leaf2}" stroke="${stroke}" stroke-width="1.35" />` : ''}
+          <!-- Independent continuous petioles for all 3 peltate lotus pads -->
+          <path d="M 89 156.2 Q 76 126 66 98 M 111 156.2 Q 123 130 134 107 M 97 156.2 Q 90 144 84 134" fill="none" stroke="${leaf}" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M 89 156.2 Q 76 126 66 98 M 111 156.2 Q 123 130 134 107 M 97 156.2 Q 90 144 84 134" fill="none" stroke="${stroke}" stroke-width="2.05" stroke-linecap="round" />
+          ${drawLotusPad(66, 95, 21.0, 9.2, -8, leaf2, leaf)}
+          ${drawLotusPad(134, 104, 19.8, 8.6, 9, leaf, leaf2)}
+          <!-- Independent scapes for lotus seedpod, pointed lotus bud, and main Sacred Lotus -->
+          <path d="M 105 156.2 Q 113 118 119 83 M 95 156.2 Q 84 112 78 69 M 100 156.2 Q 98.5 106 100 57" fill="none" stroke="${leaf}" stroke-width="3.9" stroke-linecap="round" />
+          <path d="M 105 156.2 Q 113 118 119 83 M 95 156.2 Q 84 112 78 69 M 100 156.2 Q 98.5 106 100 57" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          ${drawLotusPad(84, 131.5, 17.8, 7.5, -4, leaf, leaf2)}
+          ${dna.isCanonical || dna.bloomStyle === 'lotus' ? drawLotusPod(119, 80, 0.92, 10) : drawBloom(119, 80, 0.72, 10, bloom2, bloom)}
+          ${dna.bloomStyle === 'lotus' ? drawLotusBud(78, 65, 1.0, -8, bloom, bloom2) : drawBloom(78, 66, 0.78, -10, bloom2, bloom)}
+          ${drawBloom(100, 50, 1.08, 0, bloom, bloom2)}
+        `;
+      }
+      return `${waterSurface}<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+    };
+
+    const drawHangingBellAt = (x, y, sc = 1, rotDeg = 0, c1 = bloom, c2 = bloom2) => {
+      if (dna.bloomStyle !== 'bell') {
+        return drawBloom(x, y + 4, sc * 0.84, rotDeg, c1, c2);
+      }
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${drawBellCorolla(0, 0, c1, c2)}</g>`;
+    };
+
+    const drawBellBudAt = (x, y, sc = 1, rotDeg = 0, c1 = bloom) => `
+      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+        <path d="M -3.5 -0.4 Q 0 -3.8 3.5 -0.4 L 2.2 1.8 L 0 0.6 L -2.2 1.8 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.35" stroke-linejoin="round" />
+        <path d="M -3.2 1.0 C -4.6 5.5 -4.2 10.5 0 12.2 C 4.2 10.5 4.6 5.5 3.2 1.0 Z" fill="${c1}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
+      </g>
+    `;
+
+    const buildBellArchStageMarkup = (st) => {
+      if (st === 1) {
+        return `
+          ${drawLeaf(96, 151, -38, 0.76, leaf2)}
+          ${drawLeaf(104, 151, 38, 0.76, leaf)}
+          <path d="M 100 152 Q 98 134 91 122" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawBellBudAt(91, 122, 0.74, 8, bloom)}
+        `;
+      }
+      if (st === 2) {
+        return `
+          ${drawLeaf(93, 152, -46, 0.94, leaf2)}
+          ${drawLeaf(107, 152, 46, 0.94, leaf)}
+          ${drawLeaf(100, 152, -12, 0.88, leaf)}
+          <path d="M 99 152 C 98 118 89 86 70 86 M 91 109 Q 83 109 81 116 M 70 86 Q 66 88 66 94" fill="none" stroke="${stroke}" stroke-width="2.7" stroke-linecap="round" />
+          ${drawBellBudAt(81, 116, 0.84, 6, bloom)}
+          ${drawBellBudAt(66, 94, 0.76, 10, bloom2)}
+        `;
+      }
+      if (st === 3) {
+        return `
+          ${drawLeaf(90, 152, -54, 1.06, leaf2)}
+          ${drawLeaf(110, 152, 54, 1.06, leaf2)}
+          ${drawLeaf(96, 152, -22, 1.08, leaf)}
+          ${drawLeaf(104, 152, 22, 1.04, leaf)}
+          <path d="M 98 152 C 97 108 85 62 56 64 M 102 152 C 104 122 113 86 134 88" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 88 96 Q 79 96 77 104 M 76 72 Q 67 72 65 80 M 56 64 Q 51 66 51 73 M 134 88 Q 138 90 138 97" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          ${drawHangingBellAt(77, 104, 0.78, 4, bloom, bloom2)}
+          ${drawBellBudAt(65, 80, 0.86, 8, bloom)}
+          ${drawBellBudAt(51, 73, 0.74, 12, bloom2)}
+          ${drawBellBudAt(138, 97, 0.80, -8, bloom)}
+        `;
+      }
+      return `
+        ${drawLeaf(88, 152, -58, 1.16, leaf2)}
+        ${drawLeaf(112, 152, 58, 1.16, leaf2)}
+        ${drawLeaf(95, 152, -26, 1.20, leaf)}
+        ${drawLeaf(105, 152, 26, 1.18, leaf)}
+        <!-- Two graceful arching raceme stalks + mathematically locked drooping pedicels -->
+        <path d="M 98 153 C 96 106 84 52 52 54 M 102 153 C 104 114 116 68 142 70" fill="none" stroke="${stroke}" stroke-width="3.0" stroke-linecap="round" />
+        <path d="M 89 95 Q 79 95 77 103 M 77 67 Q 67 67 65 75 M 52 54 Q 47 56 47 63 M 114 94 Q 123 94 125 102 M 142 70 Q 146 72 146 79" fill="none" stroke="${stroke}" stroke-width="2.25" stroke-linecap="round" />
+        ${drawHangingBellAt(77, 103, 0.92, 4, bloom, bloom2)}
+        ${drawHangingBellAt(65, 75, 0.84, 7, bloom, bloom2)}
+        ${drawHangingBellAt(47, 63, 0.70, 10, bloom, bloom2)}
+        ${drawHangingBellAt(125, 102, 0.88, -5, bloom, bloom2)}
+        ${drawHangingBellAt(146, 79, 0.74, -8, bloom, bloom2)}
+      `;
+    };
+
+    const isOverPotForm = isBonsaiForm || dna.form === 'sakura_tree' || dna.form === 'lotus_pond';
+
     // 5) Render growth stages 0..4 (all stages reflect the plant's unique DNA!)
     let plantMarkup = '';
     if (stage === 0) {
@@ -10281,6 +10631,15 @@
       `;
     } else if (isBonsaiForm) {
       plantMarkup = buildBonsaiStageMarkup(stage);
+      if (stage === 4) plantMarkup += drawAccent();
+    } else if (dna.form === 'sakura_tree') {
+      plantMarkup = buildSakuraTreeStageMarkup(stage);
+      if (stage === 4) plantMarkup += drawAccent();
+    } else if (dna.form === 'lotus_pond') {
+      plantMarkup = buildLotusPondStageMarkup(stage);
+      if (stage === 4) plantMarkup += drawAccent();
+    } else if (dna.form === 'bell_arch') {
+      plantMarkup = buildBellArchStageMarkup(stage);
       if (stage === 4) plantMarkup += drawAccent();
     } else if (stage === 1) {
       if (dna.form === 'cactus_family') {
@@ -10308,8 +10667,8 @@
       } else {
         plantMarkup = `
           <path d="M 100 150 Q ${100 + tilt * 0.6} 136 100 124" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
-          ${drawLeaf(100, 126, -54, 0.65, leaf)}
-          ${drawLeaf(100, 126, 54, 0.65, leaf2)}
+          ${drawLeaf(100, 124, -54, 0.65, leaf)}
+          ${drawLeaf(100, 124, 54, 0.65, leaf2)}
         `;
       }
     } else if (stage === 2) {
@@ -10322,6 +10681,7 @@
       } else if (dna.form === 'rosette') {
         const rLeaf = dna.isCanonical ? 'succulent' : dna.leafStyle;
         plantMarkup = `
+          <path d="M 100 148 L 100 116" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
           ${drawLeaf(98, 148, -68, 0.9, leaf2, rLeaf)}
           ${drawLeaf(102, 148, 68, 0.9, leaf2, rLeaf)}
           ${drawLeaf(100, 148, -32, 0.95, leaf, rLeaf)}
@@ -10330,11 +10690,14 @@
           <circle cx="100" cy="116" r="6" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
         `;
       } else {
+        const p1 = qBezPt(100, 150, 100 + tilt, 122, 100, 96, 0.32);
+        const p2 = qBezPt(100, 150, 100 + tilt, 122, 100, 96, 0.52);
+        const p3 = qBezPt(100, 150, 100 + tilt, 122, 100, 96, 0.76);
         plantMarkup = `
           <path d="M 100 150 Q ${100 + tilt} 122 100 96" fill="none" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" />
-          ${drawLeaf(99, 132, -62, 0.85, leaf)}
-          ${drawLeaf(101, 122, 60, 0.85, leaf2)}
-          ${drawLeaf(100, 108, -48, 0.78, leaf)}
+          ${drawLeaf(p1.x, p1.y, -62, 0.85, leaf)}
+          ${drawLeaf(p2.x, p2.y, 60, 0.85, leaf2)}
+          ${drawLeaf(p3.x, p3.y, -48, 0.78, leaf)}
           <circle cx="100" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
         `;
       }
@@ -10371,6 +10734,8 @@
         plantMarkup = `
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="#7A563C" stroke-width="7.5" stroke-linecap="round" />
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M 98 95 L 82 92 M 98 93 L 116 86 M 98 92 L 98 78" fill="none" stroke="#7A563C" stroke-width="4.2" stroke-linecap="round" />
+          <path d="M 98 95 L 82 92 M 98 93 L 116 86 M 98 92 L 98 78" fill="none" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round" />
           <ellipse cx="82" cy="92" rx="18" ry="12" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
           <ellipse cx="116" cy="86" rx="18" ry="12" fill="${leaf2}" stroke="${stroke}" stroke-width="2.2" />
           <circle cx="98" cy="78" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
@@ -10381,35 +10746,47 @@
           ${drawLeaf(110, 151, 54, 0.96, leaf2)}
           ${drawLeaf(96, 151, -24, 1.04, leaf)}
           ${drawLeaf(104, 151, 24, 1.04, leaf)}
-          <path d="M 100 150 Q 98 112 100 76 M 98 150 Q 82 118 76 92" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 100 150 Q 98 112 100 74 M 98 150 Q 82 118 76 90" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
           <ellipse cx="100" cy="72" rx="8.2" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
           <ellipse cx="76" cy="89" rx="6.5" ry="9.2" fill="${bloom2}" stroke="${stroke}" stroke-width="1.9" />
         `;
       } else {
+        const b1 = qBezPt(100, 150, 100 + tilt, 112, 100, 72, 0.31);
+        const b2 = qBezPt(100, 150, 100 + tilt, 112, 100, 72, 0.42);
+        const l1 = qBezPt(100, 150, 100 + tilt, 112, 100, 72, 0.20);
+        const l2 = qBezPt(100, 150, 100 + tilt, 112, 100, 72, 0.28);
+        const sl1 = qBezPt(b1.x, b1.y, 82, 110, 74, 94, 0.50);
+        const sl2 = qBezPt(b2.x, b2.y, 118, 102, 126, 86, 0.50);
         plantMarkup = `
           <path d="M 100 150 Q ${100 + tilt} 112 100 72" fill="none" stroke="${stroke}" stroke-width="3.3" stroke-linecap="round" />
-          <path d="M 100 126 Q 82 110 74 96" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
-          <path d="M 100 118 Q 118 102 126 88" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
-          ${drawLeaf(98, 134, -68, 0.92, leaf)}
-          ${drawLeaf(102, 128, 66, 0.92, leaf2)}
-          ${drawLeaf(85, 110, -56, 0.84, leaf2)}
-          ${drawLeaf(115, 102, 54, 0.84, leaf)}
+          <path d="M ${b1.x.toFixed(1)} ${b1.y.toFixed(1)} Q 82 110 74 94" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M ${b2.x.toFixed(1)} ${b2.y.toFixed(1)} Q 118 102 126 86" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLeaf(l1.x, l1.y, -68, 0.92, leaf)}
+          ${drawLeaf(l2.x, l2.y, 66, 0.92, leaf2)}
+          ${drawLeaf(sl1.x, sl1.y, -56, 0.84, leaf2)}
+          ${drawLeaf(sl2.x, sl2.y, 54, 0.84, leaf)}
           <ellipse cx="100" cy="69" rx="9.5" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
           <circle cx="74" cy="94" r="7" fill="${bloom2}" stroke="${stroke}" stroke-width="2" />
           <circle cx="126" cy="86" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
         `;
       }
     } else {
-      // Stage 4: Full Bloom — 17 distinct modular botanical architectures × 13 leaf styles × 16 bloom styles!
+      // Stage 4: Full Bloom — 20 distinct modular botanical architectures × 15 leaf styles × 16 bloom styles!
       if (dna.form === 'single_tall') {
         const cxTop = 100 + tilt * 0.9;
+        const ctrlX = 100 + tilt * 1.4;
+        const sb = qBezPt(100, 152, ctrlX, 105, cxTop, 58, 0.22);
+        const l1 = qBezPt(100, 152, ctrlX, 105, cxTop, 58, 0.18);
+        const l2 = qBezPt(100, 152, ctrlX, 105, cxTop, 58, 0.35);
+        const l3 = qBezPt(100, 152, ctrlX, 105, cxTop, 58, 0.56);
+        const l4 = qBezPt(100, 152, ctrlX, 105, cxTop, 58, 0.70);
         plantMarkup = `
-          <path d="M 100 152 Q ${100 + tilt * 1.4} 108 ${cxTop.toFixed(1)} 62" fill="none" stroke="${stroke}" stroke-width="3.8" stroke-linecap="round" />
-          <path d="M 100 132 Q 76 112 68 92" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
-          ${drawLeaf(98, 136, -68, 1.15, leaf)}
-          ${drawLeaf(102, 120, 64, 1.15, leaf2)}
-          ${drawLeaf(98, 100, -56, 0.95, leaf2)}
-          ${drawLeaf(102, 88, 52, 0.9, leaf)}
+          <path d="M 100 152 Q ${ctrlX.toFixed(1)} 105 ${cxTop.toFixed(1)} 58" fill="none" stroke="${stroke}" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M ${sb.x.toFixed(1)} ${sb.y.toFixed(1)} Q 76 112 68 88" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
+          ${drawLeaf(l1.x, l1.y, -68, 1.15, leaf)}
+          ${drawLeaf(l2.x, l2.y, 64, 1.15, leaf2)}
+          ${drawLeaf(l3.x, l3.y, -56, 0.95, leaf2)}
+          ${drawLeaf(l4.x, l4.y, 52, 0.90, leaf)}
           ${drawBloom(68, 88, 0.78, -18, bloom2, bloom)}
           ${drawBloom(cxTop, 58, 1.22, tilt * 0.6, bloom, bloom2)}
         `;
@@ -10417,25 +10794,26 @@
         plantMarkup = `
           <path d="M 98 152 C 88 112 68 78 68 58" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
           <path d="M 102 152 C 114 106 134 74 132 54" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-          ${drawLeaf(90, 128, -66, 1.05, leaf)}
-          ${drawLeaf(110, 124, 66, 1.05, leaf2)}
-          ${drawLeaf(78, 96, -54, 0.96, leaf2)}
-          ${drawLeaf(122, 92, 54, 0.96, leaf)}
-          ${drawLeaf(100, 146, -18, 0.85, leaf)}
+          <path d="M 100 152 Q 97 114 99 76" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          ${drawLeaf(89, 123, -66, 1.05, leaf)}
+          ${drawLeaf(111.5, 120, 66, 1.05, leaf2)}
+          ${drawLeaf(77.5, 93, -54, 0.96, leaf2)}
+          ${drawLeaf(124, 89, 54, 0.96, leaf)}
+          ${drawLeaf(100, 148, -18, 0.85, leaf)}
           ${drawBloom(68, 58, 0.98, -16, bloom, bloom2)}
           ${drawBloom(132, 54, 1.04, 16, bloom2, bloom)}
           ${drawBloom(99, 76, 0.82, 0, bloom, bloom2)}
         `;
       } else if (dna.form === 'bouquet') {
         plantMarkup = `
-          <path d="M 100 152 Q 98 104 100 58" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M 96 152 Q 74 114 64 78" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
-          <path d="M 104 152 Q 126 112 136 76" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
-          <path d="M 98 152 Q 86 118 82 96" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
-          ${drawLeaf(92, 146, -54, 1.12, leaf)}
-          ${drawLeaf(108, 146, 54, 1.12, leaf2)}
-          ${drawLeaf(82, 122, -68, 0.92, leaf2)}
-          ${drawLeaf(118, 120, 68, 0.92, leaf)}
+          <path d="M 100 152 Q 98 104 100 54" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 96 152 Q 74 114 64 76" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 104 152 Q 126 112 136 74" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <path d="M 98 152 Q 86 118 82 94" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+          ${drawLeaf(93, 146, -54, 1.12, leaf)}
+          ${drawLeaf(107, 146, 54, 1.12, leaf2)}
+          ${drawLeaf(80.5, 122, -68, 0.92, leaf2)}
+          ${drawLeaf(119.5, 120, 68, 0.92, leaf)}
           ${drawBloom(64, 76, 0.88, -18, bloom2, bloom)}
           ${drawBloom(136, 74, 0.88, 18, bloom2, bloom)}
           ${drawBloom(82, 94, 0.72, -8, bloom, bloom2)}
@@ -10443,13 +10821,13 @@
         `;
       } else if (dna.form === 'bushy') {
         plantMarkup = `
-          <path d="M 100 152 Q 98 110 100 66 M 100 140 Q 74 116 62 94 M 100 138 Q 126 114 138 92 M 100 124 Q 82 94 76 74 M 100 122 Q 118 92 124 72" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
-          ${drawLeaf(84, 138, -72, 1.12, leaf)}
-          ${drawLeaf(116, 138, 72, 1.12, leaf2)}
-          ${drawLeaf(72, 114, -56, 1.02, leaf2)}
-          ${drawLeaf(128, 112, 56, 1.02, leaf)}
-          ${drawLeaf(94, 102, -30, 0.95, leaf)}
-          ${drawLeaf(108, 100, 30, 0.95, leaf2)}
+          <path d="M 100 152 Q 99 106 100 56 M 100 140 Q 74 116 62 90 M 100 138 Q 126 114 138 88 M 100 124 Q 82 94 76 70 M 100 122 Q 118 92 124 68" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          ${drawLeaf(88.5, 129, -72, 1.12, leaf)}
+          ${drawLeaf(111.5, 127, 72, 1.12, leaf2)}
+          ${drawLeaf(77.5, 115, -56, 1.02, leaf2)}
+          ${drawLeaf(122.5, 113, 56, 1.02, leaf)}
+          ${drawLeaf(99.5, 102, -32, 0.95, leaf)}
+          ${drawLeaf(99.5, 98, 32, 0.95, leaf2)}
           ${drawBloom(62, 90, 0.78, -16, bloom2, bloom)}
           ${drawBloom(138, 88, 0.78, 16, bloom2, bloom)}
           ${drawBloom(76, 70, 0.84, -10, bloom, bloom2)}
@@ -10458,17 +10836,17 @@
         `;
       } else if (dna.form === 'weeping') {
         plantMarkup = `
-          <path d="M 100 152 C 92 106 72 64 58 84 C 48 100 50 134 52 162" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
-          <path d="M 100 152 C 108 104 128 62 142 82 C 152 98 150 132 148 164" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
-          <path d="M 100 152 Q 98 106 100 66" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
-          ${drawLeaf(66, 86, -135, 0.88, leaf)}
-          ${drawLeaf(54, 112, -160, 0.85, leaf2)}
-          ${drawLeaf(52, 140, -172, 0.80, leaf)}
-          ${drawLeaf(134, 84, 135, 0.88, leaf2)}
-          ${drawLeaf(146, 110, 160, 0.85, leaf)}
-          ${drawLeaf(148, 138, 172, 0.80, leaf2)}
-          ${drawLeaf(94, 112, -42, 0.9, leaf)}
-          ${drawLeaf(106, 106, 42, 0.9, leaf2)}
+          <path d="M 100 152 C 92 106 72 64 58 84 C 48 100 50 134 52 164" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M 100 152 C 108 104 128 62 142 82 C 152 98 150 132 148 166" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M 100 152 Q 98 106 100 58 M 74 82 Q 74 76 74 72 M 126 80 Q 126 74 126 70" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+          ${drawLeaf(66, 81, -135, 0.88, leaf)}
+          ${drawLeaf(51, 112, -160, 0.85, leaf2)}
+          ${drawLeaf(51, 140, -172, 0.80, leaf)}
+          ${drawLeaf(134, 79, 135, 0.88, leaf2)}
+          ${drawLeaf(149, 110, 160, 0.85, leaf)}
+          ${drawLeaf(149, 138, 172, 0.80, leaf2)}
+          ${drawLeaf(99, 112, -42, 0.9, leaf)}
+          ${drawLeaf(99.5, 106, 42, 0.9, leaf2)}
           ${drawBloom(52, 164, 0.72, -12, bloom2, bloom)}
           ${drawBloom(148, 166, 0.72, 12, bloom2, bloom)}
           ${drawBloom(74, 72, 0.82, -14, bloom, bloom2)}
@@ -10477,13 +10855,12 @@
         `;
       } else if (dna.form === 'spiral_vine') {
         plantMarkup = `
-          <path d="M 100 152 C 74 134 128 112 86 90 C 66 78 122 60 100 46" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M 86 116 C 68 112 66 98 76 100" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
-          <path d="M 112 80 C 130 76 132 62 122 64" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
-          ${drawLeaf(88, 132, -68, 1.0, leaf)}
-          ${drawLeaf(112, 114, 62, 1.0, leaf2)}
-          ${drawLeaf(82, 92, -58, 0.94, leaf2)}
-          ${drawLeaf(114, 72, 54, 0.92, leaf)}
+          <path d="M 100 152 C 74 134 128 112 86 90 C 66 78 122 60 100 48" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 86 90 C 73 94 68 102 74 100 M 100.3 63.6 C 114 60 120 62 124 66" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          ${drawLeaf(90.4, 136.6, -68, 1.0, leaf)}
+          ${drawLeaf(101.4, 115.4, 62, 1.0, leaf2)}
+          ${drawLeaf(83.5, 79.5, -58, 0.94, leaf2)}
+          ${drawLeaf(102.9, 56.6, 54, 0.92, leaf)}
           ${drawBloom(74, 100, 0.74, -20, bloom2, bloom)}
           ${drawBloom(124, 66, 0.76, 18, bloom2, bloom)}
           ${drawBloom(100, 48, 1.02, 0, bloom, bloom2)}
@@ -10495,7 +10872,7 @@
           ${drawLeaf(93, 152, -28, 1.28, leaf)}
           ${drawLeaf(107, 152, 28, 1.28, leaf)}
           ${drawLeaf(100, 152, -6, 1.24, leaf2)}
-          <path d="M 100 152 Q 99 102 100 54 M 96 152 Q 78 112 68 78 M 104 152 Q 122 110 132 74" fill="none" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" />
+          <path d="M 100 152 Q 99 102 100 50 M 96 152 Q 78 112 68 74 M 104 152 Q 122 110 132 70" fill="none" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" />
           ${drawBloom(68, 74, 0.82, -14, bloom, bloom2)}
           ${drawBloom(132, 70, 0.84, 14, bloom, bloom2)}
           ${drawBloom(100, 50, 1.06, 0, bloom, bloom2)}
@@ -10508,23 +10885,23 @@
           ${drawLeaf(110, 152, 46, 1.18, leaf)}
           ${drawLeaf(97, 152, -18, 1.08, leaf2)}
           ${drawLeaf(103, 152, 18, 1.08, leaf)}
-          <path d="M 99 150 Q 95 100 101 52 M 94 150 Q 74 112 66 74 M 106 150 Q 126 110 134 70" fill="none" stroke="${leaf}" stroke-width="4.4" stroke-linecap="round" />
-          <path d="M 99 150 Q 95 100 101 52 M 94 150 Q 74 112 66 74 M 106 150 Q 126 110 134 70" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M 99 150 Q 95 100 101 50 M 94 150 Q 74 112 66 72 M 106 150 Q 126 110 134 68" fill="none" stroke="${leaf}" stroke-width="4.4" stroke-linecap="round" />
+          <path d="M 99 150 Q 95 100 101 50 M 94 150 Q 74 112 66 72 M 106 150 Q 126 110 134 68" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
           ${drawBloom(66, 72, 0.84, -14, bloom, bloom2)}
           ${drawBloom(134, 68, 0.86, 14, bloom2, bloom)}
           ${drawBloom(101, 50, 1.12, 0, bloom, bloom2)}
         `;
       } else if (dna.form === 'rose_bush') {
         plantMarkup = `
-          <path d="M 100 152 C 98 118 99 84 100 54 M 99 138 C 82 118 70 96 66 74 M 101 134 C 118 114 130 92 134 70 M 99 108 Q 84 94 79 84" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 100 152 C 98 118 99 84 100 52 M 99 138 C 82 118 70 96 66 72 M 101 134 C 118 114 130 92 134 68 M 99 108 Q 84 94 78 81" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
           <!-- Delicate rose thorns -->
           <path d="M 99 124 L 94 121 L 99 119 M 101 98 L 106 95 L 101 93 M 81 114 L 76 113 L 79 109 M 120 110 L 125 109 L 122 105" fill="${stroke}" />
-          ${drawLeaf(92, 140, -64, 1.05, leaf)}
-          ${drawLeaf(108, 138, 64, 1.05, leaf2)}
-          ${drawLeaf(76, 108, -56, 0.96, leaf2)}
-          ${drawLeaf(124, 104, 56, 0.96, leaf)}
-          ${drawLeaf(97, 86, -46, 0.88, leaf)}
-          ${drawLeaf(104, 80, 46, 0.88, leaf2)}
+          ${drawLeaf(99, 138, -64, 1.05, leaf)}
+          ${drawLeaf(101, 134, 64, 1.05, leaf2)}
+          ${drawLeaf(77.5, 107, -56, 0.96, leaf2)}
+          ${drawLeaf(122.5, 103, 56, 0.96, leaf)}
+          ${drawLeaf(99, 86, -46, 0.88, leaf)}
+          ${drawLeaf(99.5, 80, 46, 0.88, leaf2)}
           ${drawBonsaiBud(78, 81, -18, bloom)}
           ${drawBloom(66, 72, 0.88, -14, bloom2, bloom)}
           ${drawBloom(134, 68, 0.88, 14, bloom, bloom2)}
@@ -10533,7 +10910,7 @@
       } else if (dna.form === 'rosette') {
         const rLeaf = dna.isCanonical ? 'succulent' : dna.leafStyle;
         plantMarkup = `
-          <path d="M 96 144 Q 80 100 72 68 M 104 144 Q 120 96 128 66" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M 96 146 Q 80 100 72 66 M 104 146 Q 120 96 128 64 M 100 148 L 100 128" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
           ${drawLeaf(92, 152, -78, 1.12, leaf2, rLeaf)}
           ${drawLeaf(108, 152, 78, 1.12, leaf2, rLeaf)}
           ${drawLeaf(94, 152, -48, 1.15, leaf, rLeaf)}
@@ -10553,9 +10930,9 @@
             <ellipse cx="72" cy="96" rx="15" ry="20" transform="rotate(-24 72 96)" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
             <ellipse cx="128" cy="94" rx="15" ry="20" transform="rotate(24 128 94)" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
             <ellipse cx="102" cy="76" rx="14" ry="18" fill="${leaf}" stroke="${stroke}" stroke-width="2.4" />
-            ${drawBloom(70, 74, 0.72, -16, bloom2, bloom)}
-            ${drawBloom(130, 72, 0.72, 16, bloom2, bloom)}
-            ${drawBloom(102, 56, 0.88, 0, bloom, bloom2)}
+            ${drawBloom(66, 77, 0.72, -16, bloom2, bloom)}
+            ${drawBloom(134, 75, 0.72, 16, bloom2, bloom)}
+            ${drawBloom(102, 58, 0.88, 0, bloom, bloom2)}
           `;
         } else if (variant === 1) {
           plantMarkup = `
@@ -10563,9 +10940,9 @@
             <circle cx="126" cy="130" r="17" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" />
             <circle cx="100" cy="116" r="28" fill="${leaf}" stroke="${stroke}" stroke-width="2.6" />
             <path d="M 100 88 L 100 144 M 86 92 Q 82 116 86 140 M 114 92 Q 118 116 114 140" fill="none" stroke="rgba(45,42,36,0.24)" stroke-width="1.7" stroke-dasharray="3 5" />
-            ${drawBloom(74, 108, 0.68, -14, bloom2, bloom)}
-            ${drawBloom(126, 109, 0.68, 14, bloom2, bloom)}
-            ${drawBloom(100, 84, 0.94, 0, bloom, bloom2)}
+            ${drawBloom(74, 112, 0.68, -14, bloom2, bloom)}
+            ${drawBloom(126, 113, 0.68, 14, bloom2, bloom)}
+            ${drawBloom(100, 88, 0.94, 0, bloom, bloom2)}
           `;
         } else {
           plantMarkup = `
@@ -10573,8 +10950,8 @@
             <path d="M 82 108 L 68 108 C 60 108 60 88 68 88 L 74 88 L 74 100 L 82 100" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
             <path d="M 118 98 L 132 98 C 140 98 140 76 132 76 L 126 76 L 126 90 L 118 90" fill="${leaf2}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
             <path d="M 94 74 L 94 144 M 106 74 L 106 144" stroke="rgba(45,42,36,0.26)" stroke-width="1.8" stroke-dasharray="4 5" stroke-linecap="round" />
-            ${drawBloom(95, 58, 0.84, -8, bloom, bloom2)}
-            ${drawBloom(112, 62, 0.64, 12, bloom2, bloom)}
+            ${drawBloom(95, 63, 0.84, -8, bloom, bloom2)}
+            ${drawBloom(109, 65, 0.64, 12, bloom2, bloom)}
           `;
         }
       } else if (dna.form === 'bamboo_stalks') {
@@ -10590,6 +10967,7 @@
           ${stalk(84, 68, leaf2)}
           ${stalk(116, 76, leaf2)}
           ${stalk(100, 52, leaf)}
+          <path d="M 82 88 Q 78 87 76 86 M 100 54 L 100 48" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
           ${drawLeaf(80, 82, -58, 0.92, leaf, bLeaf)}
           ${drawLeaf(86, 70, -28, 0.85, leaf2, bLeaf)}
           ${drawLeaf(120, 90, 58, 0.92, leaf, bLeaf)}
@@ -10603,42 +10981,28 @@
         const fLeaf = dna.isCanonical ? 'fern' : dna.leafStyle;
         const fScale = fLeaf === 'fern' ? 1 : 0.82;
         plantMarkup = `
+          <path d="M 100 148 Q 86 98 80 66 M 100 148 Q 116 96 122 64 M 100 148 Q 99 98 100 52" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
           ${drawLeaf(96, 148, -68, 1.35 * fScale, leaf2, fLeaf)}
           ${drawLeaf(104, 148, 68, 1.35 * fScale, leaf2, fLeaf)}
           ${drawLeaf(98, 148, -36, 1.48 * fScale, leaf, fLeaf)}
           ${drawLeaf(102, 148, 36, 1.48 * fScale, leaf, fLeaf)}
           ${drawLeaf(100, 148, 0, 1.56 * fScale, leaf2, fLeaf)}
-          <path d="M 100 148 Q 86 98 80 68 M 100 148 Q 116 96 122 66" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
           ${drawBloom(80, 66, 0.84, -14, bloom, bloom2)}
           ${drawBloom(122, 64, 0.84, 14, bloom2, bloom)}
           ${drawBloom(100, 52, 0.90, 0, bloom, bloom2)}
         `;
-      } else if (dna.form === 'umbrella_tree') {
-        plantMarkup = `
-          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
-          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
-          <path d="M 100 96 L 74 78 M 100 94 L 126 78" stroke="#855E42" stroke-width="4.5" stroke-linecap="round" />
-          ${drawLeaf(74, 80, -78, 1.1, leaf2)}
-          ${drawLeaf(126, 80, 78, 1.1, leaf2)}
-          ${drawLeaf(82, 74, -44, 1.15, leaf)}
-          ${drawLeaf(118, 74, 44, 1.15, leaf)}
-          ${drawLeaf(100, 72, -16, 1.12, leaf2)}
-          ${drawLeaf(100, 72, 16, 1.12, leaf)}
-          ${drawBloom(70, 62, 0.78, -14, bloom2, bloom)}
-          ${drawBloom(130, 62, 0.78, 14, bloom2, bloom)}
-          ${drawBloom(100, 48, 0.96, 0, bloom, bloom2)}
-        `;
       } else {
         plantMarkup = `
-          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
-          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 78" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
-          <path d="M 100 96 L 74 78 M 100 94 L 126 78" stroke="#855E42" stroke-width="4.5" stroke-linecap="round" />
-          ${drawLeaf(74, 80, -78, 1.1, leaf2)}
-          ${drawLeaf(126, 80, 78, 1.1, leaf2)}
-          ${drawLeaf(82, 74, -44, 1.15, leaf)}
-          ${drawLeaf(118, 74, 44, 1.15, leaf)}
-          ${drawLeaf(100, 72, -16, 1.12, leaf2)}
-          ${drawLeaf(100, 72, 16, 1.12, leaf)}
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 74" fill="none" stroke="#855E42" stroke-width="7.5" stroke-linecap="round" />
+          <path d="M 100 152 Q ${100 + tilt * 0.6} 114 100 74" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M 100 96 Q 82 82 70 62 M 100 94 Q 118 82 130 62 M 100 76 L 100 48" fill="none" stroke="${stroke}" stroke-width="5.2" stroke-linecap="round" />
+          <path d="M 100 96 Q 82 82 70 62 M 100 94 Q 118 82 130 62 M 100 76 L 100 48" fill="none" stroke="#855E42" stroke-width="2.6" stroke-linecap="round" />
+          ${drawLeaf(76, 76, -78, 1.08, leaf2)}
+          ${drawLeaf(124, 76, 78, 1.08, leaf2)}
+          ${drawLeaf(84, 74, -44, 1.12, leaf)}
+          ${drawLeaf(116, 74, 44, 1.12, leaf)}
+          ${drawLeaf(100, 72, -20, 1.10, leaf2)}
+          ${drawLeaf(100, 72, 20, 1.10, leaf)}
           ${drawBloom(70, 62, 0.78, -14, bloom2, bloom)}
           ${drawBloom(130, 62, 0.78, 14, bloom2, bloom)}
           ${drawBloom(100, 48, 0.96, 0, bloom, bloom2)}
@@ -10655,8 +11019,8 @@
       bodyContent = `${shadowMarkup}${potMarkup}`;
     } else if (layer === 'plant') {
       bodyContent = `${plantMarkup}`;
-    } else if ((isBonsaiForm && stage > 0) || dna.potShape === 'bonsai_tray') {
-      // Bonsai roots & any plant seeded in a mossy bonsai tray sit organically atop the moss mound
+    } else if ((isOverPotForm && stage > 0) || dna.potShape === 'bonsai_tray') {
+      // Bonsai, Sakura roots & Lotus water basin sit organically atop the pot opening / moss mound
       bodyContent = `${shadowMarkup}${potMarkup}${plantMarkup}`;
     } else {
       bodyContent = `${shadowMarkup}${plantMarkup}${potMarkup}`;
@@ -12090,17 +12454,17 @@
         potShape: 'round',
         potPattern: 'plain',
         potColor: '#8EA89C',
-        form: 'umbrella_tree',
-        leafStyle: 'round',
+        form: 'sakura_tree',
+        leafStyle: 'sakura_leaf',
         bloomStyle: 'sakura',
-        leafColor: '#5A9B57',
-        leafColor2: '#7FA688',
-        bloomColor: '#F6A6BC',
-        bloomColor2: '#FFE3EC',
+        leafColor: '#5B8F52',
+        leafColor2: '#82AD6B',
+        bloomColor: '#F7A8BE',
+        bloomColor2: '#FFE6EE',
         accent: 'none',
         seed: 50
       },
-      note: 'Năm cánh hồng phấn khẽ chẻ đôi ở đầu cánh, bung nở dịu dàng trên nhánh thân gỗ nâu trầm.',
+      note: 'Thân gỗ nâu trầm điểm vân ngang đặc trưng, vươn những nhánh mảnh mang từng chùm hoa năm cánh hồng phấn khẽ chẻ chữ V ở đầu cánh và nhị mảnh tỏa tia.',
       symbolism: 'Trân trọng khoảnh khắc hiện tại, vẻ đẹp mong manh thanh khiết và sự tái sinh đầy hy vọng.',
       funFact: 'Một cây anh đào chỉ nở rộ rực rỡ nhất trong khoảng 7 ngày mỗi năm, tạo nên truyền thống ngắm hoa "Hanami" hàng thế kỷ tại Nhật Bản.'
     },
@@ -12110,20 +12474,20 @@
       enName: 'Sacred Lotus · Nelumbo nucifera',
       dna: {
         isCanonical: true,
-        potShape: 'teacup',
+        potShape: 'footed',
         potPattern: 'plain',
-        potColor: '#B4C89E',
-        form: 'twin_arch',
-        leafStyle: 'round',
+        potColor: '#9BB7A4',
+        form: 'lotus_pond',
+        leafStyle: 'lotus_pad',
         bloomStyle: 'lotus',
-        leafColor: '#4E927E',
-        leafColor2: '#6FB59A',
-        bloomColor: '#F28DAE',
-        bloomColor2: '#FAD2E0',
+        leafColor: '#438A6E',
+        leafColor2: '#69AD8C',
+        bloomColor: '#F286AA',
+        bloomColor2: '#FCD4E2',
         accent: 'none',
         seed: 50
       },
-      note: 'Đài hoa hồng thanh tao xếp tầng hướng thẳng lên trời cao, giữ vẻ tinh khôi dù vươn mình từ bùn đất.',
+      note: 'Những tán lá sen tròn gợn sóng vươn cuống thẳng từ chậu gốm, nâng niu đóa sen hồng nhiều tầng cánh bầu nhọn ôm gương sen vàng, búp sen e ấp và đài sen xanh.',
       symbolism: 'Sự thanh tịnh của tâm hồn, nghị lực vượt nghịch cảnh và vẻ đẹp thuần khiết không vướng bận.',
       funFact: 'Lá và cánh sen có cấu trúc nano siêu kỵ nước ("hiệu ứng lá sen"), và hạt sen cổ đại hơn 1.300 năm tuổi vẫn có thể nảy mầm nở hoa!'
     },
@@ -12159,17 +12523,17 @@
         potShape: 'scallop',
         potPattern: 'plain',
         potColor: '#9BA9D4',
-        form: 'twin_arch',
+        form: 'bell_arch',
         leafStyle: 'heart',
         bloomStyle: 'bell',
-        leafColor: '#5A9B57',
-        leafColor2: '#74A84E',
+        leafColor: '#529457',
+        leafColor2: '#73AC62',
         bloomColor: '#74A6E8',
         bloomColor2: '#F6D365',
         accent: 'none',
         seed: 50
       },
-      note: 'Những chiếc chuông hoa xanh biếc rủ nhẹ trên cành cong mềm mại như đang ngân vang khúc nhạc trong gió.',
+      note: 'Những chiếc chuông hoa xanh biếc ba thùy rủ nhẹ từ cuống nhỏ trên cành cong mềm mại như đang ngân vang khúc nhạc trong gió.',
       symbolism: 'Lời cảm ơn dịu dàng, sự khiêm nhường, gắn kết bền chặt và những điều lành sắp gõ cửa.',
       funFact: 'Trong chuyện cổ tích châu Âu, hoa chuông rừng được tin là chiếc chuông nhỏ đánh thức các nàng tiên thức dậy mỗi buổi bình minh.'
     },
