@@ -1,11 +1,13 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V54';
+  const APP_VERSION = 'V55';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
+  const TODO_SCOPE_KEY = 'lams_todo_scope_v1';
+  const TODO_SCOPES = ['all', 'work', 'personal'];
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
@@ -204,6 +206,13 @@
     'Budget đã về 0': ['Ngân sách đã về 0', 'Budget reset to 0', '预算已归零'],
 
     // To-do
+    'all': ['tất cả', 'all', '全部'],
+    'work': ['công việc', 'work', '工作'],
+    'personal': ['cá nhân', 'personal', '个人'],
+    '→ work': ['→ công việc', '→ work', '→ 工作'],
+    '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
+    'Đã chuyển sang work': ['Đã chuyển sang công việc', 'Moved to work', '已移至工作'],
+    'Đã chuyển sang personal': ['Đã chuyển sang cá nhân', 'Moved to personal', '已移至个人'],
     'to-do': ['việc cần làm', 'to-do', '待办事项'],
     'to-all': ['tất cả', 'to-all', '全部'],
     'to-did': ['đã xong', 'to-did', '已完成'],
@@ -1614,6 +1623,10 @@
     budgetItems: loadBudgetItems(),
     todoItems: loadTodoItems(),
     dailyTemplates: loadDailyTemplates(),
+    todoScope: loadTodoScope(),
+    lastTodoAddScope: 'personal',
+    isHoldingTodoScope: false,
+    lastTodoScopeGestureEnd: 0,
     placeCats: loadPlaceCats(),
     places: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
@@ -1680,6 +1693,11 @@
     ledger: document.getElementById('ledger'),
     btnPlus: document.getElementById('btnPlus'),
     btnMinus: document.getElementById('btnMinus'),
+    btnTodoScope: document.getElementById('btnTodoScope'),
+    todoScopeLabel: document.getElementById('todoScopeLabel'),
+    todoScopeOverlay: document.getElementById('todoScopeOverlay'),
+    todoScopeGuideSvg: document.getElementById('todoScopeGuideSvg'),
+    todoScopeStage: document.getElementById('todoScopeStage'),
     btnAddTodo: document.getElementById('btnAddTodo'),
     todoFilterChipWrap: document.getElementById('todoFilterChipWrap'),
     btnClearTodoFilter: document.getElementById('btnClearTodoFilter'),
@@ -1790,12 +1808,43 @@
     try { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(state.budgetItems)); } catch {}
   }
 
+  function normalizeTodoScopeVal(val, allowAll = false) {
+    if (allowAll && val === 'all') return 'all';
+    return val === 'work' ? 'work' : 'personal';
+  }
+
+  function getTodoItemScope(item) {
+    return item && item.scope === 'work' ? 'work' : 'personal';
+  }
+
+  function matchesTodoScope(item, scopeFilter = state.todoScope) {
+    if (!scopeFilter || scopeFilter === 'all') return true;
+    return getTodoItemScope(item) === scopeFilter;
+  }
+
+  function loadTodoScope() {
+    try {
+      const raw = localStorage.getItem(TODO_SCOPE_KEY);
+      return TODO_SCOPES.includes(raw) ? raw : 'all';
+    } catch {
+      return 'all';
+    }
+  }
+
+  function saveTodoScope() {
+    try { localStorage.setItem(TODO_SCOPE_KEY, state.todoScope); } catch {}
+  }
+
   function loadTodoItems() {
     try {
       const raw = localStorage.getItem(TODO_STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map((item) => ({
+        ...item,
+        scope: normalizeTodoScopeVal(item?.scope, false)
+      }));
     } catch { return []; }
   }
 
@@ -1808,7 +1857,11 @@
       const raw = localStorage.getItem(TODO_DAILY_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map((tpl) => ({
+        ...tpl,
+        scope: normalizeTodoScopeVal(tpl?.scope, false)
+      }));
     } catch { return []; }
   }
 
@@ -1858,12 +1911,14 @@
 
     state.dailyTemplates.forEach((tpl) => {
       if (tpl.skipDateKey === todayKey) return;
-      const existsToday = state.todoItems.some((t) => t.dailyId === tpl.id && t.dateKey === todayKey);
-      if (!existsToday) {
+      const tplScope = getTodoItemScope(tpl);
+      const existingToday = state.todoItems.find((t) => t.dailyId === tpl.id && t.dateKey === todayKey);
+      if (!existingToday) {
         state.todoItems.unshift({
           id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           text: tpl.text,
           time: tpl.time || '',
+          scope: tplScope,
           done: false,
           doing: false,
           dateKey: todayKey,
@@ -1871,6 +1926,9 @@
           order: tpl.order ?? 0,
           dailyId: tpl.id
         });
+        changed = true;
+      } else if (existingToday.scope !== tplScope) {
+        existingToday.scope = tplScope;
         changed = true;
       }
     });
@@ -2309,7 +2367,7 @@
   }
 
   function openOverview() {
-    if (state.isOverviewOpen || isCardSplashActive) return;
+    if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope) return;
     if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
@@ -2456,8 +2514,8 @@
     let startY = null;
 
     const isAnyDragBlocking = () => (
-      state.isDraggingTodo || state.isDraggingPlace || state.isDraggingOverview ||
-      (Date.now() - Math.max(state.lastTodoDragEnd, state.lastPlaceDragEnd, state.lastOverviewDragEnd) < 300)
+      state.isDraggingTodo || state.isDraggingPlace || state.isDraggingOverview || state.isHoldingTodoScope ||
+      (Date.now() - Math.max(state.lastTodoDragEnd, state.lastTodoScopeGestureEnd, state.lastPlaceDragEnd, state.lastOverviewDragEnd) < 320)
     );
 
     const onStart = (x, y) => {
@@ -2592,20 +2650,34 @@
   }
 
   /* ==================== CARD 2: TO-DO ==================== */
-  function getTodayTodos() {
+  let todoScopeSwitchTimer = null;
+  let todoScopeLabelTimer = null;
+
+  function getTodayTodos(scopeFilter = state.todoScope) {
     const today = getTodayKey();
-    const list = state.todoItems.filter((t) => t.dateKey === today);
+    const list = state.todoItems.filter((t) => t.dateKey === today && matchesTodoScope(t, scopeFilter));
     const active = list.filter((t) => !t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const done = list.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     return [...active, ...done];
   }
 
   function normalizeTodayOrder(orderedIds) {
+    const today = getTodayKey();
+    const allToday = getTodayTodos('all');
+    const subsetSet = new Set(orderedIds);
+    const targetSlots = [];
+    allToday.forEach((it, idx) => {
+      if (subsetSet.has(it.id)) targetSlots.push(idx);
+    });
     const orderMap = new Map();
-    orderedIds.forEach((id, idx) => orderMap.set(id, idx));
+    allToday.forEach((it, idx) => orderMap.set(it.id, idx));
+    orderedIds.forEach((id, i) => {
+      if (i < targetSlots.length) orderMap.set(id, targetSlots[i]);
+    });
+
     let dailyChanged = false;
     state.todoItems.forEach((item) => {
-      if (orderMap.has(item.id)) {
+      if (item.dateKey === today && orderMap.has(item.id)) {
         item.order = orderMap.get(item.id);
         if (item.dailyId) {
           const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
@@ -2620,6 +2692,360 @@
     if (dailyChanged) saveDailyTemplates();
   }
 
+  function renderTodoScopeButton(animateLabel = false) {
+    const btn = els.btnTodoScope;
+    const lbl = els.todoScopeLabel;
+    if (!btn || !lbl) return;
+    const cur = TODO_SCOPES.includes(state.todoScope) ? state.todoScope : 'all';
+    btn.classList.remove('is-scope-all', 'is-scope-work', 'is-scope-personal');
+    btn.classList.add(`is-scope-${cur}`);
+
+    const nextText = tr(cur);
+    clearTimeout(todoScopeLabelTimer);
+    if (!animateLabel || lbl.textContent === nextText) {
+      lbl.classList.remove('is-morphing');
+      lbl.textContent = nextText;
+      return;
+    }
+
+    lbl.classList.add('is-morphing');
+    todoScopeLabelTimer = setTimeout(() => {
+      lbl.textContent = nextText;
+      requestAnimationFrame(() => lbl.classList.remove('is-morphing'));
+    }, 125);
+  }
+
+  function setTodoScope(nextScope, animateTransition = true) {
+    if (!TODO_SCOPES.includes(nextScope)) return;
+    const changed = state.todoScope !== nextScope;
+    state.todoScope = nextScope;
+    if (nextScope === 'work' || nextScope === 'personal') {
+      state.lastTodoAddScope = nextScope;
+    }
+    state.expandedTodoId = null;
+    saveTodoScope();
+    renderTodoScopeButton(changed && animateTransition);
+
+    if (!changed || !animateTransition || !els.todoList) {
+      renderTodos();
+      return;
+    }
+
+    clearTimeout(todoScopeSwitchTimer);
+    els.todoList.classList.add('is-scope-switching');
+    todoScopeSwitchTimer = setTimeout(() => {
+      renderTodos();
+      els.todoList.scrollTop = 0;
+      requestAnimationFrame(() => {
+        els.todoList.classList.remove('is-scope-switching');
+      });
+    }, 150);
+  }
+
+  function cycleTodoScope() {
+    const idx = TODO_SCOPES.indexOf(state.todoScope);
+    const next = TODO_SCOPES[(idx + 1 + TODO_SCOPES.length) % TODO_SCOPES.length];
+    setTodoScope(next, true);
+  }
+
+  function initTodoScopeSwitcher() {
+    const btn = els.btnTodoScope;
+    const overlay = els.todoScopeOverlay;
+    const guideSvg = els.todoScopeGuideSvg;
+    if (!btn || !overlay) return;
+
+    const boxEls = Array.from(overlay.querySelectorAll('.todo-scope-box'));
+    let holdTimer = null;
+    let closeOverlayTimer = null;
+    let session = null;
+    let lastTouchEndAt = 0;
+
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    function renderTetherSvg(anchorX, anchorY, tipX, tipY, hasTarget) {
+      if (!guideSvg) return;
+      if (tipX === null || tipY === null) {
+        guideSvg.innerHTML = `
+          <circle cx="${anchorX}" cy="${anchorY}" r="3.5" fill="rgba(41, 35, 22, 0.24)" />
+        `;
+        return;
+      }
+      const tipFill = hasTarget ? '#D4A017' : 'rgba(41, 35, 22, 0.34)';
+      guideSvg.innerHTML = `
+        <line x1="${anchorX}" y1="${anchorY}" x2="${tipX}" y2="${tipY}" stroke="rgba(41, 35, 22, 0.24)" stroke-width="1.8" stroke-dasharray="3.5 4.5" stroke-linecap="round" />
+        <circle cx="${anchorX}" cy="${anchorY}" r="3.2" fill="rgba(41, 35, 22, 0.26)" />
+        <circle cx="${tipX}" cy="${tipY}" r="4.8" fill="${tipFill}" />
+      `;
+    }
+
+    function enterHoldPicker() {
+      if (!session || session.mode === 'holding') return;
+      clearHoldTimer();
+      if (closeOverlayTimer) {
+        clearTimeout(closeOverlayTimer);
+        closeOverlayTimer = null;
+      }
+
+      session.mode = 'holding';
+      session.targetedScope = null;
+      state.isHoldingTodoScope = true;
+
+      btn.classList.remove('is-pressing');
+      btn.classList.add('is-hold-active');
+
+      const r = btn.getBoundingClientRect();
+      const anchorX = Math.round(r.left + r.width / 2);
+      const anchorY = Math.round(r.top + r.height / 2);
+      const vw = window.innerWidth || 390;
+      const spreadX = Math.max(88, Math.min(114, Math.round((vw - 116) / 2)));
+      const sideDropY = 82;
+      const centerDropY = 118;
+
+      const offsetByScope = {
+        all:      { dx: -spreadX, dy: sideDropY },
+        work:     { dx: 0,        dy: centerDropY },
+        personal: { dx: spreadX,  dy: sideDropY }
+      };
+
+      overlay.style.setProperty('--anchor-x', `${anchorX}px`);
+      overlay.style.setProperty('--anchor-y', `${anchorY}px`);
+
+      session.anchorX = anchorX;
+      session.anchorY = anchorY;
+      session.boxesMeta = boxEls.map((el) => {
+        const key = el.dataset.scopeBox;
+        const off = offsetByScope[key] || { dx: 0, dy: centerDropY };
+        const len = Math.hypot(off.dx, off.dy) || 1;
+        const txtEl = el.querySelector('.todo-scope-box-text');
+        if (txtEl) txtEl.textContent = tr(key);
+        el.style.setProperty('--tx', `${off.dx}px`);
+        el.style.setProperty('--ty', `${off.dy}px`);
+        el.style.setProperty('--mx', '0px');
+        el.style.setProperty('--my', '0px');
+        el.classList.toggle('is-current', key === state.todoScope);
+        el.classList.remove('is-targeted', 'is-dimmed');
+        return {
+          el,
+          key,
+          dx: off.dx,
+          dy: off.dy,
+          cx: anchorX + off.dx,
+          cy: anchorY + off.dy,
+          ux: off.dx / len,
+          uy: off.dy / len
+        };
+      });
+
+      renderTetherSvg(anchorX, anchorY, null, null, false);
+
+      overlay.classList.remove('is-gone', 'is-closing', 'is-dragging');
+      void overlay.offsetWidth;
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+
+      if (navigator.vibrate) navigator.vibrate(14);
+    }
+
+    function updateHoldDrag(clientX, clientY) {
+      if (!session || session.mode !== 'holding') return;
+      session.lastX = clientX;
+      session.lastY = clientY;
+
+      const vx = clientX - session.startX;
+      const vy = clientY - session.startY;
+      const dist = Math.hypot(vx, vy);
+      const DEADZONE = 16;
+
+      let nextTarget = null;
+      if (dist >= DEADZONE && !(vy < -38 && Math.abs(vx) < 42)) {
+        overlay.classList.add('is-dragging');
+        const nx = vx / dist;
+        const ny = vy / dist;
+        let bestScore = -Infinity;
+
+        session.boxesMeta.forEach((b) => {
+          const dirScore = nx * b.ux + ny * b.uy;
+          const boxDist = Math.hypot(clientX - b.cx, clientY - b.cy);
+          const proxBonus = Math.max(0, 1 - boxDist / 110) * 0.45;
+          const score = dirScore + proxBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            nextTarget = b.key;
+          }
+        });
+
+        const clampDist = Math.min(dist, 128);
+        const tipX = Math.round(session.anchorX + nx * clampDist);
+        const tipY = Math.round(session.anchorY + ny * clampDist);
+        renderTetherSvg(session.anchorX, session.anchorY, tipX, tipY, Boolean(nextTarget));
+      } else {
+        renderTetherSvg(session.anchorX, session.anchorY, null, null, false);
+      }
+
+      if (nextTarget !== session.targetedScope) {
+        session.targetedScope = nextTarget;
+        if (nextTarget && navigator.vibrate) navigator.vibrate(8);
+      }
+
+      session.boxesMeta.forEach((b) => {
+        const isHit = b.key === nextTarget;
+        b.el.classList.toggle('is-targeted', isHit);
+        b.el.classList.toggle('is-dimmed', Boolean(nextTarget) && !isHit);
+        if (isHit) {
+          const pullX = Math.max(-7, Math.min(7, (clientX - b.cx) * 0.08));
+          const pullY = Math.max(-7, Math.min(7, (clientY - b.cy) * 0.08));
+          b.el.style.setProperty('--mx', `${pullX.toFixed(1)}px`);
+          b.el.style.setProperty('--my', `${pullY.toFixed(1)}px`);
+        } else {
+          b.el.style.setProperty('--mx', '0px');
+          b.el.style.setProperty('--my', '0px');
+        }
+      });
+    }
+
+    function finishSession(isCancel = false) {
+      if (!session) return;
+      const s = session;
+      session = null;
+      clearHoldTimer();
+      btn.classList.remove('is-pressing', 'is-hold-active');
+
+      if (s.mode === 'pending') {
+        const moved = Math.hypot(s.lastX - s.startX, s.lastY - s.startY);
+        if (!isCancel && moved < 18) {
+          cycleTodoScope();
+        }
+        return;
+      }
+
+      const chosen = !isCancel ? s.targetedScope : null;
+      state.isHoldingTodoScope = false;
+      state.lastTodoScopeGestureEnd = Date.now();
+
+      overlay.classList.remove('is-dragging');
+      overlay.classList.add('is-closing');
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+
+      if (chosen && chosen !== state.todoScope) {
+        if (navigator.vibrate) navigator.vibrate(12);
+        setTodoScope(chosen, true);
+      }
+
+      closeOverlayTimer = setTimeout(() => {
+        closeOverlayTimer = null;
+        if (!state.isHoldingTodoScope) {
+          overlay.classList.add('is-gone');
+          overlay.classList.remove('is-closing');
+          boxEls.forEach((el) => el.classList.remove('is-targeted', 'is-dimmed', 'is-current'));
+        }
+      }, 220);
+    }
+
+    function beginSession(x, y, pointerType) {
+      if (session) return;
+      session = {
+        pointerType,
+        mode: 'pending',
+        startX: x,
+        startY: y,
+        lastX: x,
+        lastY: y,
+        startTime: Date.now(),
+        targetedScope: null,
+        anchorX: 0,
+        anchorY: 0,
+        boxesMeta: []
+      };
+      btn.classList.add('is-pressing');
+      clearHoldTimer();
+      holdTimer = setTimeout(() => {
+        enterHoldPicker();
+      }, 240);
+    }
+
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    btn.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      e.stopPropagation();
+      const t = e.touches[0];
+      beginSession(t.clientX, t.clientY, 'touch');
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!session || session.pointerType !== 'touch') return;
+      if (e.touches.length !== 1) {
+        finishSession(true);
+        return;
+      }
+      const t = e.touches[0];
+      session.lastX = t.clientX;
+      session.lastY = t.clientY;
+      if (session.mode === 'pending') {
+        const dist = Math.hypot(t.clientX - session.startX, t.clientY - session.startY);
+        if (dist >= 20 && (Date.now() - session.startTime) >= 75) {
+          enterHoldPicker();
+          updateHoldDrag(t.clientX, t.clientY);
+        }
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      updateHoldDrag(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (!session || session.pointerType !== 'touch') return;
+      lastTouchEndAt = Date.now();
+      finishSession(false);
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      if (!session || session.pointerType !== 'touch') return;
+      lastTouchEndAt = Date.now();
+      finishSession(true);
+    }, { passive: true });
+
+    btn.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || (Date.now() - lastTouchEndAt < 450)) return;
+      e.stopPropagation();
+      beginSession(e.clientX, e.clientY, 'mouse');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!session || session.pointerType !== 'mouse') return;
+      session.lastX = e.clientX;
+      session.lastY = e.clientY;
+      if (session.mode === 'pending') {
+        const dist = Math.hypot(e.clientX - session.startX, e.clientY - session.startY);
+        if (dist >= 20 && (Date.now() - session.startTime) >= 75) {
+          enterHoldPicker();
+          updateHoldDrag(e.clientX, e.clientY);
+        }
+        return;
+      }
+      e.preventDefault();
+      updateHoldDrag(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!session || session.pointerType !== 'mouse') return;
+      finishSession(false);
+    });
+
+    btn.addEventListener('click', (e) => {
+      // Only handle keyboard activation (Enter / Space where detail === 0)
+      if (e.detail === 0) {
+        cycleTodoScope();
+      }
+    });
+  }
+
   function updateTodoOverflowMask() {
     const el = els.todoList;
     const overflows = el.scrollHeight > el.clientHeight + 8;
@@ -2629,14 +3055,16 @@
 
   function renderTodos() {
     ensureDailyTodosForToday();
+    renderTodoScopeButton(false);
     els.todoFilterChipWrap.classList.toggle('is-hidden', !state.todoFilterDoneOnly);
     const todayItems = getTodayTodos();
     const visible = state.todoFilterDoneOnly ? todayItems.filter((t) => t.done) : todayItems;
+    const showScopeTag = state.todoScope === 'all';
 
     if (visible.length === 0) {
       els.todoList.innerHTML = '';
       els.todoList.classList.remove('has-overflow');
-      if (state.activeCard === 1) updateBottomStamp();
+      if (CARDS[state.activeCard]?.id === 'todo') updateBottomStamp();
       return;
     }
 
@@ -2644,7 +3072,9 @@
       const isExpanded = state.expandedTodoId === item.id;
       const isDoing = Boolean(item.doing && !item.done);
       const isDaily = Boolean(item.dailyId);
-      const hasMeta = Boolean(item.time || isDaily);
+      const itemScope = getTodoItemScope(item);
+      const flipTarget = itemScope === 'work' ? 'personal' : 'work';
+      const hasMeta = Boolean(showScopeTag || item.time || isDaily);
       return `
         <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${item.done ? 'done' : 'active'}">
           <div class="todo-card-main">
@@ -2652,6 +3082,7 @@
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
               ${hasMeta ? `
                 <div class="todo-card-meta">
+                  ${showScopeTag ? `<span class="todo-scope-tag is-${itemScope}">${itemScope}</span>` : ''}
                   ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
                   ${isDaily ? `<span class="todo-daily-tag">daily</span>` : ''}
                 </div>
@@ -2666,6 +3097,7 @@
               <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
               <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
               <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
+              <button type="button" class="todo-opt-btn" data-todo-opt="toggle-scope" data-todo-id="${item.id}">→ ${flipTarget}</button>
               <button type="button" class="todo-opt-btn is-delete" data-todo-opt="delete" data-todo-id="${item.id}">xóa</button>
             </div>
           ` : ''}
@@ -2683,7 +3115,7 @@
         if (item.done) item.doing = false;
         item.completedAt = item.done ? new Date().toISOString() : null;
         if (item.done) {
-          const maxOrder = getTodayTodos().reduce((m, x) => Math.max(m, x.order ?? 0), 0);
+          const maxOrder = getTodayTodos('all').reduce((m, x) => Math.max(m, x.order ?? 0), 0);
           item.order = maxOrder + 1;
         }
         saveTodoItems();
@@ -2736,6 +3168,7 @@
               id: dailyId,
               text: item.text,
               time: item.time || '',
+              scope: getTodoItemScope(item),
               order: item.order ?? 0,
               skipDateKey: null
             });
@@ -2745,6 +3178,20 @@
             renderTodos();
             showToast('Đã bật daily');
           }
+        } else if (opt === 'toggle-scope') {
+          const nextScope = getTodoItemScope(item) === 'work' ? 'personal' : 'work';
+          item.scope = nextScope;
+          if (item.dailyId) {
+            const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+            if (tpl) {
+              tpl.scope = nextScope;
+              saveDailyTemplates();
+            }
+          }
+          state.expandedTodoId = null;
+          saveTodoItems();
+          renderTodos();
+          showToast(nextScope === 'work' ? 'Đã chuyển sang work' : 'Đã chuyển sang personal');
         } else if (opt === 'tomorrow') {
           const todayKey = getTodayKey();
           const tomorrowKey = getTomorrowKey();
@@ -2779,7 +3226,7 @@
       });
     });
 
-    if (state.activeCard === 1) updateBottomStamp();
+    if (CARDS[state.activeCard]?.id === 'todo') updateBottomStamp();
     requestAnimationFrame(updateTodoOverflowMask);
   }
 
@@ -3627,9 +4074,16 @@
     } else if (mode === 'add-todo') {
       const targetDateKey = (payload && payload.dateKey) ? payload.dateKey : getTodayKey();
       const isCustomDate = targetDateKey !== getTodayKey();
+      const defaultScope = (payload && (payload.scope === 'work' || payload.scope === 'personal'))
+        ? payload.scope
+        : (state.todoScope === 'work' || state.todoScope === 'personal' ? state.todoScope : (state.lastTodoAddScope || 'personal'));
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(targetDateKey)}</div>` : ''}
         <input id="todoInput" class="field-todo" type="text" placeholder="to-do" autocomplete="off" />
+        <div class="todo-scope-pick-row">
+          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">work</button>
+          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
+        </div>
         <div class="time-row">
           <span class="time-label">bắt đầu (tùy chọn)</span>
           <input id="todoTimeInput" class="field-time" type="time" />
@@ -3639,7 +4093,7 @@
           <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Thêm to-do">${ICON_PLUS}</button>
         </div>
       `;
-      bindAddTodoSheetEvents(targetDateKey);
+      bindAddTodoSheetEvents(targetDateKey, defaultScope);
     } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
@@ -4367,6 +4821,7 @@
         budgetItems: state.budgetItems,
         todoItems: state.todoItems,
         dailyTemplates: state.dailyTemplates,
+        todoScope: state.todoScope,
         cardOrder: CARDS.map((c) => c.id),
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
@@ -4465,13 +4920,24 @@
     }
 
     if (Array.isArray(data.todoItems)) {
-      state.todoItems = data.todoItems;
+      state.todoItems = data.todoItems.map((item) => ({
+        ...item,
+        scope: normalizeTodoScopeVal(item?.scope, false)
+      }));
       saveTodoItems();
     }
 
     if (Array.isArray(data.dailyTemplates)) {
-      state.dailyTemplates = data.dailyTemplates;
+      state.dailyTemplates = data.dailyTemplates.map((tpl) => ({
+        ...tpl,
+        scope: normalizeTodoScopeVal(tpl?.scope, false)
+      }));
       saveDailyTemplates();
+    }
+
+    if (TODO_SCOPES.includes(data.todoScope)) {
+      state.todoScope = data.todoScope;
+      saveTodoScope();
     }
 
     if (data.placeCats && typeof data.placeCats === 'object') {
@@ -4837,9 +5303,19 @@
   }
 
   /* --- To-do Add Sheet Events --- */
-  function bindAddTodoSheetEvents(targetDateKey = getTodayKey()) {
+  function bindAddTodoSheetEvents(targetDateKey = getTodayKey(), initialScope = 'personal') {
     const todoInput = document.getElementById('todoInput');
     const timeInput = document.getElementById('todoTimeInput');
+    let pickedScope = normalizeTodoScopeVal(initialScope, false);
+
+    els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pickedScope = normalizeTodoScopeVal(btn.dataset.pickTodoScope, false);
+        els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((b) => {
+          b.classList.toggle('is-selected', b.dataset.pickTodoScope === pickedScope);
+        });
+      });
+    });
 
     const save = () => {
       const text = todoInput.value.trim();
@@ -4847,9 +5323,10 @@
       const dayItems = state.todoItems.filter((t) => t.dateKey === targetDateKey && !t.done);
       const minOrder = dayItems.reduce((m, t) => Math.min(m, t.order ?? 0), 0);
 
+      state.lastTodoAddScope = pickedScope;
       state.todoItems.unshift({
         id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        text, time: timeInput.value || '', done: false, doing: false, dailyId: null,
+        text, time: timeInput.value || '', scope: pickedScope, done: false, doing: false, dailyId: null,
         dateKey: targetDateKey, completedAt: null, order: minOrder - 1
       });
       if (targetDateKey === getTodayKey()) state.todoFilterDoneOnly = false;
@@ -6937,7 +7414,8 @@
       </div>
     `;
 
-    if (state.todoItems.length === 0) {
+    const scopedTodos = state.todoItems.filter((item) => matchesTodoScope(item, state.todoScope));
+    if (scopedTodos.length === 0) {
       els.modalBody.innerHTML = `${tabsHtml}<div class="stats-empty">chưa có dữ liệu</div>`;
       bindTodoStatsRangeTabs();
       return;
@@ -6945,7 +7423,7 @@
 
     const todayKey = getTodayKey();
     const buckets = new Map();
-    state.todoItems.forEach((item) => {
+    scopedTodos.forEach((item) => {
       const dk = item.dateKey || todayKey;
       if (dk > todayKey) return;
       let bucketKey = dk;
@@ -6995,7 +7473,7 @@
 
     let countToday = 0, countYesterday = 0, countWeek = 0, countMonth = 0, countYear = 0;
     state.todoItems.forEach((item) => {
-      if (!item.done) return;
+      if (!item.done || !matchesTodoScope(item, state.todoScope)) return;
       const dk = item.dateKey || todayKey;
       const dt = parseDateKeyLocal(dk);
       if (dk === todayKey) countToday += 1;
@@ -7045,10 +7523,11 @@
     const m = state.planMonth; // 0-11
     const selKey = state.planSelectedDate;
 
-    // Collect count of todos per dateKey and per YYYY-MM
+    // Collect count of todos per dateKey and per YYYY-MM (scoped to active view)
     const dayCounts = new Map();
     const monthCounts = new Map();
     state.todoItems.forEach((t) => {
+      if (!matchesTodoScope(t, state.todoScope)) return;
       const dk = t.dateKey || todayKey;
       dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
       const mk = dk.slice(0, 7);
@@ -7114,26 +7593,30 @@
     }
 
     // Selected day's to-dos (+ daily preview for future dates)
+    const showScopeTag = state.todoScope === 'all';
     const savedForDay = state.todoItems
-      .filter((t) => t.dateKey === selKey)
+      .filter((t) => t.dateKey === selKey && matchesTodoScope(t, state.todoScope))
       .sort((a, b) => (a.done === b.done ? (a.order ?? 0) - (b.order ?? 0) : (a.done ? 1 : -1)));
 
     const futureDailyPreviews = selKey > todayKey
-      ? state.dailyTemplates.filter((tpl) => !savedForDay.some((t) => t.dailyId === tpl.id))
+      ? state.dailyTemplates.filter((tpl) => matchesTodoScope(tpl, state.todoScope) && !savedForDay.some((t) => t.dailyId === tpl.id))
       : [];
 
     const dayTag = selKey === todayKey ? 'hôm nay' : (selKey === tomorrowKey ? 'ngày mai' : '');
 
     const rowsHtml = [
-      ...savedForDay.map((item) => `
+      ...savedForDay.map((item) => {
+        const itemScope = getTodoItemScope(item);
+        return `
         <div class="plan-todo-row ${item.done ? 'is-done' : ''} ${item.doing && !item.done ? 'is-doing' : ''}">
           <button type="button" class="todo-check-btn" data-plan-check="${item.id}" aria-label="Hoàn thành">
             <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
           </button>
           <div class="plan-todo-info">
             <div class="plan-todo-text">${escapeHtml(item.text)}</div>
-            ${(item.time || item.dailyId) ? `
+            ${(showScopeTag || item.time || item.dailyId) ? `
               <div class="todo-card-meta">
+                ${showScopeTag ? `<span class="todo-scope-tag is-${itemScope}">${itemScope}</span>` : ''}
                 ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
                 ${item.dailyId ? `<span class="todo-daily-tag">daily</span>` : ''}
               </div>
@@ -7141,18 +7624,23 @@
           </div>
           <button type="button" class="plan-todo-del" data-plan-del="${item.id}">xóa</button>
         </div>
-      `),
-      ...futureDailyPreviews.map((tpl) => `
+      `;
+      }),
+      ...futureDailyPreviews.map((tpl) => {
+        const tplScope = getTodoItemScope(tpl);
+        return `
         <div class="plan-todo-row is-daily-preview">
           <div class="plan-todo-info">
             <div class="plan-todo-text">${escapeHtml(tpl.text)}</div>
             <div class="todo-card-meta">
+              ${showScopeTag ? `<span class="todo-scope-tag is-${tplScope}">${tplScope}</span>` : ''}
               ${tpl.time ? `<span class="todo-card-time">${escapeHtml(tpl.time)}</span>` : ''}
               <span class="todo-daily-tag">daily</span>
             </div>
           </div>
         </div>
-      `)
+      `;
+      })
     ].join('');
 
     els.modalBody.innerHTML = `
@@ -11837,6 +12325,7 @@
   applyStaticDomLanguage();
   bindCardSwipe();
   bindGlobalPinchGesture();
+  initTodoScopeSwitcher();
   initTodoDragEngine();
   initPlacesAndOverviewDrag();
   let initialCardIdx = 0;

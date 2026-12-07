@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=54" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=54" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=54" />
+  <link rel="manifest" href="./manifest.json?v=55" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=55" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=55" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=54" />
+  <link rel="stylesheet" href="./styles.css?v=55" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -96,6 +96,12 @@
       <section id="cardTodo" class="card-pane is-hidden-right" data-card-index="1" aria-label="To-do">
         <div class="hero">
           <h1 class="hero-title is-todo-title">To-do</h1>
+
+          <div class="todo-scope-wrap">
+            <button id="btnTodoScope" type="button" class="todo-scope-btn is-scope-all" aria-label="Chuyển giao diện To-do">
+              <span id="todoScopeLabel" class="todo-scope-label">all</span>
+            </button>
+          </div>
 
           <div class="todo-add-wrap">
             <button id="btnAddTodo" type="button" class="tactile-circle-btn" aria-label="Thêm to-do">
@@ -378,7 +384,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V54</div>
+      <div id="appVersionTag" class="overview-version">V55</div>
       <div class="overview-footer-btns">
         <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -463,9 +469,26 @@
     <button type="button" id="btnSoulRemindClose" class="soul-remind-close" aria-label="Đóng">×</button>
   </div>
 
+  <!-- To-do Hold-and-Drag Scope Switcher Overlay (3 Floating Text Boxes) -->
+  <div id="todoScopeOverlay" class="todo-scope-overlay is-gone" aria-hidden="true">
+    <div class="todo-scope-veil" aria-hidden="true"></div>
+    <svg id="todoScopeGuideSvg" class="todo-scope-guide-svg" aria-hidden="true"></svg>
+    <div id="todoScopeStage" class="todo-scope-stage">
+      <div class="todo-scope-box" data-scope-box="all">
+        <span class="todo-scope-box-text">all</span>
+      </div>
+      <div class="todo-scope-box" data-scope-box="work">
+        <span class="todo-scope-box-text">work</span>
+      </div>
+      <div class="todo-scope-box" data-scope-box="personal">
+        <span class="todo-scope-box-text">personal</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=54"></script>
+  <script src="./app.js?v=55"></script>
 </body>
 </html>

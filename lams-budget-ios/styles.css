@@ -467,7 +467,230 @@ body.no-bg-transition .bg-layer {
 }
 
 /* ==================== CARD 2: TO-DO ==================== */
+.todo-scope-wrap {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.todo-scope-btn {
+  min-width: 90px;
+  height: 30px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: #FFFDF4;
+  border: 1px solid rgba(112, 92, 38, 0.14);
+  box-shadow: 0 4px 12px rgba(112, 92, 38, 0.065), inset 0 1px 0 #FFFFFF;
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.22s ease,
+              border-color 0.22s ease,
+              color 0.22s ease,
+              box-shadow 0.22s ease;
+}
+
+.todo-scope-btn.is-scope-work {
+  background: #F4ECD0;
+  border-color: rgba(84, 65, 18, 0.20);
+  color: #211B0F;
+}
+
+.todo-scope-btn.is-scope-personal {
+  background: #FFF7D6;
+  border-color: rgba(158, 114, 16, 0.22);
+  color: #4A350B;
+}
+
+.todo-scope-btn:active,
+.todo-scope-btn.is-pressing {
+  transform: scale(0.93);
+}
+
+.todo-scope-btn.is-hold-active {
+  transform: scale(0.90);
+  opacity: 0.45;
+}
+
+.todo-scope-label {
+  display: inline-block;
+  line-height: 1;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+.todo-scope-label.is-morphing {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.94);
+  filter: blur(3px);
+}
+
 .todo-add-wrap { margin-top: 24px; display: flex; justify-content: center; }
+#cardTodo .todo-add-wrap { margin-top: 16px; }
+
+/* Hold-and-Drag 3 Floating Text Boxes Overlay */
+.todo-scope-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 108;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.todo-scope-veil {
+  position: fixed;
+  top: -60px;
+  right: 0;
+  bottom: -60px;
+  left: 0;
+  background: rgba(251, 246, 226, 0.76);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.22s cubic-bezier(0.42, 0, 0.58, 1);
+  will-change: opacity;
+  transform: translate3d(0, 0, 0);
+}
+
+.todo-scope-overlay.is-open {
+  pointer-events: auto;
+}
+
+.todo-scope-overlay.is-open .todo-scope-veil {
+  opacity: 1;
+}
+
+.todo-scope-guide-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.todo-scope-overlay.is-open .todo-scope-guide-svg {
+  opacity: 1;
+}
+
+.todo-scope-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.todo-scope-box {
+  position: fixed;
+  left: var(--anchor-x, 50%);
+  top: var(--anchor-y, 130px);
+  min-width: 96px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #FFFDF6;
+  border: 1.5px solid rgba(112, 92, 38, 0.17);
+  box-shadow: 0 12px 28px rgba(84, 65, 16, 0.13), inset 0 1px 0 #FFFFFF;
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(4px);
+  transform: translate3d(-50%, -50%, 0) translate3d(0px, 0px, 0) scale(0.46);
+  transition: transform 0.30s cubic-bezier(0.20, 1.24, 0.36, 1),
+              opacity 0.22s ease,
+              filter 0.24s ease,
+              background-color 0.16s ease,
+              border-color 0.16s ease,
+              color 0.16s ease,
+              box-shadow 0.18s ease;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.todo-scope-box[data-scope-box="work"] {
+  transition-delay: 0.018s;
+}
+.todo-scope-box[data-scope-box="personal"] {
+  transition-delay: 0.036s;
+}
+
+.todo-scope-overlay.is-open .todo-scope-box {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(-50%, -50%, 0) translate3d(calc(var(--tx, 0px) + var(--mx, 0px)), calc(var(--ty, 0px) + var(--my, 0px)), 0) scale(1);
+}
+
+.todo-scope-overlay.is-dragging .todo-scope-box {
+  transition-delay: 0s;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.16s ease,
+              background-color 0.14s ease,
+              border-color 0.14s ease,
+              color 0.14s ease,
+              box-shadow 0.16s ease;
+}
+
+.todo-scope-overlay.is-open .todo-scope-box.is-current:not(.is-targeted) {
+  border-color: rgba(84, 65, 16, 0.34);
+  background: #FAF3DC;
+}
+
+.todo-scope-overlay.is-open .todo-scope-box.is-targeted {
+  opacity: 1;
+  background: #F4CF4E;
+  border-color: rgba(138, 102, 12, 0.38);
+  color: #09090B;
+  box-shadow: 0 18px 38px rgba(178, 134, 16, 0.28),
+              0 5px 14px rgba(84, 65, 16, 0.11),
+              inset 0 1px 0 rgba(255, 252, 230, 0.88);
+  transform: translate3d(-50%, -50%, 0) translate3d(calc(var(--tx, 0px) + var(--mx, 0px)), calc(var(--ty, 0px) + var(--my, 0px)), 0) scale(1.11);
+  z-index: 3;
+}
+
+.todo-scope-overlay.is-open .todo-scope-box.is-dimmed {
+  opacity: 0.52;
+  transform: translate3d(-50%, -50%, 0) translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(0.94);
+}
+
+.todo-scope-overlay.is-closing .todo-scope-veil,
+.todo-scope-overlay.is-closing .todo-scope-guide-svg {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.todo-scope-overlay.is-closing .todo-scope-box {
+  transition-delay: 0s;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translate3d(-50%, -50%, 0) translate3d(calc(var(--tx, 0px) * 0.45), calc(var(--ty, 0px) * 0.45), 0) scale(0.76);
+  transition: transform 0.20s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease, filter 0.18s ease;
+}
+
+.todo-scope-overlay.is-closing .todo-scope-box.is-targeted {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translate3d(-50%, -50%, 0) translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(1.16);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease 0.02s, filter 0.18s ease;
+}
 
 .tactile-circle-btn {
   width: 54px;
@@ -578,6 +801,14 @@ body.no-bg-transition .bg-layer {
   flex-direction: column;
   gap: 10px;
   scrollbar-width: none;
+  transition: opacity 0.20s cubic-bezier(0.42, 0, 0.58, 1),
+              filter 0.22s cubic-bezier(0.42, 0, 0.58, 1),
+              transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.todo-list.is-scope-switching {
+  opacity: 0;
+  filter: blur(5px);
+  transform: translate3d(0, 5px, 0) scale(0.992);
 }
 .todo-list::-webkit-scrollbar { display: none; }
 
@@ -677,6 +908,27 @@ body.no-bg-transition .bg-layer {
   background: rgba(120, 96, 40, 0.11);
   color: #6B5726;
   letter-spacing: 0.02em;
+}
+.todo-scope-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2.5px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.todo-scope-tag.is-work {
+  background: rgba(56, 46, 24, 0.11);
+  color: #3B3018;
+}
+.todo-scope-tag.is-personal {
+  background: rgba(180, 128, 18, 0.14);
+  color: #7A540E;
+}
+.todo-card.is-doing .todo-scope-tag {
+  background: rgba(9, 9, 11, 0.13);
+  color: #09090B;
 }
 
 .todo-check-btn {
@@ -1977,6 +2229,33 @@ body.theme-garden .page-dot.is-active { background: var(--ink-garden); }
   color: var(--ink-todo);
 }
 .field-todo::placeholder { color: rgba(41, 35, 22, 0.36); font-size: 13.5px; }
+
+.todo-scope-pick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.todo-scope-pick-pill {
+  border: 1px solid rgba(112, 92, 38, 0.14);
+  border-radius: 13px;
+  padding: 10px 12px;
+  background: #F7F2DF;
+  color: rgba(41, 35, 22, 0.62);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+.todo-scope-pick-pill:active {
+  transform: scale(0.96);
+}
+.todo-scope-pick-pill.is-selected {
+  background: var(--ink-todo);
+  border-color: var(--ink-todo);
+  color: #FFFDF5;
+}
 
 .field-place {
   width: 100%;
