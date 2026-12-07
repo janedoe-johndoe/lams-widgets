@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V63';
+  const APP_VERSION = 'V64';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -13,6 +13,9 @@
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
+  const DEFINE_STORAGE_KEY = 'lams_define_v1';
+  const DEFINE_META_KEY = 'lams_define_meta_v1';
+  const DEFINE_ROTATE_MS = 3600000;
   const LOVE_RANK_STORAGE_KEY = 'lams_love_rank_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
   const PLACE_CATS_KEY = 'lams_place_cats_v1';
@@ -59,7 +62,8 @@
     { id: 'read',     label: 'All I Can Read',     elId: 'cardRead',     themeClass: 'theme-read',     themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216' },
     { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
     { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' },
-    { id: 'garden',   label: 'little reminder',    elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' }
+    { id: 'garden',   label: 'little reminder',    elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' },
+    { id: 'define',   label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define',   themeColor: '#F6F3EC', nudgeColor: '#F6F3EB', ink: '#231F1A' }
   ];
 
   function loadOrderedCards() {
@@ -148,7 +152,8 @@
     read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read',     zh: '阅读与摘录' },
     remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember', zh: '珍藏回忆' },
     think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think',    zh: '随手笔记' },
-    garden:   { bi: 'little reminder',    vi: 'nhắc nhở nhỏ',     en: 'little reminder',    zh: '小小提醒' }
+    garden:   { bi: 'little reminder',    vi: 'nhắc nhở nhỏ',     en: 'little reminder',    zh: '小小提醒' },
+    define:   { bi: 'know your definition', vi: 'định nghĩa của tôi', en: 'know your definition', zh: '我的定义本' }
   };
 
   function getCardLabel(cardId) {
@@ -179,6 +184,7 @@
     'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember', '珍藏回忆'],
     'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think', '随手笔记'],
     'little reminder': ['nhắc nhở nhỏ', 'little reminder', '小小提醒'],
+    'know your definition': ['định nghĩa của tôi', 'know your definition', '我的定义本'],
     'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé': [
       'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé',
       'Remember to water your Soul Flower',
@@ -583,7 +589,38 @@
     'cần ít nhất 2 mục đã lưu để bắt đầu': ['cần ít nhất 2 mục đã lưu để bắt đầu', 'need at least 2 saved items to start', '至少需要 2 个已保存项目才能开始'],
     'chưa có nhà vô địch nào': ['chưa có nhà vô địch nào', 'no champions yet', '暂无冠军记录'],
     'chưa có lịch sử đấu hạng nào': ['chưa có lịch sử đấu hạng nào', 'no tournament history yet', '暂无对决历史'],
-    'Đã xóa khỏi lịch sử': ['Đã xóa khỏi lịch sử', 'Removed from history', '已从历史记录删除']
+    'Đã xóa khỏi lịch sử': ['Đã xóa khỏi lịch sử', 'Removed from history', '已从历史记录删除'],
+    'chưa có định nghĩa nào': ['chưa có định nghĩa nào', 'no definitions saved yet', '暂无保存的定义'],
+    'bấm dấu + để viết và lưu lại định nghĩa đầu tiên của bạn': [
+      'bấm dấu + để viết và lưu lại định nghĩa đầu tiên của bạn',
+      'tap + to write and save your first definition',
+      '点击 + 写下并保存你的第一条定义'
+    ],
+    '✦ highlight · mỗi 1h': ['✦ nổi bật · mỗi 1h', '✦ highlight · hourly', '✦ 焦点提醒 · 每小时'],
+    '✦ đang highlight': ['✦ đang nổi bật', '✦ highlighted', '✦ 当前焦点'],
+    'mới nhất': ['mới nhất', 'newest', '最新'],
+    'A → Z': ['A → Z', 'A → Z', 'A → Z'],
+    'tổng hợp': ['tổng hợp', 'synthesize', '汇总总览'],
+    'Tổng hợp định nghĩa': ['Tổng hợp định nghĩa', 'All Definitions', '全部定义汇总'],
+    'xem, tìm kiếm & đọc toàn bộ theo A → Z': ['xem, tìm kiếm & đọc toàn bộ theo A → Z', 'browse, search & read all A → Z', '按字母检索并通读全部定义'],
+    'Randomize highlight ngay': ['Đổi định nghĩa nổi bật ngay', 'Randomize highlight now', '立即随机切换焦点定义'],
+    'tự động đổi ngẫu nhiên mỗi 1 tiếng': ['tự động đổi ngẫu nhiên mỗi 1 tiếng', 'auto-rotates randomly every 1 hour', '每 1 小时自动随机轮换'],
+    'đưa lên highlight': ['đưa lên nổi bật', 'pin to highlight', '设为焦点'],
+    'đổi màu': ['đổi màu', 'recolor', '换色'],
+    'màu thẻ ngẫu nhiên': ['màu thẻ ngẫu nhiên', 'randomized card color', '随机柔和卡片色'],
+    'chỉnh sửa định nghĩa': ['chỉnh sửa định nghĩa', 'edit definition', '编辑定义'],
+    'đổi màu khác': ['đổi màu khác', 'shuffle color', '换个颜色'],
+    'tên định nghĩa...': ['tên định nghĩa...', 'definition title...', '定义名称...'],
+    'diễn giải định nghĩa...': ['diễn giải định nghĩa...', 'explain this definition...', '写下对这条定义的理解与阐释...'],
+    'tìm tên hoặc diễn giải định nghĩa...': ['tìm tên hoặc diễn giải định nghĩa...', 'search title or explanation...', '搜索定义名称或内容...'],
+    'không tìm thấy định nghĩa phù hợp': ['không tìm thấy định nghĩa phù hợp', 'no matching definitions', '未找到匹配的定义'],
+    'đọc toàn bộ': ['đọc toàn bộ', 'expand all', '全部展开'],
+    'thu gọn': ['thu gọn', 'compact', '收起预览'],
+    'Đã lưu định nghĩa': ['Đã lưu định nghĩa', 'Definition saved', '已保存定义'],
+    'Đã cập nhật định nghĩa': ['Đã cập nhật định nghĩa', 'Definition updated', '已更新定义'],
+    'Đã xóa định nghĩa': ['Đã xóa định nghĩa', 'Definition deleted', '已删除定义'],
+    'Đã đổi định nghĩa highlight': ['Đã đổi định nghĩa nổi bật', 'Shuffled highlight definition', '已随机切换焦点定义'],
+    'Đã đưa lên highlight': ['Đã đưa lên nổi bật', 'Pinned to highlight', '已设为焦点定义']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -612,6 +649,7 @@
         .replace(/^chưa chọn \(Unknow\)$/, 'chưa chọn (Chưa rõ)')
         .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, 'Ngân sách: $1 · Việc: $2 · Suy nghĩ: $3 · Cây: $4')
         .replace(/^Eat: (\d+) · Drink: (\d+) · Watch: (\d+) · Listen: (\d+)$/, 'Ăn: $1 · Uống: $2 · Phim: $3 · Nhạc: $4')
+        .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+) · Define: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2 · Lời nhắc: $3 · Định nghĩa: $4')
         .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2 · Lời nhắc: $3')
         .replace(/^Read: (\d+) · Remember: (\d+)$/, 'Đọc: $1 · Kỷ niệm: $2');
     } else if (lang === 'en') {
@@ -682,6 +720,7 @@
         .replace(/^Á quân: (.+)$/, 'Runner-up: $1')
         .replace(/^(\d+) tham gia · (.+)$/, '$1 contenders · $2')
         .replace(/^(\d+) tham gia$/, '$1 contenders')
+        .replace(/^(\d+) định nghĩa$/, (_, n) => `${n} ${n === '1' ? 'definition' : 'definitions'}`)
         .replace(/^Vui lòng nhập số từ 2 đến (\d+)$/, 'Please enter a number from 2 to $1');
     } else if (lang === 'zh') {
       out = out
@@ -725,6 +764,7 @@
         .replace(/^\[Thêm quỹ\](.*)$/, '[收入]$1')
         .replace(/^Budget: (\d+) · To-do: (\d+) · Think: (\d+) · Cây: (\d+)$/, '预算: $1 · 待办: $2 · 笔记: $3 · 植物: $4')
         .replace(/^Eat: (\d+) · Drink: (\d+) · Watch: (\d+) · Listen: (\d+)$/, '美食: $1 · 饮品: $2 · 影视: $3 · 音乐: $4')
+        .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+) · Define: (\d+)$/, '阅读: $1 · 回忆: $2 · 提醒: $3 · 定义: $4')
         .replace(/^Read: (\d+) · Remember: (\d+) · Garden: (\d+)$/, '阅读: $1 · 回忆: $2 · 提醒: $3')
         .replace(/^Read: (\d+) · Remember: (\d+)$/, '阅读: $1 · 回忆: $2')
         .replace(/^1 ảnh khoảnh khắc$/, '1 张瞬间照片')
@@ -756,6 +796,7 @@
         .replace(/^Á quân: (.+)$/, '亚军：$1')
         .replace(/^(\d+) tham gia · (.+)$/, '$1 项参与 · $2')
         .replace(/^(\d+) tham gia$/, '$1 项参与')
+        .replace(/^(\d+) định nghĩa$/, '$1 条定义')
         .replace(/^Vui lòng nhập số từ 2 đến (\d+)$/, '请输入 2 到 $1 之间的数字');
     }
 
@@ -770,7 +811,8 @@
     '.collection-name', '.trash-name', '.cat-mgr-name', '.orbit-ring', '.media-res-title',
     '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name',
     '.love-contender-name', '.love-contender-sub', '.love-contender-quote',
-    '.love-champ-name', '.love-champ-sub', '.love-row-title'
+    '.love-champ-name', '.love-champ-sub', '.love-row-title',
+    '.define-hl-title', '.define-hl-body', '.define-card-title', '.define-card-body'
   ].join(',');
 
   let isTranslatingDom = false;
@@ -819,7 +861,7 @@
     if (typeof MutationObserver === 'undefined') return;
     const targets = [
       els.sheetBody, els.modalBody, els.winnerCard, els.confirmPopupCard, els.photoSaveMenuCard, els.shareCard,
-      els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList, els.gardenList
+      els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList, els.gardenList, els.defineStage
     ].filter(Boolean);
     const observer = new MutationObserver((mutations) => {
       if ((state?.lang || 'bi') === 'bi' || isTranslatingDom) return;
@@ -1690,6 +1732,16 @@
     isGardenFilterDdOpen: false,
     gardenSortBy: 'category',
     expandedGardenModalId: null,
+    defineItems: [],
+    defineMeta: { highlightId: '', rotatedAt: 0 },
+    expandedDefineId: null,
+    expandedDefineModalId: null,
+    defineSortBy: 'recent',
+    defineModalGroupBy: 'az',
+    defineModalFullRead: true,
+    isDefineSearchOpen: false,
+    defineSearchQuery: '',
+    justShuffledDefineHl: false,
     expandedBudgetId: null,
     expandedTodoId: null,
     addingLittleForId: null,
@@ -1789,6 +1841,8 @@
     gardenNotifWrap: document.getElementById('gardenNotifWrap'),
     btnGardenEnableNotif: document.getElementById('btnGardenEnableNotif'),
     gardenList: document.getElementById('gardenList'),
+    btnAddDefine: document.getElementById('btnAddDefine'),
+    defineStage: document.getElementById('defineStage'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
     pageDots: document.getElementById('pageDots'),
@@ -2293,6 +2347,29 @@
 
   /* ==================== UTILS ==================== */
   function formatVND(num) { return Math.round(num).toLocaleString('vi-VN'); }
+  function formatThousandsWithDots(digitsStr) {
+    const clean = String(digitsStr || '').replace(/^0+(?=\d)/, '');
+    return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function formatPlacePriceDisplay(kind, rawVal) {
+    const str = String(rawVal ?? '');
+    if (!str.trim()) return '';
+    const isPriceCard = kind === 'eat' || kind === 'drink';
+    let out = str.replace(/(^|[^0-9.,])(\d{1,3}(?:,\d{3})+)(?![0-9.,])/g, (full, pre, grp) => {
+      const digits = grp.replace(/,/g, '');
+      if (isPriceCard || digits.length >= 5) {
+        return `${pre}${formatThousandsWithDots(digits)}`;
+      }
+      return full;
+    });
+    out = out.replace(/(^|[^0-9.,])(\d{4,})(?![0-9.,])(\s*(?:đ|vnd|vnđ)\b)?/gi, (full, pre, digits, curSuffix) => {
+      if (isPriceCard || digits.length >= 5 || curSuffix) {
+        return `${pre}${formatThousandsWithDots(digits)}${curSuffix || ''}`;
+      }
+      return full;
+    });
+    return out;
+  }
   function parseDigits(str) { const clean = String(str).replace(/\D/g, ''); return clean ? parseInt(clean, 10) : 0; }
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -2433,6 +2510,7 @@
       if (els.modalView.classList.contains('is-soul-modal')) return '#F2F6EA';
       if (els.modalView.classList.contains('is-think-modal')) return '#F2F4F8';
       if (els.modalView.classList.contains('is-garden-modal')) return '#EAF3F0';
+      if (els.modalView.classList.contains('is-define-modal')) return '#F6F3EC';
       for (const k of PLACE_KINDS) {
         if (els.modalView.classList.contains(PLACE_THEMES[k].modalClass)) return PLACE_THEMES[k].bg;
       }
@@ -2553,13 +2631,15 @@
     } else if (id === 'garden') {
       const activeCnt = (state.gardenItems || []).filter((r) => r.enabled).length;
       els.bottomStamp.textContent = tr(`${activeCnt} đang bật`);
+    } else if (id === 'define') {
+      els.bottomStamp.textContent = tr(`${(state.defineItems || []).length} định nghĩa`);
     } else {
       els.bottomStamp.textContent = '';
     }
   }
 
   function applyCardThemeClass(card) {
-    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden'];
+    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden', 'theme-define'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card.themeClass) {
@@ -2608,6 +2688,10 @@
       if (activeObj.id === 'todo') updateTodoOverflowMask();
       if (activeObj.id === 'think') updateThinkOverflowMask();
       if (activeObj.id === 'garden') updateGardenOverflowMask();
+      if (activeObj.id === 'define') {
+        if (checkHourlyDefineRotation()) renderDefines();
+        else updateDefineOverflowMask();
+      }
       if (PLACE_KINDS.includes(activeObj.id)) updatePlacesOverflowMask(activeObj.id);
     });
   }
@@ -4364,7 +4448,8 @@
 
     gridEl.innerHTML = items.map((p) => {
       const media = buildPlaceThumbMedia(kind, p, cfg, false);
-      const primarySub = (kind === 'listen' || kind === 'read') ? (p.address || p.price) : p.price;
+      const formattedPrice = formatPlacePriceDisplay(kind, p.price);
+      const primarySub = (kind === 'listen' || kind === 'read') ? (p.address || formattedPrice) : formattedPrice;
       const thumbClasses = [
         'place-thumb-wrap',
         cfg.isSquare ? 'is-square' : '',
@@ -4794,7 +4879,7 @@
     state.sheetMode = mode;
     els.sheetPanel.classList.remove(
       'is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet',
-      'is-soul-sheet', 'is-read-sheet', 'is-remember-sheet', 'is-think-sheet', 'is-garden-sheet'
+      'is-soul-sheet', 'is-read-sheet', 'is-remember-sheet', 'is-think-sheet', 'is-garden-sheet', 'is-define-sheet'
     );
 
     const activeId = CARDS[state.activeCard].id;
@@ -4807,6 +4892,8 @@
       els.sheetPanel.classList.add('is-think-sheet');
     } else if (mode === 'garden-form' || (mode === 'menu' && activeId === 'garden')) {
       els.sheetPanel.classList.add('is-garden-sheet');
+    } else if (mode === 'define-form' || (mode === 'menu' && activeId === 'define')) {
+      els.sheetPanel.classList.add('is-define-sheet');
     } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
       els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
     } else if (mode === 'menu' && PLACE_THEMES[activeId]) {
@@ -4923,6 +5010,8 @@
       renderThinkFormSheet(payload);
     } else if (mode === 'garden-form') {
       renderGardenFormSheet(payload);
+    } else if (mode === 'define-form') {
+      renderDefineFormSheet(payload);
     } else if (mode === 'pick-todo-date') {
       renderTodoDatePickerSheet();
     } else if (mode === 'backup') {
@@ -4933,6 +5022,7 @@
       else if (activeId === 'soul') renderSoulMenuSheet();
       else if (activeId === 'think') renderThinkMenuSheet();
       else if (activeId === 'garden') renderGardenMenuSheet();
+      else if (activeId === 'define') renderDefineMenuSheet();
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
@@ -5698,6 +5788,8 @@
         soul: state.soul,
         thinkItems: state.thinkItems,
         gardenItems: state.gardenItems,
+        defineItems: state.defineItems,
+        defineMeta: state.defineMeta,
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
@@ -5770,6 +5862,7 @@
       (d.soul && typeof d.soul === 'object') ||
       Array.isArray(d.thinkItems) ||
       Array.isArray(d.gardenItems) ||
+      Array.isArray(d.defineItems) ||
       (d.loveRankings && typeof d.loveRankings === 'object')
     );
     if (!hasKnownKey) return null;
@@ -5868,6 +5961,18 @@
       saveGardenItems();
     }
 
+    if (Array.isArray(data.defineItems)) {
+      state.defineItems = normalizeDefineItems(data.defineItems);
+      saveDefineItems();
+      if (data.defineMeta && typeof data.defineMeta === 'object') {
+        state.defineMeta = {
+          highlightId: String(data.defineMeta.highlightId || ''),
+          rotatedAt: Number(data.defineMeta.rotatedAt) || Date.now()
+        };
+      }
+      ensureDefinitionHighlight(false);
+    }
+
     if (data.places && typeof data.places === 'object') {
       await Promise.all(PLACE_KINDS.map((k) => {
         state.places[k] = Array.isArray(data.places[k]) ? data.places[k] : [];
@@ -5906,6 +6011,7 @@
     state.expandedTodoId = null;
     state.addingLittleForId = null;
     state.expandedGardenId = null;
+    state.expandedDefineId = null;
     state.todoFilterDoneOnly = false;
 
     renderBudget();
@@ -5913,6 +6019,7 @@
     renderSoulCard();
     renderThinks();
     renderGarden();
+    renderDefines();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
     renderDots();
@@ -5932,6 +6039,7 @@
     const remCnt = Array.isArray(pObj.remember) ? pObj.remember.length : 0;
     const thinkCnt = Array.isArray(d.thinkItems) ? d.thinkItems.length : 0;
     const gardenCnt = Array.isArray(d.gardenItems) ? d.gardenItems.length : 0;
+    const defineCnt = Array.isArray(d.defineItems) ? d.defineItems.length : 0;
     const soulCnt = (d.soul && Array.isArray(d.soul.gallery)) ? d.soul.gallery.length : 0;
 
     let timeText = '';
@@ -5950,7 +6058,7 @@
           <span class="backup-confirm-meta">
             Budget: ${budgetCnt} · To-do: ${todoCnt} · Think: ${thinkCnt} · Cây: ${soulCnt}<br/>
             Eat: ${eatCnt} · Drink: ${drinkCnt} · Watch: ${watchCnt} · Listen: ${listenCnt}<br/>
-            Read: ${readCnt} · Remember: ${remCnt} · Garden: ${gardenCnt}
+            Read: ${readCnt} · Remember: ${remCnt} · Garden: ${gardenCnt} · Define: ${defineCnt}
           </span>
         </p>
         <div class="sheet-actions">
@@ -6579,9 +6687,10 @@
 
     function getPrimarySub(item) {
       if (!item) return '';
+      const fPrice = formatPlacePriceDisplay(kind, item.price || '');
       return (kind === 'listen' || kind === 'read')
-        ? (item.address || item.price || '')
-        : (item.price || item.address || '');
+        ? (item.address || fPrice || '')
+        : (fPrice || item.address || '');
     }
 
     function resolveLiveItem(id) {
@@ -6840,7 +6949,8 @@
             const liveItem = resolved ? resolved.item : null;
             const displayName = liveItem ? liveItem.name : e.championName;
             const thumb = liveItem ? getPlaceThumb(liveItem) : null;
-            const sub = (liveItem ? getPrimarySub(liveItem) : e.championSub) || (e.lastWonAt ? formatIsoStamp(e.lastWonAt) : '');
+            const rawSub = (liveItem ? getPrimarySub(liveItem) : formatPlacePriceDisplay(kind, e.championSub)) || (e.lastWonAt ? formatIsoStamp(e.lastWonAt) : '');
+            const sub = rawSub;
             const clickable = Boolean(resolved && resolved.alive);
             return `
               <div class="love-rank-row ${clickable ? 'is-clickable' : ''}" ${clickable ? `data-love-open="${escapeHtml(e.championId)}"` : ''}>
@@ -7063,7 +7173,7 @@
           ${list.map((item) => {
             const thumb = getPlaceThumb(item);
             const delStamp = item.deletedAt ? `xóa lúc ${formatIsoStamp(item.deletedAt)}` : '';
-            const subLine = [item.price || item.address, delStamp].filter(Boolean).join(' · ');
+            const subLine = [formatPlacePriceDisplay(kind, item.price) || item.address, delStamp].filter(Boolean).join(' · ');
             return `
               <div class="trash-row">
                 <div class="trash-thumb ${sqClass}">
@@ -7152,19 +7262,20 @@
     els.modalTitle.textContent = tr(title);
     els.modalView.classList.remove(
       'is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal',
-      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal', 'is-garden-modal'
+      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal', 'is-garden-modal', 'is-define-modal'
     );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
     const showThinkTools = Boolean(options.showThinkTools);
     const showGardenTools = Boolean(options.showGardenTools);
+    const showDefineTools = Boolean(options.showDefineTools);
     const showSoulTrash = Boolean(options.showSoulTrash);
     const hideManageCats = Boolean(options.hideManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
-      const showSearchBtn = showColTools || showThinkTools || showGardenTools;
+      const showSearchBtn = showColTools || showThinkTools || showGardenTools || showDefineTools;
       const isSearchActive = showThinkTools
         ? state.isThinkSearchOpen
-        : (showGardenTools ? state.isGardenSearchOpen : state.isColSearchOpen);
+        : (showGardenTools ? state.isGardenSearchOpen : (showDefineTools ? state.isDefineSearchOpen : state.isColSearchOpen));
       els.btnSearchCollections.classList.toggle('is-hidden', !showSearchBtn);
       els.btnSearchCollections.classList.toggle('is-active-tool', showSearchBtn && isSearchActive);
     }
@@ -7192,6 +7303,9 @@
     } else if (modalTheme === 'garden') {
       els.modalView.classList.add('is-garden-modal');
       setIosStatusBarColor('#EAF3F0', true);
+    } else if (modalTheme === 'define') {
+      els.modalView.classList.add('is-define-modal');
+      setIosStatusBarColor('#F6F3EC', true);
     } else if (PLACE_THEMES[modalTheme]) {
       els.modalView.classList.add(PLACE_THEMES[modalTheme].modalClass);
       setIosStatusBarColor(PLACE_THEMES[modalTheme].bg, true);
@@ -7214,6 +7328,8 @@
     state.isGardenSearchOpen = false;
     state.isGardenFilterDdOpen = false;
     state.expandedGardenModalId = null;
+    state.isDefineSearchOpen = false;
+    state.expandedDefineModalId = null;
     if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
     if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
@@ -7581,8 +7697,9 @@
     mctx.font = `700 46px ${mono}`;
     const nameLines = wrapCanvasText(mctx, p.name || '', contentW);
 
-    const primaryMeta = kind === 'listen' ? (p.address || '') : (p.price || '');
-    const secondaryMeta = kind === 'listen' ? (p.price || '') : (p.address || '');
+    const formattedSharePrice = formatPlacePriceDisplay(kind, p.price || '');
+    const primaryMeta = kind === 'listen' ? (p.address || '') : formattedSharePrice;
+    const secondaryMeta = kind === 'listen' ? formattedSharePrice : (p.address || '');
 
     mctx.font = `700 32px ${mono}`;
     const primaryLines = primaryMeta ? wrapCanvasText(mctx, primaryMeta, contentW) : [];
@@ -8371,7 +8488,7 @@
           <div class="detail-info-card">
             <div class="detail-head-row">
               <span class="detail-name">${escapeHtml(p.name)}</span>
-              ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(p.price)}</span>` : ''}
+              ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(formatPlacePriceDisplay(kind, p.price))}</span>` : ''}
             </div>
             ${kind === 'remember' ? '' : `
               <div class="detail-cat-list">
@@ -12749,6 +12866,7 @@
       }
       checkDueGardenReminders();
       checkSoulWateringReminder();
+      if (checkHourlyDefineRotation()) renderDefines();
     }, 15000);
   }
 
@@ -13575,6 +13693,666 @@
     });
   }
 
+  /* ==================== CARD 12: KNOW YOUR DEFINITION ==================== */
+  const ICON_SHUFFLE_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.4-6.4L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.4 6.4L21 16"/><path d="M16 16h5v5"/></svg>`;
+  const ICON_SPARK_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2-6.2-2.3 6.2-2.3L12 2.5Z"/></svg>`;
+  const ICON_BOOK_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>`;
+
+  const DEFINE_PALETTE = [
+    { key: 'amber',      bg: '#FDF5DF', border: 'rgba(180, 132, 34, 0.24)', ink: '#2D220E', muted: 'rgba(45, 34, 14, 0.50)', accent: '#B57D14', badge: 'rgba(181, 125, 20, 0.14)' },
+    { key: 'coral',      bg: '#FCEEE9', border: 'rgba(210, 102, 88, 0.23)', ink: '#2E1916', muted: 'rgba(46, 25, 22, 0.50)', accent: '#CE5E52', badge: 'rgba(206, 94, 82, 0.14)' },
+    { key: 'sky',        bg: '#EAF4FC', border: 'rgba(56, 136, 198, 0.23)', ink: '#152534', muted: 'rgba(21, 37, 52, 0.50)', accent: '#2F82C4', badge: 'rgba(47, 130, 196, 0.14)' },
+    { key: 'sage',       bg: '#ECF6EE', border: 'rgba(54, 142, 92, 0.23)',  ink: '#162B1E', muted: 'rgba(22, 43, 30, 0.50)', accent: '#2D8A56', badge: 'rgba(45, 138, 86, 0.14)' },
+    { key: 'lavender',   bg: '#F2EEFC', border: 'rgba(122, 92, 210, 0.23)', ink: '#231A38', muted: 'rgba(35, 26, 56, 0.50)', accent: '#7353C8', badge: 'rgba(115, 83, 200, 0.14)' },
+    { key: 'rose',       bg: '#FBEFF4', border: 'rgba(194, 88, 130, 0.23)', ink: '#301923', muted: 'rgba(48, 25, 35, 0.50)', accent: '#BF537E', badge: 'rgba(191, 83, 126, 0.14)' },
+    { key: 'teal',       bg: '#E8F6F4', border: 'rgba(42, 142, 128, 0.23)', ink: '#152B28', muted: 'rgba(21, 43, 40, 0.50)', accent: '#268577', badge: 'rgba(38, 133, 119, 0.14)' },
+    { key: 'apricot',    bg: '#FBF1E4', border: 'rgba(188, 112, 50, 0.23)', ink: '#2F2013', muted: 'rgba(47, 32, 19, 0.50)', accent: '#B86A28', badge: 'rgba(184, 106, 40, 0.14)' },
+    { key: 'periwinkle', bg: '#EDF0FA', border: 'rgba(84, 106, 178, 0.23)', ink: '#1B2238', muted: 'rgba(27, 34, 56, 0.50)', accent: '#5067B5', badge: 'rgba(80, 103, 181, 0.14)' },
+    { key: 'pistachio',  bg: '#F2F6E6', border: 'rgba(116, 146, 54, 0.24)', ink: '#232B14', muted: 'rgba(35, 43, 20, 0.50)', accent: '#6D8D2E', badge: 'rgba(109, 141, 46, 0.14)' }
+  ];
+
+  function getDefineSwatch(colorKey) {
+    return DEFINE_PALETTE.find((s) => s.key === colorKey) || DEFINE_PALETTE[0];
+  }
+
+  function buildDefineCssVars(colorKey) {
+    const sw = getDefineSwatch(colorKey);
+    return `--def-bg:${sw.bg};--def-border:${sw.border};--def-ink:${sw.ink};--def-muted:${sw.muted};--def-accent:${sw.accent};--def-badge:${sw.badge};`;
+  }
+
+  function pickRandomDefineColorKey(excludeKeys = []) {
+    const blocked = new Set(Array.isArray(excludeKeys) ? excludeKeys.filter(Boolean) : [excludeKeys].filter(Boolean));
+    let pool = DEFINE_PALETTE.filter((s) => !blocked.has(s.key));
+    if (pool.length === 0) pool = DEFINE_PALETTE;
+    return pool[Math.floor(Math.random() * pool.length)].key;
+  }
+
+  function normalizeDefineItems(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    raw.forEach((it) => {
+      if (!it || typeof it !== 'object') return;
+      const title = String(it.title || '').trim();
+      const note = String(it.note || '').trim();
+      if (!title && !note) return;
+      const validSwatch = DEFINE_PALETTE.some((s) => s.key === it.colorKey)
+        ? it.colorKey
+        : pickRandomDefineColorKey(out.slice(-3).map((x) => x.colorKey));
+      out.push({
+        id: String(it.id || `df_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+        title: title || note.slice(0, 48),
+        note,
+        colorKey: validSwatch,
+        createdAt: it.createdAt || new Date().toISOString(),
+        updatedAt: it.updatedAt || it.createdAt || new Date().toISOString()
+      });
+    });
+    return out;
+  }
+
+  function loadDefineItems() {
+    try {
+      const raw = localStorage.getItem(DEFINE_STORAGE_KEY);
+      if (!raw) return [];
+      return normalizeDefineItems(JSON.parse(raw));
+    } catch {
+      return [];
+    }
+  }
+
+  function saveDefineItems() {
+    try { localStorage.setItem(DEFINE_STORAGE_KEY, JSON.stringify(state.defineItems)); } catch {}
+  }
+
+  function loadDefineMeta() {
+    try {
+      const raw = localStorage.getItem(DEFINE_META_KEY);
+      if (!raw) return { highlightId: '', rotatedAt: 0 };
+      const parsed = JSON.parse(raw);
+      return {
+        highlightId: String(parsed?.highlightId || ''),
+        rotatedAt: Number(parsed?.rotatedAt) || 0
+      };
+    } catch {
+      return { highlightId: '', rotatedAt: 0 };
+    }
+  }
+
+  function saveDefineMeta() {
+    try { localStorage.setItem(DEFINE_META_KEY, JSON.stringify(state.defineMeta)); } catch {}
+  }
+
+  function ensureDefinitionHighlight(forceNew = false) {
+    const items = state.defineItems || [];
+    if (items.length === 0) {
+      if (state.defineMeta.highlightId) {
+        state.defineMeta = { highlightId: '', rotatedAt: 0 };
+        saveDefineMeta();
+      }
+      return false;
+    }
+
+    const now = Date.now();
+    const curId = state.defineMeta?.highlightId || '';
+    const curExists = items.some((x) => x.id === curId);
+    const expired = !state.defineMeta?.rotatedAt || (now - state.defineMeta.rotatedAt >= DEFINE_ROTATE_MS);
+
+    if (!forceNew && curExists && !expired) {
+      return false;
+    }
+
+    const pool = (items.length > 1 && curExists)
+      ? items.filter((x) => x.id !== curId)
+      : items;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const changed = picked.id !== curId || forceNew;
+    state.defineMeta = {
+      highlightId: picked.id,
+      rotatedAt: now
+    };
+    saveDefineMeta();
+    return changed;
+  }
+
+  function checkHourlyDefineRotation() {
+    const rotated = ensureDefinitionHighlight(false);
+    if (rotated) {
+      state.justShuffledDefineHl = true;
+    }
+    return rotated;
+  }
+
+  function getDefineAlphaKey(title) {
+    const clean = String(title || '').trim();
+    if (!clean) return '#';
+    const first = clean[0]
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/gi, 'D')
+      .toUpperCase();
+    return /^[A-Z]$/.test(first) ? first : '#';
+  }
+
+  function sortDefineList(items, mode = 'recent') {
+    const copy = [...items];
+    if (mode === 'az') {
+      copy.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'vi', { sensitivity: 'base' }));
+    } else {
+      copy.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    }
+    return copy;
+  }
+
+  function updateDefineOverflowMask() {
+    const listEl = els.defineStage?.querySelector('#defineList');
+    if (!listEl) return;
+    const overflows = listEl.scrollHeight > listEl.clientHeight + 8;
+    const atBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 10;
+    listEl.classList.toggle('has-overflow', overflows && !atBottom);
+  }
+
+  function buildDefineListCardHtml(item, { expandedId = null, isFullRead = false } = {}) {
+    const isExp = expandedId === item.id;
+    const isHl = state.defineMeta?.highlightId === item.id;
+    const vars = buildDefineCssVars(item.colorKey);
+    const bodyText = item.note || '';
+    return `
+      <div class="define-card ${isExp ? 'is-expanded' : ''} ${isFullRead ? 'is-full-read' : ''}" data-define-id="${escapeHtml(item.id)}" style="${vars}">
+        <div class="define-card-head">
+          <div class="define-card-title">${escapeHtml(item.title)}</div>
+          ${isHl ? `<span class="define-card-pin-tag">${escapeHtml(tr('✦ đang highlight'))}</span>` : ''}
+        </div>
+        ${bodyText ? `<div class="define-card-body">${escapeHtml(bodyText)}</div>` : ''}
+        ${isExp ? `
+          <div class="define-card-actions">
+            <div class="define-card-act-left">
+              ${!isHl ? `
+                <button type="button" class="define-act-pill" data-define-pin="${escapeHtml(item.id)}">
+                  <span>✦</span>
+                  <span>${escapeHtml(tr('đưa lên highlight'))}</span>
+                </button>
+              ` : ''}
+              <button type="button" class="define-act-pill" data-define-color="${escapeHtml(item.id)}">
+                ${ICON_SHUFFLE_MINI}
+                <span>${escapeHtml(tr('đổi màu'))}</span>
+              </button>
+            </div>
+            <div class="define-card-act-right">
+              <button type="button" class="define-act-pill" data-define-edit="${escapeHtml(item.id)}">
+                ${ICON_PENCIL}
+                <span>${escapeHtml(tr('sửa'))}</span>
+              </button>
+              <button type="button" class="define-act-pill is-danger" data-define-del="${escapeHtml(item.id)}">
+                ${ICON_TRASH}
+                <span>${escapeHtml(tr('xóa'))}</span>
+              </button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function bindDefineCardEvents(rootEl, { isModal = false } = {}) {
+    if (!rootEl) return;
+
+    rootEl.querySelectorAll('.define-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (
+          e.target.closest('[data-define-pin]') ||
+          e.target.closest('[data-define-color]') ||
+          e.target.closest('[data-define-edit]') ||
+          e.target.closest('[data-define-del]')
+        ) {
+          return;
+        }
+        const id = card.dataset.defineId;
+        if (isModal) {
+          state.expandedDefineModalId = state.expandedDefineModalId === id ? null : id;
+          renderDefinitionsModalResults();
+        } else {
+          state.expandedDefineId = state.expandedDefineId === id ? null : id;
+          renderDefines();
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-pin]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.definePin;
+        if (!state.defineItems.some((x) => x.id === id)) return;
+        state.defineMeta = { highlightId: id, rotatedAt: Date.now() };
+        state.justShuffledDefineHl = true;
+        saveDefineMeta();
+        renderDefines();
+        if (isModal) renderDefinitionsModalResults();
+        showToast('Đã đưa lên highlight');
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-color]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.defineItems.find((x) => x.id === btn.dataset.defineColor);
+        if (!item) return;
+        item.colorKey = pickRandomDefineColorKey([item.colorKey]);
+        saveDefineItems();
+        renderDefines();
+        if (isModal) renderDefinitionsModalResults();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-edit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.defineItems.find((x) => x.id === btn.dataset.defineEdit);
+        if (item) openSheet('define-form', item);
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.defineDel;
+        state.defineItems = state.defineItems.filter((x) => x.id !== delId);
+        if (state.expandedDefineId === delId) state.expandedDefineId = null;
+        if (state.expandedDefineModalId === delId) state.expandedDefineModalId = null;
+        saveDefineItems();
+        ensureDefinitionHighlight(false);
+        renderDefines();
+        if (isModal) renderDefinitionsModalResults();
+        showToast('Đã xóa định nghĩa');
+      });
+    });
+  }
+
+  function renderDefines() {
+    if (!els.defineStage) return;
+    const all = state.defineItems || [];
+    ensureDefinitionHighlight(false);
+
+    if (all.length === 0) {
+      els.defineStage.innerHTML = `
+        <div class="define-empty">
+          <div class="define-empty-title">${escapeHtml(tr('chưa có định nghĩa nào'))}</div>
+          <div class="define-empty-sub">${escapeHtml(tr('bấm dấu + để viết và lưu lại định nghĩa đầu tiên của bạn'))}</div>
+        </div>
+      `;
+      if (CARDS[state.activeCard]?.id === 'define') updateBottomStamp();
+      return;
+    }
+
+    const prevListEl = els.defineStage.querySelector('#defineList');
+    const prevScrollTop = prevListEl ? prevListEl.scrollTop : 0;
+
+    const hlItem = all.find((x) => x.id === state.defineMeta?.highlightId) || all[0];
+    const hlVars = buildDefineCssVars(hlItem.colorKey);
+    const shouldAnimateHl = Boolean(state.justShuffledDefineHl);
+    state.justShuffledDefineHl = false;
+
+    const sortedList = sortDefineList(all, state.defineSortBy);
+    const sortLabel = state.defineSortBy === 'az' ? tr('A → Z') : tr('mới nhất');
+
+    els.defineStage.innerHTML = `
+      <div class="define-hl-wrap">
+        <div class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''}" style="${hlVars}">
+          <div class="define-hl-top">
+            <span class="define-hl-pill">${escapeHtml(tr('✦ highlight · mỗi 1h'))}</span>
+            <div class="define-hl-actions">
+              ${all.length > 1 ? `
+                <button type="button" id="btnShuffleDefineHl" class="define-hl-icon-btn" aria-label="Randomize highlight ngay" title="Randomize highlight ngay">
+                  ${ICON_SHUFFLE_MINI}
+                </button>
+              ` : ''}
+              <button type="button" id="btnEditDefineHl" class="define-hl-icon-btn" aria-label="Chỉnh sửa định nghĩa">
+                ${ICON_PENCIL}
+              </button>
+            </div>
+          </div>
+          <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
+          ${hlItem.note ? `
+            <div class="define-hl-divider"></div>
+            <div class="define-hl-body">${escapeHtml(hlItem.note)}</div>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="define-toolbar">
+        <span class="define-count-lbl">${escapeHtml(tr(`${all.length} định nghĩa`))}</span>
+        <div class="define-tool-btns">
+          <button type="button" id="btnDefineSortToggle" class="define-tool-pill">
+            <span>⇅</span>
+            <span>${escapeHtml(sortLabel)}</span>
+          </button>
+          <button type="button" id="btnOpenDefineSynthesis" class="define-tool-pill is-primary">
+            ${ICON_BOOK_MINI}
+            <span>${escapeHtml(tr('tổng hợp'))}</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="defineList" class="define-list">
+        ${sortedList.map((item) => buildDefineListCardHtml(item, { expandedId: state.expandedDefineId, isFullRead: false })).join('')}
+      </div>
+    `;
+
+    const nextListEl = els.defineStage.querySelector('#defineList');
+    if (nextListEl) {
+      if (prevScrollTop > 0) nextListEl.scrollTop = prevScrollTop;
+      nextListEl.addEventListener('scroll', updateDefineOverflowMask, { passive: true });
+      bindDefineCardEvents(nextListEl, { isModal: false });
+    }
+
+    document.getElementById('btnShuffleDefineHl')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (ensureDefinitionHighlight(true)) {
+        state.justShuffledDefineHl = true;
+        if (navigator.vibrate) navigator.vibrate(10);
+        renderDefines();
+        showToast('Đã đổi định nghĩa highlight');
+      }
+    });
+
+    document.getElementById('btnEditDefineHl')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openSheet('define-form', hlItem);
+    });
+
+    document.getElementById('btnDefineSortToggle')?.addEventListener('click', () => {
+      state.defineSortBy = state.defineSortBy === 'az' ? 'recent' : 'az';
+      renderDefines();
+    });
+
+    document.getElementById('btnOpenDefineSynthesis')?.addEventListener('click', () => {
+      openDefinitionsModal();
+    });
+
+    if (CARDS[state.activeCard]?.id === 'define') updateBottomStamp();
+    requestAnimationFrame(updateDefineOverflowMask);
+  }
+
+  function renderDefineFormSheet(existing = null) {
+    const recentColors = (state.defineItems || []).slice(0, 3).map((x) => x.colorKey);
+    let draftColorKey = existing?.colorKey || pickRandomDefineColorKey(recentColors);
+
+    els.sheetBody.innerHTML = `
+      <div id="defineFormRoot" style="${buildDefineCssVars(draftColorKey)}">
+        <div class="define-form-top">
+          <span class="define-form-hint">${escapeHtml(tr(existing ? 'chỉnh sửa định nghĩa' : 'màu thẻ ngẫu nhiên'))}</span>
+          <button type="button" id="btnDefinePickRandomColor" class="define-color-chip">
+            <span class="define-color-dot"></span>
+            <span>${escapeHtml(tr('đổi màu khác'))}</span>
+          </button>
+        </div>
+        <div class="define-form-fields">
+          <textarea id="defineTitleInput" class="field-define-title is-autogrow" rows="1" placeholder="${escapeHtml(tr('tên định nghĩa...'))}">${escapeHtml(existing?.title || '')}</textarea>
+          <textarea id="defineNoteInput" class="field-define-note is-autogrow" placeholder="${escapeHtml(tr('diễn giải định nghĩa...'))}">${escapeHtml(existing?.note || '')}</textarea>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="cancelDefineBtn" class="btn-icon-cancel is-define-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="saveDefineBtn" class="btn-icon-save is-define-save" aria-label="Lưu định nghĩa">${existing ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
+        </div>
+      </div>
+    `;
+
+    const formRoot = document.getElementById('defineFormRoot');
+    const titleInp = document.getElementById('defineTitleInput');
+    const noteInp = document.getElementById('defineNoteInput');
+    const saveBtnEl = document.getElementById('saveDefineBtn');
+    const origState = existing ? {
+      title: (existing.title || '').trim(),
+      note: (existing.note || '').trim(),
+      colorKey: existing.colorKey
+    } : null;
+
+    const syncDirty = () => {
+      if (!origState || !saveBtnEl) return;
+      const isDirty = (
+        (titleInp?.value || '').trim() !== origState.title ||
+        (noteInp?.value || '').trim() !== origState.note ||
+        draftColorKey !== origState.colorKey
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
+    };
+
+    titleInp?.addEventListener('input', syncDirty);
+    noteInp?.addEventListener('input', syncDirty);
+
+    document.getElementById('btnDefinePickRandomColor')?.addEventListener('click', () => {
+      draftColorKey = pickRandomDefineColorKey([draftColorKey]);
+      if (formRoot) formRoot.setAttribute('style', buildDefineCssVars(draftColorKey));
+      syncDirty();
+    });
+
+    const commitSave = () => {
+      const title = (titleInp?.value || '').trim();
+      const note = (noteInp?.value || '').trim();
+      if (!title) {
+        titleInp?.focus();
+        return;
+      }
+
+      if (existing) {
+        existing.title = title;
+        existing.note = note;
+        existing.colorKey = draftColorKey;
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        const created = {
+          id: `df_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          note,
+          colorKey: draftColorKey,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        state.defineItems.unshift(created);
+        if ((state.defineItems || []).length === 1) {
+          state.defineMeta = { highlightId: created.id, rotatedAt: Date.now() };
+          saveDefineMeta();
+        }
+      }
+
+      saveDefineItems();
+      ensureDefinitionHighlight(false);
+      closeSheet();
+      renderDefines();
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'define-collections') {
+        renderDefinitionsModalResults();
+      }
+      showToast(existing ? 'Đã cập nhật định nghĩa' : 'Đã lưu định nghĩa');
+    };
+
+    document.getElementById('cancelDefineBtn')?.addEventListener('click', closeSheet);
+    saveBtnEl?.addEventListener('click', commitSave);
+    titleInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        noteInp?.focus();
+      }
+    });
+
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) setTimeout(() => titleInp?.focus({ preventScroll: true }), 140);
+  }
+
+  function renderDefineMenuSheet() {
+    const cnt = (state.defineItems || []).length;
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" id="defineMenuSynthesis" class="menu-item is-define-menu">
+          <span class="menu-item-name">${escapeHtml(tr('Tổng hợp định nghĩa'))}</span>
+          <span class="menu-item-desc">${escapeHtml(tr(`${cnt} định nghĩa`))}</span>
+        </button>
+        ${cnt > 1 ? `
+          <button type="button" id="defineMenuShuffle" class="menu-item is-define-menu">
+            <span class="menu-item-name">${escapeHtml(tr('Randomize highlight ngay'))}</span>
+            <span class="menu-item-desc">${escapeHtml(tr('tự động đổi ngẫu nhiên mỗi 1 tiếng'))}</span>
+          </button>
+        ` : ''}
+      </div>
+    `;
+
+    document.getElementById('defineMenuSynthesis')?.addEventListener('click', () => {
+      closeSheet();
+      openDefinitionsModal();
+    });
+
+    document.getElementById('defineMenuShuffle')?.addEventListener('click', () => {
+      closeSheet();
+      if (ensureDefinitionHighlight(true)) {
+        state.justShuffledDefineHl = true;
+        renderDefines();
+        showToast('Đã đổi định nghĩa highlight');
+      }
+    });
+  }
+
+  function renderDefinitionsModalResults() {
+    const resultsEl = document.getElementById('defineModalResults');
+    if (!resultsEl) return;
+    const all = state.defineItems || [];
+
+    if (all.length === 0) {
+      resultsEl.innerHTML = `<div class="stats-empty">${escapeHtml(tr('chưa có định nghĩa nào'))}</div>`;
+      return;
+    }
+
+    const q = normalizeSearchText(state.defineSearchQuery);
+    const filtered = q
+      ? all.filter((it) => (
+          normalizeSearchText(it.title).includes(q) ||
+          normalizeSearchText(it.note).includes(q)
+        ))
+      : all;
+
+    const controlsHtml = `
+      <div class="define-modal-controls">
+        <div class="define-modal-tabs">
+          <button type="button" class="define-modal-tab ${state.defineModalGroupBy === 'az' ? 'is-active' : ''}" data-def-mgroup="az">${escapeHtml(tr('A → Z'))}</button>
+          <button type="button" class="define-modal-tab ${state.defineModalGroupBy === 'recent' ? 'is-active' : ''}" data-def-mgroup="recent">${escapeHtml(tr('mới nhất'))}</button>
+        </div>
+        <button type="button" id="btnDefineToggleFullRead" class="define-modal-tab ${state.defineModalFullRead ? 'is-active' : ''}">
+          ${escapeHtml(tr(state.defineModalFullRead ? 'đọc toàn bộ' : 'thu gọn'))}
+        </button>
+      </div>
+    `;
+
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = `${controlsHtml}<div class="stats-empty">${escapeHtml(tr('không tìm thấy định nghĩa phù hợp'))}</div>`;
+    } else if (state.defineModalGroupBy === 'az') {
+      const sorted = sortDefineList(filtered, 'az');
+      const groups = new Map();
+      sorted.forEach((it) => {
+        const letter = getDefineAlphaKey(it.title);
+        if (!groups.has(letter)) groups.set(letter, []);
+        groups.get(letter).push(it);
+      });
+      const letters = Array.from(groups.keys());
+      const jumpBarHtml = letters.length > 1 ? `
+        <div class="define-alpha-jump">
+          ${letters.map((ltr) => `<button type="button" class="define-alpha-chip" data-def-jump="${escapeHtml(ltr)}">${escapeHtml(ltr)}</button>`).join('')}
+        </div>
+      ` : '';
+
+      const sectionsHtml = Array.from(groups.entries()).map(([ltr, list]) => `
+        <section class="define-alpha-sec" data-def-sec="${escapeHtml(ltr)}">
+          <div class="define-alpha-head">
+            <span class="define-alpha-letter">${escapeHtml(ltr)}</span>
+            <span class="define-alpha-count">${list.length}</span>
+            <span class="define-alpha-line"></span>
+          </div>
+          ${list.map((item) => buildDefineListCardHtml(item, {
+            expandedId: state.expandedDefineModalId,
+            isFullRead: state.defineModalFullRead
+          })).join('')}
+        </section>
+      `).join('');
+
+      resultsEl.innerHTML = `${controlsHtml}${jumpBarHtml}<div class="define-modal-sections">${sectionsHtml}</div>`;
+    } else {
+      const sorted = sortDefineList(filtered, 'recent');
+      resultsEl.innerHTML = `
+        ${controlsHtml}
+        <div class="define-modal-sections">
+          <div class="define-alpha-sec">
+            ${sorted.map((item) => buildDefineListCardHtml(item, {
+              expandedId: state.expandedDefineModalId,
+              isFullRead: state.defineModalFullRead
+            })).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    resultsEl.querySelectorAll('[data-def-mgroup]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.defineModalGroupBy = btn.dataset.defMgroup === 'recent' ? 'recent' : 'az';
+        renderDefinitionsModalResults();
+      });
+    });
+
+    document.getElementById('btnDefineToggleFullRead')?.addEventListener('click', () => {
+      state.defineModalFullRead = !state.defineModalFullRead;
+      renderDefinitionsModalResults();
+    });
+
+    resultsEl.querySelectorAll('[data-def-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetSec = resultsEl.querySelector(`[data-def-sec="${CSS.escape(btn.dataset.defJump)}"]`);
+        if (targetSec && els.modalBody) {
+          const bodyRect = els.modalBody.getBoundingClientRect();
+          const secRect = targetSec.getBoundingClientRect();
+          smoothScrollContainerTo(els.modalBody, els.modalBody.scrollTop + (secRect.top - bodyRect.top) - 10, 220);
+        }
+      });
+    });
+
+    bindDefineCardEvents(resultsEl, { isModal: true });
+  }
+
+  function openDefinitionsModal() {
+    const wasSame = els.modalView.classList.contains('is-open') && state.activeModalType === 'define-collections';
+    if (!wasSame) {
+      state.isDefineSearchOpen = false;
+      state.defineSearchQuery = '';
+      state.expandedDefineModalId = null;
+    }
+    state.activeModalType = 'define-collections';
+
+    els.modalBody.innerHTML = `
+      <div id="colSearchBar" class="col-search-bar ${state.isDefineSearchOpen ? '' : 'is-hidden'}">
+        <div class="col-search-input-wrap" style="background:var(--chip-define);color:var(--ink-define);">
+          ${ICON_SEARCH}
+          <input id="colSearchInput" class="col-search-input" type="search" placeholder="${escapeHtml(tr('tìm tên hoặc diễn giải định nghĩa...'))}" value="${escapeHtml(state.defineSearchQuery)}" autocomplete="off" />
+          <button type="button" id="colSearchClear" class="col-search-clear ${state.defineSearchQuery ? '' : 'is-hidden'}" aria-label="Xóa từ khóa">×</button>
+        </div>
+      </div>
+      <div id="defineModalResults"></div>
+    `;
+
+    const searchInput = document.getElementById('colSearchInput');
+    const clearBtn = document.getElementById('colSearchClear');
+
+    searchInput?.addEventListener('input', () => {
+      state.defineSearchQuery = searchInput.value;
+      clearBtn?.classList.toggle('is-hidden', !state.defineSearchQuery);
+      renderDefinitionsModalResults();
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      state.defineSearchQuery = '';
+      if (searchInput) searchInput.value = '';
+      clearBtn.classList.add('is-hidden');
+      renderDefinitionsModalResults();
+      searchInput?.focus();
+    });
+
+    renderDefinitionsModalResults();
+    showModal('Tổng hợp định nghĩa', 'define', { showDefineTools: true, preserveScroll: wasSame });
+  }
+
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence() {
     // Always keep cold-boot loading screen pure white (#FFFFFF) with Lam's Widgets
@@ -13627,6 +14405,7 @@
   if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
   if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
+  if (els.btnAddDefine) els.btnAddDefine.addEventListener('click', () => openSheet('define-form', null));
   if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.addEventListener('click', () => requestGardenNotificationPermission());
   if (els.btnSoulRemindOpen) {
     els.btnSoulRemindOpen.addEventListener('click', () => {
@@ -13783,6 +14562,16 @@
           state.isGardenFilterDdOpen = false;
           const wrap = document.getElementById('colFilterWrap');
           if (wrap) wrap.classList.remove('is-open');
+        }
+        return;
+      }
+      if (state.activeModalType === 'define-collections') {
+        state.isDefineSearchOpen = !state.isDefineSearchOpen;
+        els.btnSearchCollections.classList.toggle('is-active-tool', state.isDefineSearchOpen);
+        const bar = document.getElementById('colSearchBar');
+        if (bar) bar.classList.toggle('is-hidden', !state.isDefineSearchOpen);
+        if (state.isDefineSearchOpen) {
+          setTimeout(() => document.getElementById('colSearchInput')?.focus(), 40);
         }
         return;
       }
@@ -14044,7 +14833,7 @@
       return false;
     }
 
-    const scroller = el.closest('.sheet, .modal-body, .todo-list, .overview-inner, .think-list, .garden-list');
+    const scroller = el.closest('.sheet, .modal-body, .todo-list, .overview-inner, .think-list, .garden-list, .define-list');
     const prevTop = scroller ? scroller.scrollTop : 0;
     const prevH = el.offsetHeight;
     el.style.height = 'auto';
@@ -14065,7 +14854,7 @@
 
   function findScrollableParentForField(el) {
     if (!el || !el.closest) return null;
-    return el.closest('.sheet, .todo-list, .modal-body, .overview-inner, .think-list, .garden-list, .ledger');
+    return el.closest('.sheet, .todo-list, .modal-body, .overview-inner, .think-list, .garden-list, .define-list, .ledger');
   }
 
   function smoothScrollContainerTo(scroller, targetTop, durationMs = 240) {
@@ -14333,12 +15122,14 @@
       if (ensureDailyTodosForToday()) renderTodos();
       checkDueGardenReminders();
       checkSoulWateringReminder();
+      if (checkHourlyDefineRotation()) renderDefines();
     }
   });
   window.addEventListener('focus', () => {
     if (ensureDailyTodosForToday()) renderTodos();
     checkDueGardenReminders();
     checkSoulWateringReminder();
+    if (checkHourlyDefineRotation()) renderDefines();
   });
   window.addEventListener('pageshow', () => {
     setTimeout(() => resyncActiveCardStatusBar('hard'), 120);
@@ -14348,6 +15139,9 @@
   state.soul = loadSoulState();
   state.thinkItems = loadThinkItems();
   state.gardenItems = loadGardenItems();
+  state.defineItems = loadDefineItems();
+  state.defineMeta = loadDefineMeta();
+  ensureDefinitionHighlight(false);
   /* ==================== UNIVERSAL VOICE DICTATION & LIVE SOUNDWAVE ENGINE ==================== */
   let activeVoiceSession = null;
 
@@ -14377,23 +15171,507 @@
     }
   }
 
+  const SPOKEN_EN_UNITS = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+    sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50,
+    sixty: 60, seventy: 70, eighty: 80, ninety: 90
+  };
+
+  const SPOKEN_VI_UNITS = {
+    'không': 0,
+    'một': 1,
+    'hai': 2,
+    'ba': 3,
+    'bốn': 4,
+    'năm': 5,
+    'sáu': 6,
+    'bảy': 7,
+    'bẩy': 7,
+    'tám': 8,
+    'chín': 9,
+    'mười': 10
+  };
+
+  const SPOKEN_VI_COMPOUND_ONLY_UNITS = {
+    'mốt': 1,
+    'tư': 4,
+    'lăm': 5,
+    'nhăm': 5
+  };
+
+  const SPOKEN_EN_HOMOPHONES_BEFORE_SCALE = {
+    won: 1, to: 2, too: 2, tree: 3, for: 4, fore: 4,
+    file: 5, fine: 5, fai: 5, phai: 5, sick: 6, ate: 8
+  };
+
+  const SPOKEN_SCALES = {
+    hundred: 100, hundreds: 100, hundread: 100, 'trăm': 100,
+    thousand: 1000, thousands: 1000, thoudsand: 1000, thoudsands: 1000, thousnd: 1000, grand: 1000,
+    'nghìn': 1000, 'ngàn': 1000, 'cành': 1000, k: 1000,
+    'vạn': 10000,
+    million: 1000000, millions: 1000000, 'triệu': 1000000, 'củ': 1000000,
+    billion: 1000000000, billions: 1000000000, 'tỷ': 1000000000, 'tỉ': 1000000000
+  };
+
+  const SPOKEN_CURRENCY_TRAIL = new Set([
+    'đồng', 'vnđ', 'vnd', 'đ', 'd', 'usd', 'dollar', 'dollars', 'bucks'
+  ]);
+
+  function isKnownSpokenNumberPart(w) {
+    return (
+      Object.prototype.hasOwnProperty.call(SPOKEN_EN_UNITS, w) ||
+      Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, w) ||
+      w === 'a' || w === 'an' || w === 'and' || w === 'half' || w === 'point'
+    );
+  }
+
+  function tokenizeSpeechWithOffsets(raw) {
+    const tokens = [];
+    const re = /\S+/g;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      let s = m.index;
+      let e = m.index + m[0].length;
+      const leadMatch = /^[.,;:!?()[\]"'“”‘’—–-]+/.exec(raw.slice(s, e));
+      if (leadMatch && leadMatch[0].length < e - s) {
+        s += leadMatch[0].length;
+      }
+      const trailMatch = /[.,;:!?()[\]"'“”‘’—–-]+$/.exec(raw.slice(s, e));
+      if (trailMatch && trailMatch[0].length < e - s) {
+        e -= trailMatch[0].length;
+      }
+      const text = raw.slice(s, e);
+      if (!text) continue;
+      const low = text.toLowerCase();
+
+      // Split hyphenated English number words like "twenty-five" or "five-hundred-thousand"
+      if (low.includes('-') && !/\d/.test(low)) {
+        const parts = low.split('-').filter(Boolean);
+        if (parts.length >= 2 && parts.every(isKnownSpokenNumberPart)) {
+          parts.forEach((p) => tokens.push({ raw: p, low: p, start: s, end: e }));
+          continue;
+        }
+      }
+      tokens.push({ raw: text, low, start: s, end: e });
+    }
+    return tokens;
+  }
+
+  function parseCompoundDigitToken(low) {
+    const clean = low.replace(/^[$₫]/, '').replace(/(?:vnđ|vnd|đ)$/, '');
+    if (!clean) return null;
+    const hadCurrency = clean.length !== low.length;
+
+    // 1) Compact Vietnamese/English shorthand like "1tr5", "2m5", "1trieu250"
+    const mSplit = /^(\d+)(tr|trieu|triệu|m|củ|cu)(\d+)$/.exec(clean);
+    if (mSplit) {
+      const major = parseInt(mSplit[1], 10) || 0;
+      const minorStr = mSplit[3];
+      const minor = parseInt(minorStr, 10) * Math.pow(10, Math.max(0, 6 - minorStr.length));
+      return { kind: 'scaled_full', value: major * 1000000 + minor, scale: 1000000, hadCurrency: true };
+    }
+
+    // 2) Digit + attached unit like "500k", "500nghin", "1.5tr", "1,5m", "2ty"
+    const mUnit = /^(\d+(?:[.,]\d+)?)(k|nghin|nghìn|ngan|ngàn|tr|trieu|triệu|cu|củ|m|ty|tỷ|ti|tỉ|b)$/.exec(clean);
+    if (mUnit) {
+      const num = parseFloat(mUnit[1].replace(',', '.')) || 0;
+      const u = mUnit[2];
+      let mult = 1000;
+      if (['tr', 'trieu', 'triệu', 'cu', 'củ', 'm'].includes(u)) mult = 1000000;
+      else if (['ty', 'tỷ', 'ti', 'tỉ', 'b'].includes(u)) mult = 1000000000;
+      return { kind: 'scaled_full', value: Math.round(num * mult), scale: mult, hadCurrency: true };
+    }
+
+    // 3) Grouped thousands like "500.000", "1.250.000", "50,000"
+    if (/^\d{1,3}(?:[.,]\d{3})+$/.test(clean)) {
+      const val = parseInt(clean.replace(/\D/g, ''), 10) || 0;
+      return { kind: 'grouped_int', value: val, hadCurrency };
+    }
+
+    // 4) Decimal number like "1.5" or "2,5" (valid when followed by a scale word)
+    if (/^\d+[.,]\d+$/.test(clean)) {
+      const val = parseFloat(clean.replace(',', '.')) || 0;
+      return { kind: 'decimal', value: val, hadCurrency };
+    }
+
+    // 5) Plain integer digits like "500" or "500000"
+    if (/^\d+$/.test(clean)) {
+      const val = parseInt(clean, 10) || 0;
+      return { kind: 'int', value: val, hadCurrency };
+    }
+
+    return null;
+  }
+
+  function evalSpokenMoneySpan(tokens, startIdx) {
+    let total = 0;
+    let chunk = 0;
+    let hasNumber = false;
+    let hasScale = false;
+    let hasCurrency = false;
+    let lastMajorScale = 0;
+    let lastScaleAny = 0;
+    let pendingDecimal = false;
+    let endIdx = -1;
+
+    for (let i = startIdx; i < tokens.length; i++) {
+      const w = tokens[i].low;
+      const nextW = i + 1 < tokens.length ? tokens[i + 1].low : '';
+      const next2W = i + 2 < tokens.length ? tokens[i + 2].low : '';
+
+      // Trailing currency unit ("đồng", "vnd", "dollars"...)
+      if (SPOKEN_CURRENCY_TRAIL.has(w)) {
+        if (hasNumber && (total + chunk > 0) && !pendingDecimal) {
+          hasCurrency = true;
+          endIdx = i;
+        }
+        break;
+      }
+
+      // If we just finished a "nghìn/thousand" scale (1000), do NOT absorb bare trailing digits/words
+      // unless they are "rưỡi" or currency words (so "500 nghìn 2 ổ bánh mì" keeps "2 ổ bánh mì" in note!)
+      const stopBareAfterThousand = (lastMajorScale === 1000 && chunk === 0);
+
+      // Digit token
+      const dig = parseCompoundDigitToken(w);
+      if (dig) {
+        if (pendingDecimal && (dig.kind === 'int')) {
+          const frac = parseFloat(`0.${tokens[i].low.replace(/\D/g, '')}`) || 0;
+          chunk += frac;
+          pendingDecimal = false;
+          endIdx = i;
+          continue;
+        }
+        if (dig.kind === 'scaled_full') {
+          if (hasNumber && chunk > 0) break;
+          total += dig.value;
+          chunk = 0;
+          hasNumber = true;
+          hasScale = true;
+          hasCurrency = true;
+          lastMajorScale = dig.scale;
+          lastScaleAny = dig.scale;
+          endIdx = i;
+          continue;
+        }
+        if (dig.kind === 'decimal') {
+          if (!Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW)) break;
+          if (chunk > 0) break;
+          chunk = dig.value;
+          hasNumber = true;
+          endIdx = i;
+          continue;
+        }
+        // grouped_int or int
+        if (stopBareAfterThousand) break;
+
+        // Implicit minor after triệu / tỷ: e.g. "1 triệu 5" -> 1.500.000 (when NOT followed by nghìn/trăm)
+        if (
+          lastMajorScale >= 1000000 &&
+          chunk === 0 &&
+          dig.kind === 'int' &&
+          dig.value >= 1 &&
+          dig.value <= 999 &&
+          !Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW)
+        ) {
+          const digitsLen = String(dig.value).length;
+          const mult = Math.pow(10, Math.max(0, Math.round(Math.log10(lastMajorScale)) - digitsLen));
+          total += dig.value * mult;
+          hasNumber = true;
+          endIdx = i;
+          if (SPOKEN_CURRENCY_TRAIL.has(nextW)) {
+            hasCurrency = true;
+            endIdx = i + 1;
+          }
+          break;
+        }
+
+        if (chunk > 0) break;
+        chunk = dig.value;
+        hasNumber = true;
+        if (dig.kind === 'grouped_int' && dig.value >= 1000) hasScale = true;
+        if (dig.hadCurrency) hasCurrency = true;
+        endIdx = i;
+        if (dig.hadCurrency) break;
+        continue;
+      }
+
+      // Decimal connector ("one point five million" / "một chấm năm triệu")
+      if ((w === 'point' || w === 'chấm' || w === 'phẩy') && hasNumber && chunk > 0 && !pendingDecimal) {
+        const nextUnit = SPOKEN_EN_UNITS[nextW] ?? SPOKEN_VI_UNITS[nextW] ?? (/^\d+$/.test(nextW) ? parseInt(nextW, 10) : null);
+        if (nextUnit !== null && nextUnit >= 0 && nextUnit <= 9 && Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, next2W)) {
+          pendingDecimal = true;
+          continue;
+        }
+        break;
+      }
+
+      // English "half" ("half a million", "half million", "one and a half million")
+      if (w === 'half') {
+        if (nextW === 'a' && Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, next2W)) {
+          const sc = SPOKEN_SCALES[next2W];
+          total += (chunk + 0.5) * sc;
+          chunk = 0;
+          hasNumber = true;
+          hasScale = true;
+          lastMajorScale = sc >= 1000 ? sc : lastMajorScale;
+          lastScaleAny = sc;
+          i += 2;
+          endIdx = i;
+          continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW)) {
+          const sc = SPOKEN_SCALES[nextW];
+          total += (chunk + 0.5) * sc;
+          chunk = 0;
+          hasNumber = true;
+          hasScale = true;
+          lastMajorScale = sc >= 1000 ? sc : lastMajorScale;
+          lastScaleAny = sc;
+          i += 1;
+          endIdx = i;
+          continue;
+        }
+        break;
+      }
+
+      // Vietnamese "rưỡi" ("một triệu rưỡi", "hai trăm rưỡi", "mười rưỡi")
+      if (w === 'rưỡi') {
+        if (hasNumber && chunk === 0 && lastScaleAny >= 100) {
+          total += Math.round(0.5 * lastScaleAny);
+          endIdx = i;
+          continue;
+        }
+        if (hasNumber && chunk >= 100 && lastScaleAny === 100) {
+          chunk += 50;
+          endIdx = i;
+          continue;
+        }
+        break;
+      }
+
+      // English "a" / "an" before scale ("a hundred thousand", "a million")
+      if ((w === 'a' || w === 'an') && chunk === 0 && Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW)) {
+        chunk = 1;
+        hasNumber = true;
+        continue;
+      }
+
+      // English "and" inside number ("five hundred and fifty thousand", "one and a half million")
+      if (w === 'and' && hasNumber && (total > 0 || chunk > 0)) {
+        if (
+          Object.prototype.hasOwnProperty.call(SPOKEN_EN_UNITS, nextW) ||
+          nextW === 'half' ||
+          ((nextW === 'a' || nextW === 'an') && (next2W === 'half' || Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, next2W)))
+        ) {
+          continue;
+        }
+        break;
+      }
+
+      // Vietnamese zero-bridge ("linh" / "lẻ" inside "một trăm lẻ năm nghìn")
+      if ((w === 'linh' || w === 'lẻ') && hasNumber && (chunk >= 100 || lastMajorScale >= 1000)) {
+        const nxtVal = SPOKEN_VI_UNITS[nextW] ?? SPOKEN_VI_COMPOUND_ONLY_UNITS[nextW] ?? (/^\d$/.test(nextW) ? parseInt(nextW, 10) : null);
+        if (nxtVal !== null && nxtVal >= 1 && nxtVal <= 9) {
+          continue;
+        }
+        break;
+      }
+
+      // Vietnamese tens ("mươi", "chục": "hai mươi lăm nghìn", "năm chục nghìn")
+      if (w === 'mươi' || w === 'chục') {
+        if (stopBareAfterThousand) break;
+        const tensBase = chunk > 0 ? (chunk % 100) : 1;
+        chunk = (chunk - (chunk % 100)) + tensBase * 10;
+        hasNumber = true;
+        if (w === 'chục') hasScale = true;
+        lastScaleAny = 10;
+        endIdx = i;
+        continue;
+      }
+
+      // Scale words (hundred / trăm / thousand / nghìn / triệu / million / tỷ / billion...)
+      if (Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, w)) {
+        const sc = SPOKEN_SCALES[w];
+        if (sc === 100) {
+          if (stopBareAfterThousand) break;
+          const base = chunk > 0 ? chunk : 1;
+          chunk = base * 100;
+          hasNumber = true;
+          hasScale = true;
+          lastScaleAny = 100;
+          endIdx = i;
+          continue;
+        }
+        // sc >= 1000
+        const multBase = chunk > 0 ? chunk : (!hasNumber ? 1 : 0);
+        if (multBase <= 0 && total <= 0) break;
+        if (chunk > 0 || !hasNumber) {
+          total += Math.round(multBase * sc);
+          chunk = 0;
+        } else if (total > 0 && sc > lastMajorScale) {
+          total = Math.round(total * sc);
+        } else {
+          break;
+        }
+        hasNumber = true;
+        hasScale = true;
+        lastMajorScale = sc;
+        lastScaleAny = sc;
+        endIdx = i;
+        continue;
+      }
+
+      // English & Vietnamese unit / ten words
+      const enVal = Object.prototype.hasOwnProperty.call(SPOKEN_EN_UNITS, w)
+        ? SPOKEN_EN_UNITS[w]
+        : (Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW) && Object.prototype.hasOwnProperty.call(SPOKEN_EN_HOMOPHONES_BEFORE_SCALE, w)
+            ? SPOKEN_EN_HOMOPHONES_BEFORE_SCALE[w]
+            : null);
+      const viBaseVal = Object.prototype.hasOwnProperty.call(SPOKEN_VI_UNITS, w) ? SPOKEN_VI_UNITS[w] : null;
+      const viCompVal = (hasNumber && (total > 0 || chunk > 0) && Object.prototype.hasOwnProperty.call(SPOKEN_VI_COMPOUND_ONLY_UNITS, w))
+        ? SPOKEN_VI_COMPOUND_ONLY_UNITS[w]
+        : null;
+      const wordVal = enVal ?? viBaseVal ?? viCompVal;
+
+      if (wordVal !== null) {
+        if (pendingDecimal && wordVal >= 0 && wordVal <= 9) {
+          chunk += wordVal / 10;
+          pendingDecimal = false;
+          endIdx = i;
+          continue;
+        }
+        if (stopBareAfterThousand) break;
+
+        // Implicit minor word after triệu / tỷ: e.g. "một triệu năm" -> 1.500.000 (when NOT followed by trăm/nghìn)
+        if (
+          lastMajorScale >= 1000000 &&
+          chunk === 0 &&
+          wordVal >= 1 &&
+          wordVal <= 9 &&
+          !Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW) &&
+          nextW !== 'mươi' &&
+          nextW !== 'chục'
+        ) {
+          total += wordVal * (lastMajorScale / 10);
+          hasNumber = true;
+          endIdx = i;
+          if (SPOKEN_CURRENCY_TRAIL.has(nextW)) {
+            hasCurrency = true;
+            endIdx = i + 1;
+          }
+          break;
+        }
+
+        // Prevent merging two unrelated bare numbers like "five five" or "hai ba" unless tens + unit ("twenty five", "mười lăm", "hai mươi lăm", "trăm năm")
+        if (chunk > 0) {
+          const mod100 = chunk % 100;
+          const canAddUnitToTens = (mod100 >= 20 && mod100 % 10 === 0 && wordVal >= 1 && wordVal <= 9) ||
+            (mod100 === 10 && viBaseVal !== null && wordVal >= 1 && wordVal <= 9) ||
+            (mod100 === 10 && viCompVal !== null);
+          const canAddAfterHundred = (mod100 === 0 && wordVal >= 1 && wordVal <= 99);
+          // Vietnamese shorthand "hai lăm nghìn" (= 25.000), "ba tư nghìn" (= 34.000), "hai mốt nghìn" (= 21.000)
+          const canViShortTwoDigit = (
+            mod100 >= 2 && mod100 <= 9 &&
+            (viCompVal !== null || (viBaseVal !== null && Object.prototype.hasOwnProperty.call(SPOKEN_SCALES, nextW) && SPOKEN_SCALES[nextW] >= 1000))
+          );
+          if (canAddUnitToTens || canAddAfterHundred) {
+            chunk += wordVal;
+          } else if (canViShortTwoDigit && wordVal >= 1 && wordVal <= 9) {
+            chunk = (chunk - mod100) + mod100 * 10 + wordVal;
+          } else {
+            break;
+          }
+        } else {
+          chunk = wordVal;
+        }
+        hasNumber = true;
+        endIdx = i;
+        continue;
+      }
+
+      break;
+    }
+
+    if (!hasNumber || endIdx < startIdx) return null;
+    const finalValue = Math.round(total + chunk);
+    if (finalValue <= 0 && !tokens.slice(startIdx, endIdx + 1).some((t) => t.low === '0' || t.low === 'zero' || t.low === 'không')) {
+      return null;
+    }
+
+    // Avoid treating lone Vietnamese word "năm" (= "year", e.g. "quà cuối năm") as amount 5 when spoken without any scale/digits
+    if (startIdx === endIdx && tokens[startIdx].low === 'năm' && tokens.length > 1) {
+      return null;
+    }
+
+    const tokenSpanLen = endIdx - startIdx + 1;
+    const score =
+      ((hasScale || hasCurrency || finalValue >= 1000) ? 1e12 : 0) +
+      finalValue +
+      tokenSpanLen * 10;
+
+    return {
+      value: finalValue,
+      startIdx,
+      endIdx,
+      charStart: tokens[startIdx].start,
+      charEnd: tokens[endIdx].end,
+      hasScale,
+      hasCurrency,
+      score
+    };
+  }
+
+  function cleanExtractedBudgetNote(rawLeft, rawRight) {
+    const cleanSide = (s) => String(s || '')
+      .replace(/^[\s.,;:|/\\—–-]+/, '')
+      .replace(/[\s.,;:|/\\—–-]+$/, '')
+      .trim();
+    const left = cleanSide(rawLeft);
+    let right = cleanSide(rawRight);
+    if (!left && right) {
+      right = right.replace(/^(?:là|gồm)\s+/i, '').trim();
+    }
+    if (left && right) return `${left} ${right}`.replace(/\s{2,}/g, ' ').trim();
+    return left || right || '';
+  }
+
+  function parseSmartBudgetSpeech(transcript) {
+    const raw = String(transcript || '').trim();
+    if (!raw) return { amount: '', note: '' };
+
+    const tokens = tokenizeSpeechWithOffsets(raw);
+    if (tokens.length === 0) return { amount: '', note: raw };
+
+    let best = null;
+    for (let i = 0; i < tokens.length; i++) {
+      const cand = evalSpokenMoneySpan(tokens, i);
+      if (!cand || cand.value <= 0) continue;
+      if (!best || cand.score > best.score) {
+        best = cand;
+      }
+    }
+
+    if (!best) {
+      return { amount: '', note: raw };
+    }
+
+    const leftPart = raw.slice(0, best.charStart);
+    const rightPart = raw.slice(best.charEnd);
+    const note = cleanExtractedBudgetNote(leftPart, rightPart);
+    return {
+      amount: String(best.value),
+      note
+    };
+  }
+
   function parseSpokenNumericText(transcript) {
-    const raw = String(transcript || '').toLowerCase().trim();
-    if (!raw) return '';
-    // Support common Vietnamese currency phrases like "50 nghìn", "150 ngàn", "1 triệu 5", "200k"
-    const mTrieu = /(\d+(?:[.,]\d+)?)\s*triệu(?:\s*(\d+))?/.exec(raw);
-    if (mTrieu) {
-      const major = parseFloat(mTrieu[1].replace(',', '.')) || 0;
-      const minorStr = mTrieu[2] || '';
-      const minor = minorStr ? (parseInt(minorStr, 10) * Math.pow(10, Math.max(0, 6 - minorStr.length))) : 0;
-      return String(Math.round(major * 1000000 + minor));
-    }
-    const mNghin = /(\d+(?:[.,]\d+)?)\s*(?:nghìn|ngàn|k)\b/.exec(raw);
-    if (mNghin) {
-      const val = parseFloat(mNghin[1].replace(',', '.')) || 0;
-      return String(Math.round(val * 1000));
-    }
-    return raw.replace(/\D/g, '');
+    const parsed = parseSmartBudgetSpeech(transcript);
+    if (parsed.amount) return parsed.amount;
+    return String(transcript || '').replace(/\D/g, '');
   }
 
   function shouldAttachVoiceMic(el) {
@@ -14454,9 +15732,16 @@
     recognition.lang = state.lang === 'en' ? 'en-US' : (state.lang === 'zh' ? 'zh-CN' : 'vi-VN');
     recognition.interimResults = true;
     recognition.continuous = !isIOS;
-    recognition.maxAlternatives = 1;
+    recognition.maxAlternatives = 3;
 
-    const isNumericField = fieldEl.id === 'amtInput' || (fieldEl.tagName === 'INPUT' && fieldEl.type === 'number');
+    const isBudgetAmtField = fieldEl.id === 'amtInput';
+    const isBudgetNoteField = fieldEl.id === 'noteInput';
+    const pairedAmtEl = isBudgetNoteField ? document.getElementById('amtInput') : (isBudgetAmtField ? fieldEl : null);
+    const pairedNoteEl = isBudgetAmtField ? document.getElementById('noteInput') : (isBudgetNoteField ? fieldEl : null);
+    const budgetAmtWasEmpty = Boolean(pairedAmtEl && parseDigits(pairedAmtEl.value) === 0);
+    const baseBudgetNote = pairedNoteEl ? String(pairedNoteEl.value || '').trim() : '';
+
+    const isNumericField = isBudgetAmtField || (fieldEl.tagName === 'INPUT' && fieldEl.type === 'number');
     const baseText = isNumericField ? '' : String(fieldEl.value || '');
     const sep = (baseText && !/\s$/.test(baseText)) ? ' ' : '';
 
@@ -14474,7 +15759,8 @@
       audioStream: null,
       speechEnergy: 0.35,
       isSpeaking: false,
-      lastTranscriptLen: 0
+      lastTranscriptLen: 0,
+      didPopulatePairedNote: false
     };
     activeVoiceSession = sess;
 
@@ -14549,9 +15835,13 @@
     recognition.onresult = (event) => {
       if (activeVoiceSession !== sess) return;
       let combined = '';
+      const altCandidates = ['', ''];
       for (let i = 0; i < event.results.length; i++) {
-        const piece = event.results[i][0]?.transcript || '';
+        const res = event.results[i];
+        const piece = res[0]?.transcript || '';
         combined += piece;
+        if (res[1]?.transcript) altCandidates[0] += res[1].transcript;
+        if (res[2]?.transcript) altCandidates[1] += res[2].transcript;
       }
       const clean = combined.trim();
       if (clean.length !== sess.lastTranscriptLen) {
@@ -14560,6 +15850,53 @@
         sess.speechEnergy = 1.0;
       }
       if (!clean) return;
+
+      // Smart Single-Tap Budget Voice Dictation:
+      // Saying e.g. "500 nghìn tiền xăng" or "five hundred thousand tiền xăng" fills BOTH #amtInput and #noteInput!
+      if (isBudgetAmtField || (isBudgetNoteField && budgetAmtWasEmpty)) {
+        let parsed = parseSmartBudgetSpeech(clean);
+        if (!parsed.amount) {
+          for (const alt of altCandidates) {
+            const altTrim = alt.trim();
+            if (!altTrim) continue;
+            const tryAlt = parseSmartBudgetSpeech(altTrim);
+            if (tryAlt.amount) {
+              parsed = tryAlt;
+              break;
+            }
+          }
+        }
+
+        if (isBudgetAmtField) {
+          if (parsed.amount) {
+            fieldEl.value = parsed.amount;
+            fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          if (pairedNoteEl && (parsed.note || sess.didPopulatePairedNote)) {
+            const nextNote = parsed.note
+              ? (baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note)
+              : baseBudgetNote;
+            pairedNoteEl.value = nextNote;
+            sess.didPopulatePairedNote = Boolean(parsed.note);
+            if (pairedNoteEl.tagName === 'TEXTAREA') {
+              autoResizeSingleTextbox(pairedNoteEl);
+            }
+            pairedNoteEl.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          return;
+        }
+
+        // Tapped mic on #noteInput while #amtInput was empty, and spoke both amount + note
+        if (isBudgetNoteField && budgetAmtWasEmpty && parsed.amount && parsed.note && pairedAmtEl) {
+          pairedAmtEl.value = parsed.amount;
+          pairedAmtEl.dispatchEvent(new Event('input', { bubbles: true }));
+          const nextNote = baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note;
+          fieldEl.value = nextNote;
+          autoResizeSingleTextbox(fieldEl);
+          fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+      }
 
       if (isNumericField) {
         const digits = parseSpokenNumericText(clean);
@@ -14842,6 +16179,7 @@
   renderSoulCard(false);
   renderThinks();
   renderGarden();
+  renderDefines();
   startGardenScheduler();
   initPlacesStorage();
   initSoulStorage();
