@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V65';
+  const APP_VERSION = 'V66';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -623,11 +623,6 @@
     'Đã đưa lên highlight': ['Đã đưa lên nổi bật', 'Pinned to highlight', '已设为焦点定义'],
     'know your garden': ['sổ tay khu vườn', 'know your garden', '花园图鉴'],
     '← know your garden': ['← sổ tay khu vườn', '← know your garden', '← 花园图鉴'],
-    'màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%': [
-      'màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%',
-      'canonical colors of each species · grown plants mix & match every part and color 100% uniquely',
-      '展示各花木的经典原色 · 实际栽种时枝干、叶片、花朵与色彩将 100% 随机混搭生成独一无二的植株'
-    ],
     '1/3 · Mầm non': ['1/3 · Mầm non', '1/3 · Sprout', '1/3 · 萌芽'],
     '2/3 · Kết nụ': ['2/3 · Kết nụ', '2/3 · Budding', '2/3 · 孕蕾'],
     '3/3 · Trưởng thành': ['3/3 · Trưởng thành', '3/3 · Full bloom', '3/3 · 盛放'],
@@ -12394,7 +12389,6 @@
     els.modalBody.innerHTML = `
       <div class="kyg-top-bar">
         <button type="button" id="btnBackKygToGarden" class="soul-back-btn">← My Garden</button>
-        <div class="kyg-sub-note">${escapeHtml(tr('màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%'))}</div>
       </div>
       <div class="kyg-grid">
         ${KNOW_YOUR_GARDEN_SPECIES.map((sp, idx) => `
