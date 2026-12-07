@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V67';
+  const APP_VERSION = 'V68';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
+  const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
   const BUDGET_HISTORY_MAX = 60;
@@ -1712,9 +1713,98 @@
     return matched;
   }
 
+  /* ==================== PERSISTENT MEDIA & NOTIFICATION PERMISSION MEMORY ==================== */
+  function loadRememberedPermissions() {
+    try {
+      const raw = localStorage.getItem(PERMISSIONS_STORAGE_KEY);
+      if (!raw) return { mic: false, camera: false, photo: false, notif: false };
+      const p = JSON.parse(raw);
+      return {
+        mic: Boolean(p && p.mic),
+        camera: Boolean(p && p.camera),
+        photo: Boolean(p && p.photo),
+        notif: Boolean(p && p.notif)
+      };
+    } catch {
+      return { mic: false, camera: false, photo: false, notif: false };
+    }
+  }
+
+  function saveRememberedPermissions() {
+    if (!state || !state.permissions) return;
+    try {
+      localStorage.setItem(PERMISSIONS_STORAGE_KEY, JSON.stringify(state.permissions));
+    } catch {}
+  }
+
+  function markAppPermissionGranted(kind, granted = true) {
+    if (!state || !state.permissions || !(kind in state.permissions)) return;
+    const nextVal = Boolean(granted);
+    if (state.permissions[kind] === nextVal) return;
+    state.permissions[kind] = nextVal;
+    saveRememberedPermissions();
+  }
+
+  let activeMediaPickerHandler = null;
+  function bindGlobalMediaInputs(handler) {
+    activeMediaPickerHandler = typeof handler === 'function' ? handler : null;
+  }
+
+  function initGlobalMediaPickers() {
+    if (els.globalPhotoInput) {
+      els.globalPhotoInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          markAppPermissionGranted('photo', true);
+          if (typeof activeMediaPickerHandler === 'function') {
+            activeMediaPickerHandler(files, false);
+          }
+        }
+        e.target.value = '';
+      });
+    }
+    if (els.globalCameraInput) {
+      els.globalCameraInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          markAppPermissionGranted('camera', true);
+          if (typeof activeMediaPickerHandler === 'function') {
+            activeMediaPickerHandler(files, true);
+          }
+        }
+        e.target.value = '';
+      });
+    }
+  }
+
+  function syncBrowserPermissionStatesSilently() {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'granted') markAppPermissionGranted('notif', true);
+      else if (Notification.permission === 'denied') markAppPermissionGranted('notif', false);
+    }
+    if (!navigator.permissions || typeof navigator.permissions.query !== 'function') return;
+    [
+      { apiName: 'microphone', key: 'mic' },
+      { apiName: 'camera', key: 'camera' }
+    ].forEach(({ apiName, key }) => {
+      try {
+        navigator.permissions.query({ name: apiName }).then((status) => {
+          if (!status) return;
+          if (status.state === 'granted') markAppPermissionGranted(key, true);
+          else if (status.state === 'denied') markAppPermissionGranted(key, false);
+          status.onchange = () => {
+            if (status.state === 'granted') markAppPermissionGranted(key, true);
+            else if (status.state === 'denied') markAppPermissionGranted(key, false);
+          };
+        }).catch(() => {});
+      } catch {}
+    });
+  }
+
   /* ==================== STATE ==================== */
   let state = {
     lang: loadLanguage(),
+    permissions: loadRememberedPermissions(),
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
@@ -1797,6 +1887,8 @@
     topEdgeFill: document.getElementById('topEdgeFill'),
     fixedBottomSentinel: document.getElementById('fixedBottomSentinel'),
     iosFocusProxy: document.getElementById('iosFocusProxy'),
+    globalPhotoInput: document.getElementById('globalPhotoInput'),
+    globalCameraInput: document.getElementById('globalCameraInput'),
     splash: document.getElementById('splash'),
     cardSplash: document.getElementById('cardSplash'),
     cardSplashTint: document.getElementById('cardSplashTint'),
@@ -5055,6 +5147,7 @@
       window.removeEventListener('paste', activePasteHandler);
       activePasteHandler = null;
     }
+    activeMediaPickerHandler = null;
     closeActiveSheetDropdown = null;
     state.sheetMode = null;
     closeFixedLayer(els.overlay, 290, () => {
@@ -5093,13 +5186,11 @@
 
     const photoButtonsHtml = `
       <div class="photo-btn-row" ${isRememberQuick ? 'style="margin-bottom:10px;margin-top:0;"' : ''}>
-        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
+        <label for="${isRememberQuick ? 'globalCameraInput' : 'globalPhotoInput'}" class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
           <span>${isRememberQuick ? 'chụp ảnh' : 'tải ảnh'}</span>
-          <input id="${isRememberQuick ? 'pCameraInput' : 'pUploadInput'}" type="file" accept="image/*" ${isRememberQuick ? 'capture="environment"' : 'multiple'} />
         </label>
-        <label class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
+        <label for="${isRememberQuick ? 'globalPhotoInput' : 'globalCameraInput'}" class="photo-action-btn" style="background:${cfg.chip};color:${cfg.ink};">
           <span>${isRememberQuick ? 'tải ảnh' : 'chụp ảnh'}</span>
-          <input id="${isRememberQuick ? 'pUploadInput' : 'pCameraInput'}" type="file" accept="image/*" ${isRememberQuick ? 'multiple' : 'capture="environment"'} />
         </label>
       </div>
     `;
@@ -5368,14 +5459,8 @@
       }
     }
 
-    document.getElementById('pUploadInput').addEventListener('change', (e) => {
-      handleFiles(e.target.files, false);
-      e.target.value = '';
-    });
-
-    document.getElementById('pCameraInput').addEventListener('change', (e) => {
-      handleFiles(e.target.files, true);
-      e.target.value = '';
+    bindGlobalMediaInputs((fileList, isFromCamera) => {
+      handleFiles(fileList, isFromCamera);
     });
 
     activePasteHandler = (e) => {
@@ -5798,6 +5883,7 @@
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
         language: state.lang,
+        permissions: state.permissions,
         soul: state.soul,
         thinkItems: state.thinkItems,
         gardenItems: state.gardenItems,
@@ -5957,6 +6043,16 @@
       state.lang = data.language;
       saveLanguage(state.lang);
       applyStaticDomLanguage();
+    }
+
+    if (data.permissions && typeof data.permissions === 'object') {
+      state.permissions = {
+        mic: Boolean(state.permissions?.mic || data.permissions.mic),
+        camera: Boolean(state.permissions?.camera || data.permissions.camera),
+        photo: Boolean(state.permissions?.photo || data.permissions.photo),
+        notif: Boolean(state.permissions?.notif || data.permissions.notif)
+      };
+      saveRememberedPermissions();
     }
 
     if (data.soul && typeof data.soul === 'object') {
@@ -6211,8 +6307,7 @@
           await Promise.all(regs.map((r) => r.update().catch(() => {})));
         }
       } catch {}
-      const cleanUrl = `${window.location.origin}${window.location.pathname}?refresh=${Date.now()}`;
-      window.location.replace(cleanUrl);
+      window.location.reload();
     });
 
     document.getElementById('backupImportInput').addEventListener('change', async (e) => {
@@ -11628,14 +11723,8 @@
       }
     }
 
-    document.getElementById(uploadId)?.addEventListener('change', (e) => {
-      handleFiles(e.target.files, false);
-      e.target.value = '';
-    });
-
-    document.getElementById(cameraId)?.addEventListener('change', (e) => {
-      handleFiles(e.target.files, true);
-      e.target.value = '';
+    bindGlobalMediaInputs((fileList, isFromCamera) => {
+      handleFiles(fileList, isFromCamera);
     });
 
     activePasteHandler = (e) => {
@@ -11710,13 +11799,11 @@
       </div>
       <textarea id="soulMomentInput" class="field-place is-autogrow" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
       <div class="photo-btn-row">
-        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+        <label for="globalPhotoInput" class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>tải ảnh</span>
-          <input id="soulUploadInput" type="file" accept="image/*" multiple />
         </label>
-        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+        <label for="globalCameraInput" class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>chụp ảnh</span>
-          <input id="soulCameraInput" type="file" accept="image/*" capture="environment" />
         </label>
       </div>
       <div id="soulDraftPhotosRow" class="draft-photos-row"></div>
@@ -11725,7 +11812,7 @@
         <button type="button" id="soulSaveBtn" class="btn-icon-save is-soul-save" aria-label="Thêm nước">${ICON_WATER_DROP}</button>
       </div>
     `;
-    bindSoulMomentPhotoPicker(draftPhotos, 'soulDraftPhotosRow', 'soulUploadInput', 'soulCameraInput');
+    bindSoulMomentPhotoPicker(draftPhotos, 'soulDraftPhotosRow');
     document.getElementById('soulCancelBtn').addEventListener('click', closeSheet);
     document.getElementById('soulSaveBtn').addEventListener('click', () => {
       const inp = document.getElementById('soulMomentInput');
@@ -11831,13 +11918,11 @@
       </div>
       <textarea id="soulEditNote" class="field-place is-autogrow" placeholder="ghi chú khoảnh khắc..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text || '')}</textarea>
       <div class="photo-btn-row">
-        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+        <label for="globalPhotoInput" class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>tải ảnh</span>
-          <input id="soulEditUploadInput" type="file" accept="image/*" multiple />
         </label>
-        <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
+        <label for="globalCameraInput" class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>chụp ảnh</span>
-          <input id="soulEditCameraInput" type="file" accept="image/*" capture="environment" />
         </label>
       </div>
       <div id="soulEditDraftPhotosRow" class="draft-photos-row"></div>
@@ -11873,7 +11958,7 @@
     });
     noteInput?.addEventListener('input', syncSoulMomentDirty);
 
-    bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', 'soulEditUploadInput', 'soulEditCameraInput', syncSoulMomentDirty);
+    bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', null, null, syncSoulMomentDirty);
     document.getElementById('soulEditCancel').addEventListener('click', closeSheet);
     document.getElementById('soulEditDelete').addEventListener('click', () => {
       moveSoulMomentToTrash(plantId, momentId);
@@ -13935,15 +14020,18 @@
       return 'unsupported';
     }
     if (cur === 'denied') {
+      markAppPermissionGranted('notif', false);
       showToast('Thông báo đang bị chặn — bật lại trong Cài đặt điện thoại');
       return 'denied';
     }
     if (cur === 'granted') {
+      markAppPermissionGranted('notif', true);
       updateGardenNotifBanner();
       return 'granted';
     }
     try {
       const res = await Notification.requestPermission();
+      markAppPermissionGranted('notif', res === 'granted');
       updateGardenNotifBanner();
       if (res === 'granted') {
         showToast('Đã bật thông báo điện thoại');
@@ -14104,7 +14192,9 @@
     if (!els.gardenNotifWrap) return;
     const hasItems = (state.gardenItems || []).length > 0;
     const perm = getNotifPermissionState();
-    const shouldShow = hasItems && perm !== 'granted';
+    if (perm === 'granted') markAppPermissionGranted('notif', true);
+    const alreadyGranted = perm === 'granted' || (Boolean(state.permissions?.notif) && perm !== 'denied');
+    const shouldShow = hasItems && !alreadyGranted;
     els.gardenNotifWrap.classList.toggle('is-hidden', !shouldShow);
   }
 
@@ -16273,12 +16363,8 @@
 
   let activeSwReg = null;
   if ('serviceWorker' in navigator) {
-    let swReloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (swReloaded) return;
-      swReloaded = true;
-      window.location.reload();
-    });
+    // Do NOT auto-call window.location.reload() on controllerchange or visibilitychange:
+    // on iOS Standalone Home Screen PWAs, background page reloads wipe WebKit's granted Microphone & Camera session permissions!
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'open-card' && event.data.cardId) {
         const idx = CARDS.findIndex((c) => c.id === event.data.cardId);
@@ -16292,7 +16378,6 @@
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => {
           activeSwReg = reg;
-          reg.update().catch(() => {});
         })
         .catch(() => {});
     });
@@ -16301,7 +16386,6 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       setTimeout(() => resyncActiveCardStatusBar('hard'), 120);
-      if (activeSwReg) activeSwReg.update().catch(() => {});
       if (ensureDailyTodosForToday()) renderTodos();
       checkDueGardenReminders();
       checkSoulWateringReminder();
@@ -16327,25 +16411,51 @@
   ensureDefinitionHighlight(false);
   /* ==================== UNIVERSAL VOICE DICTATION & LIVE SOUNDWAVE ENGINE ==================== */
   let activeVoiceSession = null;
+  let sharedSpeechRecognizer = null;
+  let isSharedRecognizerRunning = false;
+  let pendingVoiceStartFn = null;
+  let pendingVoiceFallbackTimer = 0;
 
-  function stopActiveVoiceDictation() {
-    if (!activeVoiceSession) return;
+  function getOrCreateSharedSpeechRecognizer() {
+    if (sharedSpeechRecognizer) return sharedSpeechRecognizer;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return null;
+    try {
+      sharedSpeechRecognizer = new SpeechRec();
+      return sharedSpeechRecognizer;
+    } catch {
+      return null;
+    }
+  }
+
+  function stopActiveVoiceDictation({ abortImmediate = false } = {}) {
+    clearTimeout(pendingVoiceFallbackTimer);
+    pendingVoiceFallbackTimer = 0;
+    pendingVoiceStartFn = null;
+    if (!activeVoiceSession) {
+      if (sharedSpeechRecognizer && isSharedRecognizerRunning) {
+        try {
+          if (abortImmediate && typeof sharedSpeechRecognizer.abort === 'function') sharedSpeechRecognizer.abort();
+          else sharedSpeechRecognizer.stop();
+        } catch {}
+      }
+      return;
+    }
     const sess = activeVoiceSession;
     activeVoiceSession = null;
     if (sess.rafId) cancelAnimationFrame(sess.rafId);
-    if (sess.audioStream) {
-      try { sess.audioStream.getTracks().forEach((tr) => tr.stop()); } catch {}
-    }
-    if (sess.audioCtx) {
-      try { sess.audioCtx.close(); } catch {}
-    }
     if (sess.recognition) {
       try {
         sess.recognition.onresult = null;
         sess.recognition.onerror = null;
-        sess.recognition.onend = null;
-        sess.recognition.stop();
-      } catch {}
+        sess.recognition.onsoundstart = null;
+        sess.recognition.onspeechstart = null;
+        sess.recognition.onspeechend = null;
+        if (abortImmediate && typeof sess.recognition.abort === 'function') sess.recognition.abort();
+        else sess.recognition.stop();
+      } catch {
+        isSharedRecognizerRunning = false;
+      }
     }
     if (sess.btn) sess.btn.classList.remove('is-listening');
     if (sess.wrap) sess.wrap.classList.remove('is-voice-listening');
@@ -16891,19 +17001,11 @@
       stopActiveVoiceDictation();
       return;
     }
-    stopActiveVoiceDictation();
+    const wasBusy = isSharedRecognizerRunning;
+    stopActiveVoiceDictation({ abortImmediate: true });
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      fieldEl.focus();
-      showToast('Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím');
-      return;
-    }
-
-    let recognition;
-    try {
-      recognition = new SpeechRec();
-    } catch {
+    const recognition = getOrCreateSharedSpeechRecognizer();
+    if (!recognition) {
       fieldEl.focus();
       showToast('Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím');
       return;
@@ -16911,11 +17013,6 @@
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    recognition.lang = state.lang === 'en' ? 'en-US' : (state.lang === 'zh' ? 'zh-CN' : 'vi-VN');
-    recognition.interimResults = true;
-    recognition.continuous = !isIOS;
-    recognition.maxAlternatives = 3;
 
     const isBudgetAmtField = fieldEl.id === 'amtInput';
     const isBudgetNoteField = fieldEl.id === 'noteInput';
@@ -16936,10 +17033,6 @@
       bars,
       recognition,
       rafId: null,
-      audioCtx: null,
-      analyser: null,
-      freqData: null,
-      audioStream: null,
       speechEnergy: 0.35,
       isSpeaking: false,
       lastTranscriptLen: 0,
@@ -16951,169 +17044,180 @@
     if (wrapEl) wrapEl.classList.add('is-voice-listening');
     if (navigator.vibrate) navigator.vibrate(10);
 
-    // On non-iOS browsers, attach live Web Audio FFT analyser for hardware microphone amplitudes;
-    // On iOS, keep AVAudioSession exclusively dedicated to webkitSpeechRecognition and drive 60fps wave physics from live speech events!
-    if (!isIOS && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-        if (activeVoiceSession !== sess) {
-          stream.getTracks().forEach((tr) => tr.stop());
-          return;
-        }
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const src = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 64;
-        analyser.smoothingTimeConstant = 0.72;
-        src.connect(analyser);
-        sess.audioStream = stream;
-        sess.audioCtx = ctx;
-        sess.analyser = analyser;
-        sess.freqData = new Uint8Array(analyser.frequencyBinCount);
-      }).catch(() => {});
-    }
-
+    // Reuse a single persistent SpeechRecognition instance without calling getUserMedia({ audio: true }):
+    // avoids duplicate microphone permission prompts and preserves the granted recognizer state across the session.
     const animateWave = (ts) => {
       if (activeVoiceSession !== sess) return;
       const t = ts * 0.001;
       sess.speechEnergy = Math.max(sess.isSpeaking ? 0.46 : 0.22, sess.speechEnergy * 0.93);
-
-      if (sess.analyser && sess.freqData) {
-        sess.analyser.getByteFrequencyData(sess.freqData);
-        const bins = [1, 2, 4, 6, 9];
-        bars.forEach((bar, idx) => {
-          const raw = (sess.freqData[bins[idx]] || 0) / 255;
-          const level = Math.max(0.20, Math.min(1, 0.18 + raw * 1.15));
-          bar.style.transform = `scaleY(${level.toFixed(3)})`;
-        });
-      } else {
-        const phases = [0, 1.15, 2.3, 3.45, 4.6];
-        const weights = [0.68, 0.92, 1.0, 0.88, 0.64];
-        bars.forEach((bar, idx) => {
-          const osc = 0.5 + 0.5 * Math.sin(t * 10.5 + phases[idx]) * Math.cos(t * 6.2 - idx * 0.8);
-          const level = Math.max(0.20, Math.min(1, (0.18 + osc * 0.82) * sess.speechEnergy * weights[idx] + 0.12));
-          bar.style.transform = `scaleY(${level.toFixed(3)})`;
-        });
-      }
+      const phases = [0, 1.15, 2.3, 3.45, 4.6];
+      const weights = [0.68, 0.92, 1.0, 0.88, 0.64];
+      bars.forEach((bar, idx) => {
+        const osc = 0.5 + 0.5 * Math.sin(t * 10.5 + phases[idx]) * Math.cos(t * 6.2 - idx * 0.8);
+        const level = Math.max(0.20, Math.min(1, (0.18 + osc * 0.82) * sess.speechEnergy * weights[idx] + 0.12));
+        bar.style.transform = `scaleY(${level.toFixed(3)})`;
+      });
       sess.rafId = requestAnimationFrame(animateWave);
     };
     sess.rafId = requestAnimationFrame(animateWave);
 
-    recognition.onsoundstart = () => {
+    const bindAndLaunch = () => {
       if (activeVoiceSession !== sess) return;
-      sess.isSpeaking = true;
-      sess.speechEnergy = Math.max(sess.speechEnergy, 0.72);
-    };
-    recognition.onspeechstart = () => {
-      if (activeVoiceSession !== sess) return;
-      sess.isSpeaking = true;
-      sess.speechEnergy = 0.95;
-    };
-    recognition.onspeechend = () => {
-      if (activeVoiceSession !== sess) return;
-      sess.isSpeaking = false;
-    };
+      recognition.lang = state.lang === 'en' ? 'en-US' : (state.lang === 'zh' ? 'zh-CN' : 'vi-VN');
+      recognition.interimResults = true;
+      recognition.continuous = !isIOS;
+      recognition.maxAlternatives = 3;
 
-    recognition.onresult = (event) => {
-      if (activeVoiceSession !== sess) return;
-      let combined = '';
-      const altCandidates = ['', ''];
-      for (let i = 0; i < event.results.length; i++) {
-        const res = event.results[i];
-        const piece = res[0]?.transcript || '';
-        combined += piece;
-        if (res[1]?.transcript) altCandidates[0] += res[1].transcript;
-        if (res[2]?.transcript) altCandidates[1] += res[2].transcript;
-      }
-      const clean = combined.trim();
-      if (clean.length !== sess.lastTranscriptLen) {
-        sess.lastTranscriptLen = clean.length;
+      recognition.onstart = () => {
+        isSharedRecognizerRunning = true;
+        markAppPermissionGranted('mic', true);
+      };
+      recognition.onsoundstart = () => {
+        markAppPermissionGranted('mic', true);
+        if (activeVoiceSession !== sess) return;
         sess.isSpeaking = true;
-        sess.speechEnergy = 1.0;
-      }
-      if (!clean) return;
+        sess.speechEnergy = Math.max(sess.speechEnergy, 0.72);
+      };
+      recognition.onspeechstart = () => {
+        markAppPermissionGranted('mic', true);
+        if (activeVoiceSession !== sess) return;
+        sess.isSpeaking = true;
+        sess.speechEnergy = 0.95;
+      };
+      recognition.onspeechend = () => {
+        if (activeVoiceSession !== sess) return;
+        sess.isSpeaking = false;
+      };
 
-      // Smart Single-Tap Budget Voice Dictation:
-      // Saying e.g. "500 nghìn tiền xăng" or "five hundred thousand tiền xăng" fills BOTH #amtInput and #noteInput!
-      if (isBudgetAmtField || (isBudgetNoteField && budgetAmtWasEmpty)) {
-        let parsed = parseSmartBudgetSpeech(clean);
-        if (!parsed.amount) {
-          for (const alt of altCandidates) {
-            const altTrim = alt.trim();
-            if (!altTrim) continue;
-            const tryAlt = parseSmartBudgetSpeech(altTrim);
-            if (tryAlt.amount) {
-              parsed = tryAlt;
-              break;
+      recognition.onresult = (event) => {
+        markAppPermissionGranted('mic', true);
+        if (activeVoiceSession !== sess) return;
+        let combined = '';
+        const altCandidates = ['', ''];
+        for (let i = 0; i < event.results.length; i++) {
+          const res = event.results[i];
+          const piece = res[0]?.transcript || '';
+          combined += piece;
+          if (res[1]?.transcript) altCandidates[0] += res[1].transcript;
+          if (res[2]?.transcript) altCandidates[1] += res[2].transcript;
+        }
+        const clean = combined.trim();
+        if (clean.length !== sess.lastTranscriptLen) {
+          sess.lastTranscriptLen = clean.length;
+          sess.isSpeaking = true;
+          sess.speechEnergy = 1.0;
+        }
+        if (!clean) return;
+
+        // Smart Single-Tap Budget Voice Dictation:
+        // Saying e.g. "500 nghìn tiền xăng" or "five hundred thousand tiền xăng" fills BOTH #amtInput and #noteInput!
+        if (isBudgetAmtField || (isBudgetNoteField && budgetAmtWasEmpty)) {
+          let parsed = parseSmartBudgetSpeech(clean);
+          if (!parsed.amount) {
+            for (const alt of altCandidates) {
+              const altTrim = alt.trim();
+              if (!altTrim) continue;
+              const tryAlt = parseSmartBudgetSpeech(altTrim);
+              if (tryAlt.amount) {
+                parsed = tryAlt;
+                break;
+              }
             }
+          }
+
+          if (isBudgetAmtField) {
+            if (parsed.amount) {
+              fieldEl.value = parsed.amount;
+              fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (pairedNoteEl && (parsed.note || sess.didPopulatePairedNote)) {
+              const nextNote = parsed.note
+                ? (baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note)
+                : baseBudgetNote;
+              pairedNoteEl.value = nextNote;
+              sess.didPopulatePairedNote = Boolean(parsed.note);
+              if (pairedNoteEl.tagName === 'TEXTAREA') {
+                autoResizeSingleTextbox(pairedNoteEl);
+              }
+              pairedNoteEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            return;
+          }
+
+          // Tapped mic on #noteInput while #amtInput was empty, and spoke both amount + note
+          if (isBudgetNoteField && budgetAmtWasEmpty && parsed.amount && parsed.note && pairedAmtEl) {
+            pairedAmtEl.value = parsed.amount;
+            pairedAmtEl.dispatchEvent(new Event('input', { bubbles: true }));
+            const nextNote = baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note;
+            fieldEl.value = nextNote;
+            autoResizeSingleTextbox(fieldEl);
+            fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
           }
         }
 
-        if (isBudgetAmtField) {
-          if (parsed.amount) {
-            fieldEl.value = parsed.amount;
+        if (isNumericField) {
+          const digits = parseSpokenNumericText(clean);
+          if (digits) {
+            fieldEl.value = digits;
             fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
           }
-          if (pairedNoteEl && (parsed.note || sess.didPopulatePairedNote)) {
-            const nextNote = parsed.note
-              ? (baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note)
-              : baseBudgetNote;
-            pairedNoteEl.value = nextNote;
-            sess.didPopulatePairedNote = Boolean(parsed.note);
-            if (pairedNoteEl.tagName === 'TEXTAREA') {
-              autoResizeSingleTextbox(pairedNoteEl);
-            }
-            pairedNoteEl.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          fieldEl.value = `${baseText}${sep}${clean}`;
+          if (fieldEl.tagName === 'TEXTAREA') {
+            autoResizeSingleTextbox(fieldEl);
           }
-          return;
-        }
-
-        // Tapped mic on #noteInput while #amtInput was empty, and spoke both amount + note
-        if (isBudgetNoteField && budgetAmtWasEmpty && parsed.amount && parsed.note && pairedAmtEl) {
-          pairedAmtEl.value = parsed.amount;
-          pairedAmtEl.dispatchEvent(new Event('input', { bubbles: true }));
-          const nextNote = baseBudgetNote ? `${baseBudgetNote} ${parsed.note}` : parsed.note;
-          fieldEl.value = nextNote;
-          autoResizeSingleTextbox(fieldEl);
-          fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
-          return;
-        }
-      }
-
-      if (isNumericField) {
-        const digits = parseSpokenNumericText(clean);
-        if (digits) {
-          fieldEl.value = digits;
           fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
         }
-      } else {
-        fieldEl.value = `${baseText}${sep}${clean}`;
-        if (fieldEl.tagName === 'TEXTAREA') {
-          autoResizeSingleTextbox(fieldEl);
+      };
+
+      recognition.onerror = (ev) => {
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+          markAppPermissionGranted('mic', false);
+          if (activeVoiceSession === sess) {
+            showToast('Chưa được cấp quyền micro');
+          }
         }
-        fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    };
+        if (activeVoiceSession === sess) {
+          stopActiveVoiceDictation();
+        }
+      };
 
-    recognition.onerror = (ev) => {
-      if (activeVoiceSession !== sess) return;
-      if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
-        showToast('Chưa được cấp quyền micro');
-      }
-      stopActiveVoiceDictation();
-    };
+      recognition.onend = () => {
+        isSharedRecognizerRunning = false;
+        if (activeVoiceSession === sess) {
+          stopActiveVoiceDictation();
+        }
+        if (pendingVoiceStartFn) {
+          const fn = pendingVoiceStartFn;
+          pendingVoiceStartFn = null;
+          clearTimeout(pendingVoiceFallbackTimer);
+          pendingVoiceFallbackTimer = 0;
+          fn();
+        }
+      };
 
-    recognition.onend = () => {
-      if (activeVoiceSession === sess) {
+      try {
+        isSharedRecognizerRunning = true;
+        recognition.start();
+      } catch {
+        isSharedRecognizerRunning = false;
         stopActiveVoiceDictation();
       }
     };
 
-    try {
-      recognition.start();
-    } catch {
-      stopActiveVoiceDictation();
+    if (wasBusy) {
+      pendingVoiceStartFn = bindAndLaunch;
+      pendingVoiceFallbackTimer = setTimeout(() => {
+        if (pendingVoiceStartFn === bindAndLaunch) {
+          pendingVoiceStartFn = null;
+          pendingVoiceFallbackTimer = 0;
+          isSharedRecognizerRunning = false;
+          bindAndLaunch();
+        }
+      }, 140);
+    } else {
+      bindAndLaunch();
     }
   }
 
@@ -17340,6 +17444,8 @@
 
   initLanguageObserver();
   applyStaticDomLanguage();
+  initGlobalMediaPickers();
+  syncBrowserPermissionStatesSilently();
   initTextboxAutoGrowAndKeyboardLift();
   initUniversalVoiceInputEngine();
   initUniversalPhotoLongPressSave();

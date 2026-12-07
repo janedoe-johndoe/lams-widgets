@@ -3304,6 +3304,16 @@ textarea.field-note.is-autogrow {
 .photo-action-btn:active { transform: scale(0.96); }
 .photo-action-btn input { display: none; }
 
+.sr-only-file-input {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .draft-photos-row {
   display: flex;
   gap: 8px;
