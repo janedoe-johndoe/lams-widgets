@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V64';
+  const APP_VERSION = 'V65';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -620,7 +620,23 @@
     'Đã cập nhật định nghĩa': ['Đã cập nhật định nghĩa', 'Definition updated', '已更新定义'],
     'Đã xóa định nghĩa': ['Đã xóa định nghĩa', 'Definition deleted', '已删除定义'],
     'Đã đổi định nghĩa highlight': ['Đã đổi định nghĩa nổi bật', 'Shuffled highlight definition', '已随机切换焦点定义'],
-    'Đã đưa lên highlight': ['Đã đưa lên nổi bật', 'Pinned to highlight', '已设为焦点定义']
+    'Đã đưa lên highlight': ['Đã đưa lên nổi bật', 'Pinned to highlight', '已设为焦点定义'],
+    'know your garden': ['sổ tay khu vườn', 'know your garden', '花园图鉴'],
+    '← know your garden': ['← sổ tay khu vườn', '← know your garden', '← 花园图鉴'],
+    'màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%': [
+      'màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%',
+      'canonical colors of each species · grown plants mix & match every part and color 100% uniquely',
+      '展示各花木的经典原色 · 实际栽种时枝干、叶片、花朵与色彩将 100% 随机混搭生成独一无二的植株'
+    ],
+    '1/3 · Mầm non': ['1/3 · Mầm non', '1/3 · Sprout', '1/3 · 萌芽'],
+    '2/3 · Kết nụ': ['2/3 · Kết nụ', '2/3 · Budding', '2/3 · 孕蕾'],
+    '3/3 · Trưởng thành': ['3/3 · Trưởng thành', '3/3 · Full bloom', '3/3 · 盛放'],
+    'Mầm non': ['Mầm non', 'Sprout', '萌芽'],
+    'Kết nụ': ['Kết nụ', 'Budding', '孕蕾'],
+    'Trưởng thành': ['Trưởng thành', 'Full bloom', '盛放'],
+    'Ghi chú': ['Ghi chú', 'Botanical note', '植物小记'],
+    'Tượng trưng cho': ['Tượng trưng cho', 'Symbolizes', '象征寓意'],
+    'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -812,7 +828,8 @@
     '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name',
     '.love-contender-name', '.love-contender-sub', '.love-contender-quote',
     '.love-champ-name', '.love-champ-sub', '.love-row-title',
-    '.define-hl-title', '.define-hl-body', '.define-card-title', '.define-card-body'
+    '.define-hl-title', '.define-hl-body', '.define-card-title', '.define-card-body',
+    '.kyg-tile-name', '.kyg-species-title', '.kyg-species-en', '.kyg-info-text'
   ].join(',');
 
   let isTranslatingDom = false;
@@ -1851,6 +1868,7 @@
     modalBody: document.getElementById('modalBody'),
     btnSearchCollections: document.getElementById('btnSearchCollections'),
     btnManageCats: document.getElementById('btnManageCats'),
+    btnSoulBook: document.getElementById('btnSoulBook'),
     btnTrashCollections: document.getElementById('btnTrashCollections'),
     btnDetailFav: document.getElementById('btnDetailFav'),
     btnDetailShare: document.getElementById('btnDetailShare'),
@@ -7269,6 +7287,7 @@
     const showGardenTools = Boolean(options.showGardenTools);
     const showDefineTools = Boolean(options.showDefineTools);
     const showSoulTrash = Boolean(options.showSoulTrash);
+    const showSoulBook = Boolean(options.showSoulBook);
     const hideManageCats = Boolean(options.hideManageCats);
     const showDetTools = Boolean(options.showDetailTools);
     if (els.btnSearchCollections) {
@@ -7281,6 +7300,9 @@
     }
     if (els.btnManageCats) {
       els.btnManageCats.classList.toggle('is-hidden', !showColTools || hideManageCats);
+    }
+    if (els.btnSoulBook) {
+      els.btnSoulBook.classList.toggle('is-hidden', !showSoulBook);
     }
     if (els.btnTrashCollections) {
       els.btnTrashCollections.classList.toggle('is-hidden', !(showColTools || showSoulTrash));
@@ -7318,6 +7340,7 @@
 
   function closeModal() {
     stopActiveVoiceDictation();
+    stopKnowYourGardenGifTimer();
     state.activeModalType = null;
     state.activeCollectionsKind = null;
     state.activeDetailCtx = null;
@@ -7332,6 +7355,7 @@
     state.expandedDefineModalId = null;
     if (els.btnSearchCollections) els.btnSearchCollections.classList.add('is-hidden');
     if (els.btnManageCats) els.btnManageCats.classList.add('is-hidden');
+    if (els.btnSoulBook) els.btnSoulBook.classList.add('is-hidden');
     if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
@@ -9261,22 +9285,28 @@
   const SOUL_FORMS = [
     'single_tall', 'twin_arch', 'bouquet', 'bushy', 'weeping', 'spiral_vine',
     'bonsai_tree', 'bonsai_cascade', 'bonsai_windswept',
+    'iris_fan', 'gerbera_crown', 'rose_bush',
     'rosette', 'cactus_family', 'bamboo_stalks', 'fern_fountain', 'umbrella_tree'
   ];
-  const SOUL_LEAF_STYLES = ['oval', 'heart', 'monstera', 'needle', 'round', 'maple', 'teardrop', 'clover', 'fern', 'succulent'];
+  const SOUL_LEAF_STYLES = [
+    'oval', 'heart', 'monstera', 'needle', 'round', 'maple', 'teardrop', 'clover', 'fern', 'succulent',
+    'iris_blade', 'rose_leaf', 'gerbera_leaf'
+  ];
   const SOUL_BLOOM_STYLES = [
-    'daisy', 'sunflower', 'tulip', 'rose', 'sakura', 'bell', 'lavender',
+    'daisy', 'sunflower', 'iris', 'gerbera', 'rose', 'tulip', 'sakura', 'bell', 'lavender',
     'lotus', 'starflower', 'hydrangea', 'dandelion', 'berries', 'poppy', 'lantern'
   ];
   const SOUL_ACCENTS = ['sparkles', 'butterflies', 'fireflies', 'floating_petals', 'mini_mushroom', 'dew_drops'];
-  const SOUL_SPECIES = ['sunflower', 'tulip', 'monstera', 'daisy', 'bellflower', 'cactus', 'bonsai', 'lavender'];
+  const SOUL_SPECIES = ['sunflower', 'iris', 'gerbera', 'rose', 'bonsai', 'tulip', 'monstera', 'daisy', 'bellflower', 'cactus', 'lavender'];
   const SOUL_LEAF_COLORS = [
     '#5A9B57', '#4A8B6F', '#74A84E', '#3E7F5B', '#6C9E64', '#82A653', '#4E927E',
-    '#7FA688', '#6FB59A', '#929D54', '#3E8E6E', '#9BB55B', '#5D8E92', '#7A9E8E'
+    '#7FA688', '#6FB59A', '#929D54', '#3E8E6E', '#9BB55B', '#5D8E92', '#7A9E8E',
+    '#4D8E53', '#68A357', '#558B6E', '#88AB75'
   ];
   const SOUL_BLOOM_COLORS = [
     '#F28482', '#F6BD60', '#C782D9', '#6FA8DC', '#F29E4C', '#EC739C', '#E66B5B', '#80B9AD', '#F4D35E',
-    '#A58AD9', '#F7A889', '#FFF8E7', '#8BA4F0', '#D95980', '#94D9B5', '#F5B17B', '#D7A8E8', '#D65A64'
+    '#A58AD9', '#F7A889', '#FFF8E7', '#8BA4F0', '#D95980', '#94D9B5', '#F5B17B', '#D7A8E8', '#D65A64',
+    '#F6C324', '#6B4DE6', '#F05A4F', '#DC354B', '#59B2E8', '#E87EA1'
   ];
 
   function soulDnaSignature(dna) {
@@ -9288,8 +9318,10 @@
 
   function generateUniquePlantDna(existingPlants = []) {
     const used = new Set(existingPlants.filter((p) => p && p.dna).map((p) => soulDnaSignature(p.dna)));
-    const recentForms = existingPlants.slice(0, 3).map((p) => p?.dna?.form).filter(Boolean);
-    const recentBlooms = existingPlants.slice(0, 3).map((p) => p?.dna?.bloomStyle).filter(Boolean);
+    const recentForms = existingPlants.slice(0, 4).map((p) => p?.dna?.form).filter(Boolean);
+    const recentLeaves = existingPlants.slice(0, 3).map((p) => p?.dna?.leafStyle).filter(Boolean);
+    const recentBlooms = existingPlants.slice(0, 4).map((p) => p?.dna?.bloomStyle).filter(Boolean);
+    const recentBloomCols = existingPlants.slice(0, 3).map((p) => p?.dna?.bloomColor).filter(Boolean);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const pickFresh = (arr, avoid) => {
       const pool = arr.filter((x) => !avoid.includes(x));
@@ -9298,20 +9330,22 @@
     const makeDna = (preferFresh) => {
       const leafColor = pick(SOUL_LEAF_COLORS);
       const leafColor2 = pick(SOUL_LEAF_COLORS.filter((c) => c !== leafColor));
-      const bloomColor = pick(SOUL_BLOOM_COLORS);
+      const bloomColor = preferFresh ? pickFresh(SOUL_BLOOM_COLORS, recentBloomCols) : pick(SOUL_BLOOM_COLORS);
       const bloomColor2 = pick(SOUL_BLOOM_COLORS.filter((c) => c !== bloomColor));
       const form = preferFresh ? pickFresh(SOUL_FORMS, recentForms) : pick(SOUL_FORMS);
-      const isBonsai = form === 'bonsai_tree' || form === 'bonsai_cascade' || form === 'bonsai_windswept';
-      const potShape = (isBonsai && Math.random() < 0.62) ? 'bonsai_tray' : pick(SOUL_POT_SHAPES);
-      const potPattern = (potShape === 'bonsai_tray' && Math.random() < 0.72) ? 'plain' : pick(SOUL_POT_PATTERNS);
+      const leafStyle = preferFresh ? pickFresh(SOUL_LEAF_STYLES, recentLeaves) : pick(SOUL_LEAF_STYLES);
+      const bloomStyle = preferFresh ? pickFresh(SOUL_BLOOM_STYLES, recentBlooms) : pick(SOUL_BLOOM_STYLES);
+      const potShape = pick(SOUL_POT_SHAPES);
+      const potPattern = pick(SOUL_POT_PATTERNS);
       return {
         v2: true,
+        isCanonical: false,
         potShape,
         potPattern,
         potColor: pick(SOUL_POT_COLORS),
         form,
-        leafStyle: pick(SOUL_LEAF_STYLES),
-        bloomStyle: preferFresh ? pickFresh(SOUL_BLOOM_STYLES, recentBlooms) : pick(SOUL_BLOOM_STYLES),
+        leafStyle,
+        bloomStyle,
         accent: pick(SOUL_ACCENTS),
         species: pick(SOUL_SPECIES),
         leafColor,
@@ -9584,12 +9618,16 @@
       monstera:   { form: 'bushy',         leafStyle: 'monstera',  bloomStyle: 'berries' },
       cactus:     { form: 'cactus_family', leafStyle: 'succulent', bloomStyle: 'lotus' },
       bonsai:     { form: 'bonsai_tree',   leafStyle: 'round',     bloomStyle: 'sakura' },
-      bellflower: { form: 'twin_arch',     leafStyle: 'heart',     bloomStyle: 'bell' },
-      lavender:   { form: 'bouquet',       leafStyle: 'needle',    bloomStyle: 'lavender' },
-      daisy:      { form: 'bushy',         leafStyle: 'oval',      bloomStyle: 'daisy' }
+      bellflower: { form: 'twin_arch',     leafStyle: 'heart',        bloomStyle: 'bell' },
+      lavender:   { form: 'bouquet',       leafStyle: 'needle',       bloomStyle: 'lavender' },
+      iris:       { form: 'iris_fan',      leafStyle: 'iris_blade',   bloomStyle: 'iris' },
+      gerbera:    { form: 'gerbera_crown', leafStyle: 'gerbera_leaf', bloomStyle: 'gerbera' },
+      rose:       { form: 'rose_bush',     leafStyle: 'rose_leaf',    bloomStyle: 'rose' },
+      daisy:      { form: 'bushy',         leafStyle: 'oval',         bloomStyle: 'daisy' }
     };
     const mapped = legacyMap[dna.species] || legacyMap.daisy;
     return {
+      isCanonical: Boolean(dna.isCanonical),
       potShape: dna.potShape || 'terracotta',
       potPattern: dna.potPattern || (dna.potShape === 'striped' ? 'stripes' : (dna.potShape === 'tall' ? 'dots' : 'plain')),
       potColor: dna.potColor || '#D98A6C',
@@ -9795,6 +9833,19 @@
       } else if (style === 'succulent') {
         inner = `<path d="M 0 0 C -10 -4 -10 -19 0 -24 C 10 -19 10 -4 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
                  <path d="M 0 -21 L 0 -17" stroke="${bloom}" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />`;
+      } else if (style === 'iris_blade') {
+        inner = `<path d="M 0 0 C -5.5 -11 -5.2 -25 0 -36 C 5.2 -25 5.5 -11 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+                 <path d="M 0 -2 L 0 -30" stroke="rgba(45,42,36,0.26)" stroke-width="1.2" stroke-linecap="round" />`;
+      } else if (style === 'rose_leaf') {
+        inner = `
+          <path d="M 0 0 L -5 -4 L -3.5 -6.5 L -8.5 -10.5 L -5.5 -13 L -9 -18 L -4.5 -20 L 0 -26 L 4.5 -20 L 9 -18 L 5.5 -13 L 8.5 -10.5 L 3.5 -6.5 L 5 -4 Z" fill="${col}" stroke="${stroke}" stroke-width="1.85" stroke-linejoin="round" />
+          <path d="M 0 -2 L 0 -21 M 0 -9 L -4.5 -13 M 0 -11 L 4.5 -15 M 0 -16 L -3.5 -19" fill="none" stroke="rgba(45,42,36,0.28)" stroke-width="1.15" stroke-linecap="round" />
+        `;
+      } else if (style === 'gerbera_leaf') {
+        inner = `
+          <path d="M 0 0 C -6 -3 -9 -7 -6 -11 C -11 -14 -10 -20 -5 -22 C -6 -26 -2 -29 0 -29 C 2 -29 6 -26 5 -22 C 10 -20 11 -14 6 -11 C 9 -7 6 -3 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+          <path d="M 0 -2 L 0 -24" stroke="rgba(45,42,36,0.26)" stroke-width="1.25" stroke-linecap="round" />
+        `;
       } else {
         inner = `<path d="M 0 0 C -11 -6 -11 -20 0 -25 C 11 -20 11 -6 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
                  <path d="M 0 -3 L 0 -19" stroke="rgba(45,42,36,0.28)" stroke-width="1.3" stroke-linecap="round" />`;
@@ -9802,23 +9853,70 @@
       return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
     };
 
-    // 3) Reusable hand-drawn bloom/fruit primitive (14 styles!)
+    // 3) Reusable hand-drawn bloom/fruit primitive (16 styles!)
     const drawBloom = (x, y, sc = 1, rot = 0, col = bloom, col2 = bloom2, style = dna.bloomStyle) => {
       let inner = '';
       if (style === 'sunflower') {
-        const petals = Array.from({ length: 12 }).map((_, i) =>
-          `<ellipse cx="0" cy="-16" rx="4.6" ry="10.5" fill="${col}" stroke="${stroke}" stroke-width="1.6" transform="rotate(${i * 30})" />`
+        const backPetals = Array.from({ length: 8 }).map((_, i) =>
+          `<path d="M 0 -7 C -4.2 -13 -3.8 -21 0 -24.5 C 3.8 -21 4.2 -13 0 -7 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" transform="rotate(${i * 45 + 22.5})" />`
         ).join('');
-        inner = `${petals}<circle cx="0" cy="0" r="10.5" fill="#5D422A" stroke="${stroke}" stroke-width="2" />
-                 <circle cx="-3" cy="-2" r="1.4" fill="#F4D35E" /><circle cx="3" cy="1" r="1.4" fill="#F4D35E" /><circle cx="-1" cy="4" r="1.3" fill="#F4D35E" />`;
+        const frontPetals = Array.from({ length: 8 }).map((_, i) =>
+          `<path d="M 0 -7 C -4.8 -13.5 -4.4 -22.5 0 -26 C 4.4 -22.5 4.8 -13.5 0 -7 Z" fill="${col}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round" transform="rotate(${i * 45})" />`
+        ).join('');
+        const discFill = dna.isCanonical ? '#563922' : '#5D422A';
+        inner = `
+          ${backPetals}
+          ${frontPetals}
+          <circle cx="0" cy="0" r="10.6" fill="${discFill}" stroke="${stroke}" stroke-width="2.05" />
+          <circle cx="0" cy="0" r="7.2" fill="none" stroke="rgba(246,211,88,0.42)" stroke-width="1.2" stroke-dasharray="2.2 2.6" />
+          <circle cx="-3.2" cy="-2.2" r="1.35" fill="#F4D35E" />
+          <circle cx="3.2" cy="-1.6" r="1.35" fill="#F4D35E" />
+          <circle cx="0" cy="3.2" r="1.35" fill="#F4D35E" />
+          <circle cx="-2.4" cy="2.6" r="1.15" fill="#E9B84A" />
+          <circle cx="2.6" cy="2.4" r="1.15" fill="#E9B84A" />
+        `;
+      } else if (style === 'iris') {
+        const beardCol = dna.isCanonical ? '#F6C844' : '#F6D365';
+        inner = `
+          <!-- Side & upper arched standards -->
+          <path d="M -2 -1 C -13 -6 -15 -18 -5 -21 C -1 -22 1 -14 -2 -1 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M 2 -1 C 13 -6 15 -18 5 -21 C 1 -22 -1 -14 2 -1 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M 0 0 C -9 -8 -8 -23 0 -25 C 8 -23 9 -8 0 0 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
+          <!-- 3 Drooping ruffled falls -->
+          <path d="M -2 1 C -12 1 -20 9 -16 16 C -12 20 -4 14 -1 4 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+          <path d="M 2 1 C 12 1 20 9 16 16 C 12 20 4 14 1 4 Z" fill="${col}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+          <path d="M 0 1 C -9 6 -10 19 0 22 C 10 19 9 6 0 1 Z" fill="${col}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+          <!-- Signature golden Iris beards -->
+          <path d="M -3 3 Q -9 7 -11 11" fill="none" stroke="${beardCol}" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M 3 3 Q 9 7 11 11" fill="none" stroke="${beardCol}" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M 0 3 L 0 12" fill="none" stroke="${beardCol}" stroke-width="2.8" stroke-linecap="round" />
+        `;
+      } else if (style === 'gerbera') {
+        const outerRays = Array.from({ length: 14 }).map((_, i) =>
+          `<path d="M 0 -5 C -3.1 -11 -2.9 -19.5 0 -22 C 2.9 -19.5 3.1 -11 0 -5 Z" fill="${col}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" transform="rotate(${(i * 360 / 14).toFixed(1)})" />`
+        ).join('');
+        const innerRays = Array.from({ length: 10 }).map((_, i) =>
+          `<path d="M 0 -4 C -2.4 -8.5 -2.2 -14 0 -15.8 C 2.2 -14 2.4 -8.5 0 -4 Z" fill="${col2}" stroke="${stroke}" stroke-width="1.3" stroke-linejoin="round" transform="rotate(${(i * 36 + 18).toFixed(1)})" />`
+        ).join('');
+        inner = `
+          ${outerRays}
+          ${innerRays}
+          <circle cx="0" cy="0" r="6.4" fill="#F6C94C" stroke="${stroke}" stroke-width="1.7" />
+          <circle cx="0" cy="0" r="3.8" fill="#52341E" stroke="${stroke}" stroke-width="1.3" />
+        `;
       } else if (style === 'tulip') {
         inner = `<path d="M -12 4 C -14 -11 -5 -19 0 -9 C 5 -19 14 -11 12 4 C 10 13 -10 13 -12 4 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" stroke-linejoin="round" />
                  <path d="M 0 -9 L 0 7" stroke="${stroke}" stroke-width="1.4" opacity="0.4" />`;
       } else if (style === 'rose') {
         inner = `
-          <circle cx="0" cy="0" r="12.5" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
-          <path d="M -6 -2 C -7 -8 4 -9 6 -3 C 8 4 -3 8 -7 2 C -4 -4 3 -4 3 0 C 3 2 0 3 -1 1" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
-          <circle cx="-4" cy="-5" r="2.2" fill="${col2}" opacity="0.55" />
+          <!-- Green calyx sepals -->
+          <path d="M -9 10 Q -14 13 -16 9 Q -11 6 -6 8 M 9 10 Q 14 13 16 9 Q 11 6 6 8" fill="${leaf}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Outer cupped rose guard petals -->
+          <path d="M -13 2 C -17 -8 -9 -17 0 -15 C 9 -17 17 -8 13 2 C 15 11 7 15 0 14 C -7 15 -15 11 -13 2 Z" fill="${col}" stroke="${stroke}" stroke-width="2.05" stroke-linejoin="round" />
+          <!-- Layered velvet inner petals -->
+          <path d="M -10 -2 C -10 -11 2 -13 8 -6 C 12 0 7 10 -1 10 C -8 10 -12 4 -10 -2 Z" fill="${col2}" fill-opacity="0.42" stroke="${stroke}" stroke-width="1.7" />
+          <!-- Classic hand-drawn spiral rose heart -->
+          <path d="M -6 -2 C -7 -8 4 -9 6 -3 C 8 4 -3 8 -7 2 C -4 -4 3 -4 3 0 C 3 2 0 3 -1 1" fill="none" stroke="${stroke}" stroke-width="1.85" stroke-linecap="round" />
         `;
       } else if (style === 'sakura') {
         const p = [0, 72, 144, 216, 288].map((a) =>
@@ -9893,6 +9991,7 @@
 
     // 4) Finishing magical accents for fully grown Stage 4 plants (6 styles!)
     const drawAccent = () => {
+      if (dna.accent === 'none') return '';
       if (dna.accent === 'butterflies') {
         return `
           <g transform="translate(152,52) rotate(-14)">
@@ -10167,6 +10266,7 @@
             ${drawBloom(105, 53, 0.44, 4, bloom2, bloom)}
             ${drawBonsaiBud(83, 48, -18, bloom)}
             ${drawBonsaiBud(126, 48, 20, bloom)}
+            ${!dna.isCanonical ? `${drawLeaf(79, 117, -64, 0.56, leaf2)}${drawLeaf(121, 98, 62, 0.56, leaf)}` : ''}
             <!-- Fallen blossom petal resting softly on the moss -->
             <ellipse cx="124" cy="155" rx="3.6" ry="2.1" transform="rotate(-16 124 155)" fill="${bloom}" stroke="${stroke}" stroke-width="1" />
           `;
@@ -10191,6 +10291,25 @@
       if (dna.form === 'cactus_family') {
         plantMarkup = `<rect x="89" y="122" width="22" height="30" rx="11" fill="${leaf}" stroke="${stroke}" stroke-width="2.3" />
                        <circle cx="100" cy="120" r="4" fill="${bloom}" stroke="${stroke}" stroke-width="1.5" />`;
+      } else if (dna.form === 'bamboo_stalks') {
+        plantMarkup = `
+          <rect x="96" y="120" width="8" height="32" rx="3.5" fill="${leaf}" stroke="${stroke}" stroke-width="2.1" />
+          <path d="M 94.5 135 L 105.5 135" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
+          ${drawLeaf(98, 123, -46, 0.62, leaf, dna.isCanonical ? 'needle' : dna.leafStyle)}
+          ${drawLeaf(102, 123, 46, 0.62, leaf2, dna.isCanonical ? 'needle' : dna.leafStyle)}
+        `;
+      } else if (dna.form === 'fern_fountain') {
+        plantMarkup = `
+          ${drawLeaf(97, 149, -38, 0.72, leaf2, dna.isCanonical ? 'fern' : dna.leafStyle)}
+          ${drawLeaf(103, 149, 38, 0.72, leaf, dna.isCanonical ? 'fern' : dna.leafStyle)}
+          ${drawLeaf(100, 149, 0, 0.82, leaf, dna.isCanonical ? 'fern' : dna.leafStyle)}
+        `;
+      } else if (dna.form === 'iris_fan' || dna.form === 'gerbera_crown') {
+        plantMarkup = `
+          ${drawLeaf(96, 150, -42, 0.72, leaf2)}
+          ${drawLeaf(104, 150, 42, 0.72, leaf2)}
+          ${drawLeaf(100, 150, 0, 0.82, leaf)}
+        `;
       } else {
         plantMarkup = `
           <path d="M 100 150 Q ${100 + tilt * 0.6} 136 100 124" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
@@ -10206,12 +10325,13 @@
           <circle cx="100" cy="93" r="6.5" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
         `;
       } else if (dna.form === 'rosette') {
+        const rLeaf = dna.isCanonical ? 'succulent' : dna.leafStyle;
         plantMarkup = `
-          ${drawLeaf(98, 148, -68, 0.9, leaf2, 'succulent')}
-          ${drawLeaf(102, 148, 68, 0.9, leaf2, 'succulent')}
-          ${drawLeaf(100, 148, -32, 0.95, leaf, 'succulent')}
-          ${drawLeaf(100, 148, 32, 0.95, leaf, 'succulent')}
-          ${drawLeaf(100, 148, 0, 1.0, leaf, 'succulent')}
+          ${drawLeaf(98, 148, -68, 0.9, leaf2, rLeaf)}
+          ${drawLeaf(102, 148, 68, 0.9, leaf2, rLeaf)}
+          ${drawLeaf(100, 148, -32, 0.95, leaf, rLeaf)}
+          ${drawLeaf(100, 148, 32, 0.95, leaf, rLeaf)}
+          ${drawLeaf(100, 148, 0, 1.0, leaf, rLeaf)}
           <circle cx="100" cy="116" r="6" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
         `;
       } else {
@@ -10231,6 +10351,27 @@
           <circle cx="96" cy="72" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
           <circle cx="108" cy="74" r="6" fill="${bloom2}" stroke="${stroke}" stroke-width="1.8" />
         `;
+      } else if (dna.form === 'bamboo_stalks') {
+        const bLeaf = dna.isCanonical ? 'needle' : dna.leafStyle;
+        plantMarkup = `
+          <rect x="82" y="92" width="9" height="60" rx="4" fill="${leaf2}" stroke="${stroke}" stroke-width="2.1" />
+          <path d="M 80.5 112 L 92.5 112 M 80.5 132 L 92.5 132" stroke="${stroke}" stroke-width="2" stroke-linecap="round" />
+          <rect x="96" y="74" width="9.5" height="78" rx="4" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
+          <path d="M 94.5 96 L 107 96 M 94.5 118 L 107 118 M 94.5 138 L 107 138" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
+          ${drawLeaf(81, 96, -54, 0.78, leaf, bLeaf)}
+          ${drawLeaf(104, 80, 48, 0.80, leaf2, bLeaf)}
+          <circle cx="101" cy="70" r="6.2" fill="${bloom}" stroke="${stroke}" stroke-width="1.9" />
+        `;
+      } else if (dna.form === 'fern_fountain') {
+        const fLeaf = dna.isCanonical ? 'fern' : dna.leafStyle;
+        plantMarkup = `
+          ${drawLeaf(96, 148, -56, 1.05, leaf2, fLeaf)}
+          ${drawLeaf(104, 148, 56, 1.05, leaf2, fLeaf)}
+          ${drawLeaf(98, 148, -26, 1.18, leaf, fLeaf)}
+          ${drawLeaf(102, 148, 26, 1.18, leaf, fLeaf)}
+          <path d="M 100 148 Q 92 110 88 86" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
+          <circle cx="88" cy="84" r="6.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.9" />
+        `;
       } else if (dna.form === 'umbrella_tree') {
         plantMarkup = `
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="#7A563C" stroke-width="7.5" stroke-linecap="round" />
@@ -10238,6 +10379,16 @@
           <ellipse cx="82" cy="92" rx="18" ry="12" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
           <ellipse cx="116" cy="86" rx="18" ry="12" fill="${leaf2}" stroke="${stroke}" stroke-width="2.2" />
           <circle cx="98" cy="78" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+        `;
+      } else if (dna.form === 'iris_fan' || dna.form === 'gerbera_crown') {
+        plantMarkup = `
+          ${drawLeaf(90, 151, -54, 0.96, leaf2)}
+          ${drawLeaf(110, 151, 54, 0.96, leaf2)}
+          ${drawLeaf(96, 151, -24, 1.04, leaf)}
+          ${drawLeaf(104, 151, 24, 1.04, leaf)}
+          <path d="M 100 150 Q 98 112 100 76 M 98 150 Q 82 118 76 92" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
+          <ellipse cx="100" cy="72" rx="8.2" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
+          <ellipse cx="76" cy="89" rx="6.5" ry="9.2" fill="${bloom2}" stroke="${stroke}" stroke-width="1.9" />
         `;
       } else {
         plantMarkup = `
@@ -10254,7 +10405,7 @@
         `;
       }
     } else {
-      // Stage 4: Full Bloom — 12 distinct modular botanical architectures × 10 leaf styles × 14 bloom styles!
+      // Stage 4: Full Bloom — 17 distinct modular botanical architectures × 13 leaf styles × 16 bloom styles!
       if (dna.form === 'single_tall') {
         const cxTop = 100 + tilt * 0.9;
         plantMarkup = `
@@ -10342,16 +10493,59 @@
           ${drawBloom(124, 66, 0.76, 18, bloom2, bloom)}
           ${drawBloom(100, 48, 1.02, 0, bloom, bloom2)}
         `;
+      } else if (dna.form === 'iris_fan') {
+        plantMarkup = `
+          ${drawLeaf(88, 152, -52, 1.18, leaf2)}
+          ${drawLeaf(112, 152, 52, 1.18, leaf2)}
+          ${drawLeaf(93, 152, -28, 1.28, leaf)}
+          ${drawLeaf(107, 152, 28, 1.28, leaf)}
+          ${drawLeaf(100, 152, -6, 1.24, leaf2)}
+          <path d="M 100 152 Q 99 102 100 54 M 96 152 Q 78 112 68 78 M 104 152 Q 122 110 132 74" fill="none" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" />
+          ${drawBloom(68, 74, 0.82, -14, bloom, bloom2)}
+          ${drawBloom(132, 70, 0.84, 14, bloom, bloom2)}
+          ${drawBloom(100, 50, 1.06, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'gerbera_crown') {
+        plantMarkup = `
+          ${drawLeaf(84, 152, -74, 1.14, leaf2)}
+          ${drawLeaf(116, 152, 74, 1.14, leaf2)}
+          ${drawLeaf(90, 152, -46, 1.18, leaf)}
+          ${drawLeaf(110, 152, 46, 1.18, leaf)}
+          ${drawLeaf(97, 152, -18, 1.08, leaf2)}
+          ${drawLeaf(103, 152, 18, 1.08, leaf)}
+          <path d="M 99 150 Q 95 100 101 52 M 94 150 Q 74 112 66 74 M 106 150 Q 126 110 134 70" fill="none" stroke="${leaf}" stroke-width="4.4" stroke-linecap="round" />
+          <path d="M 99 150 Q 95 100 101 52 M 94 150 Q 74 112 66 74 M 106 150 Q 126 110 134 70" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+          ${drawBloom(66, 72, 0.84, -14, bloom, bloom2)}
+          ${drawBloom(134, 68, 0.86, 14, bloom2, bloom)}
+          ${drawBloom(101, 50, 1.12, 0, bloom, bloom2)}
+        `;
+      } else if (dna.form === 'rose_bush') {
+        plantMarkup = `
+          <path d="M 100 152 C 98 118 99 84 100 54 M 99 138 C 82 118 70 96 66 74 M 101 134 C 118 114 130 92 134 70 M 99 108 Q 84 94 79 84" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+          <!-- Delicate rose thorns -->
+          <path d="M 99 124 L 94 121 L 99 119 M 101 98 L 106 95 L 101 93 M 81 114 L 76 113 L 79 109 M 120 110 L 125 109 L 122 105" fill="${stroke}" />
+          ${drawLeaf(92, 140, -64, 1.05, leaf)}
+          ${drawLeaf(108, 138, 64, 1.05, leaf2)}
+          ${drawLeaf(76, 108, -56, 0.96, leaf2)}
+          ${drawLeaf(124, 104, 56, 0.96, leaf)}
+          ${drawLeaf(97, 86, -46, 0.88, leaf)}
+          ${drawLeaf(104, 80, 46, 0.88, leaf2)}
+          ${drawBonsaiBud(78, 81, -18, bloom)}
+          ${drawBloom(66, 72, 0.88, -14, bloom2, bloom)}
+          ${drawBloom(134, 68, 0.88, 14, bloom, bloom2)}
+          ${drawBloom(100, 52, 1.10, 0, bloom, bloom2)}
+        `;
       } else if (dna.form === 'rosette') {
+        const rLeaf = dna.isCanonical ? 'succulent' : dna.leafStyle;
         plantMarkup = `
           <path d="M 96 144 Q 80 100 72 68 M 104 144 Q 120 96 128 66" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
-          ${drawLeaf(92, 152, -78, 1.12, leaf2, 'succulent')}
-          ${drawLeaf(108, 152, 78, 1.12, leaf2, 'succulent')}
-          ${drawLeaf(94, 152, -48, 1.15, leaf, 'succulent')}
-          ${drawLeaf(106, 152, 48, 1.15, leaf, 'succulent')}
-          ${drawLeaf(98, 152, -18, 1.08, leaf2, 'succulent')}
-          ${drawLeaf(102, 152, 18, 1.08, leaf, 'succulent')}
-          ${drawLeaf(100, 152, 0, 0.96, leaf2, 'succulent')}
+          ${drawLeaf(92, 152, -78, 1.12, leaf2, rLeaf)}
+          ${drawLeaf(108, 152, 78, 1.12, leaf2, rLeaf)}
+          ${drawLeaf(94, 152, -48, 1.15, leaf, rLeaf)}
+          ${drawLeaf(106, 152, 48, 1.15, leaf, rLeaf)}
+          ${drawLeaf(98, 152, -18, 1.08, leaf2, rLeaf)}
+          ${drawLeaf(102, 152, 18, 1.08, leaf, rLeaf)}
+          ${drawLeaf(100, 152, 0, 0.96, leaf2, rLeaf)}
           ${drawBloom(72, 66, 0.92, -16, bloom, bloom2)}
           ${drawBloom(128, 64, 0.92, 16, bloom2, bloom)}
           ${drawBloom(100, 128, 0.76, 0, bloom, bloom2)}
@@ -10389,6 +10583,7 @@
           `;
         }
       } else if (dna.form === 'bamboo_stalks') {
+        const bLeaf = dna.isCanonical ? 'needle' : dna.leafStyle;
         const stalk = (x, topY, col) => {
           let s = `<rect x="${x - 5}" y="${topY}" width="10" height="${152 - topY}" rx="4" fill="${col}" stroke="${stroke}" stroke-width="2.2" />`;
           for (let y = topY + 20; y < 146; y += 22) {
@@ -10400,22 +10595,24 @@
           ${stalk(84, 68, leaf2)}
           ${stalk(116, 76, leaf2)}
           ${stalk(100, 52, leaf)}
-          ${drawLeaf(80, 82, -58, 0.92, leaf, 'needle')}
-          ${drawLeaf(86, 70, -28, 0.85, leaf2, 'needle')}
-          ${drawLeaf(120, 90, 58, 0.92, leaf, 'needle')}
-          ${drawLeaf(114, 78, 28, 0.85, leaf2, 'needle')}
-          ${drawLeaf(98, 56, -42, 0.88, leaf, 'needle')}
-          ${drawLeaf(102, 56, 42, 0.88, leaf2, 'needle')}
+          ${drawLeaf(80, 82, -58, 0.92, leaf, bLeaf)}
+          ${drawLeaf(86, 70, -28, 0.85, leaf2, bLeaf)}
+          ${drawLeaf(120, 90, 58, 0.92, leaf, bLeaf)}
+          ${drawLeaf(114, 78, 28, 0.85, leaf2, bLeaf)}
+          ${drawLeaf(98, 56, -42, 0.88, leaf, bLeaf)}
+          ${drawLeaf(102, 56, 42, 0.88, leaf2, bLeaf)}
           ${drawBloom(100, 48, 0.84, 0, bloom, bloom2)}
           ${drawBloom(76, 86, 0.62, -16, bloom2, bloom)}
         `;
       } else if (dna.form === 'fern_fountain') {
+        const fLeaf = dna.isCanonical ? 'fern' : dna.leafStyle;
+        const fScale = fLeaf === 'fern' ? 1 : 0.82;
         plantMarkup = `
-          ${drawLeaf(96, 148, -68, 1.35, leaf2, 'fern')}
-          ${drawLeaf(104, 148, 68, 1.35, leaf2, 'fern')}
-          ${drawLeaf(98, 148, -36, 1.48, leaf, 'fern')}
-          ${drawLeaf(102, 148, 36, 1.48, leaf, 'fern')}
-          ${drawLeaf(100, 148, 0, 1.56, leaf2, 'fern')}
+          ${drawLeaf(96, 148, -68, 1.35 * fScale, leaf2, fLeaf)}
+          ${drawLeaf(104, 148, 68, 1.35 * fScale, leaf2, fLeaf)}
+          ${drawLeaf(98, 148, -36, 1.48 * fScale, leaf, fLeaf)}
+          ${drawLeaf(102, 148, 36, 1.48 * fScale, leaf, fLeaf)}
+          ${drawLeaf(100, 148, 0, 1.56 * fScale, leaf2, fLeaf)}
           <path d="M 100 148 Q 86 98 80 68 M 100 148 Q 116 96 122 66" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" />
           ${drawBloom(80, 66, 0.84, -14, bloom, bloom2)}
           ${drawBloom(122, 64, 0.84, 14, bloom2, bloom)}
@@ -10463,8 +10660,8 @@
       bodyContent = `${shadowMarkup}${potMarkup}`;
     } else if (layer === 'plant') {
       bodyContent = `${plantMarkup}`;
-    } else if ((isBonsaiForm && stage > 0) || (dna.potShape === 'bonsai_tray' && stage === 0)) {
-      // Bonsai roots sit organically atop the mossy mound & cascade branches drape cleanly over the rim
+    } else if ((isBonsaiForm && stage > 0) || dna.potShape === 'bonsai_tray') {
+      // Bonsai roots & any plant seeded in a mossy bonsai tray sit organically atop the moss mound
       bodyContent = `${shadowMarkup}${potMarkup}${plantMarkup}`;
     } else {
       bodyContent = `${shadowMarkup}${plantMarkup}${potMarkup}`;
@@ -10708,6 +10905,24 @@
         setTimeout(() => h.remove(), 1500);
       };
 
+      const spawnBigSoulCompleteHeart = () => {
+        if (!heartsLayer) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'soul-big-heart-pop';
+        wrap.innerHTML = `
+          <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 40 67 C 21 53 10 40 10 26 C 10 16 18 10 27 10 C 33 10 38 13.5 40 18.5 C 42 13.5 47 10 53 10 C 62 10 70 16 70 26 C 70 40 59 53 40 67 Z" fill="#F45B7A" stroke="#2D2A24" stroke-width="3.1" stroke-linejoin="round" />
+            <path d="M 21 21 C 18 24 18 30 21 35" fill="none" stroke="rgba(255,253,246,0.82)" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="25" cy="18" r="1.9" fill="#FFFDF6" opacity="0.86" />
+            <path d="M 11 11 L 13 6 L 15 11 L 20 13 L 15 15 L 13 20 L 11 15 L 6 13 Z" fill="#F6D358" stroke="#2D2A24" stroke-width="1.3" stroke-linejoin="round" />
+            <path d="M 68 13 L 69.6 9.2 L 71.2 13 L 75 14.6 L 71.2 16.2 L 69.6 20 L 68 16.2 L 64.2 14.6 Z" fill="#FF9EB2" stroke="#2D2A24" stroke-width="1.2" stroke-linejoin="round" />
+            <circle cx="67" cy="54" r="2.6" fill="#F6D358" stroke="#2D2A24" stroke-width="1.2" />
+          </svg>
+        `;
+        heartsLayer.appendChild(wrap);
+        setTimeout(() => wrap.remove(), 1280);
+      };
+
       const consumeOneWaterUnit = () => {
         if (plant.canWater <= 0) return;
         const prevRatio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
@@ -10741,14 +10956,17 @@
         const nextRatio = Math.min(1, plant.waterCount / Math.max(1, plant.targetWaters));
         const nextStage = plant.waterCount === 0 ? 0 : (nextRatio >= 1 ? 4 : (nextRatio >= 0.68 ? 3 : (nextRatio >= 0.36 ? 2 : 1)));
 
-        // Update plant SVG in-place without interrupting active drag!
+        // Update plant SVG in-place without interrupting active drag, and always pop a giant bouncing heart!
         plantWrap.innerHTML = buildSoulPlantSvg(plant.dna, plant.waterCount, plant.targetWaters, 'active');
+        spawnBigSoulCompleteHeart();
+        plantWrap.classList.remove('is-growing', 'is-watered-bounce');
+        void plantWrap.offsetWidth;
         if (nextStage > prevStage || plant.waterCount === plant.targetWaters) {
-          plantWrap.classList.remove('is-growing');
-          void plantWrap.offsetWidth;
           plantWrap.classList.add('is-growing');
+        } else {
+          plantWrap.classList.add('is-watered-bounce');
         }
-        if (navigator.vibrate) navigator.vibrate(16);
+        if (navigator.vibrate) navigator.vibrate(18);
       };
 
       const getSceneGeometry = () => {
@@ -11698,7 +11916,609 @@
     document.getElementById('soulMenuGuide').addEventListener('click', () => { closeSheet(); openSoulCareGuideModal(); });
   }
 
+  let kygGifTimer = null;
+  function stopKnowYourGardenGifTimer() {
+    if (kygGifTimer) {
+      clearInterval(kygGifTimer);
+      kygGifTimer = null;
+    }
+  }
+
+  const KNOW_YOUR_GARDEN_SPECIES = [
+    {
+      id: 'bonsai',
+      name: 'Bonsai',
+      enName: 'Bonsai · Cây cảnh nghệ thuật',
+      dna: {
+        isCanonical: true,
+        potShape: 'bonsai_tray',
+        potPattern: 'plain',
+        potColor: '#7E9EB8',
+        form: 'bonsai_tree',
+        leafStyle: 'round',
+        bloomStyle: 'sakura',
+        leafColor: '#4D8E53',
+        leafColor2: '#78B46D',
+        bloomColor: '#F59CAE',
+        bloomColor2: '#FAD2DC',
+        accent: 'none',
+        seed: 24
+      },
+      note: 'Một dáng đại thụ thu nhỏ sống trong khay gốm cạn, được uốn nắn tỉ mỉ qua thời gian với từng tầng tán mây và rễ nổi trên thảm rêu xanh.',
+      symbolism: 'Sự kiên nhẫn, bình an nội tâm, trí tuệ điềm tĩnh và sự hòa hợp giữa con người với thiên nhiên.',
+      funFact: 'Có những chậu Bonsai tại Nhật Bản đã sống hơn 800–1.000 năm tuổi, được truyền qua nhiều thế hệ nghệ nhân như báu vật sống của gia tộc.'
+    },
+    {
+      id: 'sunflower',
+      name: 'Hoa hướng dương',
+      enName: 'Sunflower · Helianthus annuus',
+      dna: {
+        isCanonical: true,
+        potShape: 'terracotta',
+        potPattern: 'plain',
+        potColor: '#D98A6C',
+        form: 'single_tall',
+        leafStyle: 'heart',
+        bloomStyle: 'sunflower',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#F6C324',
+        bloomColor2: '#E59A18',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Loài hoa vươn thân thẳng kiêu hãnh với vòng cánh vàng rực rỡ ôm lấy nhụy nâu sẫm tựa như một mặt trời nhỏ trong khu vườn.',
+      symbolism: 'Niềm lạc quan, sức sống ấm áp, lòng trung thành và tinh thần luôn hướng về phía ánh sáng.',
+      funFact: 'Một bông hướng dương thực ra không phải 1 bông hoa đơn lẻ mà là cụm gồm tới 1.000–2.000 bông hoa tí hon xếp theo đường xoắn ốc vàng Fibonacci!'
+    },
+    {
+      id: 'iris',
+      name: 'Hoa diên vĩ',
+      enName: 'Bearded Iris · Iris germanica',
+      dna: {
+        isCanonical: true,
+        potShape: 'amphora',
+        potPattern: 'plain',
+        potColor: '#EAE0CE',
+        form: 'iris_fan',
+        leafStyle: 'iris_blade',
+        bloomStyle: 'iris',
+        leafColor: '#4A8B6F',
+        leafColor2: '#6C9E64',
+        bloomColor: '#6B4DE6',
+        bloomColor2: '#9A82F5',
+        accent: 'none',
+        seed: 33
+      },
+      note: 'Nổi bật với 3 cánh đài vươn cao thanh thoát và 3 cánh rủ mềm điểm vệt nhụy vàng óng, mọc trên cụm lá dẹt thẳng như lưỡi kiếm.',
+      symbolism: 'Trí tuệ sâu sắc, lòng dũng cảm, niềm hy vọng và những tin lành được gửi gắm từ bầu trời.',
+      funFact: 'Tên tiếng Anh "Iris" bắt nguồn từ Nữ thần Cầu vồng trong thần thoại Hy Lạp, và bức tranh "Irises" của danh họa Van Gogh là một trong những kiệt tác đắt giá nhất lịch sử.'
+    },
+    {
+      id: 'gerbera',
+      name: 'Hoa đồng tiền',
+      enName: 'Gerbera Daisy · Gerbera jamesonii',
+      dna: {
+        isCanonical: true,
+        potShape: 'round',
+        potPattern: 'plain',
+        potColor: '#EED286',
+        form: 'gerbera_crown',
+        leafStyle: 'gerbera_leaf',
+        bloomStyle: 'gerbera',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#F05A4F',
+        bloomColor2: '#FF9275',
+        accent: 'none',
+        seed: 42
+      },
+      note: 'Những tầng cánh thon dài xếp tròn trịa tỏa đều quanh tâm nhụy, vươn lên từ tán lá uốn lượn sát gốc đầy tươi tắn.',
+      symbolism: 'Niềm vui thuần khiết, sự may mắn, thịnh vượng và nguồn năng lượng rạng rỡ cho những khởi đầu mới.',
+      funFact: 'Hoa đồng tiền là loài hoa cắt cành được yêu thích thứ 5 trên toàn thế giới và còn được NASA ghi nhận có khả năng lọc không khí, nhả oxy ngay cả vào ban đêm.'
+    },
+    {
+      id: 'rose',
+      name: 'Hoa hồng',
+      enName: 'Garden Rose · Rosa',
+      dna: {
+        isCanonical: true,
+        potShape: 'footed',
+        potPattern: 'plain',
+        potColor: '#C89B6E',
+        form: 'rose_bush',
+        leafStyle: 'rose_leaf',
+        bloomStyle: 'rose',
+        leafColor: '#3E7F5B',
+        leafColor2: '#5A9B57',
+        bloomColor: '#DC354B',
+        bloomColor2: '#F58293',
+        accent: 'none',
+        seed: 18
+      },
+      note: 'Đóa hoa xếp lớp cánh cuộn xoắn mềm như nhung đỏ thẫm trên cành gai cứng cáp cùng những chiếc lá khía răng cưa duyên dáng.',
+      symbolism: 'Tình yêu nồng nàn, lòng biết ơn trân quý, vẻ đẹp kiêu hãnh đi cùng bản lĩnh mạnh mẽ.',
+      funFact: 'Hóa thạch hoa hồng cổ nhất từng được tìm thấy có niên đại tới 35 triệu năm tuổi, và cây hồng già nhất thế giới ở Đức vẫn nở hoa suốt hơn 1.000 năm qua.'
+    },
+    {
+      id: 'daisy',
+      name: 'Cúc họa mi',
+      enName: 'White Daisy · Bellis perennis',
+      dna: {
+        isCanonical: true,
+        potShape: 'basket',
+        potPattern: 'plain',
+        potColor: '#D6AE68',
+        form: 'bushy',
+        leafStyle: 'oval',
+        bloomStyle: 'daisy',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#FFFDF7',
+        bloomColor2: '#F4C430',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Cụm hoa nhỏ nhắn với cánh trắng tinh khôi xòe quanh nhụy vàng ấm, mộc mạc như nắng sớm đầu mùa.',
+      symbolism: 'Sự trong trẻo, chân thành, bình yên giản dị và những niềm vui nhỏ bé thường ngày.',
+      funFact: 'Từ "Daisy" đến từ tiếng Anh cổ "Day\'s Eye" (đôi mắt ban ngày) vì hoa khép cánh đi ngủ khi hoàng hôn xuống và mở bừng ngay khi mặt trời mọc.'
+    },
+    {
+      id: 'tulip',
+      name: 'Hoa tulip',
+      enName: 'Tulip · Tulipa',
+      dna: {
+        isCanonical: true,
+        potShape: 'scallop',
+        potPattern: 'plain',
+        potColor: '#E9B4A6',
+        form: 'bouquet',
+        leafStyle: 'needle',
+        bloomStyle: 'tulip',
+        leafColor: '#4A8B6F',
+        leafColor2: '#6FB59A',
+        bloomColor: '#EC6A86',
+        bloomColor2: '#F6A1B2',
+        accent: 'none',
+        seed: 29
+      },
+      note: 'Búp hoa khum tròn thanh lịch như chiếc cốc nhỏ đón sương mai, vươn lên giữa những phiến lá mướt xanh.',
+      symbolism: 'Tình cảm trọn vẹn, sự thanh lịch, ấm áp và hơi thở tươi mới của mùa xuân.',
+      funFact: 'Vào thế kỷ 17 tại Hà Lan ("Cơn sốt hoa Tulip"), một củ giống Tulip quý hiếm từng có giá ngang cả một căn biệt thự bên bờ kênh Amsterdam!'
+    },
+    {
+      id: 'sakura',
+      name: 'Hoa anh đào',
+      enName: 'Cherry Blossom · Sakura',
+      dna: {
+        isCanonical: true,
+        potShape: 'round',
+        potPattern: 'plain',
+        potColor: '#8EA89C',
+        form: 'umbrella_tree',
+        leafStyle: 'round',
+        bloomStyle: 'sakura',
+        leafColor: '#5A9B57',
+        leafColor2: '#7FA688',
+        bloomColor: '#F6A6BC',
+        bloomColor2: '#FFE3EC',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Năm cánh hồng phấn khẽ chẻ đôi ở đầu cánh, bung nở dịu dàng trên nhánh thân gỗ nâu trầm.',
+      symbolism: 'Trân trọng khoảnh khắc hiện tại, vẻ đẹp mong manh thanh khiết và sự tái sinh đầy hy vọng.',
+      funFact: 'Một cây anh đào chỉ nở rộ rực rỡ nhất trong khoảng 7 ngày mỗi năm, tạo nên truyền thống ngắm hoa "Hanami" hàng thế kỷ tại Nhật Bản.'
+    },
+    {
+      id: 'lotus',
+      name: 'Hoa sen',
+      enName: 'Sacred Lotus · Nelumbo nucifera',
+      dna: {
+        isCanonical: true,
+        potShape: 'teacup',
+        potPattern: 'plain',
+        potColor: '#B4C89E',
+        form: 'twin_arch',
+        leafStyle: 'round',
+        bloomStyle: 'lotus',
+        leafColor: '#4E927E',
+        leafColor2: '#6FB59A',
+        bloomColor: '#F28DAE',
+        bloomColor2: '#FAD2E0',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Đài hoa hồng thanh tao xếp tầng hướng thẳng lên trời cao, giữ vẻ tinh khôi dù vươn mình từ bùn đất.',
+      symbolism: 'Sự thanh tịnh của tâm hồn, nghị lực vượt nghịch cảnh và vẻ đẹp thuần khiết không vướng bận.',
+      funFact: 'Lá và cánh sen có cấu trúc nano siêu kỵ nước ("hiệu ứng lá sen"), và hạt sen cổ đại hơn 1.300 năm tuổi vẫn có thể nảy mầm nở hoa!'
+    },
+    {
+      id: 'lavender',
+      name: 'Hoa oải hương',
+      enName: 'Lavender · Lavandula',
+      dna: {
+        isCanonical: true,
+        potShape: 'tall',
+        potPattern: 'plain',
+        potColor: '#EAE0CE',
+        form: 'bouquet',
+        leafStyle: 'needle',
+        bloomStyle: 'lavender',
+        leafColor: '#6E9987',
+        leafColor2: '#88AB9A',
+        bloomColor: '#9678DC',
+        bloomColor2: '#C1ADF2',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Những chuỗi nụ tím nhỏ li ti xếp dọc đầu cành mảnh, gợi cảm giác thư thái như cánh đồng gió miền Nam nước Pháp.',
+      symbolism: 'Sự tĩnh lặng, chữa lành, chung thủy bền lâu và giấc ngủ êm đềm.',
+      funFact: 'Hoa oải hương thực chất thuộc họ Bạc hà (Lamiaceae), và tên gọi "Lavender" bắt nguồn từ tiếng Latin "lavare" nghĩa là gội rửa, thanh lọc.'
+    },
+    {
+      id: 'bell',
+      name: 'Hoa chuông',
+      enName: 'Bellflower · Campanula',
+      dna: {
+        isCanonical: true,
+        potShape: 'scallop',
+        potPattern: 'plain',
+        potColor: '#9BA9D4',
+        form: 'twin_arch',
+        leafStyle: 'heart',
+        bloomStyle: 'bell',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#74A6E8',
+        bloomColor2: '#F6D365',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Những chiếc chuông hoa xanh biếc rủ nhẹ trên cành cong mềm mại như đang ngân vang khúc nhạc trong gió.',
+      symbolism: 'Lời cảm ơn dịu dàng, sự khiêm nhường, gắn kết bền chặt và những điều lành sắp gõ cửa.',
+      funFact: 'Trong chuyện cổ tích châu Âu, hoa chuông rừng được tin là chiếc chuông nhỏ đánh thức các nàng tiên thức dậy mỗi buổi bình minh.'
+    },
+    {
+      id: 'hydrangea',
+      name: 'Hoa cẩm tú cầu',
+      enName: 'Hydrangea · Hydrangea macrophylla',
+      dna: {
+        isCanonical: true,
+        potShape: 'round',
+        potPattern: 'plain',
+        potColor: '#B98EA7',
+        form: 'bushy',
+        leafStyle: 'teardrop',
+        bloomStyle: 'hydrangea',
+        leafColor: '#4A8B6F',
+        leafColor2: '#6C9E64',
+        bloomColor: '#78ACE8',
+        bloomColor2: '#B79CED',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Chùm cầu tròn đầy đặn kết từ hàng chục cánh hoa nhỏ chuyển sắc xanh - tím dịu mát giữa tán lá xanh mướt.',
+      symbolism: 'Lòng biết ơn chân thành, sự thấu hiểu sâu sắc và cảm xúc tròn đầy.',
+      funFact: 'Cẩm tú cầu là "giấy quỳ tự nhiên" của khu vườn: đất chua cho hoa màu xanh lam, đất kiềm cho hoa màu hồng, còn trung tính sẽ chuyển sắc tím mơ màng!'
+    },
+    {
+      id: 'poppy',
+      name: 'Hoa anh túc',
+      enName: 'Red Poppy · Papaver rhoeas',
+      dna: {
+        isCanonical: true,
+        potShape: 'terracotta',
+        potPattern: 'plain',
+        potColor: '#C27D78',
+        form: 'spiral_vine',
+        leafStyle: 'fern',
+        bloomStyle: 'poppy',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#E84D3D',
+        bloomColor2: '#F4846E',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Bốn cánh mỏng tang mềm như lụa đỏ thắm ôm lấy nhụy đen huyền điểm những hạt phấn vàng rực.',
+      symbolism: 'Trí tưởng tượng bay bổng, sự an ủi dịu êm, ký ức sâu lắng và giấc mơ bình yên.',
+      funFact: 'Hạt hoa anh túc có thể nằm ngủ yên dưới lòng đất suốt hơn 80 năm và lập tức nảy mầm rực rỡ ngay khi đất được xới lên đón nắng.'
+    },
+    {
+      id: 'dandelion',
+      name: 'Bồ công anh',
+      enName: 'Dandelion · Taraxacum',
+      dna: {
+        isCanonical: true,
+        potShape: 'hex',
+        potPattern: 'plain',
+        potColor: '#9CA87D',
+        form: 'single_tall',
+        leafStyle: 'gerbera_leaf',
+        bloomStyle: 'dandelion',
+        leafColor: '#6C9E64',
+        leafColor2: '#88AB75',
+        bloomColor: '#FFFDF5',
+        bloomColor2: '#F4D35E',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Quả cầu tơ trắng tinh mịn màng nâng niu những chiếc dù nhỏ sẵn sàng bay xa theo làn gió nhẹ.',
+      symbolism: 'Điều ước thành hiện thực, tự do khám phá và sức sống bền bỉ ở bất cứ nơi đâu.',
+      funFact: 'Mỗi chiếc "dù" hạt bồ công anh tạo ra một xoáy không khí vô hình phía trên giúp hạt có thể bay xa tới hàng kilomet chỉ nhờ một cơn gió thoảng.'
+    },
+    {
+      id: 'starflower',
+      name: 'Hoa sao',
+      enName: 'Starflower · Borago officinalis',
+      dna: {
+        isCanonical: true,
+        potShape: 'teacup',
+        potPattern: 'plain',
+        potColor: '#7E9EB8',
+        form: 'bouquet',
+        leafStyle: 'clover',
+        bloomStyle: 'starflower',
+        leafColor: '#5A9B57',
+        leafColor2: '#74A84E',
+        bloomColor: '#F5CC4D',
+        bloomColor2: '#F28F3B',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Năm cánh nhọn cân đối tỏa sáng như những ngôi sao nhỏ lấp lánh giữa vòm lá ba thùy xinh xắn.',
+      symbolism: 'Ánh sáng dẫn đường, lòng can đảm và niềm cảm hứng lấp lánh giữa đêm tối.',
+      funFact: 'Trong văn hóa dân gian thời Trung cổ, hoa sao (Borage) được mệnh danh là loài hoa mang lại dũng khí và niềm vui cho trái tim người lữ hành.'
+    },
+    {
+      id: 'lantern',
+      name: 'Hoa lồng đèn',
+      enName: 'Lantern Flower · Abutilon',
+      dna: {
+        isCanonical: true,
+        potShape: 'amphora',
+        potPattern: 'plain',
+        potColor: '#B87856',
+        form: 'weeping',
+        leafStyle: 'maple',
+        bloomStyle: 'lantern',
+        leafColor: '#4E927E',
+        leafColor2: '#6FB59A',
+        bloomColor: '#F28A3C',
+        bloomColor2: '#F9D26A',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Những búp hoa cam ấm áp buông rủ từ cành cong như dãy đèn lồng nhỏ thắp sáng góc vườn chiều.',
+      symbolism: 'Sự ấm cúng sum vầy, may mắn dẫn lối và sự chở che dịu dàng.',
+      funFact: 'Đài hoa lồng đèn bao bọc trái bên trong mỏng nhẹ như giấy lụa nhưng lại bền bỉ bảo vệ hạt giống vượt qua cả mưa gió mùa đông.'
+    },
+    {
+      id: 'cactus',
+      name: 'Xương rồng hoa',
+      enName: 'Blooming Cactus · Cactaceae',
+      dna: {
+        isCanonical: true,
+        potShape: 'terracotta',
+        potPattern: 'plain',
+        potColor: '#D98A6C',
+        form: 'cactus_family',
+        leafStyle: 'succulent',
+        bloomStyle: 'lotus',
+        leafColor: '#4E9A67',
+        leafColor2: '#6CB380',
+        bloomColor: '#E85D88',
+        bloomColor2: '#F7A1B8',
+        accent: 'none',
+        seed: 2
+      },
+      note: 'Thân xanh mọng nước vững chãi bất chấp nắng hạn, âm thầm tích nhựa sống để bung nở đóa hoa hồng rực trên đỉnh.',
+      symbolism: 'Nội lực kiên cường, vẻ đẹp ẩn giấu sau vẻ ngoài gai góc và tình cảm bền bỉ không đổi thay.',
+      funFact: 'Nhiều loài xương rồng sa mạc dành hàng năm trời tích lũy năng lượng chỉ để nở rộ một đóa hoa lộng lẫy duy nhất trong vòng 24 giờ!'
+    },
+    {
+      id: 'monstera',
+      name: 'Trầu bà lá xẻ',
+      enName: 'Monstera · Monstera deliciosa',
+      dna: {
+        isCanonical: true,
+        potShape: 'striped',
+        potPattern: 'plain',
+        potColor: '#EAE0CE',
+        form: 'bushy',
+        leafStyle: 'monstera',
+        bloomStyle: 'berries',
+        leafColor: '#3E7F5B',
+        leafColor2: '#62A375',
+        bloomColor: '#E05353',
+        bloomColor2: '#F48B6E',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Tán lá xanh thẫm xẻ thùy nghệ thuật đặc trưng của rừng nhiệt đới, điểm xuyết chùm quả mọng căng tràn sức sống.',
+      symbolism: 'Sự sinh sôi dồi dào, trường thọ, phóng khoáng và không gian sống tràn ngập sinh khí.',
+      funFact: 'Những khe xẻ tự nhiên trên lá Monstera không chỉ đẹp mà còn là tuyệt tác tiến hóa giúp lá chịu được gió bão rừng mưa và nhường ánh nắng cho tầng lá dưới!'
+    },
+    {
+      id: 'bamboo',
+      name: 'Trúc quân tử',
+      enName: 'Lucky Bamboo · Bambusoideae',
+      dna: {
+        isCanonical: true,
+        potShape: 'tall',
+        potPattern: 'plain',
+        potColor: '#8EA89C',
+        form: 'bamboo_stalks',
+        leafStyle: 'needle',
+        bloomStyle: 'sakura',
+        leafColor: '#68A357',
+        leafColor2: '#88BD6E',
+        bloomColor: '#FFF8E7',
+        bloomColor2: '#F4D35E',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Những đốt thân xanh thanh mảnh mọc thẳng tắp từng gióng ngay ngắn cùng chồi lá thanh thoát.',
+      symbolism: 'Khí chất chính trực, mềm dẻo mà bất khuất, bình an và may mắn bền lâu.',
+      funFact: 'Tre trúc là loài thực vật lớn nhanh nhất hành tinh — một số loài có thể cao thêm tới gần 90cm chỉ trong vòng 1 ngày đêm!'
+    },
+    {
+      id: 'fern',
+      name: 'Dương xỉ xanh',
+      enName: 'Forest Fern · Polypodiopsida',
+      dna: {
+        isCanonical: true,
+        potShape: 'footed',
+        potPattern: 'plain',
+        potColor: '#9CA87D',
+        form: 'fern_fountain',
+        leafStyle: 'fern',
+        bloomStyle: 'dandelion',
+        leafColor: '#4D8F59',
+        leafColor2: '#73B071',
+        bloomColor: '#94D9B5',
+        bloomColor2: '#FFF8E7',
+        accent: 'none',
+        seed: 50
+      },
+      note: 'Những tàu lá kép xanh mướt bung xòe mềm mại từ gốc như đài phun nước xanh mát giữa khu rừng sương.',
+      symbolism: 'Sự chân thành, bình yên sâu thẳm, sức sống nguyên sơ và tâm hồn tươi mới.',
+      funFact: 'Dương xỉ đã xanh tươi trên Trái Đất từ hơn 360 triệu năm trước — cổ xưa hơn cả loài khủng long hàng trăm triệu năm!'
+    }
+  ];
+
+  function openKnowYourGardenModal() {
+    stopKnowYourGardenGifTimer();
+    state.activeModalType = 'soul-know-garden';
+
+    els.modalBody.innerHTML = `
+      <div class="kyg-top-bar">
+        <button type="button" id="btnBackKygToGarden" class="soul-back-btn">← My Garden</button>
+        <div class="kyg-sub-note">${escapeHtml(tr('màu nguyên bản của từng loài · khi gieo hạt các bộ phận & màu sắc sẽ kết hợp ngẫu nhiên 100%'))}</div>
+      </div>
+      <div class="kyg-grid">
+        ${KNOW_YOUR_GARDEN_SPECIES.map((sp, idx) => `
+          <button type="button" class="kyg-tile" data-kyg-sp="${escapeHtml(sp.id)}">
+            <div class="kyg-svg-box">${buildSoulPlantSvg(sp.dna, 8, 8, `kyg_${idx}`)}</div>
+            <div class="kyg-tile-name">${escapeHtml(sp.name)}</div>
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    document.getElementById('btnBackKygToGarden')?.addEventListener('click', openSoulGalleryModal);
+    els.modalBody.querySelectorAll('[data-kyg-sp]').forEach((btn) => {
+      btn.addEventListener('click', () => openKnowYourGardenSpeciesModal(btn.dataset.kygSp));
+    });
+
+    showModal('know your garden', 'soul');
+  }
+
+  function openKnowYourGardenSpeciesModal(speciesId) {
+    stopKnowYourGardenGifTimer();
+    const sp = KNOW_YOUR_GARDEN_SPECIES.find((x) => x.id === speciesId);
+    if (!sp) return;
+    state.activeModalType = 'soul-know-garden-detail';
+
+    // 3 maturation frames for the animated GIF showcase:
+    // Frame 0: Stage 1 (Sprout / Mầm non -> waterCount=1, targetWaters=4)
+    // Frame 1: Stage 3 (Budding / Kết nụ -> waterCount=3, targetWaters=4)
+    // Frame 2: Stage 4 (Full Mature Bloom / Trưởng thành -> waterCount=4, targetWaters=4)
+    const frames = [
+      { water: 1, target: 4, badge: '1/3 · Mầm non', short: 'Mầm non' },
+      { water: 3, target: 4, badge: '2/3 · Kết nụ', short: 'Kết nụ' },
+      { water: 4, target: 4, badge: '3/3 · Trưởng thành', short: 'Trưởng thành' }
+    ];
+
+    els.modalBody.innerHTML = `
+      <div class="kyg-detail-wrap">
+        <button type="button" id="btnBackToKnowGarden" class="soul-back-btn">${escapeHtml(tr('← know your garden'))}</button>
+
+        <div class="kyg-gif-card">
+          <div class="kyg-gif-head">
+            <span class="kyg-gif-badge"><span class="kyg-gif-dot"></span><span>GIF · 3 STAGES</span></span>
+            <span id="kygStageLabel" class="kyg-gif-stage-lbl">${escapeHtml(tr(frames[0].badge))}</span>
+          </div>
+
+          <div class="kyg-gif-stage-viewport">
+            ${frames.map((f, idx) => `
+              <div class="kyg-gif-frame ${idx === 0 ? 'is-active' : ''}" data-kyg-frame="${idx}">
+                ${buildSoulPlantSvg(sp.dna, f.water, f.target, `kygd_${sp.id}_${idx}`)}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="kyg-gif-steps">
+            ${frames.map((f, idx) => `
+              <button type="button" class="kyg-step-btn ${idx === 0 ? 'is-active' : ''}" data-kyg-step="${idx}">
+                <span class="kyg-step-mini-svg">${buildSoulPlantSvg(sp.dna, f.water, f.target, `kygm_${sp.id}_${idx}`)}</span>
+                <span>${idx + 1}. ${escapeHtml(tr(f.short))}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="kyg-species-head">
+          <div class="kyg-species-title">${escapeHtml(sp.name)}</div>
+          <div class="kyg-species-en">${escapeHtml(sp.enName)}</div>
+        </div>
+
+        <div class="kyg-info-card">
+          <div class="kyg-info-label">${escapeHtml(tr('Ghi chú'))}</div>
+          <div class="kyg-info-text">${escapeHtml(sp.note)}</div>
+        </div>
+
+        <div class="kyg-info-card">
+          <div class="kyg-info-label">${escapeHtml(tr('Tượng trưng cho'))}</div>
+          <div class="kyg-info-text">${escapeHtml(sp.symbolism)}</div>
+        </div>
+
+        <div class="kyg-info-card">
+          <div class="kyg-info-label">${escapeHtml(tr('Fun fact'))}</div>
+          <div class="kyg-info-text">${escapeHtml(sp.funFact)}</div>
+        </div>
+      </div>
+    `;
+
+    let curFrameIdx = 0;
+    const frameEls = Array.from(els.modalBody.querySelectorAll('[data-kyg-frame]'));
+    const stepBtns = Array.from(els.modalBody.querySelectorAll('[data-kyg-step]'));
+    const stageLblEl = document.getElementById('kygStageLabel');
+
+    const applyFrame = (nextIdx) => {
+      curFrameIdx = ((nextIdx % frames.length) + frames.length) % frames.length;
+      frameEls.forEach((el, i) => el.classList.toggle('is-active', i === curFrameIdx));
+      stepBtns.forEach((btn, i) => btn.classList.toggle('is-active', i === curFrameIdx));
+      if (stageLblEl) stageLblEl.textContent = tr(frames[curFrameIdx].badge);
+    };
+
+    const restartLoop = () => {
+      stopKnowYourGardenGifTimer();
+      kygGifTimer = setInterval(() => {
+        if (!els.modalView.classList.contains('is-open') || state.activeModalType !== 'soul-know-garden-detail') {
+          stopKnowYourGardenGifTimer();
+          return;
+        }
+        applyFrame(curFrameIdx + 1);
+      }, 1180);
+    };
+
+    stepBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.kygStep, 10) || 0;
+        applyFrame(idx);
+        restartLoop();
+      });
+    });
+
+    document.getElementById('btnBackToKnowGarden')?.addEventListener('click', openKnowYourGardenModal);
+
+    showModal('know your garden', 'soul');
+    restartLoop();
+  }
+
   function openSoulGalleryModal() {
+    stopKnowYourGardenGifTimer();
     state.activeModalType = 'soul-gallery';
     state.soulDetailFromGallery = false;
     const gallery = state.soul.gallery || [];
@@ -11744,7 +12564,7 @@
     els.modalBody.querySelectorAll('[data-soul-plant]').forEach((btn) => {
       btn.addEventListener('click', () => openSoulPlantDetail(btn.dataset.soulPlant, true));
     });
-    showModal('My Garden', 'soul', { showSoulTrash: true });
+    showModal('My Garden', 'soul', { showSoulTrash: true, showSoulBook: true });
   }
 
   function openSoulTrashModal(initialTab = 'plants') {
@@ -14594,6 +15414,11 @@
       if (state.activeCollectionsKind && PLACE_THEMES[state.activeCollectionsKind]) {
         openSheet('manage-cats', { kind: state.activeCollectionsKind });
       }
+    });
+  }
+  if (els.btnSoulBook) {
+    els.btnSoulBook.addEventListener('click', () => {
+      openKnowYourGardenModal();
     });
   }
   if (els.btnTrashCollections) {
