@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V61';
+  const APP_VERSION = 'V62';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -1810,6 +1810,7 @@
     shareOverlay: document.getElementById('shareOverlay'),
     shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
+    overviewFooter: document.getElementById('overviewFooter'),
     overviewSearchBar: document.getElementById('overviewSearchBar'),
     overviewSearchInput: document.getElementById('overviewSearchInput'),
     overviewSearchClear: document.getElementById('overviewSearchClear'),
@@ -2604,16 +2605,43 @@
   }
 
   /* ==================== PINCH-IN / PINCH-OUT OVERVIEW (2 FINGERS) ==================== */
-  function resetOverviewSearch() {
-    state.isOverviewSearchOpen = false;
-    state.overviewSearchQuery = '';
-    if (els.overviewSearchBar) els.overviewSearchBar.classList.add('is-hidden');
-    if (els.btnOverviewSearch) els.btnOverviewSearch.classList.remove('is-active');
-    if (els.overviewSearchInput) {
-      els.overviewSearchInput.value = '';
-      els.overviewSearchInput.blur();
+  function setOverviewSearchOpen(nextOpen, { clearQuery = true } = {}) {
+    const isOpen = Boolean(nextOpen);
+    state.isOverviewSearchOpen = isOpen;
+    if (els.btnOverviewSearch) els.btnOverviewSearch.classList.toggle('is-active', isOpen);
+    if (els.overviewFooter) els.overviewFooter.classList.toggle('is-search-open', isOpen);
+    if (els.overviewSearchBar) {
+      els.overviewSearchBar.classList.remove('is-hidden');
+      els.overviewSearchBar.classList.toggle('is-open', isOpen);
+      els.overviewSearchBar.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
     }
+    if (isOpen) {
+      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      if (!isTouch) {
+        setTimeout(() => els.overviewSearchInput?.focus({ preventScroll: true }), 50);
+      }
+    } else {
+      if (activeVoiceSession && activeVoiceSession.field === els.overviewSearchInput) {
+        stopActiveVoiceDictation();
+      }
+      if (els.overviewSearchInput && document.activeElement === els.overviewSearchInput) {
+        els.overviewSearchInput.blur();
+      }
+      if (clearQuery) {
+        const hadQuery = Boolean(state.overviewSearchQuery);
+        state.overviewSearchQuery = '';
+        if (els.overviewSearchInput) els.overviewSearchInput.value = '';
+        if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
+        if (hadQuery && state.isOverviewOpen) renderOverviewGrid();
+      }
+    }
+  }
+
+  function resetOverviewSearch() {
+    state.overviewSearchQuery = '';
+    if (els.overviewSearchInput) els.overviewSearchInput.value = '';
     if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
+    setOverviewSearchOpen(false, { clearQuery: false });
   }
 
   function clearCardSplashTimers() {
@@ -4701,6 +4729,33 @@
     });
   }
 
+  function buildMorphSaveIconHtml(initialChecked = false) {
+    return `
+      <span class="save-morph-stack ${initialChecked ? 'is-checked' : ''}" aria-hidden="true">
+        <span class="save-morph-ic is-plus">${ICON_PLUS}</span>
+        <span class="save-morph-ic is-check">${ICON_CHECK}</span>
+      </span>
+    `;
+  }
+
+  function setMorphSaveChecked(btnEl, isChecked) {
+    if (!btnEl) return;
+    const stack = btnEl.querySelector('.save-morph-stack');
+    if (!stack) return;
+    const next = Boolean(isChecked);
+    const prev = stack.classList.contains('is-checked');
+    if (prev === next) return;
+    stack.classList.toggle('is-checked', next);
+    btnEl.classList.toggle('is-dirty-ready', next);
+    if (next) {
+      btnEl.classList.remove('is-dirty-pop');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('is-dirty-pop');
+    } else {
+      btnEl.classList.remove('is-dirty-pop');
+    }
+  }
+
   function openSheet(mode, payload = null) {
     state.sheetMode = mode;
     els.sheetPanel.classList.remove(
@@ -4767,7 +4822,7 @@
         ` : ''}
         <div class="sheet-actions">
           <button type="button" id="cancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="saveBtn" class="btn-icon-save ${isExpense ? 'is-expense' : 'is-income'}" aria-label="Lưu thay đổi">${ICON_CHECK}</button>
+          <button type="button" id="saveBtn" class="btn-icon-save ${isExpense ? 'is-expense' : 'is-income'}" aria-label="Lưu thay đổi">${buildMorphSaveIconHtml(false)}</button>
         </div>
       `;
       bindBudgetSheetEvents(payload);
@@ -4810,7 +4865,7 @@
         </div>
         <div class="sheet-actions">
           <button type="button" id="cancelTodoBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Lưu thay đổi">${ICON_CHECK}</button>
+          <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Lưu thay đổi">${buildMorphSaveIconHtml(false)}</button>
         </div>
       `;
       bindEditTodoSheetEvents(payload, curScope);
@@ -4948,9 +5003,45 @@
 
       <div class="sheet-actions">
         <button type="button" id="cancelPlaceBtn" class="btn-icon-cancel ${cfg.cancelClass}" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(cfg.saveAriaLabel)}">${ICON_PLUS}</button>
+        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(cfg.saveAriaLabel)}">${existingPlace ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
       </div>
     `;
+
+    const origPlaceState = existingPlace ? {
+      name: (existingPlace.name || '').trim(),
+      addr: isRememberQuick ? '' : (existingPlace.address || '').trim(),
+      price: (existingPlace.price || '').trim(),
+      note: (existingPlace.note || '').trim(),
+      catsSig: [...draftCategories].sort().join('\u0001'),
+      photosSig: draftPhotos.join('\u0001'),
+      thumb: draftThumb
+    } : null;
+
+    function syncPlaceDirtyState() {
+      if (!origPlaceState) return;
+      const saveBtnEl = document.getElementById('savePlaceBtn');
+      if (!saveBtnEl) return;
+      const curName = (document.getElementById('pName')?.value || '').trim();
+      const curAddr = isRememberQuick ? '' : (document.getElementById('pAddr')?.value || '').trim();
+      const curPrice = (document.getElementById('pPrice')?.value || '').trim();
+      const curNote = (document.getElementById('pNote')?.value || '').trim();
+      const curCatsSig = [...draftCategories].sort().join('\u0001');
+      const curPhotosSig = draftPhotos.join('\u0001');
+      const isDirty = (
+        curName !== origPlaceState.name ||
+        curAddr !== origPlaceState.addr ||
+        curPrice !== origPlaceState.price ||
+        curNote !== origPlaceState.note ||
+        curCatsSig !== origPlaceState.catsSig ||
+        curPhotosSig !== origPlaceState.photosSig ||
+        draftThumb !== origPlaceState.thumb
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
+    }
+
+    ['pName', 'pAddr', 'pPrice', 'pNote'].forEach((fid) => {
+      document.getElementById(fid)?.addEventListener('input', syncPlaceDirtyState);
+    });
 
     const catWrap = document.getElementById('pCatWrap');
     const catTrigger = document.getElementById('pCatTrigger');
@@ -4998,6 +5089,7 @@
             draftCategories = [...draftCategories, picked];
           }
           renderCategoryDropdown();
+          syncPlaceDirtyState();
         });
       });
 
@@ -5031,6 +5123,7 @@
         }
         isAddingCustomCat = false;
         renderCategoryDropdown();
+        syncPlaceDirtyState();
         showToast(`Đã thêm: ${val}`);
       };
       if (customAdd) customAdd.addEventListener('click', commitCustomCat);
@@ -5057,6 +5150,7 @@
     }
 
     function renderDrafts() {
+      syncPlaceDirtyState();
       const row = document.getElementById('draftPhotosRow');
       if (!row) return;
       if (draftPhotos.length === 0) {
@@ -5261,6 +5355,7 @@
             if (picked.address && document.getElementById('pAddr')) document.getElementById('pAddr').value = picked.address;
             if (picked.price && document.getElementById('pPrice')) document.getElementById('pPrice').value = picked.price;
             autoResizeTextboxesIn(els.sheetBody);
+            syncPlaceDirtyState();
 
             const suggestedCats = matchCatsFromHints(kind, picked.genreHints);
             if (suggestedCats.length > 0 && draftCategories.length === 0) {
@@ -5988,11 +6083,31 @@
   function bindBudgetSheetEvents(editingItem = null) {
     const amtInput = document.getElementById('amtInput');
     const noteInput = document.getElementById('noteInput');
+    const saveBtnEl = document.getElementById('saveBtn');
+    const origBudgetState = (state.sheetMode === 'edit-budget' && editingItem) ? {
+      amount: editingItem.amount,
+      note: (editingItem.note || '').trim(),
+      cat: state.selectedCat
+    } : null;
+
+    const syncBudgetDirty = () => {
+      if (!origBudgetState || !saveBtnEl) return;
+      const curAmt = parseDigits(amtInput.value);
+      const curNote = noteInput.value.trim();
+      const isDirty = (
+        curAmt !== origBudgetState.amount ||
+        curNote !== origBudgetState.note ||
+        state.selectedCat !== origBudgetState.cat
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
+    };
 
     amtInput.addEventListener('input', () => {
       const val = parseDigits(amtInput.value);
       amtInput.value = val > 0 ? formatVND(val) : '';
+      syncBudgetDirty();
     });
+    noteInput.addEventListener('input', syncBudgetDirty);
 
     if (state.sheetMode === 'expense' || (state.sheetMode === 'edit-budget' && editingItem && editingItem.type !== 'income')) {
       els.sheetBody.querySelectorAll('.cat-pill').forEach((pill) => {
@@ -6001,6 +6116,7 @@
           els.sheetBody.querySelectorAll('.cat-pill').forEach((p) => {
             p.classList.toggle('is-selected', p.dataset.cat === state.selectedCat);
           });
+          syncBudgetDirty();
         });
       });
     }
@@ -6200,7 +6316,25 @@
   function bindEditTodoSheetEvents(editingItem, initialScope = 'personal') {
     const todoInput = document.getElementById('todoInput');
     const timeInput = document.getElementById('todoTimeInput');
+    const saveBtnEl = document.getElementById('saveTodoBtn');
     let pickedScope = normalizeTodoScopeVal(initialScope, false);
+    const origText = (editingItem.text || '').trim();
+    const origTime = editingItem.time || '';
+    const origScope = pickedScope;
+
+    const syncTodoDirty = () => {
+      if (!saveBtnEl) return;
+      const isDirty = (
+        todoInput.value.trim() !== origText ||
+        (timeInput.value || '') !== origTime ||
+        pickedScope !== origScope
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
+    };
+
+    todoInput.addEventListener('input', syncTodoDirty);
+    timeInput.addEventListener('input', syncTodoDirty);
+    timeInput.addEventListener('change', syncTodoDirty);
 
     els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -6208,6 +6342,7 @@
         els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((b) => {
           b.classList.toggle('is-selected', b.dataset.pickTodoScope === pickedScope);
         });
+        syncTodoDirty();
       });
     });
 
@@ -6243,98 +6378,6 @@
     todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
-  }
-
-  function renderTodoDatePickerSheet() {
-    const todayKey = getTodayKey();
-    const selectedKey = getActiveTodoViewDateKey();
-    const selParts = selectedKey.split('-').map((n) => parseInt(n, 10));
-    let viewYear = selParts.length === 3 && !Number.isNaN(selParts[0]) ? selParts[0] : new Date().getFullYear();
-    let viewMonth = selParts.length === 3 && !Number.isNaN(selParts[1]) ? (selParts[1] - 1) : new Date().getMonth();
-
-    function drawPicker() {
-      const dayCounts = new Map();
-      state.todoItems.forEach((t) => {
-        if (!matchesTodoScope(t, state.todoScope)) return;
-        const dk = t.dateKey || todayKey;
-        dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
-      });
-
-      const firstDay = new Date(viewYear, viewMonth, 1);
-      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-      const leadBlanks = (firstDay.getDay() + 6) % 7;
-
-      const cells = [];
-      for (let b = 0; b < leadBlanks; b++) {
-        cells.push(`<div class="plan-day-cell is-empty"></div>`);
-      }
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dk = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
-        const isToday = dk === todayKey;
-        const isSel = dk === selectedKey;
-        const hasItems = (dayCounts.get(dk) || 0) > 0;
-        cells.push(`
-          <button type="button" class="plan-day-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''} ${hasItems ? 'has-items' : ''}" data-dp-day="${dk}">
-            <span>${d}</span>
-            <span class="plan-day-dot"></span>
-          </button>
-        `);
-      }
-
-      els.sheetBody.innerHTML = `
-        <div class="todo-dp-wrap">
-          <div class="todo-dp-top-bar">
-            <button type="button" id="todoDpPrevM" class="plan-nav-btn" aria-label="Tháng trước">‹</button>
-            <span class="todo-dp-month-label">Tháng ${viewMonth + 1} · ${viewYear}</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" id="todoDpToday" class="todo-dp-today-btn ${selectedKey === todayKey ? 'is-on-today' : ''}">hôm nay</button>
-              <button type="button" id="todoDpNextM" class="plan-nav-btn" aria-label="Tháng sau">›</button>
-            </div>
-          </div>
-          <div>
-            <div class="plan-weekdays">
-              ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="plan-weekday">${w}</div>`).join('')}
-            </div>
-            <div class="plan-days-grid">${cells.join('')}</div>
-          </div>
-          <div class="todo-dp-jump-row">
-            <span>chọn ngày nhanh</span>
-            <input id="todoDpNativeInput" class="todo-dp-jump-input" type="date" value="${escapeHtml(selectedKey)}" />
-          </div>
-        </div>
-      `;
-
-      document.getElementById('todoDpPrevM')?.addEventListener('click', () => {
-        viewMonth -= 1;
-        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
-        drawPicker();
-      });
-      document.getElementById('todoDpNextM')?.addEventListener('click', () => {
-        viewMonth += 1;
-        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
-        drawPicker();
-      });
-      document.getElementById('todoDpToday')?.addEventListener('click', () => {
-        closeSheet();
-        setTodoViewDate(todayKey, true);
-      });
-      els.sheetBody.querySelectorAll('[data-dp-day]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const picked = btn.dataset.dpDay;
-          closeSheet();
-          if (picked) setTodoViewDate(picked, true);
-        });
-      });
-      document.getElementById('todoDpNativeInput')?.addEventListener('change', (e) => {
-        const val = e.target.value;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-          closeSheet();
-          setTodoViewDate(val, true);
-        }
-      });
-    }
-
-    drawPicker();
   }
 
   /* ==================== CARD MENUS ==================== */
@@ -10784,8 +10827,9 @@
     if (CARDS[state.activeCard]?.id === 'soul') updateBottomStamp();
   }
 
-  function bindSoulMomentPhotoPicker(draftPhotos, rowId, uploadId, cameraId) {
+  function bindSoulMomentPhotoPicker(draftPhotos, rowId, uploadId, cameraId, onChange = null) {
     function renderDrafts() {
+      if (typeof onChange === 'function') onChange();
       const row = document.getElementById(rowId);
       if (!row) return;
       if (draftPhotos.length === 0) {
@@ -11072,15 +11116,36 @@
       <div class="sheet-actions is-triple">
         <button type="button" id="soulEditCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="soulEditDelete" class="btn-icon-delete" aria-label="Xóa khoảnh khắc">${ICON_TRASH}</button>
-        <button type="button" id="soulEditSave" class="btn-icon-save is-soul-save" aria-label="Lưu">${ICON_CHECK}</button>
+        <button type="button" id="soulEditSave" class="btn-icon-save is-soul-save" aria-label="Lưu">${buildMorphSaveIconHtml(false)}</button>
       </div>
     `;
 
     const dtInput = document.getElementById('soulEditDt');
-    requestAnimationFrame(() => fitDatetimeInputFont(dtInput));
-    dtInput?.addEventListener('change', () => fitDatetimeInputFont(dtInput));
+    const noteInput = document.getElementById('soulEditNote');
+    const saveBtnEl = document.getElementById('soulEditSave');
+    const origDt = toDatetimeLocalValue(moment.createdAt);
+    const origText = (moment.text || '').trim();
+    const origPhotosSig = draftPhotos.join('\u0001');
 
-    bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', 'soulEditUploadInput', 'soulEditCameraInput');
+    const syncSoulMomentDirty = () => {
+      if (!saveBtnEl) return;
+      const isDirty = (
+        (dtInput?.value || '') !== origDt ||
+        (noteInput?.value || '').trim() !== origText ||
+        draftPhotos.join('\u0001') !== origPhotosSig
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
+    };
+
+    requestAnimationFrame(() => fitDatetimeInputFont(dtInput));
+    dtInput?.addEventListener('input', syncSoulMomentDirty);
+    dtInput?.addEventListener('change', () => {
+      fitDatetimeInputFont(dtInput);
+      syncSoulMomentDirty();
+    });
+    noteInput?.addEventListener('input', syncSoulMomentDirty);
+
+    bindSoulMomentPhotoPicker(draftPhotos, 'soulEditDraftPhotosRow', 'soulEditUploadInput', 'soulEditCameraInput', syncSoulMomentDirty);
     document.getElementById('soulEditCancel').addEventListener('click', closeSheet);
     document.getElementById('soulEditDelete').addEventListener('click', () => {
       moveSoulMomentToTrash(plantId, momentId);
@@ -11776,11 +11841,16 @@
       <textarea id="soulPlantNameInput" class="field-place is-autogrow" rows="1" maxlength="40" placeholder="nhập tên chậu cây..." style="background:var(--chip-soul);color:var(--ink-soul);font-weight:700;">${escapeHtml(plant.customName || '')}</textarea>
       <div class="sheet-actions">
         <button type="button" id="soulRenameCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="soulRenameSave" class="btn-icon-save is-soul-save" aria-label="Lưu tên">${ICON_CHECK}</button>
+        <button type="button" id="soulRenameSave" class="btn-icon-save is-soul-save" aria-label="Lưu tên">${buildMorphSaveIconHtml(false)}</button>
       </div>
     `;
 
     const inp = document.getElementById('soulPlantNameInput');
+    const saveBtnEl = document.getElementById('soulRenameSave');
+    const origPlantName = (plant.customName || '').trim();
+    inp?.addEventListener('input', () => {
+      setMorphSaveChecked(saveBtnEl, (inp.value || '').trim() !== origPlantName);
+    });
     const commitRename = () => {
       const nextName = (inp?.value || '').trim();
       plant.customName = nextName;
@@ -12108,9 +12178,18 @@
       <textarea id="thinkInput" class="field-place is-autogrow" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:132px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
       <div class="sheet-actions">
         <button type="button" id="cancelThinkBtn" class="btn-icon-cancel is-think-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="saveThinkBtn" class="btn-icon-save is-think-save" aria-label="Lưu ghi chú">${ICON_PLUS}</button>
+        <button type="button" id="saveThinkBtn" class="btn-icon-save is-think-save" aria-label="Lưu ghi chú">${existing ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
       </div>
     `;
+
+    if (existing) {
+      const origThinkText = (existing.text || '').trim();
+      const thinkInpEl = document.getElementById('thinkInput');
+      const saveThinkBtnEl = document.getElementById('saveThinkBtn');
+      thinkInpEl?.addEventListener('input', () => {
+        setMorphSaveChecked(saveThinkBtnEl, (thinkInpEl.value || '').trim() !== origThinkText);
+      });
+    }
 
     document.getElementById('cancelThinkBtn').addEventListener('click', closeSheet);
     document.getElementById('saveThinkBtn').addEventListener('click', () => {
@@ -13214,13 +13293,15 @@
 
       wrap.innerHTML = html;
 
-      document.getElementById('gdDateInput')?.addEventListener('change', (e) => { draft.date = e.target.value || getTodayKey(); });
-      document.getElementById('gdIntervalSel')?.addEventListener('change', (e) => { draft.intervalHours = parseInt(e.target.value, 10) || 2; });
-      document.getElementById('gdIntervalDaysSel')?.addEventListener('change', (e) => { draft.intervalDays = parseInt(e.target.value, 10) || 1; });
-      document.getElementById('gdMonthDaySel')?.addEventListener('change', (e) => { draft.monthDay = parseInt(e.target.value, 10) || 1; });
-      document.getElementById('gdYearMonthSel')?.addEventListener('change', (e) => { draft.yearMonth = parseInt(e.target.value, 10) || 1; });
-      document.getElementById('gdYearDaySel')?.addEventListener('change', (e) => { draft.yearDay = parseInt(e.target.value, 10) || 1; });
-      document.getElementById('gdTimeInput')?.addEventListener('change', (e) => { draft.time = e.target.value || '09:00'; });
+      document.getElementById('gdDateInput')?.addEventListener('change', (e) => { draft.date = e.target.value || getTodayKey(); syncGardenDirty(); });
+      document.getElementById('gdDateInput')?.addEventListener('input', (e) => { draft.date = e.target.value || getTodayKey(); syncGardenDirty(); });
+      document.getElementById('gdIntervalSel')?.addEventListener('change', (e) => { draft.intervalHours = parseInt(e.target.value, 10) || 2; syncGardenDirty(); });
+      document.getElementById('gdIntervalDaysSel')?.addEventListener('change', (e) => { draft.intervalDays = parseInt(e.target.value, 10) || 1; syncGardenDirty(); });
+      document.getElementById('gdMonthDaySel')?.addEventListener('change', (e) => { draft.monthDay = parseInt(e.target.value, 10) || 1; syncGardenDirty(); });
+      document.getElementById('gdYearMonthSel')?.addEventListener('change', (e) => { draft.yearMonth = parseInt(e.target.value, 10) || 1; syncGardenDirty(); });
+      document.getElementById('gdYearDaySel')?.addEventListener('change', (e) => { draft.yearDay = parseInt(e.target.value, 10) || 1; syncGardenDirty(); });
+      document.getElementById('gdTimeInput')?.addEventListener('change', (e) => { draft.time = e.target.value || '09:00'; syncGardenDirty(); });
+      document.getElementById('gdTimeInput')?.addEventListener('input', (e) => { draft.time = e.target.value || '09:00'; syncGardenDirty(); });
 
       wrap.querySelectorAll('[data-gd-adv]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -13276,6 +13357,46 @@
           renderDynamicFields();
         });
       });
+      syncGardenDirty();
+    }
+
+    const origGardenState = existing ? {
+      text: (existing.text || '').trim(),
+      repeat: draft.repeat,
+      time: draft.time,
+      date: draft.date,
+      ivH: draft.intervalHours,
+      ivD: draft.intervalDays,
+      wd: draft.weekday,
+      wdsSig: [...draft.weekdays].sort((a, b) => a - b).join(','),
+      md: draft.monthDay,
+      ym: draft.yearMonth,
+      yd: draft.yearDay,
+      advSig: normalizeGardenAdvanceOffsets(draft.advanceOffsets).join(',')
+    } : null;
+
+    function syncGardenDirty() {
+      if (!origGardenState) return;
+      const saveBtnEl = document.getElementById('saveGardenBtn');
+      if (!saveBtnEl) return;
+      const curText = (document.getElementById('gardenTextInput')?.value || '').trim();
+      const curWdsSig = [...draft.weekdays].sort((a, b) => a - b).join(',');
+      const curAdvSig = normalizeGardenAdvanceOffsets(draft.advanceOffsets).join(',');
+      const isDirty = (
+        curText !== origGardenState.text ||
+        draft.repeat !== origGardenState.repeat ||
+        draft.time !== origGardenState.time ||
+        draft.date !== origGardenState.date ||
+        draft.intervalHours !== origGardenState.ivH ||
+        draft.intervalDays !== origGardenState.ivD ||
+        draft.weekday !== origGardenState.wd ||
+        curWdsSig !== origGardenState.wdsSig ||
+        draft.monthDay !== origGardenState.md ||
+        draft.yearMonth !== origGardenState.ym ||
+        draft.yearDay !== origGardenState.yd ||
+        curAdvSig !== origGardenState.advSig
+      );
+      setMorphSaveChecked(saveBtnEl, isDirty);
     }
 
     els.sheetBody.innerHTML = `
@@ -13288,9 +13409,11 @@
       <div id="gardenDynFields"></div>
       <div class="sheet-actions">
         <button type="button" id="cancelGardenBtn" class="btn-icon-cancel is-garden-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="saveGardenBtn" class="btn-icon-save is-garden-save" aria-label="Lưu lời nhắc">${ICON_PLUS}</button>
+        <button type="button" id="saveGardenBtn" class="btn-icon-save is-garden-save" aria-label="Lưu lời nhắc">${existing ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
       </div>
     `;
+
+    document.getElementById('gardenTextInput')?.addEventListener('input', syncGardenDirty);
 
     els.sheetBody.querySelectorAll('[data-gd-repeat]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -13489,22 +13612,19 @@
   }
   els.btnMenu.addEventListener('click', () => openSheet('menu'));
   if (els.btnOverviewSearch) {
-    els.btnOverviewSearch.addEventListener('click', () => {
-      state.isOverviewSearchOpen = !state.isOverviewSearchOpen;
-      els.btnOverviewSearch.classList.toggle('is-active', state.isOverviewSearchOpen);
-      if (els.overviewSearchBar) {
-        els.overviewSearchBar.classList.toggle('is-hidden', !state.isOverviewSearchOpen);
+    els.btnOverviewSearch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOverviewSearchOpen(!state.isOverviewSearchOpen, { clearQuery: true });
+    });
+  }
+  if (els.overviewScreen) {
+    els.overviewScreen.addEventListener('click', (e) => {
+      if (!state.isOverviewSearchOpen) return;
+      if (e.target.closest('#overviewSearchBar') || e.target.closest('.overview-footer-btns') || e.target.closest('.overview-tile')) {
+        return;
       }
-      if (state.isOverviewSearchOpen) {
-        setTimeout(() => els.overviewSearchInput?.focus(), 40);
-      } else {
-        state.overviewSearchQuery = '';
-        if (els.overviewSearchInput) {
-          els.overviewSearchInput.value = '';
-          els.overviewSearchInput.blur();
-        }
-        if (els.overviewSearchClear) els.overviewSearchClear.classList.add('is-hidden');
-        renderOverviewGrid();
+      if (!state.overviewSearchQuery) {
+        setOverviewSearchOpen(false, { clearQuery: false });
       }
     });
   }
@@ -13536,7 +13656,12 @@
     });
   }
   if (els.btnOverviewSettings) {
-    els.btnOverviewSettings.addEventListener('click', () => openSheet('backup'));
+    els.btnOverviewSettings.addEventListener('click', () => {
+      if (state.isOverviewSearchOpen && !state.overviewSearchQuery) {
+        setOverviewSearchOpen(false, { clearQuery: false });
+      }
+      openSheet('backup');
+    });
   }
   if (els.btnSearchCollections) {
     els.btnSearchCollections.addEventListener('click', () => {
