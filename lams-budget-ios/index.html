@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=58" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=58" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=58" />
+  <link rel="manifest" href="./manifest.json?v=59" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=59" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=59" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=58" />
+  <link rel="stylesheet" href="./styles.css?v=59" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -115,23 +115,27 @@
               <span id="todoScopeLabel" class="todo-scope-label">all</span>
             </button>
           </div>
-
-          <div id="todoOverviewStats" class="todo-overview-stats is-hidden" aria-label="Tổng quan To-do"></div>
-
-          <div id="todoAddWrap" class="todo-add-wrap">
-            <button id="btnAddTodo" type="button" class="tactile-circle-btn" aria-label="Thêm to-do">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
-          </div>
-
-          <div id="todoFilterChipWrap" class="todo-filter-wrap is-hidden">
-            <button id="btnClearTodoFilter" type="button" class="todo-filter-chip">to-did ×</button>
-          </div>
         </div>
 
-        <div id="todoList" class="todo-list" aria-label="Danh sách việc cần làm"></div>
+        <div id="todoStage" class="todo-stage">
+          <div class="todo-stage-top">
+            <div id="todoOverviewStats" class="todo-overview-stats is-hidden" aria-label="Tổng quan To-do"></div>
+
+            <div id="todoAddWrap" class="todo-add-wrap">
+              <button id="btnAddTodo" type="button" class="tactile-circle-btn" aria-label="Thêm to-do">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="todoFilterChipWrap" class="todo-filter-wrap is-hidden">
+              <button id="btnClearTodoFilter" type="button" class="todo-filter-chip">to-did ×</button>
+            </div>
+          </div>
+
+          <div id="todoList" class="todo-list" aria-label="Danh sách việc cần làm"></div>
+        </div>
       </section>
 
       <!-- ==================== CARD 3: ALL I CAN EAT ==================== -->
@@ -404,7 +408,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V58</div>
+      <div id="appVersionTag" class="overview-version">V59</div>
       <div class="overview-footer-btns">
         <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -512,6 +516,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=58"></script>
+  <script src="./app.js?v=59"></script>
 </body>
 </html>

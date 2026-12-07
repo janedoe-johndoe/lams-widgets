@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V58';
+  const APP_VERSION = 'V59';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -224,6 +224,9 @@
     'Chưa được cấp quyền micro': ['Chưa được cấp quyền micro', 'Microphone permission denied', '未授予麦克风权限'],
     '→ work': ['→ công việc', '→ work', '→ 工作'],
     '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
+    'add-step': ['thêm bước', 'add-step', '添加步骤'],
+    'add-step...': ['thêm bước nhỏ...', 'add-step...', '添加小步骤...'],
+    'Đã cập nhật to-do': ['Đã cập nhật việc cần làm', 'Updated to-do', '已更新待办'],
     'to-little': ['việc nhỏ', 'to-little', '小步骤'],
     'to-little...': ['thêm công đoạn nhỏ...', 'to-little...', '添加小步骤...'],
     'prior': ['ưu tiên', 'prior', '优先'],
@@ -1671,6 +1674,7 @@
     expandedBudgetId: null,
     expandedTodoId: null,
     addingLittleForId: null,
+    justStarredTodoId: null,
     todoFilterDoneOnly: false,
     selectedCat: 'food',
     sheetMode: null,
@@ -1723,6 +1727,7 @@
     todoScopeOverlay: document.getElementById('todoScopeOverlay'),
     todoScopeGuideSvg: document.getElementById('todoScopeGuideSvg'),
     todoScopeStage: document.getElementById('todoScopeStage'),
+    todoStage: document.getElementById('todoStage'),
     todoOverviewStats: document.getElementById('todoOverviewStats'),
     todoAddWrap: document.getElementById('todoAddWrap'),
     btnAddTodo: document.getElementById('btnAddTodo'),
@@ -2938,22 +2943,37 @@
     state.addingLittleForId = null;
     state.todoOverviewBucket = null;
     saveTodoScope();
-    renderTodoScopeButton(changed && animateTransition);
+    renderTodoScopeButton(changed && Boolean(animateTransition));
 
-    if (!changed || !animateTransition || !els.todoList) {
+    const stageEl = els.todoStage || els.todoList;
+    if (!changed || !animateTransition || !stageEl) {
       renderTodos();
       return;
     }
 
     clearTimeout(todoScopeSwitchTimer);
-    els.todoList.classList.add('is-scope-switching');
+
+    // When selected from the Hold-and-Drag veil, swap DOM synchronously underneath the veil
+    // so the veil lifts once in a single silky 60fps pass with zero double-fade flicker!
+    if (animateTransition === 'veil') {
+      stageEl.classList.add('is-instant-swap');
+      stageEl.classList.remove('is-scope-switching');
+      renderTodos();
+      if (els.todoList) els.todoList.scrollTop = 0;
+      requestAnimationFrame(() => {
+        stageEl.classList.remove('is-instant-swap');
+      });
+      return;
+    }
+
+    stageEl.classList.add('is-scope-switching');
     todoScopeSwitchTimer = setTimeout(() => {
       renderTodos();
-      els.todoList.scrollTop = 0;
+      if (els.todoList) els.todoList.scrollTop = 0;
       requestAnimationFrame(() => {
-        els.todoList.classList.remove('is-scope-switching');
+        stageEl.classList.remove('is-scope-switching');
       });
-    }, 150);
+    }, 125);
   }
 
   function cycleTodoScope() {
@@ -2983,14 +3003,18 @@
 
     function renderTetherSvg(anchorX, anchorY, tipX, tipY, hasTarget) {
       if (!guideSvg) return;
+      const dividerY = anchorY + 100;
+      const dividerLine = `<line x1="${anchorX - 76}" y1="${dividerY}" x2="${anchorX + 76}" y2="${dividerY}" stroke="rgba(41, 35, 22, 0.15)" stroke-width="1.2" stroke-dasharray="3 4" stroke-linecap="round" />`;
       if (tipX === null || tipY === null) {
         guideSvg.innerHTML = `
+          ${dividerLine}
           <circle cx="${anchorX}" cy="${anchorY}" r="3.5" fill="rgba(41, 35, 22, 0.24)" />
         `;
         return;
       }
       const tipFill = hasTarget ? '#D4A017' : 'rgba(41, 35, 22, 0.34)';
       guideSvg.innerHTML = `
+        ${dividerLine}
         <line x1="${anchorX}" y1="${anchorY}" x2="${tipX}" y2="${tipY}" stroke="rgba(41, 35, 22, 0.24)" stroke-width="1.8" stroke-dasharray="3.5 4.5" stroke-linecap="round" />
         <circle cx="${anchorX}" cy="${anchorY}" r="3.2" fill="rgba(41, 35, 22, 0.26)" />
         <circle cx="${tipX}" cy="${tipY}" r="4.8" fill="${tipFill}" />
@@ -3016,16 +3040,15 @@
       const anchorX = Math.round(r.left + r.width / 2);
       const anchorY = Math.round(r.top + r.height / 2);
       const vw = window.innerWidth || 390;
-      const outerX = Math.max(92, Math.min(118, Math.round(vw * 0.305)));
-      const innerX = Math.round(outerX * 0.46);
-      const outerDropY = 64;
-      const innerDropY = 126;
+      const outerX = Math.max(98, Math.min(118, Math.round(vw * 0.285)));
+      const row1Y = 66;
+      const row2Y = 134;
 
       const offsetByScope = {
-        all:      { dx: -outerX, dy: outerDropY },
-        work:     { dx: -innerX, dy: innerDropY },
-        personal: { dx: innerX,  dy: innerDropY },
-        overview: { dx: outerX,  dy: outerDropY }
+        all:      { dx: -outerX, dy: row1Y },
+        work:     { dx: 0,       dy: row1Y },
+        personal: { dx: outerX,  dy: row1Y },
+        overview: { dx: 0,       dy: row2Y }
       };
 
       overlay.style.setProperty('--anchor-x', `${anchorX}px`);
@@ -3035,7 +3058,7 @@
       session.anchorY = anchorY;
       session.boxesMeta = boxEls.map((el) => {
         const key = el.dataset.scopeBox;
-        const off = offsetByScope[key] || { dx: 0, dy: centerDropY };
+        const off = offsetByScope[key] || { dx: 0, dy: row1Y };
         const len = Math.hypot(off.dx, off.dy) || 1;
         const txtEl = el.querySelector('.todo-scope-box-text');
         if (txtEl) txtEl.textContent = tr(key);
@@ -3082,20 +3105,20 @@
         overlay.classList.add('is-dragging');
         const nx = vx / dist;
         const ny = vy / dist;
-        let bestScore = -Infinity;
+        const amp = Math.max(1, 72 / dist);
+        const effX = session.anchorX + vx * amp;
+        const effY = session.anchorY + vy;
+        let bestDist = Infinity;
 
         session.boxesMeta.forEach((b) => {
-          const dirScore = nx * b.ux + ny * b.uy;
-          const boxDist = Math.hypot(clientX - b.cx, clientY - b.cy);
-          const proxBonus = Math.max(0, 1 - boxDist / 110) * 0.45;
-          const score = dirScore + proxBonus;
-          if (score > bestScore) {
-            bestScore = score;
+          const d = Math.hypot((effX - b.cx) * 0.92, (effY - b.cy) * 1.08);
+          if (d < bestDist) {
+            bestDist = d;
             nextTarget = b.key;
           }
         });
 
-        const clampDist = Math.min(dist, 128);
+        const clampDist = Math.min(dist, 142);
         const tipX = Math.round(session.anchorX + nx * clampDist);
         const tipY = Math.round(session.anchorY + ny * clampDist);
         renderTetherSvg(session.anchorX, session.anchorY, tipX, tipY, Boolean(nextTarget));
@@ -3143,15 +3166,15 @@
       state.isHoldingTodoScope = false;
       state.lastTodoScopeGestureEnd = Date.now();
 
+      if (chosen && chosen !== state.todoScope) {
+        if (navigator.vibrate) navigator.vibrate(12);
+        setTodoScope(chosen, 'veil');
+      }
+
       overlay.classList.remove('is-dragging');
       overlay.classList.add('is-closing');
       overlay.classList.remove('is-open');
       overlay.setAttribute('aria-hidden', 'true');
-
-      if (chosen && chosen !== state.todoScope) {
-        if (navigator.vibrate) navigator.vibrate(12);
-        setTodoScope(chosen, true);
-      }
 
       closeOverlayTimer = setTimeout(() => {
         closeOverlayTimer = null;
@@ -3160,7 +3183,7 @@
           overlay.classList.remove('is-closing');
           boxEls.forEach((el) => el.classList.remove('is-targeted', 'is-dimmed', 'is-current'));
         }
-      }, 220);
+      }, 210);
     }
 
     function beginSession(x, y, pointerType) {
@@ -3340,6 +3363,9 @@
     ensureDailyTodosForToday();
     renderTodoScopeButton(false);
 
+    const poppingStarId = state.justStarredTodoId;
+    state.justStarredTodoId = null;
+
     const isOverviewMode = state.todoScope === 'overview';
     if (els.todoAddWrap) els.todoAddWrap.classList.toggle('is-hidden', isOverviewMode);
     if (els.todoOverviewStats) els.todoOverviewStats.classList.toggle('is-hidden', !isOverviewMode);
@@ -3423,15 +3449,15 @@
 
       const composerHtml = isAddingLittle ? `
         <div class="todo-little-composer" data-little-composer="${item.id}">
-          <textarea class="todo-little-input is-autogrow" rows="1" data-little-input="${item.id}" placeholder="to-little..."></textarea>
-          <button type="button" class="todo-little-add-btn" data-little-add="${item.id}" aria-label="Thêm to-little">${ICON_PLUS}</button>
+          <textarea class="todo-little-input is-autogrow" rows="1" data-little-input="${item.id}" placeholder="add-step..."></textarea>
+          <button type="button" class="todo-little-add-btn" data-little-add="${item.id}" aria-label="Thêm bước">${ICON_PLUS}</button>
           <button type="button" class="todo-little-close-btn" data-little-close="${item.id}" aria-label="Đóng">×</button>
         </div>
       ` : '';
 
       return `
         <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${dragGroup}">
-          ${isPrior ? `<span class="todo-prior-star" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
+          ${isPrior ? `<span class="todo-prior-star ${poppingStarId === item.id ? 'is-popping' : ''}" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
           <div class="todo-card-main">
             <div class="todo-card-content" data-toggle-detail="${item.id}">
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
@@ -3443,26 +3469,41 @@
                 </div>
               ` : ''}
             </div>
-            <button type="button" class="todo-check-btn" data-check="${item.id}" aria-label="Hoàn thành">
-              <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
-            </button>
+            <div class="todo-side-btns">
+              <button type="button" class="todo-edit-btn" data-edit-todo="${item.id}" aria-label="Chỉnh sửa">${ICON_PENCIL}</button>
+              <button type="button" class="todo-check-btn" data-check="${item.id}" aria-label="Hoàn thành">
+                <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
+              </button>
+            </div>
           </div>
           ${littlesHtml}
           ${composerHtml}
           ${isExpanded ? `
             <div class="todo-card-actions">
-              <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
-              <button type="button" class="todo-opt-btn ${isPrior ? 'is-active-prior' : ''}" data-todo-opt="prior" data-todo-id="${item.id}">prior</button>
-              <button type="button" class="todo-opt-btn ${isAddingLittle ? 'is-active-little' : ''}" data-todo-opt="little" data-todo-id="${item.id}">to-little</button>
-              <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
-              <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
-              <button type="button" class="todo-opt-btn" data-todo-opt="toggle-scope" data-todo-id="${item.id}">→ ${flipTarget}</button>
-              <button type="button" class="todo-opt-btn is-delete" data-todo-opt="delete" data-todo-id="${item.id}">xóa</button>
+              <div class="todo-actions-row is-row-1">
+                <button type="button" class="todo-opt-btn ${isPrior ? 'is-active-prior' : ''}" data-todo-opt="prior" data-todo-id="${item.id}">prior</button>
+                <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
+                <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
+                <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
+              </div>
+              <div class="todo-actions-row is-row-2">
+                <button type="button" class="todo-opt-btn ${isAddingLittle ? 'is-active-little' : ''}" data-todo-opt="little" data-todo-id="${item.id}">add-step</button>
+                <button type="button" class="todo-opt-btn" data-todo-opt="toggle-scope" data-todo-id="${item.id}">→ ${flipTarget}</button>
+                <button type="button" class="todo-opt-btn is-delete" data-todo-opt="delete" data-todo-id="${item.id}">xóa</button>
+              </div>
             </div>
           ` : ''}
         </div>
       `;
     }).join('');
+
+    els.todoList.querySelectorAll('[data-edit-todo]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.todoItems.find((t) => t.id === btn.dataset.editTodo);
+        if (item) openSheet('edit-todo', item);
+      });
+    });
 
     els.todoList.querySelectorAll('.todo-check-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -3606,8 +3647,9 @@
           renderTodos();
         } else if (opt === 'prior') {
           item.prior = !item.prior;
-          if (item.prior && !item.done) {
-            moveTodoItemToTop(item);
+          if (item.prior) {
+            state.justStarredTodoId = item.id;
+            if (!item.done) moveTodoItemToTop(item);
           }
           if (item.dailyId) {
             const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
@@ -3715,10 +3757,8 @@
     if (focusLittleId) {
       const targetInp = els.todoList.querySelector(`[data-little-input="${focusLittleId}"]`);
       if (targetInp) {
-        requestAnimationFrame(() => {
-          targetInp.focus();
-          ensureFocusedFieldAboveKeyboard(targetInp);
-        });
+        targetInp.focus({ preventScroll: true });
+        requestAnimationFrame(() => ensureFocusedFieldAboveKeyboard(targetInp));
       }
     }
 
@@ -3991,7 +4031,7 @@
     listEl.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) { clearPending(); return; }
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-edit-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
       const t = e.touches[0];
       startHold(card, t.clientX, t.clientY, 400);
     }, { passive: true });
@@ -4028,7 +4068,7 @@
     listEl.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-edit-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
       startHold(card, e.clientX, e.clientY, 300);
     });
 
@@ -4508,7 +4548,7 @@
 
     const activeId = CARDS[state.activeCard].id;
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
-    if (mode === 'add-todo' || (mode === 'menu' && activeId === 'todo')) {
+    if (mode === 'add-todo' || mode === 'edit-todo' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
     } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
@@ -4592,6 +4632,26 @@
         </div>
       `;
       bindAddTodoSheetEvents(targetDateKey, defaultScope);
+    } else if (mode === 'edit-todo' && payload) {
+      const curScope = getTodoItemScope(payload);
+      const isCustomDate = payload.dateKey && payload.dateKey !== getTodayKey();
+      els.sheetBody.innerHTML = `
+        ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(payload.dateKey)}</div>` : ''}
+        <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do">${escapeHtml(payload.text || '')}</textarea>
+        <div class="todo-scope-pick-row">
+          <button type="button" class="todo-scope-pick-pill ${curScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">work</button>
+          <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
+        </div>
+        <div class="time-row">
+          <span class="time-label">bắt đầu (tùy chọn)</span>
+          <input id="todoTimeInput" class="field-time" type="time" value="${escapeHtml(payload.time || '')}" />
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="cancelTodoBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Lưu thay đổi">${ICON_CHECK}</button>
+        </div>
+      `;
+      bindEditTodoSheetEvents(payload, curScope);
     } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
@@ -4623,6 +4683,7 @@
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
     }
 
+    if (els.sheetPanel) els.sheetPanel.scrollTop = 0;
     openFixedLayer(els.overlay);
     requestAnimationFrame(() => autoResizeTextboxesIn(els.sheetBody));
   }
@@ -5776,7 +5837,8 @@
     noteInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitBudgetSheet(amtInput, noteInput, editingItem); }
     });
-    setTimeout(() => amtInput.focus(), 140);
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) setTimeout(() => amtInput.focus({ preventScroll: true }), 260);
   }
 
   function submitBudgetSheet(amtInput, noteInput, editingItem = null) {
@@ -5866,7 +5928,56 @@
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
     document.getElementById('saveTodoBtn').addEventListener('click', save);
     todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
-    setTimeout(() => todoInput.focus(), 140);
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
+  }
+
+  function bindEditTodoSheetEvents(editingItem, initialScope = 'personal') {
+    const todoInput = document.getElementById('todoInput');
+    const timeInput = document.getElementById('todoTimeInput');
+    let pickedScope = normalizeTodoScopeVal(initialScope, false);
+
+    els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pickedScope = normalizeTodoScopeVal(btn.dataset.pickTodoScope, false);
+        els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((b) => {
+          b.classList.toggle('is-selected', b.dataset.pickTodoScope === pickedScope);
+        });
+      });
+    });
+
+    const save = () => {
+      const text = todoInput.value.trim();
+      if (!text) { todoInput.focus(); return; }
+
+      editingItem.text = text;
+      editingItem.time = timeInput.value || '';
+      editingItem.scope = pickedScope;
+
+      if (editingItem.dailyId) {
+        const tpl = state.dailyTemplates.find((d) => d.id === editingItem.dailyId);
+        if (tpl) {
+          tpl.text = text;
+          tpl.time = editingItem.time;
+          tpl.scope = pickedScope;
+          saveDailyTemplates();
+        }
+      }
+
+      saveTodoItems();
+      closeSheet();
+      renderTodos();
+      if (els.modalView.classList.contains('is-open') && state.activeModalType === 'plan') {
+        renderTodoPlanBody();
+      }
+      showToast('Đã cập nhật to-do');
+    };
+
+    document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
+    document.getElementById('saveTodoBtn').addEventListener('click', save);
+    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
   }
 
   /* ==================== CARD MENUS ==================== */
@@ -8189,6 +8300,7 @@
               </div>
             ` : ''}
           </div>
+          <button type="button" class="todo-edit-btn is-plan-edit" data-plan-edit="${item.id}" aria-label="Chỉnh sửa">${ICON_PENCIL}</button>
           <button type="button" class="plan-todo-del" data-plan-del="${item.id}">xóa</button>
         </div>
       `;
@@ -8294,6 +8406,13 @@
         saveTodoItems();
         renderTodos();
         renderTodoPlanBody();
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-plan-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = state.todoItems.find((t) => t.id === btn.dataset.planEdit);
+        if (item) openSheet('edit-todo', item);
       });
     });
 
@@ -12827,7 +12946,9 @@
     });
     window.addEventListener('mouseup', () => { mousePan = false; });
   }
-  /* ==================== UNIVERSAL TEXTBOX AUTO-GROW & iOS KEYBOARD LIFT ENGINE ==================== */
+  /* ==================== UNIVERSAL TEXTBOX AUTO-GROW & 60/120FPS GPU KEYBOARD LIFT ENGINE ==================== */
+  const activeScrollAnims = new WeakMap();
+
   function isEditableTextField(el) {
     if (!el || !el.tagName) return false;
     if (el.tagName === 'TEXTAREA') return true;
@@ -12838,20 +12959,43 @@
     return false;
   }
 
-  function autoResizeSingleTextbox(el) {
-    if (!el || el.tagName !== 'TEXTAREA') return;
-    const scroller = el.closest('.sheet, .modal-body, .todo-list, .overview-inner');
+  function autoResizeSingleTextbox(el, forceMeasure = false) {
+    if (!el || el.tagName !== 'TEXTAREA') return false;
+    const curVal = el.value || '';
+    const prevLen = Number(el.dataset.lastAutoLen || -1);
+    const hasHeight = Boolean(el.style.height && el.style.height !== 'auto');
+
+    // Fast path: when typing normal characters on the same line without wrapping or deleting,
+    // skip collapsing `height = 'auto'` completely so typing never triggers synchronous DOM reflow!
+    if (
+      !forceMeasure &&
+      hasHeight &&
+      prevLen >= 0 &&
+      curVal.length >= prevLen &&
+      !curVal.endsWith('\n') &&
+      el.scrollHeight <= el.clientHeight + 1
+    ) {
+      el.dataset.lastAutoLen = String(curVal.length);
+      return false;
+    }
+
+    const scroller = el.closest('.sheet, .modal-body, .todo-list, .overview-inner, .think-list, .garden-list');
     const prevTop = scroller ? scroller.scrollTop : 0;
+    const prevH = el.offsetHeight;
     el.style.height = 'auto';
     const minH = parseInt(window.getComputedStyle(el).minHeight, 10) || 38;
     const nextH = Math.max(minH, el.scrollHeight);
     el.style.height = `${nextH}px`;
-    if (scroller) scroller.scrollTop = prevTop;
+    el.dataset.lastAutoLen = String(curVal.length);
+    if (scroller && scroller.scrollTop !== prevTop) {
+      scroller.scrollTop = prevTop;
+    }
+    return Math.abs(nextH - prevH) >= 2;
   }
 
   function autoResizeTextboxesIn(root = document) {
     if (!root || !root.querySelectorAll) return;
-    root.querySelectorAll('textarea').forEach((ta) => autoResizeSingleTextbox(ta));
+    root.querySelectorAll('textarea').forEach((ta) => autoResizeSingleTextbox(ta, true));
   }
 
   function findScrollableParentForField(el) {
@@ -12859,75 +13003,154 @@
     return el.closest('.sheet, .todo-list, .modal-body, .overview-inner, .think-list, .garden-list, .ledger');
   }
 
+  function smoothScrollContainerTo(scroller, targetTop, durationMs = 240) {
+    if (!scroller) return;
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const clamped = Math.max(0, Math.min(maxScroll, Math.round(targetTop)));
+    const startTop = scroller.scrollTop;
+
+    const existing = activeScrollAnims.get(scroller);
+    if (existing) {
+      if (Math.abs(existing.target - clamped) < 3) return;
+      cancelAnimationFrame(existing.rafId);
+      activeScrollAnims.delete(scroller);
+    }
+
+    if (Math.abs(clamped - startTop) < 3 || durationMs <= 0) {
+      scroller.scrollTop = clamped;
+      return;
+    }
+
+    const startTime = performance.now();
+    const anim = { target: clamped, rafId: 0 };
+    const step = (now) => {
+      const p = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 3); // smooth easeOutCubic
+      scroller.scrollTop = startTop + (clamped - startTop) * eased;
+      if (p < 1) {
+        anim.rafId = requestAnimationFrame(step);
+      } else {
+        scroller.scrollTop = clamped;
+        activeScrollAnims.delete(scroller);
+      }
+    };
+    anim.rafId = requestAnimationFrame(step);
+    activeScrollAnims.set(scroller, anim);
+  }
+
   function ensureFocusedFieldAboveKeyboard(el = document.activeElement) {
     if (!isEditableTextField(el)) return;
+    const scroller = findScrollableParentForField(el);
+    if (!scroller) return;
+
     const vv = window.visualViewport;
     const layoutH = document.documentElement.clientHeight || window.innerHeight;
     const visTop = vv ? vv.offsetTop : 0;
     const visHeight = vv ? vv.height : layoutH;
     const visBottom = visTop + visHeight;
 
-    const topSafe = visTop + 20;
-    const bottomSafe = visBottom - 24;
-    if (bottomSafe <= topSafe + 40) return;
-
-    const scroller = findScrollableParentForField(el);
-    if (!scroller) return;
-
     const r = el.getBoundingClientRect();
     const scRect = scroller.getBoundingClientRect();
-    const effectiveTop = Math.max(topSafe, scRect.top + 10);
-    const effectiveBottom = Math.min(bottomSafe, scRect.bottom - 14);
+
+    // Case 1: Inside Bottom Sheet (`.sheet`) — compute container-local coordinates (`r.top - scRect.top`),
+    // which are 100% invariant to `.sheet`'s in-flight GPU `translate3d` glide so it NEVER bounces!
+    if (scroller === els.sheetPanel) {
+      const finalSheetVisH = Math.min(scroller.scrollHeight, Math.max(140, visHeight - 44));
+      if (scroller.scrollHeight <= finalSheetVisH + 4) return;
+
+      const localTop = r.top - scRect.top;
+      const localBottom = r.bottom - scRect.top;
+      if (localBottom > finalSheetVisH - 18) {
+        const delta = localBottom - (finalSheetVisH - 22);
+        smoothScrollContainerTo(scroller, scroller.scrollTop + delta, 240);
+      } else if (localTop < 12) {
+        const delta = 16 - localTop;
+        smoothScrollContainerTo(scroller, scroller.scrollTop - delta, 200);
+      }
+      return;
+    }
+
+    // Case 2: In-page / modal scrollable lists (`#todoList`, `#modalBody`, `#thinkList`, etc.)
+    const topSafe = visTop + 16;
+    const bottomSafe = visBottom - 20;
+    if (bottomSafe <= topSafe + 36) return;
+
+    const effectiveTop = Math.max(topSafe, scRect.top + 8);
+    const effectiveBottom = Math.min(bottomSafe, scRect.bottom - 10);
 
     if (r.bottom > effectiveBottom) {
-      const delta = r.bottom - effectiveBottom + 16;
-      scroller.scrollTop += delta;
+      const delta = r.bottom - effectiveBottom + 20;
+      smoothScrollContainerTo(scroller, scroller.scrollTop + delta, 240);
     } else if (r.top < effectiveTop) {
-      const delta = effectiveTop - r.top + 12;
-      scroller.scrollTop = Math.max(0, scroller.scrollTop - delta);
+      const delta = effectiveTop - r.top + 14;
+      smoothScrollContainerTo(scroller, scroller.scrollTop - delta, 200);
     }
   }
 
   function initTextboxAutoGrowAndKeyboardLift() {
-    let kbTimers = [];
-    const clearKbTimers = () => {
-      kbTimers.forEach((t) => clearTimeout(t));
-      kbTimers = [];
-    };
+    let kbRafId = 0;
+    let blurTimer = 0;
+    let lastAppliedKb = 0;
+    let lastAppliedVvH = 0;
+    let wasKbOpen = false;
+    let lastFocusedField = null;
 
-    const syncViewportAndFocus = () => {
-      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
-        window.scrollTo(0, 0);
-      }
+    const runViewportSync = () => {
+      kbRafId = 0;
       const vv = window.visualViewport;
       const layoutH = document.documentElement.clientHeight || window.innerHeight;
-      const visBottom = vv ? (vv.offsetTop + vv.height) : layoutH;
       const visHeight = vv ? vv.height : layoutH;
+      const visBottom = vv ? (vv.offsetTop + vv.height) : layoutH;
       const rawKb = Math.max(0, Math.round(layoutH - visBottom));
       const activeEl = document.activeElement;
       const hasEditableFocus = isEditableTextField(activeEl);
-      const kbOpen = hasEditableFocus && rawKb > 76;
+      const kbOpen = hasEditableFocus && rawKb > 72;
+      const targetKb = kbOpen ? rawKb : 0;
+      const roundedVvH = Math.round(visHeight);
 
-      document.documentElement.classList.toggle('is-kb-open', kbOpen);
-      document.documentElement.style.setProperty('--kb-offset', kbOpen ? `${rawKb}px` : '0px');
-      document.documentElement.style.setProperty('--vv-height', `${Math.round(visHeight)}px`);
+      const kbDelta = Math.abs(targetKb - lastAppliedKb);
+      const stateFlipped = kbOpen !== wasKbOpen;
+      const focusChanged = hasEditableFocus && activeEl !== lastFocusedField;
+      lastFocusedField = hasEditableFocus ? activeEl : null;
 
-      if (hasEditableFocus) {
+      if (stateFlipped) {
+        wasKbOpen = kbOpen;
+        document.documentElement.classList.toggle('is-kb-open', kbOpen);
+      }
+
+      if (stateFlipped || kbDelta >= 2) {
+        lastAppliedKb = targetKb;
+        document.documentElement.style.setProperty('--kb-offset', `${targetKb}px`);
+      }
+
+      if (Math.abs(roundedVvH - lastAppliedVvH) >= 2) {
+        lastAppliedVvH = roundedVvH;
+        document.documentElement.style.setProperty('--vv-height', `${roundedVvH}px`);
+      }
+
+      if (hasEditableFocus && (stateFlipped || kbDelta >= 2 || (kbOpen && focusChanged))) {
         ensureFocusedFieldAboveKeyboard(activeEl);
       }
     };
 
+    const scheduleViewportSync = () => {
+      if (kbRafId) return;
+      kbRafId = requestAnimationFrame(runViewportSync);
+    };
+
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncViewportAndFocus);
-      window.visualViewport.addEventListener('scroll', syncViewportAndFocus);
+      window.visualViewport.addEventListener('resize', scheduleViewportSync, { passive: true });
+      window.visualViewport.addEventListener('scroll', scheduleViewportSync, { passive: true });
     }
-    window.addEventListener('resize', syncViewportAndFocus);
+    window.addEventListener('resize', scheduleViewportSync, { passive: true });
 
     document.addEventListener('input', (e) => {
       const t = e.target;
       if (t && t.tagName === 'TEXTAREA') {
-        autoResizeSingleTextbox(t);
-        requestAnimationFrame(() => ensureFocusedFieldAboveKeyboard(t));
+        const heightChanged = autoResizeSingleTextbox(t, false);
+        if (heightChanged) {
+          requestAnimationFrame(() => ensureFocusedFieldAboveKeyboard(t));
+        }
       }
     });
 
@@ -12938,30 +13161,29 @@
         stopActiveVoiceDictation();
       }
       if (!isEditableTextField(t)) return;
-      if (t.tagName === 'TEXTAREA') autoResizeSingleTextbox(t);
-      clearKbTimers();
-      syncViewportAndFocus();
-      [70, 190, 340, 520].forEach((ms) => {
-        kbTimers.push(setTimeout(() => {
-          syncViewportAndFocus();
-        }, ms));
-      });
+      clearTimeout(blurTimer);
+      if (t.tagName === 'TEXTAREA') autoResizeSingleTextbox(t, true);
+      scheduleViewportSync();
     });
 
     document.addEventListener('focusout', (e) => {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-        clearKbTimers();
-        kbTimers.push(setTimeout(() => {
+        clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => {
           if (!isEditableTextField(document.activeElement)) {
+            wasKbOpen = false;
+            lastAppliedKb = 0;
             document.documentElement.classList.remove('is-kb-open');
             document.documentElement.style.setProperty('--kb-offset', '0px');
-            window.scrollTo(0, 0);
+            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+              window.scrollTo(0, 0);
+            }
             resyncActiveCardStatusBar(true);
           } else {
-            syncViewportAndFocus();
+            scheduleViewportSync();
           }
-        }, 90));
+        }, 80);
       }
     });
   }
