@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V55';
+  const APP_VERSION = 'V56';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
@@ -211,6 +211,11 @@
     'personal': ['cá nhân', 'personal', '个人'],
     '→ work': ['→ công việc', '→ work', '→ 工作'],
     '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
+    'to-little': ['việc nhỏ', 'to-little', '小步骤'],
+    'to-little...': ['thêm công đoạn nhỏ...', 'to-little...', '添加小步骤...'],
+    'prior': ['ưu tiên', 'prior', '优先'],
+    'Đã ưu tiên lên đầu': ['Đã ưu tiên lên đầu', 'Prioritized to top', '已置顶优先'],
+    'Đã bỏ ưu tiên': ['Đã bỏ ưu tiên', 'Priority removed', '已取消优先'],
     'Đã chuyển sang work': ['Đã chuyển sang công việc', 'Moved to work', '已移至工作'],
     'Đã chuyển sang personal': ['Đã chuyển sang cá nhân', 'Moved to personal', '已移至个人'],
     'to-do': ['việc cần làm', 'to-do', '待办事项'],
@@ -724,7 +729,7 @@
   }
 
   const I18N_SKIP_SELECTOR = [
-    '.tx-note', '.todo-card-text', '.plan-todo-text', '.place-name', '.place-price',
+    '.tx-note', '.todo-card-text', '.todo-little-text', '.plan-todo-text', '.place-name', '.place-price',
     '.detail-name', '.detail-addr', '.detail-note', '.think-text', '.thought-gal-text',
     '.thought-detail-text', '.garden-text', '.soul-moment-text', '.soul-gal-tile-name', '.soul-name-btn.has-name',
     '.soul-trash-text', '.soul-trash-plant-name',
@@ -840,6 +845,7 @@
   const ICON_REMEMBER_PLACEHOLDER = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="8" width="22" height="25" rx="2.5"/><rect x="12" y="11" width="16" height="14" rx="1.5"/><path d="M17.8 15.8a2.3 2.3 0 1 1 3.6 1.8c-.65.4-1 .8-1 1.45"/><circle cx="20.3" cy="21.8" r="0.8" fill="currentColor" stroke="none"/></svg>`;
   const ICON_WATER_DROP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C12 2.7 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.7 12 2.7Z"/><path d="M9.5 15.2a2.7 2.7 0 0 0 2.7 2.6" opacity="0.6"/></svg>`;
   const ICON_HEART_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>`;
+  const ICON_PENCIL_STAR = `<svg viewBox="0 0 28 28" fill="none"><path d="M14.1 3.1 L17.3 10.1 L24.6 10.9 L19.2 16.1 L20.9 23.6 L14.1 19.8 L7.3 23.8 L9.1 16.1 L3.4 11.1 L10.9 10.1 Z" fill="#F5C842" fill-opacity="0.76"/><path d="M9.5 13.4 L16.7 10.4 M8.8 16.8 L18.8 12.6 M10.3 19.7 L18.7 16.1" stroke="#C48910" stroke-width="1.05" stroke-linecap="round" opacity="0.58"/><path d="M13.8 2.4 Q15.6 6.2 17.1 9.8 Q21.2 10.1 25.2 10.6 Q22.0 13.4 19.1 16.0 Q20.2 20.1 21.0 24.1 Q17.4 21.9 14.0 19.9 Q10.3 22.2 6.8 24.3 Q7.9 20.1 8.8 16.1 Q5.7 13.4 2.7 10.8 Q6.8 10.2 10.7 9.9 Q12.3 6.1 13.8 2.4 Z" stroke="#3D2E10" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3.0 Q15.3 6.5 16.9 10.0 L24.4 10.8 M19.0 16.2 L20.6 23.5 L14.0 19.7 L7.3 23.7" stroke="#5C4618" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.52"/></svg>`;
 
   const PLACE_THEMES = {
     eat: {
@@ -1648,6 +1654,7 @@
     expandedGardenModalId: null,
     expandedBudgetId: null,
     expandedTodoId: null,
+    addingLittleForId: null,
     todoFilterDoneOnly: false,
     selectedCat: 'food',
     sheetMode: null,
@@ -1835,6 +1842,17 @@
     try { localStorage.setItem(TODO_SCOPE_KEY, state.todoScope); } catch {}
   }
 
+  function normalizeTodoLittles(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((x) => x && typeof x === 'object' && String(x.text || '').trim())
+      .map((x) => ({
+        id: String(x.id || `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+        text: String(x.text || '').trim(),
+        done: Boolean(x.done)
+      }));
+  }
+
   function loadTodoItems() {
     try {
       const raw = localStorage.getItem(TODO_STORAGE_KEY);
@@ -1843,7 +1861,9 @@
       if (!Array.isArray(parsed)) return [];
       return parsed.map((item) => ({
         ...item,
-        scope: normalizeTodoScopeVal(item?.scope, false)
+        scope: normalizeTodoScopeVal(item?.scope, false),
+        prior: Boolean(item?.prior),
+        littles: normalizeTodoLittles(item?.littles)
       }));
     } catch { return []; }
   }
@@ -1860,7 +1880,9 @@
       if (!Array.isArray(parsed)) return [];
       return parsed.map((tpl) => ({
         ...tpl,
-        scope: normalizeTodoScopeVal(tpl?.scope, false)
+        scope: normalizeTodoScopeVal(tpl?.scope, false),
+        prior: Boolean(tpl?.prior),
+        littles: normalizeTodoLittles(tpl?.littles)
       }));
     } catch { return []; }
   }
@@ -1914,11 +1936,18 @@
       const tplScope = getTodoItemScope(tpl);
       const existingToday = state.todoItems.find((t) => t.dailyId === tpl.id && t.dateKey === todayKey);
       if (!existingToday) {
+        const freshLittles = normalizeTodoLittles(tpl.littles).map((sub) => ({
+          id: `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: sub.text,
+          done: false
+        }));
         state.todoItems.unshift({
           id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           text: tpl.text,
           time: tpl.time || '',
           scope: tplScope,
+          prior: Boolean(tpl.prior),
+          littles: freshLittles,
           done: false,
           doing: false,
           dateKey: todayKey,
@@ -2723,6 +2752,7 @@
       state.lastTodoAddScope = nextScope;
     }
     state.expandedTodoId = null;
+    state.addingLittleForId = null;
     saveTodoScope();
     renderTodoScopeButton(changed && animateTransition);
 
@@ -3053,7 +3083,61 @@
     el.classList.toggle('has-overflow', overflows && !atBottom);
   }
 
-  function renderTodos() {
+  function moveTodoItemToTop(targetItem) {
+    if (!targetItem) return;
+    const dk = targetItem.dateKey || getTodayKey();
+    const sameDay = state.todoItems.filter((t) => (t.dateKey || getTodayKey()) === dk);
+    const active = sameDay
+      .filter((t) => !t.done && t.id !== targetItem.id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const done = sameDay
+      .filter((t) => t.done && t.id !== targetItem.id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    const ordered = targetItem.done ? [...active, targetItem, ...done] : [targetItem, ...active, ...done];
+    let dailyChanged = false;
+    ordered.forEach((it, idx) => {
+      it.order = idx;
+      if (it.dailyId) {
+        const tpl = state.dailyTemplates.find((d) => d.id === it.dailyId);
+        if (tpl && tpl.order !== idx) {
+          tpl.order = idx;
+          dailyChanged = true;
+        }
+      }
+    });
+    if (dailyChanged) saveDailyTemplates();
+  }
+
+  function insertNewNormalTodoItem(newItem, targetDateKey) {
+    const dk = targetDateKey || getTodayKey();
+    const sameDay = state.todoItems.filter((t) => (t.dateKey || getTodayKey()) === dk);
+    const active = sameDay.filter((t) => !t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const done = sameDay.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    // Keep any currently top-pinned doing / prior tasks at the very top above newly added normal tasks
+    let insertIdx = 0;
+    while (insertIdx < active.length && (active[insertIdx].doing || active[insertIdx].prior)) {
+      insertIdx++;
+    }
+    active.splice(insertIdx, 0, newItem);
+    state.todoItems.unshift(newItem);
+
+    let dailyChanged = false;
+    [...active, ...done].forEach((it, idx) => {
+      it.order = idx;
+      if (it.dailyId) {
+        const tpl = state.dailyTemplates.find((d) => d.id === it.dailyId);
+        if (tpl && tpl.order !== idx) {
+          tpl.order = idx;
+          dailyChanged = true;
+        }
+      }
+    });
+    if (dailyChanged) saveDailyTemplates();
+  }
+
+  function renderTodos(focusLittleId = null) {
     ensureDailyTodosForToday();
     renderTodoScopeButton(false);
     els.todoFilterChipWrap.classList.toggle('is-hidden', !state.todoFilterDoneOnly);
@@ -3070,13 +3154,40 @@
 
     els.todoList.innerHTML = visible.map((item) => {
       const isExpanded = state.expandedTodoId === item.id;
+      const isAddingLittle = state.addingLittleForId === item.id;
       const isDoing = Boolean(item.doing && !item.done);
+      const isPrior = Boolean(item.prior);
       const isDaily = Boolean(item.dailyId);
       const itemScope = getTodoItemScope(item);
       const flipTarget = itemScope === 'work' ? 'personal' : 'work';
+      const littles = Array.isArray(item.littles) ? item.littles : [];
       const hasMeta = Boolean(showScopeTag || item.time || isDaily);
+
+      const littlesHtml = littles.length > 0 ? `
+        <div class="todo-littles-list">
+          ${littles.map((sub) => `
+            <div class="todo-little-row ${sub.done ? 'is-done' : ''}">
+              <button type="button" class="todo-little-toggle" data-little-toggle="${sub.id}" data-todo-id="${item.id}">
+                <span class="todo-little-box">${sub.done ? ICON_CHECK : ''}</span>
+                <span class="todo-little-text">${escapeHtml(sub.text)}</span>
+              </button>
+              <button type="button" class="todo-little-del" data-little-del="${sub.id}" data-todo-id="${item.id}" aria-label="Xóa công đoạn">×</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const composerHtml = isAddingLittle ? `
+        <div class="todo-little-composer" data-little-composer="${item.id}">
+          <textarea class="todo-little-input is-autogrow" rows="1" data-little-input="${item.id}" placeholder="to-little..."></textarea>
+          <button type="button" class="todo-little-add-btn" data-little-add="${item.id}" aria-label="Thêm to-little">${ICON_PLUS}</button>
+          <button type="button" class="todo-little-close-btn" data-little-close="${item.id}" aria-label="Đóng">×</button>
+        </div>
+      ` : '';
+
       return `
         <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${item.done ? 'done' : 'active'}">
+          ${isPrior ? `<span class="todo-prior-star" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
           <div class="todo-card-main">
             <div class="todo-card-content" data-toggle-detail="${item.id}">
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
@@ -3092,9 +3203,13 @@
               <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
             </button>
           </div>
+          ${littlesHtml}
+          ${composerHtml}
           ${isExpanded ? `
             <div class="todo-card-actions">
               <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
+              <button type="button" class="todo-opt-btn ${isPrior ? 'is-active-prior' : ''}" data-todo-opt="prior" data-todo-id="${item.id}">prior</button>
+              <button type="button" class="todo-opt-btn ${isAddingLittle ? 'is-active-little' : ''}" data-todo-opt="little" data-todo-id="${item.id}">to-little</button>
               <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
               <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
               <button type="button" class="todo-opt-btn" data-todo-opt="toggle-scope" data-todo-id="${item.id}">→ ${flipTarget}</button>
@@ -3127,8 +3242,98 @@
       el.addEventListener('click', () => {
         if (state.isDraggingTodo || (Date.now() - state.lastTodoDragEnd < 320)) return;
         const id = el.dataset.toggleDetail;
-        state.expandedTodoId = state.expandedTodoId === id ? null : id;
+        const closing = state.expandedTodoId === id;
+        state.expandedTodoId = closing ? null : id;
+        if (closing && state.addingLittleForId === id) {
+          state.addingLittleForId = null;
+        }
         renderTodos();
+      });
+    });
+
+    els.todoList.querySelectorAll('[data-little-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.todoItems.find((t) => t.id === btn.dataset.todoId);
+        if (!item || !Array.isArray(item.littles)) return;
+        const sub = item.littles.find((s) => s.id === btn.dataset.littleToggle);
+        if (!sub) return;
+        sub.done = !sub.done;
+        saveTodoItems();
+        renderTodos();
+      });
+    });
+
+    els.todoList.querySelectorAll('[data-little-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.todoItems.find((t) => t.id === btn.dataset.todoId);
+        if (!item || !Array.isArray(item.littles)) return;
+        item.littles = item.littles.filter((s) => s.id !== btn.dataset.littleDel);
+        if (item.dailyId) {
+          const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+          if (tpl) {
+            tpl.littles = normalizeTodoLittles(item.littles).map((s) => ({ ...s, done: false }));
+            saveDailyTemplates();
+          }
+        }
+        saveTodoItems();
+        renderTodos();
+      });
+    });
+
+    const commitNewLittle = (todoId) => {
+      const inp = els.todoList.querySelector(`[data-little-input="${todoId}"]`);
+      const item = state.todoItems.find((t) => t.id === todoId);
+      if (!inp || !item) return;
+      const text = inp.value.trim();
+      if (!text) {
+        state.addingLittleForId = null;
+        renderTodos();
+        return;
+      }
+      if (!Array.isArray(item.littles)) item.littles = [];
+      item.littles.push({
+        id: `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text,
+        done: false
+      });
+      if (item.dailyId) {
+        const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+        if (tpl) {
+          tpl.littles = normalizeTodoLittles(item.littles).map((s) => ({ ...s, done: false }));
+          saveDailyTemplates();
+        }
+      }
+      saveTodoItems();
+      renderTodos(todoId);
+    };
+
+    els.todoList.querySelectorAll('[data-little-add]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        commitNewLittle(btn.dataset.littleAdd);
+      });
+    });
+
+    els.todoList.querySelectorAll('[data-little-close]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.addingLittleForId = null;
+        renderTodos();
+      });
+    });
+
+    els.todoList.querySelectorAll('[data-little-input]').forEach((inp) => {
+      inp.addEventListener('click', (e) => e.stopPropagation());
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          commitNewLittle(inp.dataset.littleInput);
+        } else if (e.key === 'Escape') {
+          state.addingLittleForId = null;
+          renderTodos();
+        }
       });
     });
 
@@ -3148,9 +3353,38 @@
           } else {
             item.doing = !item.doing;
           }
+          if (item.doing) {
+            moveTodoItemToTop(item);
+          }
           state.expandedTodoId = null;
+          state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
+        } else if (opt === 'prior') {
+          item.prior = !item.prior;
+          if (item.prior && !item.done) {
+            moveTodoItemToTop(item);
+          }
+          if (item.dailyId) {
+            const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+            if (tpl) {
+              tpl.prior = item.prior;
+              saveDailyTemplates();
+            }
+          }
+          state.expandedTodoId = null;
+          state.addingLittleForId = null;
+          saveTodoItems();
+          renderTodos();
+          showToast(item.prior ? 'Đã ưu tiên lên đầu' : 'Đã bỏ ưu tiên');
+        } else if (opt === 'little') {
+          if (state.addingLittleForId === id) {
+            state.addingLittleForId = null;
+            renderTodos();
+          } else {
+            state.addingLittleForId = id;
+            renderTodos(id);
+          }
         } else if (opt === 'daily') {
           if (item.dailyId) {
             const oldDailyId = item.dailyId;
@@ -3159,6 +3393,7 @@
             saveDailyTemplates();
             saveTodoItems();
             state.expandedTodoId = null;
+            state.addingLittleForId = null;
             renderTodos();
             showToast('Đã tắt daily');
           } else {
@@ -3169,12 +3404,15 @@
               text: item.text,
               time: item.time || '',
               scope: getTodoItemScope(item),
+              prior: Boolean(item.prior),
+              littles: normalizeTodoLittles(item.littles).map((s) => ({ ...s, done: false })),
               order: item.order ?? 0,
               skipDateKey: null
             });
             saveDailyTemplates();
             saveTodoItems();
             state.expandedTodoId = null;
+            state.addingLittleForId = null;
             renderTodos();
             showToast('Đã bật daily');
           }
@@ -3189,6 +3427,7 @@
             }
           }
           state.expandedTodoId = null;
+          state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
           showToast(nextScope === 'work' ? 'Đã chuyển sang work' : 'Đã chuyển sang personal');
@@ -3209,6 +3448,7 @@
             item.completedAt = null;
           }
           state.expandedTodoId = null;
+          state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
           showToast('Đã chuyển sang ngày mai');
@@ -3219,12 +3459,24 @@
           }
           state.todoItems = state.todoItems.filter((t) => t.id !== id);
           state.expandedTodoId = null;
+          state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
           showToast('Đã xóa to-do');
         }
       });
     });
+
+    autoResizeTextboxesIn(els.todoList);
+    if (focusLittleId) {
+      const targetInp = els.todoList.querySelector(`[data-little-input="${focusLittleId}"]`);
+      if (targetInp) {
+        requestAnimationFrame(() => {
+          targetInp.focus();
+          ensureFocusedFieldAboveKeyboard(targetInp);
+        });
+      }
+    }
 
     if (CARDS[state.activeCard]?.id === 'todo') updateBottomStamp();
     requestAnimationFrame(updateTodoOverflowMask);
@@ -3359,10 +3611,11 @@
       if (drag) return;
       clearPending();
 
-      // Collapse any expanded action tray cleanly before measuring
-      if (state.expandedTodoId) {
-        listEl.querySelectorAll('.todo-card-actions').forEach((a) => a.remove());
+      // Collapse any expanded action tray / composer cleanly before measuring
+      if (state.expandedTodoId || state.addingLittleForId) {
+        listEl.querySelectorAll('.todo-card-actions, .todo-little-composer').forEach((a) => a.remove());
         state.expandedTodoId = null;
+        state.addingLittleForId = null;
       }
 
       const group = card.dataset.todoGroup || 'active';
@@ -3493,7 +3746,7 @@
     listEl.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) { clearPending(); return; }
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer')) return;
       const t = e.touches[0];
       startHold(card, t.clientX, t.clientY, 400);
     }, { passive: true });
@@ -3530,7 +3783,7 @@
     listEl.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer')) return;
       startHold(card, e.clientX, e.clientY, 300);
     });
 
@@ -4027,7 +4280,7 @@
     if (mode === 'income') {
       els.sheetBody.innerHTML = `
         <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" />
-        <input id="noteInput" class="field-note" type="text" placeholder="note" autocomplete="off" />
+        <textarea id="noteInput" class="field-note is-autogrow" rows="1" placeholder="note"></textarea>
         <div class="sheet-actions">
           <button type="button" id="cancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveBtn" class="btn-icon-save is-income" aria-label="Thêm vào quỹ">${ICON_PLUS}</button>
@@ -4038,7 +4291,7 @@
       state.selectedCat = 'food';
       els.sheetBody.innerHTML = `
         <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" />
-        <input id="noteInput" class="field-note" type="text" placeholder="note" autocomplete="off" />
+        <textarea id="noteInput" class="field-note is-autogrow" rows="1" placeholder="note"></textarea>
         <div class="cat-grid">
           ${SPEND_CATS.map((key) => `
             <button type="button" class="cat-pill ${key === state.selectedCat ? 'is-selected' : ''}" data-cat="${key}">${CATEGORIES[key]}</button>
@@ -4057,7 +4310,7 @@
         : 'income';
       els.sheetBody.innerHTML = `
         <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${formatVND(payload.amount)}" autocomplete="off" />
-        <input id="noteInput" class="field-note" type="text" placeholder="note" value="${escapeHtml(payload.note)}" autocomplete="off" />
+        <textarea id="noteInput" class="field-note is-autogrow" rows="1" placeholder="note">${escapeHtml(payload.note)}</textarea>
         ${isExpense ? `
           <div class="cat-grid">
             ${SPEND_CATS.map((key) => `
@@ -4079,7 +4332,7 @@
         : (state.todoScope === 'work' || state.todoScope === 'personal' ? state.todoScope : (state.lastTodoAddScope || 'personal'));
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(targetDateKey)}</div>` : ''}
-        <input id="todoInput" class="field-todo" type="text" placeholder="to-do" autocomplete="off" />
+        <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do"></textarea>
         <div class="todo-scope-pick-row">
           <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">work</button>
           <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
@@ -4126,9 +4379,15 @@
     }
 
     openFixedLayer(els.overlay);
+    requestAnimationFrame(() => autoResizeTextboxesIn(els.sheetBody));
   }
 
   function closeSheet() {
+    if (document.activeElement && els.sheetPanel && els.sheetPanel.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    document.documentElement.classList.remove('is-kb-open');
+    document.documentElement.style.setProperty('--kb-offset', '0px');
     if (activePasteHandler) {
       window.removeEventListener('paste', activePasteHandler);
       activePasteHandler = null;
@@ -4198,7 +4457,7 @@
 
       ${isRememberQuick ? `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>` : ''}
 
-      <input id="pName" class="field-place" type="text" placeholder="${escapeHtml(cfg.namePlaceholder)}" value="${escapeHtml(existingPlace?.name || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;" />
+      <textarea id="pName" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.namePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;">${escapeHtml(existingPlace?.name || '')}</textarea>
 
       ${isRememberQuick ? '' : `
         <div id="pCatWrap" class="cat-dd-wrap" data-dropdown-root="place-cat">
@@ -4209,10 +4468,10 @@
           <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
         </div>
 
-        <input id="pAddr" class="field-place" type="text" placeholder="${escapeHtml(cfg.addrPlaceholder)}" value="${escapeHtml(existingPlace?.address || '')}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
+        <textarea id="pAddr" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.addrPlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.address || '')}</textarea>
       `}
-      <input id="pPrice" class="field-place" type="text" placeholder="${escapeHtml(cfg.pricePlaceholder)}" value="${escapeHtml(initialPriceVal)}" autocomplete="off" style="background:${cfg.chip};color:${cfg.ink};" />
-      <textarea id="pNote" class="field-place" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${kind === 'read' ? 'min-height:96px;' : ''}">${escapeHtml(existingPlace?.note || '')}</textarea>
+      <textarea id="pPrice" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.pricePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(initialPriceVal)}</textarea>
+      <textarea id="pNote" class="field-place is-autogrow" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${kind === 'read' ? 'min-height:96px;' : ''}">${escapeHtml(existingPlace?.note || '')}</textarea>
 
       ${isRememberQuick ? '' : `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>`}
 
@@ -4520,8 +4779,9 @@
             if (!picked) return;
 
             document.getElementById('pName').value = picked.title || '';
-            if (picked.address) document.getElementById('pAddr').value = picked.address;
-            if (picked.price) document.getElementById('pPrice').value = picked.price;
+            if (picked.address && document.getElementById('pAddr')) document.getElementById('pAddr').value = picked.address;
+            if (picked.price && document.getElementById('pPrice')) document.getElementById('pPrice').value = picked.price;
+            autoResizeTextboxesIn(els.sheetBody);
 
             const suggestedCats = matchCatsFromHints(kind, picked.genreHints);
             if (suggestedCats.length > 0 && draftCategories.length === 0) {
@@ -4922,7 +5182,9 @@
     if (Array.isArray(data.todoItems)) {
       state.todoItems = data.todoItems.map((item) => ({
         ...item,
-        scope: normalizeTodoScopeVal(item?.scope, false)
+        scope: normalizeTodoScopeVal(item?.scope, false),
+        prior: Boolean(item?.prior),
+        littles: normalizeTodoLittles(item?.littles)
       }));
       saveTodoItems();
     }
@@ -4930,7 +5192,9 @@
     if (Array.isArray(data.dailyTemplates)) {
       state.dailyTemplates = data.dailyTemplates.map((tpl) => ({
         ...tpl,
-        scope: normalizeTodoScopeVal(tpl?.scope, false)
+        scope: normalizeTodoScopeVal(tpl?.scope, false),
+        prior: Boolean(tpl?.prior),
+        littles: normalizeTodoLittles(tpl?.littles)
       }));
       saveDailyTemplates();
     }
@@ -5021,6 +5285,7 @@
 
     state.expandedBudgetId = null;
     state.expandedTodoId = null;
+    state.addingLittleForId = null;
     state.expandedGardenId = null;
     state.todoFilterDoneOnly = false;
 
@@ -5098,7 +5363,7 @@
         <h3 class="cat-mgr-title">TMDB API Key (Phim)</h3>
         <div class="cat-mgr-sub">dán API Key miễn phí từ themoviedb.org để tìm phim tiếng Việt đầy đủ hơn (bỏ trống sẽ dùng nguồn miễn phí mặc định)</div>
       </div>
-      <input id="tmdbKeyInput" class="field-note" type="text" placeholder="dán TMDB API key..." value="${escapeHtml(curKey)}" autocomplete="off" style="margin-top:0;" />
+      <textarea id="tmdbKeyInput" class="field-note is-autogrow" rows="1" placeholder="dán TMDB API key..." style="margin-top:0;">${escapeHtml(curKey)}</textarea>
       <div class="sheet-actions">
         <button type="button" id="tmdbCancelBtn" class="btn-icon-cancel" aria-label="Quay lại">${ICON_CLOSE}</button>
         <button type="button" id="tmdbSaveBtn" class="btn-icon-save is-watch-save" style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;">lưu</button>
@@ -5253,7 +5518,7 @@
     document.getElementById('cancelBtn').addEventListener('click', closeSheet);
     document.getElementById('saveBtn').addEventListener('click', () => submitBudgetSheet(amtInput, noteInput, editingItem));
     noteInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); submitBudgetSheet(amtInput, noteInput, editingItem); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitBudgetSheet(amtInput, noteInput, editingItem); }
     });
     setTimeout(() => amtInput.focus(), 140);
   }
@@ -5320,15 +5585,16 @@
     const save = () => {
       const text = todoInput.value.trim();
       if (!text) { todoInput.focus(); return; }
-      const dayItems = state.todoItems.filter((t) => t.dateKey === targetDateKey && !t.done);
-      const minOrder = dayItems.reduce((m, t) => Math.min(m, t.order ?? 0), 0);
 
       state.lastTodoAddScope = pickedScope;
-      state.todoItems.unshift({
+      const createdItem = {
         id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        text, time: timeInput.value || '', scope: pickedScope, done: false, doing: false, dailyId: null,
-        dateKey: targetDateKey, completedAt: null, order: minOrder - 1
-      });
+        text, time: timeInput.value || '', scope: pickedScope,
+        prior: false, littles: [],
+        done: false, doing: false, dailyId: null,
+        dateKey: targetDateKey, completedAt: null, order: 0
+      };
+      insertNewNormalTodoItem(createdItem, targetDateKey);
       if (targetDateKey === getTodayKey()) state.todoFilterDoneOnly = false;
       saveTodoItems();
       closeSheet();
@@ -5341,7 +5607,7 @@
 
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
     document.getElementById('saveTodoBtn').addEventListener('click', save);
-    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
     setTimeout(() => todoInput.focus(), 140);
   }
 
@@ -7607,8 +7873,11 @@
     const rowsHtml = [
       ...savedForDay.map((item) => {
         const itemScope = getTodoItemScope(item);
+        const isPrior = Boolean(item.prior);
+        const littles = Array.isArray(item.littles) ? item.littles : [];
         return `
         <div class="plan-todo-row ${item.done ? 'is-done' : ''} ${item.doing && !item.done ? 'is-doing' : ''}">
+          ${isPrior ? `<span class="todo-prior-star" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
           <button type="button" class="todo-check-btn" data-plan-check="${item.id}" aria-label="Hoàn thành">
             <span class="todo-check-box">${item.done ? ICON_CHECK : ''}</span>
           </button>
@@ -7619,6 +7888,15 @@
                 ${showScopeTag ? `<span class="todo-scope-tag is-${itemScope}">${itemScope}</span>` : ''}
                 ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
                 ${item.dailyId ? `<span class="todo-daily-tag">daily</span>` : ''}
+              </div>
+            ` : ''}
+            ${littles.length > 0 ? `
+              <div class="todo-littles-list" style="margin-top:4px;">
+                ${littles.map((s) => `
+                  <div class="todo-little-row ${s.done ? 'is-done' : ''}">
+                    <span class="todo-little-text">· ${escapeHtml(s.text)}</span>
+                  </div>
+                `).join('')}
               </div>
             ` : ''}
           </div>
@@ -9611,7 +9889,7 @@
         <h3 class="cat-mgr-title">water your soul</h3>
         <div class="cat-mgr-sub">${nowStamp} · water your soul with little happy moments</div>
       </div>
-      <textarea id="soulMomentInput" class="field-place" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
+      <textarea id="soulMomentInput" class="field-place is-autogrow" placeholder="hôm nay có điều gì khiến bạn mỉm cười hoặc trân trọng..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:92px;"></textarea>
       <div class="photo-btn-row">
         <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>tải ảnh</span>
@@ -9732,7 +10010,7 @@
       <div class="soul-dt-box">
         <input id="soulEditDt" class="soul-dt-input" type="datetime-local" value="${toDatetimeLocalValue(moment.createdAt)}" />
       </div>
-      <textarea id="soulEditNote" class="field-place" placeholder="ghi chú khoảnh khắc..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text || '')}</textarea>
+      <textarea id="soulEditNote" class="field-place is-autogrow" placeholder="ghi chú khoảnh khắc..." style="background:var(--chip-soul);color:var(--ink-soul);min-height:84px;">${escapeHtml(moment.text || '')}</textarea>
       <div class="photo-btn-row">
         <label class="photo-action-btn" style="background:var(--chip-soul);color:var(--ink-soul);">
           <span>tải ảnh</span>
@@ -10448,7 +10726,7 @@
         <h3 class="cat-mgr-title">đặt tên chậu cây</h3>
         <div class="cat-mgr-sub">tên riêng hiển thị trong My Garden (để trống nếu muốn bỏ tên)</div>
       </div>
-      <input id="soulPlantNameInput" class="field-place" type="text" maxlength="40" placeholder="nhập tên chậu cây..." value="${escapeHtml(plant.customName || '')}" autocomplete="off" style="background:var(--chip-soul);color:var(--ink-soul);font-weight:700;" />
+      <textarea id="soulPlantNameInput" class="field-place is-autogrow" rows="1" maxlength="40" placeholder="nhập tên chậu cây..." style="background:var(--chip-soul);color:var(--ink-soul);font-weight:700;">${escapeHtml(plant.customName || '')}</textarea>
       <div class="sheet-actions">
         <button type="button" id="soulRenameCancel" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="soulRenameSave" class="btn-icon-save is-soul-save" aria-label="Lưu tên">${ICON_CHECK}</button>
@@ -10780,7 +11058,7 @@
 
   function renderThinkFormSheet(existing = null) {
     els.sheetBody.innerHTML = `
-      <textarea id="thinkInput" class="field-place" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:132px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
+      <textarea id="thinkInput" class="field-place is-autogrow" placeholder="đang nghĩ gì lúc này..." style="background:var(--chip-think);color:var(--ink-think);min-height:132px;margin-bottom:4px;">${escapeHtml(existing?.text || '')}</textarea>
       <div class="sheet-actions">
         <button type="button" id="cancelThinkBtn" class="btn-icon-cancel is-think-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
         <button type="button" id="saveThinkBtn" class="btn-icon-save is-think-save" aria-label="Lưu ghi chú">${ICON_PLUS}</button>
@@ -11785,7 +12063,7 @@
     }
 
     els.sheetBody.innerHTML = `
-      <textarea id="gardenTextInput" class="field-place" placeholder="lời nhắc cho bản thân..." style="background:var(--chip-garden);color:var(--ink-garden);min-height:84px;margin-bottom:6px;">${escapeHtml(draft.text)}</textarea>
+      <textarea id="gardenTextInput" class="field-place is-autogrow" placeholder="lời nhắc cho bản thân..." style="background:var(--chip-garden);color:var(--ink-garden);min-height:84px;margin-bottom:6px;">${escapeHtml(draft.text)}</textarea>
       <div class="garden-repeat-grid">
         ${repeatModes.map((m) => `
           <button type="button" class="garden-repeat-pill is-rep-${m.id} ${m.wide ? 'is-wide-pill' : ''} ${draft.repeat === m.id ? 'is-selected' : ''}" data-gd-repeat="${m.id}">${m.label}</button>
@@ -12253,20 +12531,144 @@
     });
     window.addEventListener('mouseup', () => { mousePan = false; });
   }
+  /* ==================== UNIVERSAL TEXTBOX AUTO-GROW & iOS KEYBOARD LIFT ENGINE ==================== */
+  function isEditableTextField(el) {
+    if (!el || !el.tagName) return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName === 'INPUT') {
+      const t = (el.type || 'text').toLowerCase();
+      return !['file', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'hidden', 'color'].includes(t);
+    }
+    return false;
+  }
+
+  function autoResizeSingleTextbox(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    const scroller = el.closest('.sheet, .modal-body, .todo-list, .overview-inner');
+    const prevTop = scroller ? scroller.scrollTop : 0;
+    el.style.height = 'auto';
+    const minH = parseInt(window.getComputedStyle(el).minHeight, 10) || 38;
+    const nextH = Math.max(minH, el.scrollHeight);
+    el.style.height = `${nextH}px`;
+    if (scroller) scroller.scrollTop = prevTop;
+  }
+
+  function autoResizeTextboxesIn(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('textarea').forEach((ta) => autoResizeSingleTextbox(ta));
+  }
+
+  function findScrollableParentForField(el) {
+    if (!el || !el.closest) return null;
+    return el.closest('.sheet, .todo-list, .modal-body, .overview-inner, .think-list, .garden-list, .ledger');
+  }
+
+  function ensureFocusedFieldAboveKeyboard(el = document.activeElement) {
+    if (!isEditableTextField(el)) return;
+    const vv = window.visualViewport;
+    const layoutH = document.documentElement.clientHeight || window.innerHeight;
+    const visTop = vv ? vv.offsetTop : 0;
+    const visHeight = vv ? vv.height : layoutH;
+    const visBottom = visTop + visHeight;
+
+    const topSafe = visTop + 20;
+    const bottomSafe = visBottom - 24;
+    if (bottomSafe <= topSafe + 40) return;
+
+    const scroller = findScrollableParentForField(el);
+    if (!scroller) return;
+
+    const r = el.getBoundingClientRect();
+    const scRect = scroller.getBoundingClientRect();
+    const effectiveTop = Math.max(topSafe, scRect.top + 10);
+    const effectiveBottom = Math.min(bottomSafe, scRect.bottom - 14);
+
+    if (r.bottom > effectiveBottom) {
+      const delta = r.bottom - effectiveBottom + 16;
+      scroller.scrollTop += delta;
+    } else if (r.top < effectiveTop) {
+      const delta = effectiveTop - r.top + 12;
+      scroller.scrollTop = Math.max(0, scroller.scrollTop - delta);
+    }
+  }
+
+  function initTextboxAutoGrowAndKeyboardLift() {
+    let kbTimers = [];
+    const clearKbTimers = () => {
+      kbTimers.forEach((t) => clearTimeout(t));
+      kbTimers = [];
+    };
+
+    const syncViewportAndFocus = () => {
+      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+        window.scrollTo(0, 0);
+      }
+      const vv = window.visualViewport;
+      const layoutH = document.documentElement.clientHeight || window.innerHeight;
+      const visBottom = vv ? (vv.offsetTop + vv.height) : layoutH;
+      const visHeight = vv ? vv.height : layoutH;
+      const rawKb = Math.max(0, Math.round(layoutH - visBottom));
+      const activeEl = document.activeElement;
+      const hasEditableFocus = isEditableTextField(activeEl);
+      const kbOpen = hasEditableFocus && rawKb > 76;
+
+      document.documentElement.classList.toggle('is-kb-open', kbOpen);
+      document.documentElement.style.setProperty('--kb-offset', kbOpen ? `${rawKb}px` : '0px');
+      document.documentElement.style.setProperty('--vv-height', `${Math.round(visHeight)}px`);
+
+      if (hasEditableFocus) {
+        ensureFocusedFieldAboveKeyboard(activeEl);
+      }
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportAndFocus);
+      window.visualViewport.addEventListener('scroll', syncViewportAndFocus);
+    }
+    window.addEventListener('resize', syncViewportAndFocus);
+
+    document.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t && t.tagName === 'TEXTAREA') {
+        autoResizeSingleTextbox(t);
+        requestAnimationFrame(() => ensureFocusedFieldAboveKeyboard(t));
+      }
+    });
+
+    document.addEventListener('focusin', (e) => {
+      closeAllDropdownsExcept(e);
+      const t = e.target;
+      if (!isEditableTextField(t)) return;
+      if (t.tagName === 'TEXTAREA') autoResizeSingleTextbox(t);
+      clearKbTimers();
+      syncViewportAndFocus();
+      [70, 190, 340, 520].forEach((ms) => {
+        kbTimers.push(setTimeout(() => {
+          syncViewportAndFocus();
+        }, ms));
+      });
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        clearKbTimers();
+        kbTimers.push(setTimeout(() => {
+          if (!isEditableTextField(document.activeElement)) {
+            document.documentElement.classList.remove('is-kb-open');
+            document.documentElement.style.setProperty('--kb-offset', '0px');
+            window.scrollTo(0, 0);
+            resyncActiveCardStatusBar(true);
+          } else {
+            syncViewportAndFocus();
+          }
+        }, 90));
+      }
+    });
+  }
+
   document.addEventListener('click', (e) => {
     closeAllDropdownsExcept(e);
-  });
-  document.addEventListener('focusin', (e) => {
-    closeAllDropdownsExcept(e);
-  });
-  document.addEventListener('focusout', (e) => {
-    const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      setTimeout(() => {
-        window.scrollTo(0, 0);
-        resyncActiveCardStatusBar(true);
-      }, 80);
-    }
   });
   els.orbitView.addEventListener('click', (e) => {
     closeAllDropdownsExcept(e);
@@ -12323,6 +12725,7 @@
   state.gardenItems = loadGardenItems();
   initLanguageObserver();
   applyStaticDomLanguage();
+  initTextboxAutoGrowAndKeyboardLift();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoScopeSwitcher();
