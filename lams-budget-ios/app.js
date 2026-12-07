@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V62';
+  const APP_VERSION = 'V63';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -1731,8 +1731,11 @@
   const els = {
     bgLayer: document.getElementById('bgLayer'),
     topEdgeFill: document.getElementById('topEdgeFill'),
+    fixedBottomSentinel: document.getElementById('fixedBottomSentinel'),
+    iosFocusProxy: document.getElementById('iosFocusProxy'),
     splash: document.getElementById('splash'),
     cardSplash: document.getElementById('cardSplash'),
+    cardSplashTint: document.getElementById('cardSplashTint'),
     cardSplashTitle: document.getElementById('cardSplashTitle'),
     app: document.getElementById('app'),
     themeColorMeta: document.getElementById('themeColorMeta'),
@@ -2398,13 +2401,17 @@
     if (els.topEdgeFill) els.topEdgeFill.style.backgroundColor = baseHex;
   }
 
-  function replaceThemeColorMeta(hexColor) {
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
-    const meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    meta.setAttribute('content', hexColor);
-    meta.id = 'themeColorMeta';
-    document.head.appendChild(meta);
+  function updateThemeColorMeta(hexColor) {
+    let meta = els.themeColorMeta || document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      meta.id = 'themeColorMeta';
+      document.head.appendChild(meta);
+    }
+    if (meta.getAttribute('content') !== hexColor) {
+      meta.setAttribute('content', hexColor);
+    }
     els.themeColorMeta = meta;
   }
 
@@ -2470,32 +2477,33 @@
     return `#${shift(clean.slice(1, 3))}${shift(clean.slice(3, 5))}${shift(clean.slice(5, 7))}`;
   }
 
-  function setIosStatusBarColor(hexColor, nudgeOrForce = true, allowDimBlend = true) {
+  function setIosStatusBarColor(hexColor, nudgeOrForce = false, allowDimBlend = true) {
     if (!hexColor) return;
     const baseNormalized = hexColor.toUpperCase();
     const dimSpec = (allowDimBlend && !isSplashActive && !isCardSplashActive) ? getActiveDimmingSpec() : null;
     const notchHex = dimSpec ? blendHexOverBase(baseNormalized, dimSpec.color, dimSpec.alpha) : baseNormalized;
-    const force = nudgeOrForce === true || (typeof nudgeOrForce === 'string' && nudgeOrForce.startsWith('#'));
 
     syncCanvasBackground(baseNormalized, notchHex);
     clearStatusBarTimers();
 
-    // When target color changes, fire ONE clean synchronous meta replacement on frame 0
-    // so iOS UIKit animates the status bar immediately without ever being reset mid-fade!
     if (lastStatusBarColor !== notchHex) {
       lastStatusBarColor = notchHex;
-      replaceThemeColorMeta(notchHex);
+      updateThemeColorMeta(notchHex);
       return;
     }
 
-    if (force) {
+    // Only force a meta nudge when waking from iOS background (`nudgeOrForce === 'hard'`),
+    // never during active in-app transitions so iOS UIKit's native 0.28s cross-fade is never interrupted!
+    if (nudgeOrForce === 'hard') {
       const nudge = computeNudgeHex(notchHex);
-      replaceThemeColorMeta(nudge);
+      updateThemeColorMeta(nudge);
       statusBarPostTimers.push(setTimeout(() => {
         if (lastStatusBarColor !== notchHex) return;
         syncCanvasBackground(baseNormalized, notchHex);
-        replaceThemeColorMeta(notchHex);
+        updateThemeColorMeta(notchHex);
       }, 34));
+    } else {
+      updateThemeColorMeta(notchHex);
     }
   }
 
@@ -2624,6 +2632,9 @@
       if (activeVoiceSession && activeVoiceSession.field === els.overviewSearchInput) {
         stopActiveVoiceDictation();
       }
+      if (els.iosFocusProxy && document.activeElement === els.iosFocusProxy) {
+        els.iosFocusProxy.blur();
+      }
       if (els.overviewSearchInput && document.activeElement === els.overviewSearchInput) {
         els.overviewSearchInput.blur();
       }
@@ -2649,6 +2660,15 @@
     cardSplashTimers = [];
   }
 
+  let resetKeyboardViewportState = () => {
+    document.documentElement.classList.remove('is-kb-open');
+    document.documentElement.style.setProperty('--kb-offset', '0px');
+    document.documentElement.style.setProperty('--vv-top', '0px');
+    if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+      window.scrollTo(0, 0);
+    }
+  };
+
   function playCardTransitionSplash(targetIdx) {
     const targetCard = CARDS[targetIdx];
     if (!targetCard || !els.cardSplash || !els.cardSplashTitle) return false;
@@ -2658,28 +2678,49 @@
     isCardSplashActive = true;
     isCardSplashHoldingWhite = false;
 
-    // 1) Immediately unmount Overview on frame 0 so its WKScrollView releases the iOS status bar
+    // 1) Immediately unmount Overview & clear any open keyboard state on frame 0 so focusout never fires mid-transition
     state.isOverviewOpen = false;
     resetOverviewSearch();
+    resetKeyboardViewportState();
     const prevTimer = fixedLayerHideTimers.get(els.overviewScreen);
     if (prevTimer) {
       clearTimeout(prevTimer);
       fixedLayerHideTimers.delete(els.overviewScreen);
     }
-    els.overviewScreen.classList.remove('is-open', 'is-fast-close');
+    els.overviewScreen.classList.remove('is-open');
     els.overviewScreen.classList.add('is-gone');
     els.overviewScreen.setAttribute('aria-hidden', 'true');
 
-    // 2) Match card loading screen color theme & title ink directly to target card from frame 0
-    els.cardSplash.style.backgroundColor = targetCard.themeColor;
+    // 2) Start cardSplash from #FFFFFF on frame 0 (matching Overview seamlessly) and cross-fade GPU tint layer
+    //    over the exact same 0.28s cubic-bezier(0.42, 0, 0.58, 1) curve as iOS UIKit's native status bar!
+    els.cardSplash.style.backgroundColor = '#FFFFFF';
+    if (els.cardSplashTint) {
+      els.cardSplashTint.classList.add('is-instant');
+      els.cardSplashTint.style.backgroundColor = targetCard.themeColor;
+    }
     els.cardSplashTitle.style.color = targetCard.ink;
     els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
-    els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-shown', 'is-gone');
+    els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-shown', 'is-tinted', 'is-gone');
     els.cardSplash.setAttribute('aria-hidden', 'false');
 
-    // 3) Sync backdrop, card theme class & iOS status bar on frame 0 (anti-coalesce settles by 430ms, well before reveal)
+    // 3) Sync backdrop, card theme class & iOS status bar ONCE synchronously on frame 0
     applyCardThemeClass(targetCard);
-    setIosStatusBarColor(targetCard.themeColor, true);
+    setIosStatusBarColor(targetCard.themeColor, false);
+
+    if (els.cardSplashTint) {
+      void els.cardSplashTint.offsetWidth;
+      els.cardSplashTint.classList.remove('is-instant');
+      els.cardSplash.classList.add('is-tinted');
+    } else {
+      els.cardSplash.style.backgroundColor = targetCard.themeColor;
+    }
+
+    // Lock base splash background to targetCard.themeColor right after the 0.28s tint fade finishes
+    cardSplashTimers.push(setTimeout(() => {
+      if (isCardSplashActive) {
+        els.cardSplash.style.backgroundColor = targetCard.themeColor;
+      }
+    }, 320));
 
     // 4) Reset app shell into pre-reveal blur state & snap card deck silently underneath (hides other 10 cards immediately)
     els.app.classList.add('is-instant-reset');
@@ -2711,13 +2752,13 @@
       els.app.classList.add('is-ready');
     }, 2080));
 
-    // 7) Cleanly unmount splash overlay once reveal settles & force status-bar resync
+    // 7) Cleanly unmount splash overlay once reveal settles (status bar is already locked to targetCard.themeColor)
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-gone');
-      els.cardSplash.classList.remove('is-leaving', 'is-title-leaving');
+      els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-tinted');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
-      resyncActiveCardStatusBar(true);
+      resyncActiveCardStatusBar(false);
     }, 2600));
 
     return true;
@@ -2732,14 +2773,9 @@
     state.isOverviewOpen = true;
     resetOverviewSearch();
     renderOverviewGrid();
-    els.overviewScreen.classList.remove('is-fast-close');
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
     openFixedLayer(els.overviewScreen);
-    setIosStatusBarColor('#FFFFFF', true);
-    overviewHideTimer = setTimeout(() => {
-      overviewHideTimer = null;
-      if (state.isOverviewOpen) setIosStatusBarColor('#FFFFFF', true);
-    }, 280);
+    setIosStatusBarColor('#FFFFFF', false);
   }
 
   function closeOverview(targetIdx = null) {
@@ -2751,19 +2787,17 @@
     clearOverviewStatusTimers();
     state.isOverviewOpen = false;
     resetOverviewSearch();
+    resetKeyboardViewportState();
 
-    // Immediately uncover y=0 safe-area and snap target card cleanly
-    els.overviewScreen.classList.add('is-fast-close');
-    els.overviewScreen.style.backgroundColor = 'transparent';
-
+    // Cross-fade white overview veil out over 0.28s in exact lockstep with iOS UIKit's status bar fade
+    els.overviewScreen.style.backgroundColor = '#FFFFFF';
     const activeObj = CARDS[state.activeCard];
     if (activeObj) applyCardThemeClass(activeObj);
-    resyncActiveCardStatusBar(true);
+    resyncActiveCardStatusBar(false);
 
-    closeFixedLayer(els.overviewScreen, 150, () => {
-      els.overviewScreen.classList.remove('is-fast-close');
+    closeFixedLayer(els.overviewScreen, 290, () => {
       if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
-        resyncActiveCardStatusBar(true);
+        resyncActiveCardStatusBar(false);
       }
     });
   }
@@ -13629,6 +13663,66 @@
     });
   }
   if (els.overviewSearchInput) {
+    // Prevent iOS WebKit from panning the entire fixed overview grid upward when tapping the bottom-docked search input:
+    // summon the keyboard via the top-pinned `#iosFocusProxy` first (0px viewport pan!), then transfer focus once lifted above keyboard.
+    let ovSearchTouchStart = null;
+    let ovProxyHandoffTimer = 0;
+
+    if (els.iosFocusProxy) {
+      els.iosFocusProxy.addEventListener('input', () => {
+        if (!state.isOverviewOpen || !state.isOverviewSearchOpen || !els.overviewSearchInput) return;
+        const chunk = els.iosFocusProxy.value;
+        if (!chunk) return;
+        els.iosFocusProxy.value = '';
+        els.overviewSearchInput.value += chunk;
+        els.overviewSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      els.iosFocusProxy.addEventListener('keydown', (e) => {
+        if (!state.isOverviewOpen || !state.isOverviewSearchOpen) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const matched = getFilteredOverviewCards();
+          if (matched.length > 0) closeOverview(matched[0].idx);
+        } else if (e.key === 'Backspace' && !els.iosFocusProxy.value && els.overviewSearchInput.value) {
+          e.preventDefault();
+          els.overviewSearchInput.value = els.overviewSearchInput.value.slice(0, -1);
+          els.overviewSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+
+      els.overviewSearchInput.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          ovSearchTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else {
+          ovSearchTouchStart = null;
+        }
+      }, { passive: true });
+
+      els.overviewSearchInput.addEventListener('touchend', (e) => {
+        if (!ovSearchTouchStart || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - ovSearchTouchStart.x;
+        const dy = e.changedTouches[0].clientY - ovSearchTouchStart.y;
+        ovSearchTouchStart = null;
+        if (Math.hypot(dx, dy) > 12) return;
+        if (document.documentElement.classList.contains('is-kb-open') || document.activeElement === els.overviewSearchInput) {
+          return;
+        }
+        e.preventDefault();
+        clearTimeout(ovProxyHandoffTimer);
+        els.iosFocusProxy.value = '';
+        els.iosFocusProxy.focus({ preventScroll: true });
+
+        const finishHandoff = () => {
+          ovProxyHandoffTimer = 0;
+          if (!state.isOverviewOpen || !state.isOverviewSearchOpen || document.activeElement !== els.iosFocusProxy) return;
+          els.overviewSearchInput.focus({ preventScroll: true });
+          const len = els.overviewSearchInput.value.length;
+          try { els.overviewSearchInput.setSelectionRange(len, len); } catch {}
+        };
+        ovProxyHandoffTimer = setTimeout(finishHandoff, 320);
+      }, { passive: false });
+    }
+
     els.overviewSearchInput.addEventListener('input', () => {
       state.overviewSearchQuery = els.overviewSearchInput.value;
       if (els.overviewSearchClear) {
@@ -13645,11 +13739,14 @@
     });
   }
   if (els.overviewSearchClear) {
+    els.overviewSearchClear.addEventListener('mousedown', (e) => e.preventDefault());
     els.overviewSearchClear.addEventListener('click', () => {
       state.overviewSearchQuery = '';
       if (els.overviewSearchInput) {
         els.overviewSearchInput.value = '';
-        els.overviewSearchInput.focus();
+        if (document.documentElement.classList.contains('is-kb-open')) {
+          els.overviewSearchInput.focus({ preventScroll: true });
+        }
       }
       els.overviewSearchClear.classList.add('is-hidden');
       renderOverviewGrid();
@@ -14060,23 +14157,50 @@
     let blurTimer = 0;
     let lastAppliedKb = 0;
     let lastAppliedVvH = 0;
+    let lastAppliedVvTop = 0;
     let wasKbOpen = false;
     let lastFocusedField = null;
 
+    resetKeyboardViewportState = () => {
+      clearTimeout(blurTimer);
+      blurTimer = 0;
+      if (kbRafId) {
+        cancelAnimationFrame(kbRafId);
+        kbRafId = 0;
+      }
+      wasKbOpen = false;
+      lastAppliedKb = 0;
+      lastAppliedVvTop = 0;
+      document.documentElement.classList.remove('is-kb-open');
+      document.documentElement.style.setProperty('--kb-offset', '0px');
+      document.documentElement.style.setProperty('--vv-top', '0px');
+      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+
     const runViewportSync = () => {
       kbRafId = 0;
+      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+        window.scrollTo(0, 0);
+      }
       const vv = window.visualViewport;
-      const layoutH = document.documentElement.clientHeight || window.innerHeight;
-      const visHeight = vv ? vv.height : layoutH;
-      const visBottom = vv ? (vv.offsetTop + vv.height) : layoutH;
-      const rawKb = Math.max(0, Math.round(layoutH - visBottom));
+      const sentinelBottom = els.fixedBottomSentinel
+        ? els.fixedBottomSentinel.getBoundingClientRect().bottom
+        : (document.documentElement.clientHeight || window.innerHeight);
+      const visTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      const visHeight = vv ? vv.height : sentinelBottom;
+      const visBottom = vv ? (vv.offsetTop + vv.height) : sentinelBottom;
+      const rawKb = Math.max(0, Math.round(sentinelBottom - visBottom));
       const activeEl = document.activeElement;
       const hasEditableFocus = isEditableTextField(activeEl);
       const kbOpen = hasEditableFocus && rawKb > 72;
       const targetKb = kbOpen ? rawKb : 0;
+      const targetVvTop = kbOpen ? visTop : 0;
       const roundedVvH = Math.round(visHeight);
 
       const kbDelta = Math.abs(targetKb - lastAppliedKb);
+      const vvTopDelta = Math.abs(targetVvTop - lastAppliedVvTop);
       const stateFlipped = kbOpen !== wasKbOpen;
       const focusChanged = hasEditableFocus && activeEl !== lastFocusedField;
       lastFocusedField = hasEditableFocus ? activeEl : null;
@@ -14091,12 +14215,22 @@
         document.documentElement.style.setProperty('--kb-offset', `${targetKb}px`);
       }
 
+      if (stateFlipped || vvTopDelta >= 1) {
+        lastAppliedVvTop = targetVvTop;
+        document.documentElement.style.setProperty('--vv-top', `${targetVvTop}px`);
+      }
+
       if (Math.abs(roundedVvH - lastAppliedVvH) >= 2) {
         lastAppliedVvH = roundedVvH;
         document.documentElement.style.setProperty('--vv-height', `${roundedVvH}px`);
       }
 
-      if (hasEditableFocus && (stateFlipped || kbDelta >= 2 || (kbOpen && focusChanged))) {
+      if (
+        hasEditableFocus &&
+        activeEl !== els.iosFocusProxy &&
+        activeEl !== els.overviewSearchInput &&
+        (stateFlipped || kbDelta >= 2 || (kbOpen && focusChanged))
+      ) {
         ensureFocusedFieldAboveKeyboard(activeEl);
       }
     };
@@ -14111,6 +14245,12 @@
       window.visualViewport.addEventListener('scroll', scheduleViewportSync, { passive: true });
     }
     window.addEventListener('resize', scheduleViewportSync, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+        window.scrollTo(0, 0);
+      }
+      scheduleViewportSync();
+    }, { passive: true });
 
     document.addEventListener('input', (e) => {
       const t = e.target;
@@ -14140,14 +14280,8 @@
         clearTimeout(blurTimer);
         blurTimer = setTimeout(() => {
           if (!isEditableTextField(document.activeElement)) {
-            wasKbOpen = false;
-            lastAppliedKb = 0;
-            document.documentElement.classList.remove('is-kb-open');
-            document.documentElement.style.setProperty('--kb-offset', '0px');
-            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
-              window.scrollTo(0, 0);
-            }
-            resyncActiveCardStatusBar(true);
+            resetKeyboardViewportState();
+            resyncActiveCardStatusBar(false);
           } else {
             scheduleViewportSync();
           }
@@ -14194,7 +14328,7 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
-      setTimeout(() => resyncActiveCardStatusBar(true), 120);
+      setTimeout(() => resyncActiveCardStatusBar('hard'), 120);
       if (activeSwReg) activeSwReg.update().catch(() => {});
       if (ensureDailyTodosForToday()) renderTodos();
       checkDueGardenReminders();
@@ -14207,7 +14341,7 @@
     checkSoulWateringReminder();
   });
   window.addEventListener('pageshow', () => {
-    setTimeout(() => resyncActiveCardStatusBar(true), 120);
+    setTimeout(() => resyncActiveCardStatusBar('hard'), 120);
   });
 
   state.budgetHistory = loadBudgetHistory(state.budgetItems);

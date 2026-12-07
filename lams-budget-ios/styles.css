@@ -130,6 +130,35 @@ body.no-bg-transition .bg-layer {
   transition: none;
 }
 
+.fixed-bottom-sentinel {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ios-focus-proxy {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 18px);
+  left: 16px;
+  width: 2px;
+  height: 2px;
+  opacity: 0.001;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  pointer-events: none;
+  z-index: -1;
+}
+
 .is-hidden {
   display: none !important;
 }
@@ -202,9 +231,31 @@ body.no-bg-transition .bg-layer {
 
 .splash.is-card-splash {
   z-index: 118;
-  background: var(--active-bg, #FFFFFF);
+  background: #FFFFFF;
   opacity: 1;
   transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-splash-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1);
+  will-change: opacity;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-splash-tint.is-instant {
+  transition: none !important;
+}
+.splash.is-card-splash.is-tinted .card-splash-tint {
+  opacity: 1;
+}
+.splash.is-card-splash .splash-brand {
+  position: relative;
+  z-index: 1;
 }
 .splash.is-card-splash.is-leaving {
   opacity: 0;
@@ -2480,43 +2531,35 @@ html.is-kb-open .ledger {
   inset: 0;
   z-index: 85;
   background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-              visibility 0s linear 0.24s;
+  transition: opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1),
+              visibility 0s linear 0.28s;
 }
 
 .overview-screen.is-gone {
   display: none;
 }
 
-.overview-screen.is-fast-close {
-  top: env(safe-area-inset-top);
-  background: transparent !important;
-  transition: opacity 0.14s ease, visibility 0s linear 0.14s;
-}
-.overview-screen.is-fast-close .overview-inner {
-  transform: scale(1.02);
-  filter: none;
-  transition: transform 0.14s ease;
-}
-
 .overview-screen.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: opacity 0.28s cubic-bezier(0.42, 0, 0.58, 1),
               visibility 0s linear 0s;
 }
 
 .overview-inner {
+  flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 440px;
-  height: 100%;
-  height: 100dvh;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 46px) 24px calc(env(safe-area-inset-bottom) + 96px);
+  padding: 46px 24px calc(env(safe-area-inset-bottom) + 96px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -2529,23 +2572,23 @@ html.is-kb-open .ledger {
   transform: scale(1);
   filter: blur(0px);
 }
-html.is-kb-open .overview-inner {
-  padding-bottom: calc(var(--kb-offset, 0px) + 156px);
-}
 .overview-inner::-webkit-scrollbar { display: none; }
 
 .overview-footer {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 22px);
-  transform: translate3d(-50%, calc(-1 * var(--kb-offset, 0px)), 0);
-  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  bottom: 0;
+  transform: translate3d(-50%, calc(-1 * (env(safe-area-inset-bottom) + 22px)), 0);
+  transition: transform 0.30s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
   z-index: 6;
+}
+html.is-kb-open .overview-footer {
+  transform: translate3d(-50%, calc(-1 * (var(--kb-offset, 0px) + 5px)), 0);
 }
 .overview-footer-btns {
   display: flex;
@@ -2556,7 +2599,7 @@ html.is-kb-open .overview-inner {
 .overview-search-bar {
   position: absolute;
   left: 50%;
-  bottom: calc(44px + 12px);
+  bottom: calc(44px + 9px);
   width: min(316px, calc(100vw - 36px));
   margin: 0;
   z-index: 7;
@@ -2565,7 +2608,7 @@ html.is-kb-open .overview-inner {
   pointer-events: none;
   filter: blur(11px);
   transform: translate3d(-50%, 10px, 0) scale(0.93);
-  transform-origin: calc(50% - 28px) calc(100% + 12px);
+  transform-origin: calc(50% - 28px) calc(100% + 9px);
   transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
               filter 0.32s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -2672,6 +2715,7 @@ html.is-kb-open .overview-inner {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  transform: translate3d(0, var(--vv-top, 0px), 0);
 }
 
 .overview-tile {

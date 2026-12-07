@@ -25,18 +25,20 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=62" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=62" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=62" />
+  <link rel="manifest" href="./manifest.json?v=63" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=63" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=63" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=62" />
+  <link rel="stylesheet" href="./styles.css?v=63" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
   <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
   <div class="top-edge-wrap" aria-hidden="true"><div id="topEdgeFill" class="top-edge-fill"></div></div>
+  <div id="fixedBottomSentinel" class="fixed-bottom-sentinel" aria-hidden="true"></div>
+  <input id="iosFocusProxy" class="ios-focus-proxy" type="search" data-no-voice-mic="1" tabindex="-1" aria-hidden="true" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
 
   <!-- Splash Loading Screen -->
   <div id="splash" class="splash" aria-label="Lam's Widgets">
@@ -45,6 +47,7 @@
 
   <!-- Card Transition Loading Screen (when picking a card from Overview) -->
   <div id="cardSplash" class="splash is-card-splash is-gone" aria-hidden="true">
+    <div id="cardSplashTint" class="card-splash-tint" aria-hidden="true"></div>
     <span id="cardSplashTitle" class="splash-brand"></span>
   </div>
 
@@ -424,7 +427,7 @@
           <button type="button" id="overviewSearchClear" class="col-search-clear is-hidden" aria-label="Xóa từ khóa">×</button>
         </div>
       </div>
-      <div id="appVersionTag" class="overview-version">V62</div>
+      <div id="appVersionTag" class="overview-version">V63</div>
       <div class="overview-footer-btns">
         <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -545,6 +548,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=62"></script>
+  <script src="./app.js?v=63"></script>
 </body>
 </html>
