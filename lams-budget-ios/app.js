@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V59';
+  const APP_VERSION = 'V60';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -222,6 +222,13 @@
       '当前环境不支持直接语音输入，请使用键盘麦克风'
     ],
     'Chưa được cấp quyền micro': ['Chưa được cấp quyền micro', 'Microphone permission denied', '未授予麦克风权限'],
+    'Lưu về thư viện ảnh': ['Lưu về thư viện ảnh', 'Save to Photo Library', '保存到相册'],
+    'lưu về thư viện ảnh': ['lưu về thư viện ảnh', 'save to photos', '保存到相册'],
+    'Tùy chọn ảnh': ['Tùy chọn ảnh', 'Photo options', '图片选项'],
+    'Hủy': ['Hủy', 'Cancel', '取消'],
+    'Đã tự động lưu ảnh về máy': ['Đã tự động lưu ảnh về máy', 'Photo saved to device', '已自动保存照片到设备'],
+    'Đã lưu ảnh về máy': ['Đã lưu ảnh về máy', 'Saved photo to device', '已保存图片'],
+    'Đang chuẩn bị ảnh...': ['Đang chuẩn bị ảnh...', 'Preparing photo...', '正在准备图片...'],
     '→ work': ['→ công việc', '→ work', '→ 工作'],
     '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
     'add-step': ['thêm bước', 'add-step', '添加步骤'],
@@ -800,7 +807,7 @@
   function initLanguageObserver() {
     if (typeof MutationObserver === 'undefined') return;
     const targets = [
-      els.sheetBody, els.modalBody, els.winnerCard, els.confirmPopupCard, els.shareCard,
+      els.sheetBody, els.modalBody, els.winnerCard, els.confirmPopupCard, els.photoSaveMenuCard, els.shareCard,
       els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList, els.gardenList
     ].filter(Boolean);
     const observer = new MutationObserver((mutations) => {
@@ -863,6 +870,7 @@
   const ICON_HEART_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>`;
   const ICON_PENCIL_STAR = `<svg viewBox="0 0 28 28" fill="none"><path d="M14.1 3.1 L17.3 10.1 L24.6 10.9 L19.2 16.1 L20.9 23.6 L14.1 19.8 L7.3 23.8 L9.1 16.1 L3.4 11.1 L10.9 10.1 Z" fill="#F5C842" fill-opacity="0.76"/><path d="M9.5 13.4 L16.7 10.4 M8.8 16.8 L18.8 12.6 M10.3 19.7 L18.7 16.1" stroke="#C48910" stroke-width="1.05" stroke-linecap="round" opacity="0.58"/><path d="M13.8 2.4 Q15.6 6.2 17.1 9.8 Q21.2 10.1 25.2 10.6 Q22.0 13.4 19.1 16.0 Q20.2 20.1 21.0 24.1 Q17.4 21.9 14.0 19.9 Q10.3 22.2 6.8 24.3 Q7.9 20.1 8.8 16.1 Q5.7 13.4 2.7 10.8 Q6.8 10.2 10.7 9.9 Q12.3 6.1 13.8 2.4 Z" stroke="#3D2E10" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3.0 Q15.3 6.5 16.9 10.0 L24.4 10.8 M19.0 16.2 L20.6 23.5 L14.0 19.7 L7.3 23.7" stroke="#5C4618" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.52"/></svg>`;
   const ICON_MIC_MINI = `<svg class="mic-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v4M8.5 21.5h7"/></svg>`;
+  const ICON_DOWNLOAD_PHOTO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
 
   const PLACE_THEMES = {
     eat: {
@@ -1802,10 +1810,13 @@
     pencilGuideNote: document.getElementById('pencilGuideNote'),
     photoFullOverlay: document.getElementById('photoFullOverlay'),
     photoFullCounter: document.getElementById('photoFullCounter'),
+    btnPhotoFullSave: document.getElementById('btnPhotoFullSave'),
     btnPhotoFullClose: document.getElementById('btnPhotoFullClose'),
     photoFullStage: document.getElementById('photoFullStage'),
     photoFullImg: document.getElementById('photoFullImg'),
     photoFullStrip: document.getElementById('photoFullStrip'),
+    photoSaveMenuOverlay: document.getElementById('photoSaveMenuOverlay'),
+    photoSaveMenuCard: document.getElementById('photoSaveMenuCard'),
     cropOverlay: document.getElementById('cropOverlay'),
     cropStage: document.getElementById('cropStage'),
     cropFrame: document.getElementById('cropFrame'),
@@ -2210,6 +2221,7 @@
         el === els.overlay ||
         el === els.winnerOverlay ||
         el === els.confirmPopupOverlay ||
+        el === els.photoSaveMenuOverlay ||
         el === els.shareOverlay ||
         el === els.pencilGuideOverlay ||
         el === els.photoFullOverlay ||
@@ -2332,6 +2344,9 @@
       return { color: '#000000', alpha: 0.48 };
     }
     if (els.winnerOverlay && els.winnerOverlay.classList.contains('is-open')) {
+      return { color: '#000000', alpha: 0.42 };
+    }
+    if (els.photoSaveMenuOverlay && els.photoSaveMenuOverlay.classList.contains('is-open')) {
       return { color: '#000000', alpha: 0.42 };
     }
     if (els.confirmPopupOverlay && els.confirmPopupOverlay.classList.contains('is-open')) {
@@ -2581,7 +2596,7 @@
 
   function openOverview() {
     if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope) return;
-    if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
+    if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
     clearOverviewStatusTimers();
@@ -2677,7 +2692,7 @@
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
-      if (els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) return;
+      if (els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open')) return;
       if (e.touches.length !== 2 || pinchStartDist === null || pinchHandled) return;
       e.preventDefault();
       const curDist = getDist(e.touches[0], e.touches[1]);
@@ -4942,13 +4957,17 @@
       });
     }
 
-    async function handleFiles(fileList) {
+    async function handleFiles(fileList, isFromCamera = false) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
       if (files.length === 1) {
+        const rawCameraFile = isFromCamera ? files[0] : null;
         const compressed = await compressImageFile(files[0]);
         if (!compressed) return;
-        const res = await openImageCropper(compressed, cfg.isSquare ? '1:1' : '4:5');
+        const res = await openImageCropper(compressed, cfg.isSquare ? '1:1' : '4:5', {
+          isFromCamera,
+          originalCameraFile: rawCameraFile
+        });
         if (res && res.dataUrl) {
           draftPhotos.push(res.dataUrl);
           renderDrafts();
@@ -4961,17 +4980,21 @@
         if (compressed) {
           draftPhotos.push(compressed);
           renderDrafts();
+          if (isFromCamera && !isIOSPlatform()) {
+            const camFile = normalizeCameraFileForShare(f, compressed);
+            if (camFile) triggerSaveImageFileToDevice(camFile, compressed, { isAutoCamera: true });
+          }
         }
       }
     }
 
     document.getElementById('pUploadInput').addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      handleFiles(e.target.files, false);
       e.target.value = '';
     });
 
     document.getElementById('pCameraInput').addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      handleFiles(e.target.files, true);
       e.target.value = '';
     });
 
@@ -7392,7 +7415,7 @@
           try {
             const file = new File([blob], filename, { type: 'image/png' });
             if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: p.name });
+              await navigator.share({ files: [file] });
               return;
             }
           } catch (err) {
@@ -7419,6 +7442,257 @@
     closeFixedLayer(els.shareOverlay, 380);
   }
 
+  /* ==================== PHOTO SAVE TO LIBRARY & AUTO-SAVE CAMERA ENGINE ==================== */
+  function isIOSPlatform() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function buildPhotoFileName(prefix = 'lams-photo', ext = 'jpg') {
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+    return `${prefix}-${stamp}.${ext}`;
+  }
+
+  function extFromMimeType(mime) {
+    const m = String(mime || '').toLowerCase();
+    if (m.includes('png')) return 'png';
+    if (m.includes('webp')) return 'webp';
+    if (m.includes('heic')) return 'heic';
+    if (m.includes('heif')) return 'heif';
+    return 'jpg';
+  }
+
+  function dataUrlToImageFile(dataUrl, prefix = 'lams-photo') {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+    try {
+      const commaIdx = dataUrl.indexOf(',');
+      if (commaIdx === -1) return null;
+      const meta = dataUrl.slice(0, commaIdx);
+      const b64 = dataUrl.slice(commaIdx + 1);
+      const mimeMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64$/i.exec(meta);
+      const mime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      const ext = extFromMimeType(mime);
+      return new File([bytes], buildPhotoFileName(prefix, ext), { type: mime });
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizeCameraFileForShare(rawFile, fallbackDataUrl = null) {
+    if (rawFile && typeof File !== 'undefined' && (rawFile instanceof File || rawFile instanceof Blob) && rawFile.size > 0) {
+      const mime = (rawFile.type && rawFile.type.startsWith('image/')) ? rawFile.type : 'image/jpeg';
+      const ext = extFromMimeType(mime);
+      try {
+        const wrapped = new File([rawFile], buildPhotoFileName('lams-camera', ext), { type: mime });
+        if (!isIOSPlatform() || !navigator.canShare || navigator.canShare({ files: [wrapped] })) {
+          return wrapped;
+        }
+      } catch {}
+    }
+    if (fallbackDataUrl) {
+      return dataUrlToImageFile(fallbackDataUrl, 'lams-camera');
+    }
+    return null;
+  }
+
+  function tryExtractFileFromLoadedImgEl(imgEl, prefix = 'lams-photo') {
+    if (!imgEl || imgEl.tagName !== 'IMG' || !imgEl.complete || !imgEl.naturalWidth || !imgEl.naturalHeight) {
+      return null;
+    }
+    try {
+      const maxEdge = 1600;
+      const scale = Math.min(1, maxEdge / Math.max(imgEl.naturalWidth, imgEl.naturalHeight));
+      const w = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+      const h = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imgEl, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      return dataUrlToImageFile(dataUrl, prefix);
+    } catch {
+      return null;
+    }
+  }
+
+  async function prepareImageFileFromSrcAsync(src, imgEl = null, prefix = 'lams-photo') {
+    if (!src) return null;
+    if (String(src).startsWith('data:image/')) {
+      return dataUrlToImageFile(src, prefix);
+    }
+    const fromDomImg = tryExtractFileFromLoadedImgEl(imgEl, prefix);
+    if (fromDomImg) return fromDomImg;
+
+    try {
+      const res = await fetch(src, { mode: 'cors' });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob && blob.size > 0) {
+          const mime = (blob.type && blob.type.startsWith('image/')) ? blob.type : 'image/jpeg';
+          return new File([blob], buildPhotoFileName(prefix, extFromMimeType(mime)), { type: mime });
+        }
+      }
+    } catch {}
+
+    try {
+      const convertedDataUrl = await compressImageUrl(src, 1400, 0.92);
+      if (convertedDataUrl && String(convertedDataUrl).startsWith('data:image/')) {
+        return dataUrlToImageFile(convertedDataUrl, prefix);
+      }
+    } catch {}
+    return null;
+  }
+
+  function triggerSaveImageFileToDevice(file, fallbackSrc = '', { isAutoCamera = false } = {}) {
+    if (!file) {
+      if (fallbackSrc) openPhotoSaveMenuPopup(fallbackSrc, null);
+      return;
+    }
+
+    // On iOS (Safari & Standalone Home Screen PWA), pass ONLY `{ files: [file] }` (omit title/text/url)
+    // so Apple's native media sheet shows "Lưu hình ảnh" ("Save Image") directly into Photos / Camera Roll,
+    // without ever triggering the standalone PWA `<a download>` blob navigation trap!
+    if (isIOSPlatform()) {
+      if (navigator.share && navigator.canShare) {
+        try {
+          const sharePayload = { files: [file] };
+          if (navigator.canShare(sharePayload)) {
+            navigator.share(sharePayload).catch((err) => {
+              if (err && err.name === 'NotAllowedError' && fallbackSrc) {
+                openPhotoSaveMenuPopup(fallbackSrc, null, file);
+              }
+            });
+            return;
+          }
+        } catch {}
+      }
+      if (fallbackSrc) {
+        openPhotoSaveMenuPopup(fallbackSrc, null, file);
+      }
+      return;
+    }
+
+    // Desktop / Android: silent automatic direct download
+    try {
+      const blobUrl = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = file.name || buildPhotoFileName(isAutoCamera ? 'lams-camera' : 'lams-photo', 'jpg');
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      showToast(isAutoCamera ? 'Đã tự động lưu ảnh về máy' : 'Đã lưu ảnh về máy');
+    } catch {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(() => {});
+      }
+    }
+  }
+
+  let activePhotoSaveCtx = null;
+
+  function closePhotoSaveMenuPopup() {
+    activePhotoSaveCtx = null;
+    if (!els.photoSaveMenuOverlay) return;
+    closeFixedLayer(els.photoSaveMenuOverlay, 240);
+  }
+
+  function openPhotoSaveMenuPopup(src, imgEl = null, prebuiltFile = null) {
+    if (!src || !els.photoSaveMenuOverlay || !els.photoSaveMenuCard) return;
+
+    const syncFile = prebuiltFile ||
+      (String(src).startsWith('data:image/') ? dataUrlToImageFile(src, 'lams-photo') : tryExtractFileFromLoadedImgEl(imgEl, 'lams-photo'));
+
+    const ctx = {
+      src,
+      readyFile: syncFile || null,
+      loadingPromise: null
+    };
+    activePhotoSaveCtx = ctx;
+
+    if (!ctx.readyFile) {
+      ctx.loadingPromise = prepareImageFileFromSrcAsync(src, imgEl, 'lams-photo').then((f) => {
+        if (activePhotoSaveCtx === ctx && f) {
+          ctx.readyFile = f;
+        }
+        return f;
+      });
+    }
+
+    els.photoSaveMenuCard.innerHTML = `
+      <div class="photo-save-preview-row">
+        <div class="photo-save-thumb">
+          <img src="${escapeHtml(src)}" alt="" />
+        </div>
+        <div class="photo-save-meta">
+          <div class="photo-save-title">${escapeHtml(tr('Tùy chọn ảnh'))}</div>
+        </div>
+      </div>
+      <div class="photo-save-btns">
+        <button type="button" id="btnConfirmSavePhotoLib" class="photo-save-action-btn is-primary">
+          ${ICON_DOWNLOAD_PHOTO}
+          <span>${escapeHtml(tr('Lưu về thư viện ảnh'))}</span>
+        </button>
+        <button type="button" id="btnCancelSavePhotoLib" class="photo-save-action-btn is-cancel">${escapeHtml(tr('Hủy'))}</button>
+      </div>
+    `;
+
+    document.getElementById('btnCancelSavePhotoLib')?.addEventListener('click', closePhotoSaveMenuPopup);
+    document.getElementById('btnConfirmSavePhotoLib')?.addEventListener('click', async () => {
+      const cur = activePhotoSaveCtx;
+      if (!cur) { closePhotoSaveMenuPopup(); return; }
+
+      // Fast synchronous path (preserves 100% of iOS transient user activation!)
+      if (cur.readyFile) {
+        const fileToSave = cur.readyFile;
+        closePhotoSaveMenuPopup();
+        triggerSaveImageFileToDevice(fileToSave, cur.src, { isAutoCamera: false });
+        return;
+      }
+
+      showToast('Đang chuẩn bị ảnh...');
+      const fetched = cur.loadingPromise ? await cur.loadingPromise : await prepareImageFileFromSrcAsync(cur.src, imgEl, 'lams-photo');
+      if (fetched) {
+        cur.readyFile = fetched;
+        if (!isIOSPlatform()) {
+          closePhotoSaveMenuPopup();
+          triggerSaveImageFileToDevice(fetched, cur.src, { isAutoCamera: false });
+        } else {
+          // File is now cached synchronously on `cur.readyFile`; try share immediately, or let user tap once more if activation expired
+          try {
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [fetched] })) {
+              await navigator.share({ files: [fetched] });
+              closePhotoSaveMenuPopup();
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              closePhotoSaveMenuPopup();
+              return;
+            }
+            showToast('Ảnh đã sẵn sàng — bấm Lưu về thư viện ảnh thêm 1 lần');
+            return;
+          }
+        }
+      } else {
+        closePhotoSaveMenuPopup();
+        showToast('Không tải được tệp ảnh này');
+      }
+    });
+
+    openFixedLayer(els.photoSaveMenuOverlay);
+  }
+
   /* ==================== FULL-SCREEN PHOTO LIGHTBOX ==================== */
   let fullPhotoCtx = null;
 
@@ -7429,6 +7703,15 @@
     if (!src) return;
     els.photoFullImg.classList.remove('is-zoomed');
     els.photoFullImg.src = src;
+    fullPhotoCtx.readyFile = String(src).startsWith('data:image/') ? dataUrlToImageFile(src, 'lams-photo') : null;
+    if (!fullPhotoCtx.readyFile) {
+      const targetIdx = index;
+      prepareImageFileFromSrcAsync(src, null, 'lams-photo').then((f) => {
+        if (fullPhotoCtx && fullPhotoCtx.index === targetIdx && f) {
+          fullPhotoCtx.readyFile = f;
+        }
+      });
+    }
     if (els.photoFullCounter) {
       els.photoFullCounter.textContent = photos.length > 1 ? `${index + 1} / ${photos.length}` : '';
     }
@@ -7472,7 +7755,7 @@
   /* ==================== INTERACTIVE IMAGE CROPPER (PAN + PINCH/SLIDER ZOOM + ASPECT RATIOS) ==================== */
   let cropSession = null;
 
-  function openImageCropper(src, defaultRatio = '4:5') {
+  function openImageCropper(src, defaultRatio = '4:5', opts = {}) {
     if (!els.cropOverlay || !els.cropStage || !els.cropFrame || !els.cropImg) {
       return Promise.resolve({ dataUrl: src, cropped: false });
     }
@@ -7495,6 +7778,8 @@
           img,
           natW,
           natH,
+          isFromCamera: Boolean(opts && opts.isFromCamera),
+          originalCameraFile: (opts && opts.originalCameraFile) || null,
           ratioId: ratioDefs.some((r) => r.id === defaultRatio) ? defaultRatio : '4:5',
           ratioDefs,
           frameW: 260,
@@ -7611,11 +7896,16 @@
     canvas.height = outH;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(s.img, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+    let finalDataUrl = s.src;
     try {
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-      finishImageCropper({ dataUrl, cropped: true });
+      finalDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      finishImageCropper({ dataUrl: finalDataUrl, cropped: true });
     } catch {
       finishImageCropper({ dataUrl: s.src, cropped: false });
+    }
+    if (s.isFromCamera) {
+      const camFile = normalizeCameraFileForShare(s.originalCameraFile, finalDataUrl);
+      if (camFile) triggerSaveImageFileToDevice(camFile, finalDataUrl, { isAutoCamera: true });
     }
   }
 
@@ -10201,13 +10491,17 @@
       });
     }
 
-    async function handleFiles(fileList) {
+    async function handleFiles(fileList, isFromCamera = false) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
       if (files.length === 1) {
+        const rawCameraFile = isFromCamera ? files[0] : null;
         const compressed = await compressImageFile(files[0]);
         if (!compressed) return;
-        const res = await openImageCropper(compressed, '1:1');
+        const res = await openImageCropper(compressed, '1:1', {
+          isFromCamera,
+          originalCameraFile: rawCameraFile
+        });
         if (res && res.dataUrl) {
           draftPhotos.push(res.dataUrl);
           renderDrafts();
@@ -10220,17 +10514,21 @@
         if (compressed) {
           draftPhotos.push(compressed);
           renderDrafts();
+          if (isFromCamera && !isIOSPlatform()) {
+            const camFile = normalizeCameraFileForShare(f, compressed);
+            if (camFile) triggerSaveImageFileToDevice(camFile, compressed, { isAutoCamera: true });
+          }
         }
       }
     }
 
     document.getElementById(uploadId)?.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      handleFiles(e.target.files, false);
       e.target.value = '';
     });
 
     document.getElementById(cameraId)?.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      handleFiles(e.target.files, true);
       e.target.value = '';
     });
 
@@ -10256,6 +10554,7 @@
 
     function renderViewer() {
       const src = photos[idx];
+      const readyFile = String(src).startsWith('data:image/') ? dataUrlToImageFile(src, 'lams-soul') : null;
       els.shareCard.style.background = '#F8FBF4';
       els.shareCard.style.color = 'var(--ink-soul)';
       els.shareCard.innerHTML = `
@@ -10271,12 +10570,18 @@
             `).join('')}
           </div>
         ` : ''}
-        <div class="share-modal-actions" style="grid-template-columns:1fr;">
+        <div class="share-modal-actions" style="grid-template-columns:1fr 1.35fr;gap:8px;">
           <button type="button" id="soulLbClose" class="winner-btn" style="background:var(--chip-soul);color:var(--ink-soul);">đóng</button>
+          <button type="button" id="soulLbSave" class="winner-btn" style="background:var(--ink-soul);color:#F2F6EA;">lưu về thư viện ảnh</button>
         </div>
       `;
 
       document.getElementById('soulLbClose')?.addEventListener('click', closeSharePopup);
+      document.getElementById('soulLbSave')?.addEventListener('click', () => {
+        const f = readyFile || dataUrlToImageFile(src, 'lams-soul');
+        if (f) triggerSaveImageFileToDevice(f, src, { isAutoCamera: false });
+        else openPhotoSaveMenuPopup(src, els.shareCard.querySelector('.soul-lightbox-img-wrap img'));
+      });
       els.shareCard.querySelectorAll('[data-slb-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
           idx = parseInt(btn.dataset.slbIdx, 10);
@@ -12829,6 +13134,26 @@
   });
 
   // Full-Screen Photo Lightbox interactions (close, double-tap zoom, swipe left/right)
+  if (els.photoSaveMenuOverlay) {
+    els.photoSaveMenuOverlay.addEventListener('click', (e) => {
+      if (e.target === els.photoSaveMenuOverlay) closePhotoSaveMenuPopup();
+    });
+  }
+  if (els.btnPhotoFullSave) {
+    els.btnPhotoFullSave.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!fullPhotoCtx || !Array.isArray(fullPhotoCtx.photos)) return;
+      const src = fullPhotoCtx.photos[fullPhotoCtx.index];
+      if (!src) return;
+      const ready = fullPhotoCtx.readyFile ||
+        (String(src).startsWith('data:image/') ? dataUrlToImageFile(src, 'lams-photo') : tryExtractFileFromLoadedImgEl(els.photoFullImg, 'lams-photo'));
+      if (ready) {
+        triggerSaveImageFileToDevice(ready, src, { isAutoCamera: false });
+      } else {
+        openPhotoSaveMenuPopup(src, els.photoFullImg);
+      }
+    });
+  }
   if (els.btnPhotoFullClose) {
     els.btnPhotoFullClose.addEventListener('click', closeFullScreenPhotoViewer);
   }
@@ -12870,7 +13195,12 @@
   if (els.btnCropCancel) els.btnCropCancel.addEventListener('click', () => finishImageCropper(null));
   if (els.btnCropOriginal) els.btnCropOriginal.addEventListener('click', () => {
     if (!cropSession) return;
-    finishImageCropper({ dataUrl: cropSession.src, cropped: false });
+    const s = cropSession;
+    finishImageCropper({ dataUrl: s.src, cropped: false });
+    if (s.isFromCamera) {
+      const camFile = normalizeCameraFileForShare(s.originalCameraFile, s.src);
+      if (camFile) triggerSaveImageFileToDevice(camFile, s.src, { isAutoCamera: true });
+    }
   });
   if (els.btnCropApply) els.btnCropApply.addEventListener('click', exportCroppedImage);
   if (els.cropZoomSlider) {
@@ -13586,10 +13916,140 @@
     targets.forEach((t) => obs.observe(t, { childList: true, subtree: true }));
   }
 
+  /* ==================== UNIVERSAL PHOTO LONG-PRESS -> SAVE TO PHOTO LIBRARY ==================== */
+  function initUniversalPhotoLongPressSave() {
+    let holdTimer = 0;
+    let pendingHold = null;
+    let lastLongPressAt = 0;
+
+    function clearPhotoHold() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      pendingHold = null;
+    }
+
+    function findHoldablePhotoImg(target) {
+      if (!target || !target.closest) return null;
+      if (
+        target.closest(
+          '#btnPhotoFullClose, #btnPhotoFullSave, #setThumbBtn, .draft-crop-btn, .draft-rm-btn, .crop-overlay, #photoSaveMenuOverlay'
+        )
+      ) {
+        return null;
+      }
+      const allowedLayer = target.closest(
+        '#photoFullOverlay, #modalBody, #shareOverlay, #winnerOverlay, .draft-photo-item'
+      );
+      if (!allowedLayer) return null;
+
+      if (target.tagName === 'IMG' && target.getAttribute('src')) {
+        return target;
+      }
+
+      const wrapper = target.closest(
+        '.detail-photo-hero, .detail-strip-item, .collection-thumb, .collection-card, .place-thumb-wrap, .winner-thumb, .soul-moment-photo-btn, .soul-lightbox-img-wrap, .soul-lightbox-thumb, .share-preview-frame, .photo-full-thumb, .draft-photo-item, .love-contender-photo, .love-champ-photo'
+      );
+      if (wrapper) {
+        const img = wrapper.querySelector('img');
+        if (img && img.getAttribute('src')) return img;
+      }
+      return null;
+    }
+
+    function beginPhotoHold(imgEl, x, y, pointerType) {
+      clearPhotoHold();
+      const src = imgEl.currentSrc || imgEl.getAttribute('src') || '';
+      if (!src) return;
+      pendingHold = { imgEl, src, startX: x, startY: y, pointerType };
+      holdTimer = setTimeout(() => {
+        if (!pendingHold) return;
+        const held = pendingHold;
+        clearPhotoHold();
+        lastLongPressAt = Date.now();
+        if (navigator.vibrate) navigator.vibrate(14);
+        openPhotoSaveMenuPopup(held.src, held.imgEl);
+      }, 360);
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) {
+        clearPhotoHold();
+        return;
+      }
+      const imgEl = findHoldablePhotoImg(e.target);
+      if (!imgEl) return;
+      const t = e.touches[0];
+      beginPhotoHold(imgEl, t.clientX, t.clientY, 'touch');
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!pendingHold || pendingHold.pointerType !== 'touch') return;
+      if (e.touches.length !== 1) {
+        clearPhotoHold();
+        return;
+      }
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - pendingHold.startX, t.clientY - pendingHold.startY) > 12) {
+        clearPhotoHold();
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      if (pendingHold && pendingHold.pointerType === 'touch') clearPhotoHold();
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => {
+      if (pendingHold && pendingHold.pointerType === 'touch') clearPhotoHold();
+    }, { passive: true });
+
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || (Date.now() - lastLongPressAt < 500)) return;
+      const imgEl = findHoldablePhotoImg(e.target);
+      if (!imgEl) return;
+      beginPhotoHold(imgEl, e.clientX, e.clientY, 'mouse');
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!pendingHold || pendingHold.pointerType !== 'mouse') return;
+      if (Math.hypot(e.clientX - pendingHold.startX, e.clientY - pendingHold.startY) > 10) {
+        clearPhotoHold();
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (pendingHold && pendingHold.pointerType === 'mouse') clearPhotoHold();
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      const imgEl = findHoldablePhotoImg(e.target);
+      if (!imgEl) return;
+      e.preventDefault();
+      if (Date.now() - lastLongPressAt >= 450) {
+        clearPhotoHold();
+        lastLongPressAt = Date.now();
+        const src = imgEl.currentSrc || imgEl.getAttribute('src') || '';
+        if (src) openPhotoSaveMenuPopup(src, imgEl);
+      }
+    });
+
+    // Swallow the synthetic tap/click right after a completed long-press so underlying views never zoom/close/navigate
+    document.addEventListener('click', (e) => {
+      if (lastLongPressAt && (Date.now() - lastLongPressAt < 550)) {
+        if (!e.target.closest('#photoSaveMenuOverlay')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    }, true);
+  }
+
   initLanguageObserver();
   applyStaticDomLanguage();
   initTextboxAutoGrowAndKeyboardLift();
   initUniversalVoiceInputEngine();
+  initUniversalPhotoLongPressSave();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoScopeSwitcher();

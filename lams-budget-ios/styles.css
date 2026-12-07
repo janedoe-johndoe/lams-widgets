@@ -1882,6 +1882,9 @@ html.is-kb-open .ledger {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .detail-thumb-btn {
@@ -4892,6 +4895,9 @@ textarea.field-note.is-autogrow {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .soul-lightbox-img-wrap {
   width: 100%;
@@ -4908,6 +4914,9 @@ textarea.field-note.is-autogrow {
   max-height: 62dvh;
   object-fit: contain;
   display: block;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .soul-lightbox-strip {
   display: flex;
@@ -5900,6 +5909,11 @@ textarea.field-note.is-autogrow {
   color: rgba(255, 255, 255, 0.82);
   font-variant-numeric: tabular-nums;
 }
+.photo-full-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .photo-full-close {
   width: 38px;
   height: 38px;
@@ -5931,6 +5945,9 @@ textarea.field-note.is-autogrow {
   display: block;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: center center;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .photo-full-img.is-zoomed {
   transform: scale(2.15);
@@ -6692,4 +6709,116 @@ textarea.field-note.is-autogrow {
 .love-hist-del svg {
   width: 15px;
   height: 15px;
+}
+
+/* ==================== PHOTO LONG-PRESS SAVE TO LIBRARY POPUP ==================== */
+.collection-card,
+.collection-thumb img,
+.detail-strip-item img,
+.share-preview-img,
+.draft-photo-item img,
+.winner-card img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+.photo-save-overlay {
+  z-index: 260;
+}
+
+.photo-save-card {
+  max-width: 288px;
+  width: calc(100vw - 44px);
+  background: #FFFFFF;
+  color: #141416;
+  border-radius: 24px;
+  padding: 18px 16px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
+}
+
+.photo-save-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 2px 4px;
+}
+
+.photo-save-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.photo-save-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-save-meta {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+}
+
+.photo-save-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.35;
+}
+
+.photo-save-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.photo-save-action-btn {
+  width: 100%;
+  border: none;
+  border-radius: 15px;
+  padding: 13px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.photo-save-action-btn:active {
+  transform: scale(0.97);
+}
+
+.photo-save-action-btn.is-primary {
+  background: #141416;
+  color: #FFFFFF;
+}
+
+.photo-save-action-btn.is-primary svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.photo-save-action-btn.is-cancel {
+  background: #F3F3F5;
+  color: rgba(20, 20, 22, 0.72);
+  padding: 11px 14px;
 }
