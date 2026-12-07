@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V60';
+  const APP_VERSION = 'V61';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
@@ -229,6 +229,17 @@
     'Đã tự động lưu ảnh về máy': ['Đã tự động lưu ảnh về máy', 'Photo saved to device', '已自动保存照片到设备'],
     'Đã lưu ảnh về máy': ['Đã lưu ảnh về máy', 'Saved photo to device', '已保存图片'],
     'Đang chuẩn bị ảnh...': ['Đang chuẩn bị ảnh...', 'Preparing photo...', '正在准备图片...'],
+    'chọn ngày nhanh': ['chọn ngày nhanh', 'quick jump date', '快速跳至日期'],
+    'nhắc trước': ['nhắc trước', 'remind early', '提前提醒'],
+    'vẫn nhắc đúng giờ hẹn': ['vẫn nhắc đúng giờ hẹn', 'also reminds on time', '到点仍会提醒'],
+    '1 tuần': ['1 tuần', '1 week', '1周'],
+    '3 ngày': ['3 ngày', '3 days', '3天'],
+    '1 ngày': ['1 ngày', '1 day', '1天'],
+    '+ tùy chọn': ['+ tùy chọn', '+ custom', '+ 自定义'],
+    'phút': ['phút', 'min', '分钟'],
+    'giờ': ['giờ', 'hours', '小时'],
+    'tuần': ['tuần', 'weeks', '周'],
+    'Đã chuyển sang ngày kế tiếp': ['Đã chuyển sang ngày kế tiếp', 'Moved to next day', '已移至次日'],
     '→ work': ['→ công việc', '→ work', '→ 工作'],
     '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
     'add-step': ['thêm bước', 'add-step', '添加步骤'],
@@ -1683,6 +1694,8 @@
     expandedTodoId: null,
     addingLittleForId: null,
     justStarredTodoId: null,
+    todoViewDateKey: getTodayKey(),
+    lastTodoRolloverDateKey: '',
     todoFilterDoneOnly: false,
     selectedCat: 'food',
     sheetMode: null,
@@ -1742,6 +1755,11 @@
     todoFilterChipWrap: document.getElementById('todoFilterChipWrap'),
     btnClearTodoFilter: document.getElementById('btnClearTodoFilter'),
     todoList: document.getElementById('todoList'),
+    todoDateNav: document.getElementById('todoDateNav'),
+    btnTodoPrevDay: document.getElementById('btnTodoPrevDay'),
+    btnTodoDateBox: document.getElementById('btnTodoDateBox'),
+    todoDateBoxText: document.getElementById('todoDateBoxText'),
+    btnTodoNextDay: document.getElementById('btnTodoNextDay'),
     eatCount: document.getElementById('eatCount'),
     eatGrid: document.getElementById('eatGrid'),
     btnAddEat: document.getElementById('btnAddEat'),
@@ -2117,8 +2135,91 @@
     try { localStorage.setItem(LOVE_RANK_STORAGE_KEY, JSON.stringify(state.loveRankings)); } catch {}
   }
 
-  function ensureDailyTodosForToday() {
-    if (!state.dailyTemplates || state.dailyTemplates.length === 0) return false;
+  function addDaysToDateKey(dateKey, deltaDays) {
+    const parts = String(dateKey || '').split('-').map((n) => parseInt(n, 10));
+    const dt = (parts.length === 3 && !parts.some(Number.isNaN))
+      ? new Date(parts[0], parts[1] - 1, parts[2] + deltaDays)
+      : new Date(Date.now() + deltaDays * 86400000);
+    return toDateKey(dt);
+  }
+
+  function getActiveTodoViewDateKey() {
+    const dk = state.todoViewDateKey;
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(dk || '')) ? dk : getTodayKey();
+  }
+
+  function formatTodoDateBoxLabel(dateKey) {
+    const parts = String(dateKey || '').split('-');
+    if (parts.length !== 3) return dateKey || '';
+    const nowYear = String(new Date().getFullYear());
+    return parts[0] === nowYear ? `${parts[2]}.${parts[1]}` : `${parts[2]}.${parts[1]}.${parts[0].slice(-2)}`;
+  }
+
+  function rolloverUnfinishedPastTodos(forceRun = false) {
+    const todayKey = getTodayKey();
+    if (!forceRun && state.lastTodoRolloverDateKey === todayKey) return false;
+    const prevRolloverKey = state.lastTodoRolloverDateKey;
+    state.lastTodoRolloverDateKey = todayKey;
+
+    // If the user's active To-do view was sitting on the previous "today" when midnight crossed, advance view to the new today!
+    if (prevRolloverKey && prevRolloverKey !== todayKey && state.todoViewDateKey === prevRolloverKey) {
+      state.todoViewDateKey = todayKey;
+    }
+
+    if (!Array.isArray(state.todoItems) || state.todoItems.length === 0) return false;
+
+    let changed = false;
+    const removeIds = new Set();
+
+    state.todoItems.forEach((item) => {
+      if (!item || item.done) return;
+      const dk = item.dateKey || todayKey;
+      if (dk >= todayKey) return;
+
+      // Check if this is a recurring daily item that already has a spawned instance on todayKey
+      if (item.dailyId) {
+        const todayDup = state.todoItems.find(
+          (t) => t && t.id !== item.id && !removeIds.has(t.id) && t.dailyId === item.dailyId && t.dateKey === todayKey
+        );
+        if (todayDup) {
+          if (!todayDup.done) {
+            if (item.doing) todayDup.doing = true;
+            if (item.prior) todayDup.prior = true;
+            if (Array.isArray(item.littles) && item.littles.some((s) => s.done)) {
+              todayDup.littles = normalizeTodoLittles(item.littles);
+            }
+          }
+          removeIds.add(item.id);
+          changed = true;
+          return;
+        }
+      }
+
+      // Roll unfinished task forward to todayKey while preserving `doing`, `prior`, `littles`, `time`, and `scope`!
+      item.dateKey = todayKey;
+      changed = true;
+    });
+
+    if (removeIds.size > 0) {
+      state.todoItems = state.todoItems.filter((t) => !removeIds.has(t.id));
+    }
+
+    if (changed) {
+      // Re-normalize today's order so pinned (`prior` / `doing`) tasks stay cleanly on top
+      const todayAll = state.todoItems.filter((t) => (t.dateKey || todayKey) === todayKey);
+      const pinned = todayAll.filter((t) => !t.done && (t.doing || t.prior)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const normal = todayAll.filter((t) => !t.done && !t.doing && !t.prior).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const done = todayAll.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      [...pinned, ...normal, ...done].forEach((it, idx) => { it.order = idx; });
+      saveTodoItems();
+    }
+
+    return changed;
+  }
+
+  function ensureDailyTodosForToday(forceRollover = false) {
+    const rolled = rolloverUnfinishedPastTodos(forceRollover);
+    if (!state.dailyTemplates || state.dailyTemplates.length === 0) return rolled;
     const todayKey = getTodayKey();
     let changed = false;
 
@@ -2154,7 +2255,7 @@
     });
 
     if (changed) saveTodoItems();
-    return changed;
+    return rolled || changed;
   }
 
   function keepFavoritesPinnedTop(kind) {
@@ -2884,32 +2985,36 @@
   let todoScopeSwitchTimer = null;
   let todoScopeLabelTimer = null;
 
-  function getTodayTodos(scopeFilter = state.todoScope) {
-    const today = getTodayKey();
-    const list = state.todoItems.filter((t) => t.dateKey === today && matchesTodoScope(t, scopeFilter));
+  function getTodosForDate(dateKey = getActiveTodoViewDateKey(), scopeFilter = state.todoScope) {
+    const dk = dateKey || getTodayKey();
+    const list = state.todoItems.filter((t) => (t.dateKey || getTodayKey()) === dk && matchesTodoScope(t, scopeFilter));
     const pinned = list.filter((t) => !t.done && (t.doing || t.prior)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const normal = list.filter((t) => !t.done && !t.doing && !t.prior).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const done = list.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     return [...pinned, ...normal, ...done];
   }
 
-  function normalizeTodayOrder(orderedIds) {
-    const today = getTodayKey();
-    const allToday = getTodayTodos('all');
+  function getTodayTodos(scopeFilter = state.todoScope) {
+    return getTodosForDate(getActiveTodoViewDateKey(), scopeFilter);
+  }
+
+  function normalizeTodayOrder(orderedIds, dateKey = getActiveTodoViewDateKey()) {
+    const targetDay = dateKey || getTodayKey();
+    const allForDay = getTodosForDate(targetDay, 'all');
     const subsetSet = new Set(orderedIds);
     const targetSlots = [];
-    allToday.forEach((it, idx) => {
+    allForDay.forEach((it, idx) => {
       if (subsetSet.has(it.id)) targetSlots.push(idx);
     });
     const orderMap = new Map();
-    allToday.forEach((it, idx) => orderMap.set(it.id, idx));
+    allForDay.forEach((it, idx) => orderMap.set(it.id, idx));
     orderedIds.forEach((id, i) => {
       if (i < targetSlots.length) orderMap.set(id, targetSlots[i]);
     });
 
     let dailyChanged = false;
     state.todoItems.forEach((item) => {
-      if (item.dateKey === today && orderMap.has(item.id)) {
+      if ((item.dateKey || getTodayKey()) === targetDay && orderMap.has(item.id)) {
         item.order = orderMap.get(item.id);
         if (item.dailyId) {
           const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
@@ -2922,6 +3027,46 @@
     });
     saveTodoItems();
     if (dailyChanged) saveDailyTemplates();
+  }
+
+  function renderTodoDateNav() {
+    if (!els.btnTodoDateBox || !els.todoDateBoxText) return;
+    const viewKey = getActiveTodoViewDateKey();
+    const todayKey = getTodayKey();
+    els.todoDateBoxText.textContent = formatTodoDateBoxLabel(viewKey);
+    els.btnTodoDateBox.classList.toggle('is-other-day', viewKey !== todayKey);
+  }
+
+  function setTodoViewDate(nextDateKey, animate = true) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(nextDateKey || ''))) return;
+    const prevKey = getActiveTodoViewDateKey();
+    const changed = prevKey !== nextDateKey;
+    state.todoViewDateKey = nextDateKey;
+    state.expandedTodoId = null;
+    state.addingLittleForId = null;
+    state.todoOverviewBucket = null;
+    renderTodoDateNav();
+
+    const stageEl = els.todoStage || els.todoList;
+    if (!changed || !animate || !stageEl) {
+      renderTodos();
+      return;
+    }
+
+    clearTimeout(todoScopeSwitchTimer);
+    stageEl.classList.add('is-scope-switching');
+    todoScopeSwitchTimer = setTimeout(() => {
+      renderTodos();
+      if (els.todoList) els.todoList.scrollTop = 0;
+      requestAnimationFrame(() => {
+        stageEl.classList.remove('is-scope-switching');
+      });
+    }, 115);
+  }
+
+  function shiftTodoViewDate(deltaDays) {
+    const nextKey = addDaysToDateKey(getActiveTodoViewDateKey(), deltaDays);
+    setTodoViewDate(nextKey, true);
   }
 
   function renderTodoScopeButton(animateLabel = false) {
@@ -3377,6 +3522,7 @@
   function renderTodos(focusLittleId = null) {
     ensureDailyTodosForToday();
     renderTodoScopeButton(false);
+    renderTodoDateNav();
 
     const poppingStarId = state.justStarredTodoId;
     state.justStarredTodoId = null;
@@ -3734,8 +3880,9 @@
           showToast(nextScope === 'work' ? 'Đã chuyển sang work' : 'Đã chuyển sang personal');
         } else if (opt === 'tomorrow') {
           const todayKey = getTodayKey();
-          const tomorrowKey = getTomorrowKey();
-          if (item.dailyId) {
+          const baseKey = item.dateKey || getActiveTodoViewDateKey();
+          const nextDayKey = addDaysToDateKey(baseKey, 1);
+          if (item.dailyId && baseKey === todayKey) {
             const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
             if (tpl) {
               tpl.skipDateKey = todayKey;
@@ -3743,7 +3890,7 @@
             }
             state.todoItems = state.todoItems.filter((t) => t.id !== id);
           } else {
-            item.dateKey = tomorrowKey;
+            item.dateKey = nextDayKey;
             item.doing = false;
             item.done = false;
             item.completedAt = null;
@@ -3752,7 +3899,7 @@
           state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
-          showToast('Đã chuyển sang ngày mai');
+          showToast(baseKey === todayKey ? 'Đã chuyển sang ngày mai' : 'Đã chuyển sang ngày kế tiếp');
         } else if (opt === 'delete') {
           if (item.dailyId) {
             state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== item.dailyId);
@@ -4563,7 +4710,7 @@
 
     const activeId = CARDS[state.activeCard].id;
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
-    if (mode === 'add-todo' || mode === 'edit-todo' || (mode === 'menu' && activeId === 'todo')) {
+    if (mode === 'add-todo' || mode === 'edit-todo' || mode === 'pick-todo-date' || (mode === 'menu' && activeId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
     } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || (mode === 'menu' && activeId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
@@ -4687,6 +4834,8 @@
       renderThinkFormSheet(payload);
     } else if (mode === 'garden-form') {
       renderGardenFormSheet(payload);
+    } else if (mode === 'pick-todo-date') {
+      renderTodoDatePickerSheet();
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -5527,6 +5676,7 @@
         littles: normalizeTodoLittles(item?.littles)
       }));
       saveTodoItems();
+      state.lastTodoRolloverDateKey = '';
     }
 
     if (Array.isArray(data.dailyTemplates)) {
@@ -5938,7 +6088,7 @@
         dateKey: targetDateKey, completedAt: null, order: 0
       };
       insertNewNormalTodoItem(createdItem, targetDateKey);
-      if (targetDateKey === getTodayKey()) state.todoFilterDoneOnly = false;
+      if (targetDateKey === getActiveTodoViewDateKey()) state.todoFilterDoneOnly = false;
       saveTodoItems();
       closeSheet();
       renderTodos();
@@ -5953,6 +6103,98 @@
     todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
+  }
+
+  function renderTodoDatePickerSheet() {
+    const todayKey = getTodayKey();
+    const selectedKey = getActiveTodoViewDateKey();
+    const selParts = selectedKey.split('-').map((n) => parseInt(n, 10));
+    let viewYear = selParts.length === 3 && !Number.isNaN(selParts[0]) ? selParts[0] : new Date().getFullYear();
+    let viewMonth = selParts.length === 3 && !Number.isNaN(selParts[1]) ? (selParts[1] - 1) : new Date().getMonth();
+
+    function drawPicker() {
+      const dayCounts = new Map();
+      state.todoItems.forEach((t) => {
+        if (!matchesTodoScope(t, state.todoScope)) return;
+        const dk = t.dateKey || todayKey;
+        dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
+      });
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const leadBlanks = (firstDay.getDay() + 6) % 7;
+
+      const cells = [];
+      for (let b = 0; b < leadBlanks; b++) {
+        cells.push(`<div class="plan-day-cell is-empty"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
+        const isToday = dk === todayKey;
+        const isSel = dk === selectedKey;
+        const hasItems = (dayCounts.get(dk) || 0) > 0;
+        cells.push(`
+          <button type="button" class="plan-day-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''} ${hasItems ? 'has-items' : ''}" data-dp-day="${dk}">
+            <span>${d}</span>
+            <span class="plan-day-dot"></span>
+          </button>
+        `);
+      }
+
+      els.sheetBody.innerHTML = `
+        <div class="todo-dp-wrap">
+          <div class="todo-dp-top-bar">
+            <button type="button" id="todoDpPrevM" class="plan-nav-btn" aria-label="Tháng trước">‹</button>
+            <span class="todo-dp-month-label">Tháng ${viewMonth + 1} · ${viewYear}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" id="todoDpToday" class="todo-dp-today-btn ${selectedKey === todayKey ? 'is-on-today' : ''}">hôm nay</button>
+              <button type="button" id="todoDpNextM" class="plan-nav-btn" aria-label="Tháng sau">›</button>
+            </div>
+          </div>
+          <div>
+            <div class="plan-weekdays">
+              ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="plan-weekday">${w}</div>`).join('')}
+            </div>
+            <div class="plan-days-grid">${cells.join('')}</div>
+          </div>
+          <div class="todo-dp-jump-row">
+            <span>chọn ngày nhanh</span>
+            <input id="todoDpNativeInput" class="todo-dp-jump-input" type="date" value="${escapeHtml(selectedKey)}" />
+          </div>
+        </div>
+      `;
+
+      document.getElementById('todoDpPrevM')?.addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        drawPicker();
+      });
+      document.getElementById('todoDpNextM')?.addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        drawPicker();
+      });
+      document.getElementById('todoDpToday')?.addEventListener('click', () => {
+        closeSheet();
+        setTodoViewDate(todayKey, true);
+      });
+      els.sheetBody.querySelectorAll('[data-dp-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.dpDay;
+          closeSheet();
+          if (picked) setTodoViewDate(picked, true);
+        });
+      });
+      document.getElementById('todoDpNativeInput')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+          closeSheet();
+          setTodoViewDate(val, true);
+        }
+      });
+    }
+
+    drawPicker();
   }
 
   function bindEditTodoSheetEvents(editingItem, initialScope = 'personal') {
@@ -6001,6 +6243,98 @@
     todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
+  }
+
+  function renderTodoDatePickerSheet() {
+    const todayKey = getTodayKey();
+    const selectedKey = getActiveTodoViewDateKey();
+    const selParts = selectedKey.split('-').map((n) => parseInt(n, 10));
+    let viewYear = selParts.length === 3 && !Number.isNaN(selParts[0]) ? selParts[0] : new Date().getFullYear();
+    let viewMonth = selParts.length === 3 && !Number.isNaN(selParts[1]) ? (selParts[1] - 1) : new Date().getMonth();
+
+    function drawPicker() {
+      const dayCounts = new Map();
+      state.todoItems.forEach((t) => {
+        if (!matchesTodoScope(t, state.todoScope)) return;
+        const dk = t.dateKey || todayKey;
+        dayCounts.set(dk, (dayCounts.get(dk) || 0) + 1);
+      });
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const leadBlanks = (firstDay.getDay() + 6) % 7;
+
+      const cells = [];
+      for (let b = 0; b < leadBlanks; b++) {
+        cells.push(`<div class="plan-day-cell is-empty"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
+        const isToday = dk === todayKey;
+        const isSel = dk === selectedKey;
+        const hasItems = (dayCounts.get(dk) || 0) > 0;
+        cells.push(`
+          <button type="button" class="plan-day-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''} ${hasItems ? 'has-items' : ''}" data-dp-day="${dk}">
+            <span>${d}</span>
+            <span class="plan-day-dot"></span>
+          </button>
+        `);
+      }
+
+      els.sheetBody.innerHTML = `
+        <div class="todo-dp-wrap">
+          <div class="todo-dp-top-bar">
+            <button type="button" id="todoDpPrevM" class="plan-nav-btn" aria-label="Tháng trước">‹</button>
+            <span class="todo-dp-month-label">Tháng ${viewMonth + 1} · ${viewYear}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" id="todoDpToday" class="todo-dp-today-btn ${selectedKey === todayKey ? 'is-on-today' : ''}">hôm nay</button>
+              <button type="button" id="todoDpNextM" class="plan-nav-btn" aria-label="Tháng sau">›</button>
+            </div>
+          </div>
+          <div>
+            <div class="plan-weekdays">
+              ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="plan-weekday">${w}</div>`).join('')}
+            </div>
+            <div class="plan-days-grid">${cells.join('')}</div>
+          </div>
+          <div class="todo-dp-jump-row">
+            <span>chọn ngày nhanh</span>
+            <input id="todoDpNativeInput" class="todo-dp-jump-input" type="date" value="${escapeHtml(selectedKey)}" />
+          </div>
+        </div>
+      `;
+
+      document.getElementById('todoDpPrevM')?.addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        drawPicker();
+      });
+      document.getElementById('todoDpNextM')?.addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        drawPicker();
+      });
+      document.getElementById('todoDpToday')?.addEventListener('click', () => {
+        closeSheet();
+        setTodoViewDate(todayKey, true);
+      });
+      els.sheetBody.querySelectorAll('[data-dp-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.dpDay;
+          closeSheet();
+          if (picked) setTodoViewDate(picked, true);
+        });
+      });
+      document.getElementById('todoDpNativeInput')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+          closeSheet();
+          setTodoViewDate(val, true);
+        }
+      });
+    }
+
+    drawPicker();
   }
 
   /* ==================== CARD MENUS ==================== */
@@ -11974,7 +12308,32 @@
     };
   }
 
-  function computeNextGardenTrigger(rem, fromMs = Date.now()) {
+  const GARDEN_PRESET_ADVANCE_MINS = [10080, 4320, 1440]; // 1 tuần, 3 ngày, 1 ngày
+
+  function normalizeGardenAdvanceOffsets(raw) {
+    if (!Array.isArray(raw)) return [];
+    const set = new Set();
+    raw.forEach((v) => {
+      const n = parseInt(v, 10);
+      if (!Number.isNaN(n) && n > 0 && n <= 525600) {
+        set.add(n);
+      }
+    });
+    return Array.from(set).sort((a, b) => b - a);
+  }
+
+  function formatAdvanceOffsetLabel(mins) {
+    const m = Math.max(1, parseInt(mins, 10) || 0);
+    if (m === 10080) return tr('1 tuần');
+    if (m === 4320) return tr('3 ngày');
+    if (m === 1440) return tr('1 ngày');
+    if (m % 10080 === 0) return `${m / 10080} ${tr('tuần')}`;
+    if (m % 1440 === 0) return `${m / 1440} ${tr('ngày')}`;
+    if (m % 60 === 0) return `${m / 60} ${tr('giờ')}`;
+    return `${m} ${tr('phút')}`;
+  }
+
+  function computeSingleMainGardenOccurrence(rem, fromMs = Date.now()) {
     if (!rem || rem.enabled === false) return null;
     const { h, min } = parseTimeParts(rem.time);
     const repeat = rem.repeat || 'daily';
@@ -12055,7 +12414,7 @@
     if (repeat === 'yearly') {
       const ym = Math.max(1, Math.min(12, parseInt(rem.yearMonth, 10) || (base.getMonth() + 1)));
       const yd = Math.max(1, Math.min(31, parseInt(rem.yearDay, 10) || base.getDate()));
-      for (let yOff = 0; yOff <= 2; yOff++) {
+      for (let yOff = 0; yOff <= 3; yOff++) {
         const y = base.getFullYear() + yOff;
         const maxDay = new Date(y, ym, 0).getDate();
         const cand = new Date(y, ym - 1, Math.min(yd, maxDay), h, min, 0, 0);
@@ -12065,6 +12424,46 @@
     }
 
     return null;
+  }
+
+  function computeNextGardenTriggerInfo(rem, fromMs = Date.now()) {
+    if (!rem || rem.enabled === false) return null;
+    const adv = normalizeGardenAdvanceOffsets(rem.advanceOffsets);
+    if (adv.length === 0) {
+      const mainAt = computeSingleMainGardenOccurrence(rem, fromMs);
+      return mainAt ? { triggerAt: mainAt, offsetMin: 0, eventAt: mainAt } : null;
+    }
+
+    // Collect the next few main event occurrences > fromMs and evaluate both advance offsets & main time (0)
+    const mainOccurrences = [];
+    let cursor = fromMs;
+    const maxLookahead = rem.repeat === 'once' ? 1 : 4;
+    for (let i = 0; i < maxLookahead; i++) {
+      const nextMain = computeSingleMainGardenOccurrence(rem, cursor);
+      if (!nextMain) break;
+      mainOccurrences.push(nextMain);
+      cursor = nextMain + 1000;
+    }
+    if (mainOccurrences.length === 0) return null;
+
+    const allOffsets = [...adv, 0];
+    let best = null;
+    mainOccurrences.forEach((evMs) => {
+      allOffsets.forEach((offMin) => {
+        const trig = evMs - offMin * 60000;
+        if (trig > fromMs) {
+          if (!best || trig < best.triggerAt || (trig === best.triggerAt && offMin < best.offsetMin)) {
+            best = { triggerAt: trig, offsetMin: offMin, eventAt: evMs };
+          }
+        }
+      });
+    });
+    return best;
+  }
+
+  function computeNextGardenTrigger(rem, fromMs = Date.now()) {
+    const info = computeNextGardenTriggerInfo(rem, fromMs);
+    return info ? info.triggerAt : null;
   }
 
   function normalizeGardenItems(list) {
@@ -12088,13 +12487,17 @@
           monthDay: Math.max(1, Math.min(31, parseInt(x.monthDay, 10) || 1)),
           yearMonth: Math.max(1, Math.min(12, parseInt(x.yearMonth, 10) || 1)),
           yearDay: Math.max(1, Math.min(31, parseInt(x.yearDay, 10) || 1)),
+          advanceOffsets: normalizeGardenAdvanceOffsets(x.advanceOffsets),
           enabled: x.enabled !== false,
           lastFiredAt: x.lastFiredAt || null,
           nextTriggerAt: typeof x.nextTriggerAt === 'number' ? x.nextTriggerAt : null,
+          nextTriggerOffsetMin: typeof x.nextTriggerOffsetMin === 'number' ? x.nextTriggerOffsetMin : 0,
           createdAt: x.createdAt || new Date().toISOString()
         };
         if (clean.enabled && (!clean.nextTriggerAt || Number.isNaN(clean.nextTriggerAt))) {
-          clean.nextTriggerAt = computeNextGardenTrigger(clean, now);
+          const info = computeNextGardenTriggerInfo(clean, now);
+          clean.nextTriggerAt = info ? info.triggerAt : null;
+          clean.nextTriggerOffsetMin = info ? info.offsetMin : 0;
         }
         return clean;
       });
@@ -12145,11 +12548,14 @@
     }
   }
 
-  async function fireGardenPhoneNotification(rem, isTest = false) {
+  async function fireGardenPhoneNotification(rem, isTest = false, advanceOffsetMin = 0) {
     const title = getCardLabel('garden') || 'little reminder';
+    const advPrefix = (!isTest && advanceOffsetMin > 0)
+      ? `[Nhắc trước ${formatAdvanceOffsetLabel(advanceOffsetMin)}] `
+      : '';
     const body = isTest
       ? tr('Hít thở thật sâu nhé — lời nhắc đã hoạt động!')
-      : rem.text;
+      : `${advPrefix}${rem.text}`;
     const perm = getNotifPermissionState();
     if (perm === 'granted') {
       const opts = {
@@ -12188,18 +12594,27 @@
     items.forEach((rem) => {
       if (!rem.enabled) return;
       if (!rem.nextTriggerAt) {
-        rem.nextTriggerAt = computeNextGardenTrigger(rem, now);
+        const info = computeNextGardenTriggerInfo(rem, now);
+        rem.nextTriggerAt = info ? info.triggerAt : null;
+        rem.nextTriggerOffsetMin = info ? info.offsetMin : 0;
         changed = true;
         return;
       }
       if (rem.nextTriggerAt <= now) {
-        fireGardenPhoneNotification(rem, false);
+        const firedOffsetMin = typeof rem.nextTriggerOffsetMin === 'number' ? rem.nextTriggerOffsetMin : 0;
+        fireGardenPhoneNotification(rem, false, firedOffsetMin);
         rem.lastFiredAt = new Date(now).toISOString();
-        if (rem.repeat === 'once') {
+
+        // Only turn off a 'once' reminder AFTER its actual scheduled time (offsetMin === 0) has fired;
+        // if an advance reminder (offsetMin > 0) just fired, keep it enabled so the upcoming stages & main event still fire!
+        const nextInfo = computeNextGardenTriggerInfo(rem, Math.max(now, rem.nextTriggerAt) + 1000);
+        if (rem.repeat === 'once' && (firedOffsetMin === 0 || !nextInfo)) {
           rem.enabled = false;
           rem.nextTriggerAt = null;
+          rem.nextTriggerOffsetMin = 0;
         } else {
-          rem.nextTriggerAt = computeNextGardenTrigger(rem, now + 1000);
+          rem.nextTriggerAt = nextInfo ? nextInfo.triggerAt : null;
+          rem.nextTriggerOffsetMin = nextInfo ? nextInfo.offsetMin : 0;
         }
         changed = true;
       }
@@ -12215,6 +12630,10 @@
     clearInterval(gardenSchedulerTimer);
     checkDueGardenReminders();
     gardenSchedulerTimer = setInterval(() => {
+      if (state.lastTodoRolloverDateKey !== getTodayKey()) {
+        if (ensureDailyTodosForToday()) renderTodos();
+        else renderTodoDateNav();
+      }
       checkDueGardenReminders();
       checkSoulWateringReminder();
     }, 15000);
@@ -12258,14 +12677,18 @@
 
   function formatGardenNextLabel(rem) {
     if (!rem.enabled) return 'tạm tắt';
-    const ts = rem.nextTriggerAt || computeNextGardenTrigger(rem, Date.now());
+    const info = rem.nextTriggerAt
+      ? { triggerAt: rem.nextTriggerAt, offsetMin: rem.nextTriggerOffsetMin || 0 }
+      : computeNextGardenTriggerInfo(rem, Date.now());
+    const ts = info ? info.triggerAt : null;
     if (!ts) return 'đã qua';
     const dt = new Date(ts);
     const dk = toDateKey(dt);
     const timeStr = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
-    if (dk === getTodayKey()) return `tiếp: ${tr('hôm nay')} ${timeStr}`;
-    if (dk === getTomorrowKey()) return `tiếp: ${tr('ngày mai')} ${timeStr}`;
-    return `tiếp: ${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)} ${timeStr}`;
+    const advNote = (info && info.offsetMin > 0) ? ` (trước ${formatAdvanceOffsetLabel(info.offsetMin)})` : '';
+    if (dk === getTodayKey()) return `tiếp: ${tr('hôm nay')} ${timeStr}${advNote}`;
+    if (dk === getTomorrowKey()) return `tiếp: ${tr('ngày mai')} ${timeStr}${advNote}`;
+    return `tiếp: ${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)} ${timeStr}${advNote}`;
   }
 
   function updateGardenNotifBanner() {
@@ -12305,6 +12728,10 @@
     const isExp = expandedId === rem.id;
     const schedLabel = formatGardenScheduleSummary(rem);
     const nextLabel = formatGardenNextLabel(rem);
+    const advList = normalizeGardenAdvanceOffsets(rem.advanceOffsets);
+    const advSummary = advList.length > 0
+      ? `<span class="garden-adv-tag">trước: ${escapeHtml(advList.map(formatAdvanceOffsetLabel).join(', '))}</span>`
+      : '';
     return `
       <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}">
         <div class="garden-card-top">
@@ -12312,6 +12739,7 @@
             <div class="garden-text">${escapeHtml(rem.text)}</div>
             <div class="garden-meta">
               <span class="garden-badge is-rep-${rep}">${escapeHtml(schedLabel)}</span>
+              ${advSummary}
               <span>${escapeHtml(nextLabel)}</span>
             </div>
           </div>
@@ -12359,10 +12787,17 @@
         const rem = state.gardenItems.find((x) => x.id === btn.dataset.gardenToggle);
         if (!rem) return;
         rem.enabled = !rem.enabled;
-        rem.nextTriggerAt = rem.enabled ? computeNextGardenTrigger(rem, Date.now()) : null;
-        if (rem.enabled && rem.repeat === 'once' && !rem.nextTriggerAt) {
-          rem.date = getTomorrowKey();
-          rem.nextTriggerAt = computeNextGardenTrigger(rem, Date.now());
+        if (rem.enabled) {
+          let info = computeNextGardenTriggerInfo(rem, Date.now());
+          if (rem.repeat === 'once' && !info) {
+            rem.date = getTomorrowKey();
+            info = computeNextGardenTriggerInfo(rem, Date.now());
+          }
+          rem.nextTriggerAt = info ? info.triggerAt : null;
+          rem.nextTriggerOffsetMin = info ? info.offsetMin : 0;
+        } else {
+          rem.nextTriggerAt = null;
+          rem.nextTriggerOffsetMin = 0;
         }
         saveGardenItems();
         refresh();
@@ -12652,8 +13087,12 @@
       weekdays: Array.isArray(existing?.weekdays) && existing.weekdays.length > 0 ? [...existing.weekdays] : [1, 2, 3, 4, 5],
       monthDay: existing?.monthDay || now.getDate(),
       yearMonth: existing?.yearMonth || (now.getMonth() + 1),
-      yearDay: existing?.yearDay || now.getDate()
+      yearDay: existing?.yearDay || now.getDate(),
+      advanceOffsets: normalizeGardenAdvanceOffsets(existing?.advanceOffsets)
     };
+    let isCustomAdvOpen = false;
+    let customAdvVal = 2;
+    let customAdvUnit = 'day';
 
     const repeatModes = [
       { id: 'once', label: '1 lần' },
@@ -12738,10 +13177,38 @@
         `;
       }
 
+      const customExtras = draft.advanceOffsets.filter((m) => !GARDEN_PRESET_ADVANCE_MINS.includes(m));
       html += `
         <div class="garden-field-row">
           <span>giờ nhắc</span>
           <input id="gdTimeInput" type="time" value="${escapeHtml(draft.time)}" />
+        </div>
+        <div class="garden-advance-box">
+          <div class="garden-advance-head">
+            <span>nhắc trước</span>
+            <span class="garden-advance-sub">vẫn nhắc đúng giờ hẹn</span>
+          </div>
+          <div class="garden-adv-pills">
+            ${GARDEN_PRESET_ADVANCE_MINS.map((mins) => `
+              <button type="button" class="garden-adv-pill ${draft.advanceOffsets.includes(mins) ? 'is-selected' : ''}" data-gd-adv="${mins}">${escapeHtml(formatAdvanceOffsetLabel(mins))}</button>
+            `).join('')}
+            ${customExtras.map((mins) => `
+              <button type="button" class="garden-adv-pill is-selected" data-gd-adv="${mins}">${escapeHtml(formatAdvanceOffsetLabel(mins))} ×</button>
+            `).join('')}
+            <button type="button" id="gdAdvCustomToggle" class="garden-adv-pill is-custom-toggle ${isCustomAdvOpen ? 'is-open' : ''}">+ tùy chọn</button>
+          </div>
+          ${isCustomAdvOpen ? `
+            <div class="garden-adv-custom-row">
+              <input id="gdAdvCustomVal" class="garden-adv-num-input" data-no-voice-mic="1" type="number" min="1" max="365" value="${customAdvVal}" />
+              <select id="gdAdvCustomUnit" class="garden-adv-unit-sel">
+                <option value="min" ${customAdvUnit === 'min' ? 'selected' : ''}>phút</option>
+                <option value="hour" ${customAdvUnit === 'hour' ? 'selected' : ''}>giờ</option>
+                <option value="day" ${customAdvUnit === 'day' ? 'selected' : ''}>ngày</option>
+                <option value="week" ${customAdvUnit === 'week' ? 'selected' : ''}>tuần</option>
+              </select>
+              <button type="button" id="gdAdvCustomAdd" class="garden-adv-add-btn">thêm</button>
+            </div>
+          ` : ''}
         </div>
       `;
 
@@ -12754,6 +13221,42 @@
       document.getElementById('gdYearMonthSel')?.addEventListener('change', (e) => { draft.yearMonth = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdYearDaySel')?.addEventListener('change', (e) => { draft.yearDay = parseInt(e.target.value, 10) || 1; });
       document.getElementById('gdTimeInput')?.addEventListener('change', (e) => { draft.time = e.target.value || '09:00'; });
+
+      wrap.querySelectorAll('[data-gd-adv]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = parseInt(btn.dataset.gdAdv, 10);
+          if (Number.isNaN(mins) || mins <= 0) return;
+          if (draft.advanceOffsets.includes(mins)) {
+            draft.advanceOffsets = draft.advanceOffsets.filter((m) => m !== mins);
+          } else {
+            draft.advanceOffsets = normalizeGardenAdvanceOffsets([...draft.advanceOffsets, mins]);
+          }
+          renderDynamicFields();
+        });
+      });
+
+      document.getElementById('gdAdvCustomToggle')?.addEventListener('click', () => {
+        isCustomAdvOpen = !isCustomAdvOpen;
+        renderDynamicFields();
+      });
+
+      const commitCustomAdv = () => {
+        const valEl = document.getElementById('gdAdvCustomVal');
+        const unitEl = document.getElementById('gdAdvCustomUnit');
+        const n = Math.max(1, Math.min(365, parseInt(valEl?.value, 10) || 1));
+        const u = unitEl?.value || 'day';
+        customAdvVal = n;
+        customAdvUnit = u;
+        const mult = u === 'week' ? 10080 : (u === 'day' ? 1440 : (u === 'hour' ? 60 : 1));
+        const mins = n * mult;
+        draft.advanceOffsets = normalizeGardenAdvanceOffsets([...draft.advanceOffsets, mins]);
+        isCustomAdvOpen = false;
+        renderDynamicFields();
+      };
+      document.getElementById('gdAdvCustomAdd')?.addEventListener('click', commitCustomAdv);
+      document.getElementById('gdAdvCustomVal')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commitCustomAdv(); }
+      });
 
       wrap.querySelectorAll('[data-gd-single-wd]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -12824,8 +13327,11 @@
         existing.monthDay = draft.monthDay;
         existing.yearMonth = draft.yearMonth;
         existing.yearDay = draft.yearDay;
+        existing.advanceOffsets = normalizeGardenAdvanceOffsets(draft.advanceOffsets);
         existing.enabled = true;
-        existing.nextTriggerAt = computeNextGardenTrigger(existing, Date.now());
+        const info = computeNextGardenTriggerInfo(existing, Date.now());
+        existing.nextTriggerAt = info ? info.triggerAt : null;
+        existing.nextTriggerOffsetMin = info ? info.offsetMin : 0;
       } else {
         const created = {
           id: `gd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -12840,12 +13346,16 @@
           monthDay: draft.monthDay,
           yearMonth: draft.yearMonth,
           yearDay: draft.yearDay,
+          advanceOffsets: normalizeGardenAdvanceOffsets(draft.advanceOffsets),
           enabled: true,
           lastFiredAt: null,
           nextTriggerAt: null,
+          nextTriggerOffsetMin: 0,
           createdAt: new Date().toISOString()
         };
-        created.nextTriggerAt = computeNextGardenTrigger(created, Date.now());
+        const info = computeNextGardenTriggerInfo(created, Date.now());
+        created.nextTriggerAt = info ? info.triggerAt : null;
+        created.nextTriggerOffsetMin = info ? info.offsetMin : 0;
         state.gardenItems.unshift(created);
       }
 
@@ -12948,7 +13458,10 @@
   els.btnMinus.addEventListener('click', () => openSheet('expense'));
   if (els.btnBudgetUndo) els.btnBudgetUndo.addEventListener('click', undoBudget);
   if (els.btnBudgetRedo) els.btnBudgetRedo.addEventListener('click', redoBudget);
-  els.btnAddTodo.addEventListener('click', () => openSheet('add-todo'));
+  els.btnAddTodo.addEventListener('click', () => openSheet('add-todo', { dateKey: getActiveTodoViewDateKey() }));
+  if (els.btnTodoPrevDay) els.btnTodoPrevDay.addEventListener('click', () => shiftTodoViewDate(-1));
+  if (els.btnTodoNextDay) els.btnTodoNextDay.addEventListener('click', () => shiftTodoViewDate(1));
+  if (els.btnTodoDateBox) els.btnTodoDateBox.addEventListener('click', () => openSheet('pick-todo-date'));
   els.btnAddEat.addEventListener('click', () => openSheet('place-eat', null));
   els.btnAddDrink.addEventListener('click', () => openSheet('place-drink', null));
   els.btnAddWatch.addEventListener('click', () => openSheet('place-watch', null));
@@ -13564,6 +14077,7 @@
     }
   });
   window.addEventListener('focus', () => {
+    if (ensureDailyTodosForToday()) renderTodos();
     checkDueGardenReminders();
     checkSoulWateringReminder();
   });
@@ -13624,7 +14138,7 @@
   }
 
   function shouldAttachVoiceMic(el) {
-    if (!el || !el.tagName || el.dataset.voiceEnhanced === '1') return false;
+    if (!el || !el.tagName || el.dataset.voiceEnhanced === '1' || el.dataset.noVoiceMic === '1') return false;
     if (el.tagName === 'TEXTAREA') return true;
     if (el.tagName === 'INPUT') {
       const t = (el.type || 'text').toLowerCase();

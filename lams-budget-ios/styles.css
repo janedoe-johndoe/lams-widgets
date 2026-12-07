@@ -1009,11 +1009,137 @@ body.no-bg-transition .bg-layer {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 18px 22px 48px;
+  padding: 18px 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   scrollbar-width: none;
+}
+
+/* Bottom Date + Month Switcher Bar on To-do Card */
+.todo-date-nav {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 20px 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.todo-date-arrow {
+  width: 32px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(112, 92, 38, 0.13);
+  background: #FFFDF4;
+  box-shadow: 0 3px 9px rgba(112, 92, 38, 0.055), inset 0 1px 0 #FFFFFF;
+  color: rgba(41, 35, 22, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.13s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.todo-date-arrow:active {
+  transform: scale(0.91);
+  background: #F4ECD0;
+  color: var(--ink-todo);
+}
+.todo-date-arrow svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todo-date-box {
+  min-width: 92px;
+  height: 30px;
+  padding: 0 15px;
+  border-radius: 11px;
+  border: 1px solid rgba(112, 92, 38, 0.15);
+  background: #FFFDF4;
+  box-shadow: 0 3px 10px rgba(112, 92, 38, 0.06), inset 0 1px 0 #FFFFFF;
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.todo-date-box:active {
+  transform: scale(0.94);
+}
+.todo-date-box.is-other-day {
+  background: #292316;
+  border-color: #292316;
+  color: #FBF6E2;
+  box-shadow: 0 4px 12px rgba(41, 35, 22, 0.16);
+}
+
+.todo-dp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.todo-dp-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.todo-dp-month-label {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-todo);
+}
+.todo-dp-today-btn {
+  border: 1px solid rgba(112, 92, 38, 0.18);
+  border-radius: 999px;
+  background: #F4ECD0;
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.todo-dp-today-btn:active {
+  transform: scale(0.94);
+}
+.todo-dp-today-btn.is-on-today {
+  opacity: 0.5;
+}
+.todo-dp-jump-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 14px;
+  background: #F4EFE0;
+  padding: 9px 13px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(41, 35, 22, 0.75);
+}
+.todo-dp-jump-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-todo);
+  text-align: right;
 }
 .todo-list::-webkit-scrollbar { display: none; }
 
@@ -5664,6 +5790,123 @@ textarea.field-note.is-autogrow {
   background: var(--accent-garden);
   color: #FFFFFF;
   border-color: var(--accent-garden);
+}
+
+/* Advance Reminder Options ('nhắc trước') in little reminder */
+.garden-advance-box {
+  border-radius: 14px;
+  background: var(--chip-garden);
+  padding: 10px 12px 11px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+.garden-advance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-garden);
+}
+.garden-advance-sub {
+  font-size: 10px;
+  color: var(--muted-garden);
+}
+.garden-adv-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.garden-adv-pill {
+  border: 1px solid rgba(24, 43, 39, 0.13);
+  border-radius: 10px;
+  padding: 6.5px 10px;
+  background: #FFFFFF;
+  color: var(--ink-garden);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.garden-adv-pill:active {
+  transform: scale(0.95);
+}
+.garden-adv-pill.is-selected {
+  background: var(--accent-garden);
+  border-color: var(--accent-garden);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+.garden-adv-pill.is-custom-toggle {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.65);
+}
+.garden-adv-pill.is-custom-toggle.is-open {
+  border-style: solid;
+  border-color: var(--ink-garden);
+  background: #FFFFFF;
+}
+.garden-adv-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.garden-adv-num-input {
+  width: 64px;
+  border: 1px solid rgba(24, 43, 39, 0.14);
+  outline: none;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--ink-garden);
+  padding: 7px 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.garden-adv-unit-sel {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(24, 43, 39, 0.14);
+  outline: none;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--ink-garden);
+  padding: 7px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.garden-adv-add-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink-garden);
+  color: #EAF3F0;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.garden-adv-add-btn:active {
+  transform: scale(0.95);
+}
+.garden-adv-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(45, 133, 114, 0.12);
+  color: #1B6353;
+  font-weight: 700;
+  font-size: 9.5px;
 }
 
 /* ==================== SOUL CARE GUIDE CARD & PENCIL SPOTLIGHT WALKTHROUGH ==================== */
