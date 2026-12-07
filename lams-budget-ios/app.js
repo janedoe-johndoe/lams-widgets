@@ -1,9 +1,11 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V57';
+  const APP_VERSION = 'V58';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
+  const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
+  const BUDGET_HISTORY_MAX = 60;
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const TODO_SCOPE_KEY = 'lams_todo_scope_v1';
@@ -194,6 +196,10 @@
     'note': ['ghi chú', 'note', '备注'],
     'Reset': ['Đặt lại', 'Reset', '重置'],
     'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0', '将本月预算归零'],
+    'Reset budget về 0?': ['Đặt lại ngân sách về 0?', 'Reset budget to 0?', '将本月预算归零？'],
+    'lịch sử thu - chi vẫn được giữ lại': ['lịch sử thu - chi vẫn được giữ lại', 'transaction ledger will be kept', '收支明细仍会保留'],
+    'Đã quay lại thao tác trước': ['Đã quay lại thao tác trước', 'Undid action', '已撤销上一步'],
+    'Đã tiến tới thao tác sau': ['Đã tiến tới thao tác sau', 'Redid action', '已恢复下一步'],
     'Oblivion': ['Xóa sạch', 'Oblivion', '清空'],
     'toàn bộ data thu - chi tháng này sẽ bị xóa': ['toàn bộ dữ liệu thu - chi tháng này sẽ bị xóa', 'all income & expense entries this month will be deleted', '本月所有收支记录将被永久删除'],
     'Thống kê': ['Thống kê', 'Statistics', '统计'],
@@ -791,7 +797,7 @@
   function initLanguageObserver() {
     if (typeof MutationObserver === 'undefined') return;
     const targets = [
-      els.sheetBody, els.modalBody, els.winnerCard, els.shareCard,
+      els.sheetBody, els.modalBody, els.winnerCard, els.confirmPopupCard, els.shareCard,
       els.orbitCatBar, els.ledger, els.todoList, els.soulStage, els.thinkList, els.gardenList
     ].filter(Boolean);
     const observer = new MutationObserver((mutations) => {
@@ -1635,6 +1641,7 @@
     lang: loadLanguage(),
     activeCard: 0,
     budgetItems: loadBudgetItems(),
+    budgetHistory: null,
     todoItems: loadTodoItems(),
     dailyTemplates: loadDailyTemplates(),
     todoScope: loadTodoScope(),
@@ -1709,6 +1716,8 @@
     ledger: document.getElementById('ledger'),
     btnPlus: document.getElementById('btnPlus'),
     btnMinus: document.getElementById('btnMinus'),
+    btnBudgetUndo: document.getElementById('btnBudgetUndo'),
+    btnBudgetRedo: document.getElementById('btnBudgetRedo'),
     btnTodoScope: document.getElementById('btnTodoScope'),
     todoScopeLabel: document.getElementById('todoScopeLabel'),
     todoScopeOverlay: document.getElementById('todoScopeOverlay'),
@@ -1765,6 +1774,8 @@
     btnSurpriseMe: document.getElementById('btnSurpriseMe'),
     winnerOverlay: document.getElementById('winnerOverlay'),
     winnerCard: document.getElementById('winnerCard'),
+    confirmPopupOverlay: document.getElementById('confirmPopupOverlay'),
+    confirmPopupCard: document.getElementById('confirmPopupCard'),
     shareOverlay: document.getElementById('shareOverlay'),
     shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
@@ -1820,6 +1831,148 @@
         countsTowardBudget: item.countsTowardBudget !== false
       }));
     } catch { return []; }
+  }
+
+  function cloneBudgetItems(items) {
+    if (!Array.isArray(items)) return [];
+    const fallbackMonth = getCurrentMonthInfo().key;
+    return items.map((item) => ({
+      ...item,
+      monthKey: item.monthKey || fallbackMonth,
+      countsTowardBudget: item.countsTowardBudget !== false
+    }));
+  }
+
+  function budgetSnapshotsEqual(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      const y = b[i];
+      if (
+        x.id !== y.id ||
+        x.type !== y.type ||
+        x.amount !== y.amount ||
+        x.note !== y.note ||
+        x.cat !== y.cat ||
+        x.monthKey !== y.monthKey ||
+        (x.countsTowardBudget !== false) !== (y.countsTowardBudget !== false)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function loadBudgetHistory(initialItems) {
+    try {
+      const raw = localStorage.getItem(BUDGET_HISTORY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.stack) && parsed.stack.length > 0) {
+          const stack = parsed.stack.map((entry) => ({
+            items: cloneBudgetItems(entry?.items),
+            label: String(entry?.label || '')
+          }));
+          let index = typeof parsed.index === 'number' ? parsed.index : (stack.length - 1);
+          index = Math.max(0, Math.min(stack.length - 1, index));
+          if (!budgetSnapshotsEqual(stack[index].items, initialItems)) {
+            const trimmed = stack.slice(0, index + 1);
+            trimmed.push({ items: cloneBudgetItems(initialItems), label: '' });
+            while (trimmed.length > BUDGET_HISTORY_MAX) trimmed.shift();
+            return { stack: trimmed, index: trimmed.length - 1 };
+          }
+          return { stack, index };
+        }
+      }
+    } catch {}
+
+    // First-time history seed: if the current month has items reset to 0 (countsTowardBudget === false),
+    // seed snapshot 0 with pre-Reset active items so the user can immediately Undo that accidental Reset!
+    const curMonthKey = getCurrentMonthInfo().key;
+    const hasResetThisMonth = Array.isArray(initialItems) &&
+      initialItems.some((it) => it.monthKey === curMonthKey && it.countsTowardBudget === false);
+    if (hasResetThisMonth) {
+      const preResetItems = cloneBudgetItems(initialItems).map((it) => (
+        it.monthKey === curMonthKey ? { ...it, countsTowardBudget: true } : it
+      ));
+      const seeded = {
+        stack: [
+          { items: preResetItems, label: 'Trước Reset' },
+          { items: cloneBudgetItems(initialItems), label: 'Reset' }
+        ],
+        index: 1
+      };
+      try { localStorage.setItem(BUDGET_HISTORY_KEY, JSON.stringify(seeded)); } catch {}
+      return seeded;
+    }
+
+    const base = {
+      stack: [{ items: cloneBudgetItems(initialItems), label: '' }],
+      index: 0
+    };
+    try { localStorage.setItem(BUDGET_HISTORY_KEY, JSON.stringify(base)); } catch {}
+    return base;
+  }
+
+  function saveBudgetHistory() {
+    if (!state.budgetHistory) return;
+    try { localStorage.setItem(BUDGET_HISTORY_KEY, JSON.stringify(state.budgetHistory)); } catch {}
+  }
+
+  function updateBudgetHistoryButtons() {
+    const h = state.budgetHistory;
+    const canUndo = Boolean(h && h.index > 0);
+    const canRedo = Boolean(h && h.index < h.stack.length - 1);
+    if (els.btnBudgetUndo) els.btnBudgetUndo.disabled = !canUndo;
+    if (els.btnBudgetRedo) els.btnBudgetRedo.disabled = !canRedo;
+  }
+
+  function recordBudgetHistorySnapshot(label = '') {
+    if (!state.budgetHistory || !Array.isArray(state.budgetHistory.stack)) {
+      state.budgetHistory = { stack: [{ items: cloneBudgetItems(state.budgetItems), label }], index: 0 };
+      saveBudgetHistory();
+      updateBudgetHistoryButtons();
+      return;
+    }
+    const nextStack = state.budgetHistory.stack.slice(0, state.budgetHistory.index + 1);
+    nextStack.push({ items: cloneBudgetItems(state.budgetItems), label });
+    while (nextStack.length > BUDGET_HISTORY_MAX) {
+      nextStack.shift();
+    }
+    state.budgetHistory.stack = nextStack;
+    state.budgetHistory.index = nextStack.length - 1;
+    saveBudgetHistory();
+    updateBudgetHistoryButtons();
+  }
+
+  function undoBudget() {
+    const h = state.budgetHistory;
+    if (!h || h.index <= 0) return;
+    h.index -= 1;
+    state.budgetItems = cloneBudgetItems(h.stack[h.index].items);
+    state.expandedBudgetId = null;
+    saveBudgetItems();
+    saveBudgetHistory();
+    renderBudget();
+    if (els.modalView && els.modalView.classList.contains('is-open') && state.activeModalType === 'budget-stats') {
+      renderBudgetStatsBody();
+    }
+    showToast('Đã quay lại thao tác trước');
+  }
+
+  function redoBudget() {
+    const h = state.budgetHistory;
+    if (!h || h.index >= h.stack.length - 1) return;
+    h.index += 1;
+    state.budgetItems = cloneBudgetItems(h.stack[h.index].items);
+    state.expandedBudgetId = null;
+    saveBudgetItems();
+    saveBudgetHistory();
+    renderBudget();
+    if (els.modalView && els.modalView.classList.contains('is-open') && state.activeModalType === 'budget-stats') {
+      renderBudgetStatsBody();
+    }
+    showToast('Đã tiến tới thao tác sau');
   }
 
   function saveBudgetItems() {
@@ -2051,6 +2204,7 @@
       el && (
         el === els.overlay ||
         el === els.winnerOverlay ||
+        el === els.confirmPopupOverlay ||
         el === els.shareOverlay ||
         el === els.pencilGuideOverlay ||
         el === els.photoFullOverlay ||
@@ -2173,6 +2327,9 @@
       return { color: '#000000', alpha: 0.48 };
     }
     if (els.winnerOverlay && els.winnerOverlay.classList.contains('is-open')) {
+      return { color: '#000000', alpha: 0.42 };
+    }
+    if (els.confirmPopupOverlay && els.confirmPopupOverlay.classList.contains('is-open')) {
       return { color: '#000000', alpha: 0.42 };
     }
     if (els.overlay && els.overlay.classList.contains('is-open')) {
@@ -2419,7 +2576,7 @@
 
   function openOverview() {
     if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope) return;
-    if (els.overlay.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
+    if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
     clearOverviewStatusTimers();
@@ -2629,6 +2786,7 @@
   }
 
   function renderBudget() {
+    updateBudgetHistoryButtons();
     const balance = getCurrentBudget();
     els.budgetAmount.textContent = `${balance < 0 ? '-' : ''}${formatVND(Math.abs(balance))}`;
     els.budgetAmount.classList.toggle('is-negative', balance < 0);
@@ -2693,6 +2851,7 @@
         state.budgetItems = state.budgetItems.filter((x) => x.id !== id);
         state.expandedBudgetId = null;
         saveBudgetItems();
+        recordBudgetHistorySnapshot('Xóa');
         renderBudget();
         showToast('Đã xóa');
       });
@@ -5166,6 +5325,7 @@
       exportedAt: new Date().toISOString(),
       data: {
         budgetItems: state.budgetItems,
+        budgetHistory: state.budgetHistory,
         todoItems: state.todoItems,
         dailyTemplates: state.dailyTemplates,
         todoScope: state.todoScope,
@@ -5264,6 +5424,15 @@
         countsTowardBudget: item.countsTowardBudget !== false
       }));
       saveBudgetItems();
+      if (data.budgetHistory && Array.isArray(data.budgetHistory.stack) && data.budgetHistory.stack.length > 0) {
+        state.budgetHistory = {
+          stack: data.budgetHistory.stack.map((e) => ({ items: cloneBudgetItems(e?.items), label: String(e?.label || '') })),
+          index: Math.max(0, Math.min(data.budgetHistory.stack.length - 1, Number(data.budgetHistory.index) || 0))
+        };
+        saveBudgetHistory();
+      } else {
+        recordBudgetHistorySnapshot('Khôi phục');
+      }
     }
 
     if (Array.isArray(data.todoItems)) {
@@ -5623,6 +5792,7 @@
         editingItem.note = noteInput.value.trim() || CATEGORIES[state.selectedCat];
       }
       saveBudgetItems();
+      recordBudgetHistorySnapshot('Sửa');
       closeSheet();
       renderBudget();
       showToast('Đã cập nhật');
@@ -5650,6 +5820,7 @@
     }
 
     saveBudgetItems();
+    recordBudgetHistorySnapshot(state.sheetMode === 'income' ? 'Thu' : 'Chi');
     closeSheet();
     renderBudget();
   }
@@ -5699,6 +5870,33 @@
   }
 
   /* ==================== CARD MENUS ==================== */
+  function closeConfirmPopup() {
+    if (!els.confirmPopupOverlay) return;
+    closeFixedLayer(els.confirmPopupOverlay, 260);
+  }
+
+  function openConfirmPopup({ titleHtml, subHtml = '', isDanger = false, onConfirm }) {
+    if (!els.confirmPopupOverlay || !els.confirmPopupCard) return;
+    els.confirmPopupCard.innerHTML = `
+      <div class="confirm-box">
+        <p class="confirm-text">
+          ${titleHtml}
+          ${subHtml ? `<span class="confirm-sub">${subHtml}</span>` : ''}
+        </p>
+        <div class="sheet-actions">
+          <button type="button" id="popupConfirmNo" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="popupConfirmYes" class="btn-icon-save ${isDanger ? 'is-expense' : 'is-income'}" aria-label="Đồng ý">${ICON_CHECK}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('popupConfirmNo')?.addEventListener('click', closeConfirmPopup);
+    document.getElementById('popupConfirmYes')?.addEventListener('click', () => {
+      closeConfirmPopup();
+      if (typeof onConfirm === 'function') onConfirm();
+    });
+    openFixedLayer(els.confirmPopupOverlay);
+  }
+
   function renderBudgetMenuSheet() {
     const { month } = getCurrentMonthInfo();
     els.sheetBody.innerHTML = `
@@ -5719,41 +5917,39 @@
     `;
 
     document.getElementById('menuReset').addEventListener('click', () => {
-      const { key } = getCurrentMonthInfo();
-      state.budgetItems = state.budgetItems.map((item) => item.monthKey === key ? { ...item, countsTowardBudget: false } : item);
-      saveBudgetItems();
       closeSheet();
-      renderBudget();
-      showToast('Budget đã về 0');
+      openConfirmPopup({
+        titleHtml: 'Reset budget về 0?',
+        subHtml: 'lịch sử thu - chi vẫn được giữ lại',
+        isDanger: false,
+        onConfirm: () => {
+          const { key } = getCurrentMonthInfo();
+          state.budgetItems = state.budgetItems.map((item) => item.monthKey === key ? { ...item, countsTowardBudget: false } : item);
+          saveBudgetItems();
+          recordBudgetHistorySnapshot('Reset');
+          renderBudget();
+          showToast('Budget đã về 0');
+        }
+      });
     });
-    document.getElementById('menuOblivion').addEventListener('click', renderOblivionConfirm);
+    document.getElementById('menuOblivion').addEventListener('click', () => {
+      closeSheet();
+      openConfirmPopup({
+        titleHtml: `Oblivion tháng ${month}?`,
+        subHtml: 'toàn bộ data thu - chi tháng này sẽ bị xóa',
+        isDanger: true,
+        onConfirm: () => {
+          const { key } = getCurrentMonthInfo();
+          state.budgetItems = state.budgetItems.filter((item) => item.monthKey !== key);
+          state.expandedBudgetId = null;
+          saveBudgetItems();
+          recordBudgetHistorySnapshot('Oblivion');
+          renderBudget();
+          showToast(`Đã xóa tháng ${month}`);
+        }
+      });
+    });
     document.getElementById('menuStats').addEventListener('click', () => { closeSheet(); openBudgetStats(); });
-  }
-
-  function renderOblivionConfirm() {
-    const { month } = getCurrentMonthInfo();
-    els.sheetBody.innerHTML = `
-      <div class="confirm-box">
-        <p class="confirm-text">
-          Oblivion tháng ${month}?
-          <span class="confirm-sub">toàn bộ data thu - chi tháng này sẽ bị xóa</span>
-        </p>
-        <div class="sheet-actions">
-          <button type="button" id="oblCancel" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="oblConfirm" class="btn-icon-save is-expense" style="font-family: var(--font-mono); font-size: 13px; font-weight: 700;">Oblivion</button>
-        </div>
-      </div>
-    `;
-    document.getElementById('oblCancel').addEventListener('click', renderBudgetMenuSheet);
-    document.getElementById('oblConfirm').addEventListener('click', () => {
-      const { key } = getCurrentMonthInfo();
-      state.budgetItems = state.budgetItems.filter((item) => item.monthKey !== key);
-      state.expandedBudgetId = null;
-      saveBudgetItems();
-      closeSheet();
-      renderBudget();
-      showToast(`Đã xóa tháng ${month}`);
-    });
   }
 
   function renderTodoMenuSheet() {
@@ -7670,6 +7866,7 @@
   }
 
   function openBudgetStats() {
+    state.activeModalType = 'budget-stats';
     const months = getAvailableBudgetMonths();
     if (!state.statsMonthKey || !months.includes(state.statsMonthKey)) state.statsMonthKey = months[0] || null;
     renderBudgetStatsBody();
@@ -12325,6 +12522,8 @@
 
   els.btnPlus.addEventListener('click', () => openSheet('income'));
   els.btnMinus.addEventListener('click', () => openSheet('expense'));
+  if (els.btnBudgetUndo) els.btnBudgetUndo.addEventListener('click', undoBudget);
+  if (els.btnBudgetRedo) els.btnBudgetRedo.addEventListener('click', redoBudget);
   els.btnAddTodo.addEventListener('click', () => openSheet('add-todo'));
   els.btnAddEat.addEventListener('click', () => openSheet('place-eat', null));
   els.btnAddDrink.addEventListener('click', () => openSheet('place-drink', null));
@@ -12488,6 +12687,11 @@
     if (e.target === els.overlay || e.target.classList.contains('overlay-backdrop')) closeSheet();
   });
   els.winnerOverlay.addEventListener('click', (e) => { if (e.target === els.winnerOverlay) closeWinnerPopup(); });
+  if (els.confirmPopupOverlay) {
+    els.confirmPopupOverlay.addEventListener('click', (e) => {
+      if (e.target === els.confirmPopupOverlay) closeConfirmPopup();
+    });
+  }
   if (els.btnPencilGuideSkip) {
     els.btnPencilGuideSkip.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -12815,6 +13019,7 @@
     setTimeout(() => resyncActiveCardStatusBar(true), 120);
   });
 
+  state.budgetHistory = loadBudgetHistory(state.budgetItems);
   state.soul = loadSoulState();
   state.thinkItems = loadThinkItems();
   state.gardenItems = loadGardenItems();

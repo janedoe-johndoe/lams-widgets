@@ -384,7 +384,50 @@ body.no-bg-transition .bg-layer {
 
 .tactile-btn svg { width: 26px; height: 26px; }
 
-.divider-wrap { flex-shrink: 0; padding: 34px 24px 8px; }
+.budget-history-bar {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.budget-history-btn {
+  width: 44px;
+  height: 34px;
+  border-radius: 13px;
+  background: #FAFAFA;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), inset 0 1px 0 #FFFFFF;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.18s ease,
+              background-color 0.14s ease,
+              box-shadow 0.14s ease;
+}
+.budget-history-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.budget-history-btn:active:not(:disabled) {
+  transform: scale(0.92);
+  background: #F2F2F4;
+}
+.budget-history-btn:disabled {
+  opacity: 0.25;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+
+.divider-wrap { flex-shrink: 0; padding: 18px 24px 8px; }
 .divider { height: 1px; width: 100%; background: var(--hairline); }
 
 .ledger {
@@ -3159,6 +3202,29 @@ textarea.field-note.is-autogrow {
 .confirm-box { padding: 6px 2px 2px; text-align: center; }
 .confirm-text { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); line-height: 1.5; margin: 0 0 18px; }
 .confirm-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* Centered Confirmation Popup (Reset / Oblivion X & V) */
+.confirm-popup-overlay {
+  z-index: 98;
+}
+.confirm-popup-card {
+  max-width: 288px;
+  background: #FFFFFF;
+  color: var(--ink);
+  padding: 22px 20px 18px;
+}
+.confirm-popup-card .confirm-text {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.confirm-popup-card .confirm-sub {
+  font-weight: 400;
+  margin-top: 6px;
+}
+.confirm-popup-card .sheet-actions {
+  margin-top: 0;
+}
 
 /* ==================== FULL-SCREEN MODAL ==================== */
 .modal-view {

@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=57" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=57" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=57" />
+  <link rel="manifest" href="./manifest.json?v=58" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=58" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=58" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=57" />
+  <link rel="stylesheet" href="./styles.css?v=58" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -80,6 +80,19 @@
                   </linearGradient>
                 </defs>
                 <path d="M5 12h14" stroke="url(#minusGrad)" stroke-width="2.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="budget-history-bar" aria-label="Hoàn tác trước sau">
+            <button id="btnBudgetUndo" type="button" class="budget-history-btn" aria-label="Quay lại thao tác trước" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+            </button>
+            <button id="btnBudgetRedo" type="button" class="budget-history-btn" aria-label="Tiến tới thao tác sau" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
           </div>
@@ -356,6 +369,11 @@
     <div id="winnerCard" class="winner-card" role="dialog" aria-modal="true"></div>
   </div>
 
+  <!-- Centered Confirmation Pop-up (Reset / Oblivion X & V) -->
+  <div id="confirmPopupOverlay" class="winner-overlay confirm-popup-overlay is-gone" aria-hidden="true">
+    <div id="confirmPopupCard" class="winner-card confirm-popup-card" role="dialog" aria-modal="true"></div>
+  </div>
+
   <!-- Share Card Image Pop-up -->
   <div id="shareOverlay" class="share-overlay is-gone" aria-hidden="true">
     <div id="shareCard" class="share-modal-card" role="dialog" aria-modal="true"></div>
@@ -386,7 +404,7 @@
       <div id="overviewGrid" class="overview-grid"></div>
     </div>
     <div class="overview-footer">
-      <div id="appVersionTag" class="overview-version">V57</div>
+      <div id="appVersionTag" class="overview-version">V58</div>
       <div class="overview-footer-btns">
         <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -494,6 +512,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=57"></script>
+  <script src="./app.js?v=58"></script>
 </body>
 </html>
