@@ -1,13 +1,13 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V56';
+  const APP_VERSION = 'V57';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const TODO_SCOPE_KEY = 'lams_todo_scope_v1';
-  const TODO_SCOPES = ['all', 'work', 'personal'];
+  const TODO_SCOPES = ['all', 'work', 'personal', 'overview'];
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
@@ -209,6 +209,13 @@
     'all': ['tất cả', 'all', '全部'],
     'work': ['công việc', 'work', '工作'],
     'personal': ['cá nhân', 'personal', '个人'],
+    'overview': ['tổng quan', 'overview', '总览'],
+    'Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím': [
+      'Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím',
+      'Direct voice input not supported — use the keyboard mic',
+      '当前环境不支持直接语音输入，请使用键盘麦克风'
+    ],
+    'Chưa được cấp quyền micro': ['Chưa được cấp quyền micro', 'Microphone permission denied', '未授予麦克风权限'],
     '→ work': ['→ công việc', '→ work', '→ 工作'],
     '→ personal': ['→ cá nhân', '→ personal', '→ 个人'],
     'to-little': ['việc nhỏ', 'to-little', '小步骤'],
@@ -846,6 +853,7 @@
   const ICON_WATER_DROP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C12 2.7 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.7 12 2.7Z"/><path d="M9.5 15.2a2.7 2.7 0 0 0 2.7 2.6" opacity="0.6"/></svg>`;
   const ICON_HEART_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>`;
   const ICON_PENCIL_STAR = `<svg viewBox="0 0 28 28" fill="none"><path d="M14.1 3.1 L17.3 10.1 L24.6 10.9 L19.2 16.1 L20.9 23.6 L14.1 19.8 L7.3 23.8 L9.1 16.1 L3.4 11.1 L10.9 10.1 Z" fill="#F5C842" fill-opacity="0.76"/><path d="M9.5 13.4 L16.7 10.4 M8.8 16.8 L18.8 12.6 M10.3 19.7 L18.7 16.1" stroke="#C48910" stroke-width="1.05" stroke-linecap="round" opacity="0.58"/><path d="M13.8 2.4 Q15.6 6.2 17.1 9.8 Q21.2 10.1 25.2 10.6 Q22.0 13.4 19.1 16.0 Q20.2 20.1 21.0 24.1 Q17.4 21.9 14.0 19.9 Q10.3 22.2 6.8 24.3 Q7.9 20.1 8.8 16.1 Q5.7 13.4 2.7 10.8 Q6.8 10.2 10.7 9.9 Q12.3 6.1 13.8 2.4 Z" stroke="#3D2E10" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3.0 Q15.3 6.5 16.9 10.0 L24.4 10.8 M19.0 16.2 L20.6 23.5 L14.0 19.7 L7.3 23.7" stroke="#5C4618" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.52"/></svg>`;
+  const ICON_MIC_MINI = `<svg class="mic-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v4M8.5 21.5h7"/></svg>`;
 
   const PLACE_THEMES = {
     eat: {
@@ -1630,6 +1638,7 @@
     todoItems: loadTodoItems(),
     dailyTemplates: loadDailyTemplates(),
     todoScope: loadTodoScope(),
+    todoOverviewBucket: null,
     lastTodoAddScope: 'personal',
     isHoldingTodoScope: false,
     lastTodoScopeGestureEnd: 0,
@@ -1705,6 +1714,8 @@
     todoScopeOverlay: document.getElementById('todoScopeOverlay'),
     todoScopeGuideSvg: document.getElementById('todoScopeGuideSvg'),
     todoScopeStage: document.getElementById('todoScopeStage'),
+    todoOverviewStats: document.getElementById('todoOverviewStats'),
+    todoAddWrap: document.getElementById('todoAddWrap'),
     btnAddTodo: document.getElementById('btnAddTodo'),
     todoFilterChipWrap: document.getElementById('todoFilterChipWrap'),
     btnClearTodoFilter: document.getElementById('btnClearTodoFilter'),
@@ -1825,8 +1836,19 @@
   }
 
   function matchesTodoScope(item, scopeFilter = state.todoScope) {
-    if (!scopeFilter || scopeFilter === 'all') return true;
+    if (!scopeFilter || scopeFilter === 'all' || scopeFilter === 'overview') return true;
     return getTodoItemScope(item) === scopeFilter;
+  }
+
+  function isTopPinnedTodo(item) {
+    return Boolean(item && !item.done && (item.doing || item.prior));
+  }
+
+  function compareActiveTodosWithPin(a, b) {
+    const pa = isTopPinnedTodo(a) ? 1 : 0;
+    const pb = isTopPinnedTodo(b) ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    return (a.order ?? 0) - (b.order ?? 0);
   }
 
   function loadTodoScope() {
@@ -2415,6 +2437,7 @@
   }
 
   function closeOverview(targetIdx = null) {
+    stopActiveVoiceDictation();
     if (!state.isOverviewOpen && targetIdx === null) return;
     if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx)) {
       if (playCardTransitionSplash(targetIdx)) return;
@@ -2685,9 +2708,10 @@
   function getTodayTodos(scopeFilter = state.todoScope) {
     const today = getTodayKey();
     const list = state.todoItems.filter((t) => t.dateKey === today && matchesTodoScope(t, scopeFilter));
-    const active = list.filter((t) => !t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const pinned = list.filter((t) => !t.done && (t.doing || t.prior)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const normal = list.filter((t) => !t.done && !t.doing && !t.prior).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const done = list.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    return [...active, ...done];
+    return [...pinned, ...normal, ...done];
   }
 
   function normalizeTodayOrder(orderedIds) {
@@ -2726,7 +2750,7 @@
     const lbl = els.todoScopeLabel;
     if (!btn || !lbl) return;
     const cur = TODO_SCOPES.includes(state.todoScope) ? state.todoScope : 'all';
-    btn.classList.remove('is-scope-all', 'is-scope-work', 'is-scope-personal');
+    btn.classList.remove('is-scope-all', 'is-scope-work', 'is-scope-personal', 'is-scope-overview');
     btn.classList.add(`is-scope-${cur}`);
 
     const nextText = tr(cur);
@@ -2753,6 +2777,7 @@
     }
     state.expandedTodoId = null;
     state.addingLittleForId = null;
+    state.todoOverviewBucket = null;
     saveTodoScope();
     renderTodoScopeButton(changed && animateTransition);
 
@@ -2832,14 +2857,16 @@
       const anchorX = Math.round(r.left + r.width / 2);
       const anchorY = Math.round(r.top + r.height / 2);
       const vw = window.innerWidth || 390;
-      const spreadX = Math.max(88, Math.min(114, Math.round((vw - 116) / 2)));
-      const sideDropY = 82;
-      const centerDropY = 118;
+      const outerX = Math.max(92, Math.min(118, Math.round(vw * 0.305)));
+      const innerX = Math.round(outerX * 0.46);
+      const outerDropY = 64;
+      const innerDropY = 126;
 
       const offsetByScope = {
-        all:      { dx: -spreadX, dy: sideDropY },
-        work:     { dx: 0,        dy: centerDropY },
-        personal: { dx: spreadX,  dy: sideDropY }
+        all:      { dx: -outerX, dy: outerDropY },
+        work:     { dx: -innerX, dy: innerDropY },
+        personal: { dx: innerX,  dy: innerDropY },
+        overview: { dx: outerX,  dy: outerDropY }
       };
 
       overlay.style.setProperty('--anchor-x', `${anchorX}px`);
@@ -3087,14 +3114,25 @@
     if (!targetItem) return;
     const dk = targetItem.dateKey || getTodayKey();
     const sameDay = state.todoItems.filter((t) => (t.dateKey || getTodayKey()) === dk);
-    const active = sameDay
-      .filter((t) => !t.done && t.id !== targetItem.id)
+    const pinned = sameDay
+      .filter((t) => !t.done && (t.doing || t.prior) && t.id !== targetItem.id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const normal = sameDay
+      .filter((t) => !t.done && !t.doing && !t.prior && t.id !== targetItem.id)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const done = sameDay
       .filter((t) => t.done && t.id !== targetItem.id)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-    const ordered = targetItem.done ? [...active, targetItem, ...done] : [targetItem, ...active, ...done];
+    let ordered;
+    if (targetItem.done) {
+      ordered = [...pinned, ...normal, targetItem, ...done];
+    } else if (targetItem.doing || targetItem.prior) {
+      ordered = [targetItem, ...pinned, ...normal, ...done];
+    } else {
+      ordered = [...pinned, targetItem, ...normal, ...done];
+    }
+
     let dailyChanged = false;
     ordered.forEach((it, idx) => {
       it.order = idx;
@@ -3112,19 +3150,21 @@
   function insertNewNormalTodoItem(newItem, targetDateKey) {
     const dk = targetDateKey || getTodayKey();
     const sameDay = state.todoItems.filter((t) => (t.dateKey || getTodayKey()) === dk);
-    const active = sameDay.filter((t) => !t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    const done = sameDay.filter((t) => t.done).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const pinned = sameDay
+      .filter((t) => !t.done && (t.doing || t.prior))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const normal = sameDay
+      .filter((t) => !t.done && !t.doing && !t.prior)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const done = sameDay
+      .filter((t) => t.done)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-    // Keep any currently top-pinned doing / prior tasks at the very top above newly added normal tasks
-    let insertIdx = 0;
-    while (insertIdx < active.length && (active[insertIdx].doing || active[insertIdx].prior)) {
-      insertIdx++;
-    }
-    active.splice(insertIdx, 0, newItem);
     state.todoItems.unshift(newItem);
+    const ordered = [...pinned, newItem, ...normal, ...done];
 
     let dailyChanged = false;
-    [...active, ...done].forEach((it, idx) => {
+    ordered.forEach((it, idx) => {
       it.order = idx;
       if (it.dailyId) {
         const tpl = state.dailyTemplates.find((d) => d.id === it.dailyId);
@@ -3140,10 +3180,54 @@
   function renderTodos(focusLittleId = null) {
     ensureDailyTodosForToday();
     renderTodoScopeButton(false);
-    els.todoFilterChipWrap.classList.toggle('is-hidden', !state.todoFilterDoneOnly);
+
+    const isOverviewMode = state.todoScope === 'overview';
+    if (els.todoAddWrap) els.todoAddWrap.classList.toggle('is-hidden', isOverviewMode);
+    if (els.todoOverviewStats) els.todoOverviewStats.classList.toggle('is-hidden', !isOverviewMode);
+    if (els.todoList) els.todoList.classList.toggle('is-overview-mode', isOverviewMode);
+    els.todoFilterChipWrap.classList.toggle('is-hidden', isOverviewMode || !state.todoFilterDoneOnly);
+
     const todayItems = getTodayTodos();
-    const visible = state.todoFilterDoneOnly ? todayItems.filter((t) => t.done) : todayItems;
-    const showScopeTag = state.todoScope === 'all';
+    if (isOverviewMode && els.todoOverviewStats) {
+      const doneCnt = todayItems.filter((t) => t.done).length;
+      const doingCnt = todayItems.filter((t) => !t.done && t.doing).length;
+      const todoCnt = todayItems.filter((t) => !t.done && !t.doing).length;
+      const b = state.todoOverviewBucket;
+
+      els.todoOverviewStats.innerHTML = `
+        <button type="button" class="todo-ov-stat-box is-done-stat ${b === 'done' ? 'is-active-filter' : ''}" data-ov-bucket="done">
+          <span class="todo-ov-stat-num">${doneCnt}</span>
+          <span class="todo-ov-stat-label">to-done</span>
+        </button>
+        <button type="button" class="todo-ov-stat-box is-doing-stat ${b === 'doing' ? 'is-active-filter' : ''}" data-ov-bucket="doing">
+          <span class="todo-ov-stat-num">${doingCnt}</span>
+          <span class="todo-ov-stat-label">to-doing</span>
+        </button>
+        <button type="button" class="todo-ov-stat-box is-todo-stat ${b === 'todo' ? 'is-active-filter' : ''}" data-ov-bucket="todo">
+          <span class="todo-ov-stat-num">${todoCnt}</span>
+          <span class="todo-ov-stat-label">to-do</span>
+        </button>
+      `;
+
+      els.todoOverviewStats.querySelectorAll('[data-ov-bucket]').forEach((boxBtn) => {
+        boxBtn.addEventListener('click', () => {
+          const picked = boxBtn.dataset.ovBucket;
+          state.todoOverviewBucket = state.todoOverviewBucket === picked ? null : picked;
+          renderTodos();
+        });
+      });
+    }
+
+    let visible = todayItems;
+    if (isOverviewMode) {
+      if (state.todoOverviewBucket === 'done') visible = todayItems.filter((t) => t.done);
+      else if (state.todoOverviewBucket === 'doing') visible = todayItems.filter((t) => !t.done && t.doing);
+      else if (state.todoOverviewBucket === 'todo') visible = todayItems.filter((t) => !t.done && !t.doing);
+    } else if (state.todoFilterDoneOnly) {
+      visible = todayItems.filter((t) => t.done);
+    }
+
+    const showScopeTag = state.todoScope === 'all' || isOverviewMode;
 
     if (visible.length === 0) {
       els.todoList.innerHTML = '';
@@ -3162,6 +3246,7 @@
       const flipTarget = itemScope === 'work' ? 'personal' : 'work';
       const littles = Array.isArray(item.littles) ? item.littles : [];
       const hasMeta = Boolean(showScopeTag || item.time || isDaily);
+      const dragGroup = item.done ? 'done' : ((item.doing || item.prior) ? 'pinned' : 'active');
 
       const littlesHtml = littles.length > 0 ? `
         <div class="todo-littles-list">
@@ -3186,7 +3271,7 @@
       ` : '';
 
       return `
-        <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${item.done ? 'done' : 'active'}">
+        <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${dragGroup}">
           ${isPrior ? `<span class="todo-prior-star" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
           <div class="todo-card-main">
             <div class="todo-card-content" data-toggle-detail="${item.id}">
@@ -3719,12 +3804,13 @@
         const shouldCommit = !d.isOutOfBounds && finalIdx !== d.originIdx;
         if (shouldCommit) {
           const allCards = Array.from(listEl.querySelectorAll('.todo-card'));
+          const pinnedIds = allCards.filter((el) => el.dataset.todoGroup === 'pinned').map((el) => el.dataset.todoId);
           const activeIds = allCards.filter((el) => el.dataset.todoGroup === 'active').map((el) => el.dataset.todoId);
           const doneIds = allCards.filter((el) => el.dataset.todoGroup === 'done').map((el) => el.dataset.todoId);
-          const targetList = d.group === 'done' ? doneIds : activeIds;
+          const targetList = d.group === 'done' ? doneIds : (d.group === 'pinned' ? pinnedIds : activeIds);
           const [moved] = targetList.splice(d.originIdx, 1);
           targetList.splice(finalIdx, 0, moved);
-          normalizeTodayOrder([...activeIds, ...doneIds]);
+          normalizeTodayOrder([...pinnedIds, ...activeIds, ...doneIds]);
         }
 
         drag = null;
@@ -3746,7 +3832,7 @@
     listEl.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) { clearPending(); return; }
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
       const t = e.touches[0];
       startHold(card, t.clientX, t.clientY, 400);
     }, { passive: true });
@@ -3783,7 +3869,7 @@
     listEl.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const card = e.target.closest('.todo-card');
-      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer')) return;
+      if (!card || e.target.closest('.todo-check-btn') || e.target.closest('.todo-opt-btn') || e.target.closest('.todo-little-toggle') || e.target.closest('.todo-little-del') || e.target.closest('.todo-little-composer') || e.target.closest('.textbox-mic-btn')) return;
       startHold(card, e.clientX, e.clientY, 300);
     });
 
@@ -4383,6 +4469,7 @@
   }
 
   function closeSheet() {
+    stopActiveVoiceDictation();
     if (document.activeElement && els.sheetPanel && els.sheetPanel.contains(document.activeElement)) {
       document.activeElement.blur();
     }
@@ -6375,6 +6462,7 @@
   }
 
   function closeModal() {
+    stopActiveVoiceDictation();
     state.activeModalType = null;
     state.activeCollectionsKind = null;
     state.activeDetailCtx = null;
@@ -7859,10 +7947,14 @@
     }
 
     // Selected day's to-dos (+ daily preview for future dates)
-    const showScopeTag = state.todoScope === 'all';
+    const showScopeTag = state.todoScope === 'all' || state.todoScope === 'overview';
     const savedForDay = state.todoItems
       .filter((t) => t.dateKey === selKey && matchesTodoScope(t, state.todoScope))
-      .sort((a, b) => (a.done === b.done ? (a.order ?? 0) - (b.order ?? 0) : (a.done ? 1 : -1)));
+      .sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (!a.done) return compareActiveTodosWithPin(a, b);
+        return (a.order ?? 0) - (b.order ?? 0);
+      });
 
     const futureDailyPreviews = selKey > todayKey
       ? state.dailyTemplates.filter((tpl) => matchesTodoScope(tpl, state.todoScope) && !savedForDay.some((t) => t.dailyId === tpl.id))
@@ -12638,6 +12730,9 @@
     document.addEventListener('focusin', (e) => {
       closeAllDropdownsExcept(e);
       const t = e.target;
+      if (activeVoiceSession && activeVoiceSession.field !== t) {
+        stopActiveVoiceDictation();
+      }
       if (!isEditableTextField(t)) return;
       if (t.tagName === 'TEXTAREA') autoResizeSingleTextbox(t);
       clearKbTimers();
@@ -12723,9 +12818,351 @@
   state.soul = loadSoulState();
   state.thinkItems = loadThinkItems();
   state.gardenItems = loadGardenItems();
+  /* ==================== UNIVERSAL VOICE DICTATION & LIVE SOUNDWAVE ENGINE ==================== */
+  let activeVoiceSession = null;
+
+  function stopActiveVoiceDictation() {
+    if (!activeVoiceSession) return;
+    const sess = activeVoiceSession;
+    activeVoiceSession = null;
+    if (sess.rafId) cancelAnimationFrame(sess.rafId);
+    if (sess.audioStream) {
+      try { sess.audioStream.getTracks().forEach((tr) => tr.stop()); } catch {}
+    }
+    if (sess.audioCtx) {
+      try { sess.audioCtx.close(); } catch {}
+    }
+    if (sess.recognition) {
+      try {
+        sess.recognition.onresult = null;
+        sess.recognition.onerror = null;
+        sess.recognition.onend = null;
+        sess.recognition.stop();
+      } catch {}
+    }
+    if (sess.btn) sess.btn.classList.remove('is-listening');
+    if (sess.wrap) sess.wrap.classList.remove('is-voice-listening');
+    if (sess.bars) {
+      sess.bars.forEach((b) => { b.style.transform = 'scaleY(0.24)'; });
+    }
+  }
+
+  function parseSpokenNumericText(transcript) {
+    const raw = String(transcript || '').toLowerCase().trim();
+    if (!raw) return '';
+    // Support common Vietnamese currency phrases like "50 nghìn", "150 ngàn", "1 triệu 5", "200k"
+    const mTrieu = /(\d+(?:[.,]\d+)?)\s*triệu(?:\s*(\d+))?/.exec(raw);
+    if (mTrieu) {
+      const major = parseFloat(mTrieu[1].replace(',', '.')) || 0;
+      const minorStr = mTrieu[2] || '';
+      const minor = minorStr ? (parseInt(minorStr, 10) * Math.pow(10, Math.max(0, 6 - minorStr.length))) : 0;
+      return String(Math.round(major * 1000000 + minor));
+    }
+    const mNghin = /(\d+(?:[.,]\d+)?)\s*(?:nghìn|ngàn|k)\b/.exec(raw);
+    if (mNghin) {
+      const val = parseFloat(mNghin[1].replace(',', '.')) || 0;
+      return String(Math.round(val * 1000));
+    }
+    return raw.replace(/\D/g, '');
+  }
+
+  function shouldAttachVoiceMic(el) {
+    if (!el || !el.tagName || el.dataset.voiceEnhanced === '1') return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName === 'INPUT') {
+      const t = (el.type || 'text').toLowerCase();
+      return t === 'text' || t === 'search' || t === 'number';
+    }
+    return false;
+  }
+
+  function buildVoiceMicButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'textbox-mic-btn';
+    btn.setAttribute('aria-label', 'Nhập bằng giọng nói');
+    btn.innerHTML = `
+      ${ICON_MIC_MINI}
+      <span class="mic-wave-bars" aria-hidden="true">
+        <span class="mic-wave-bar"></span>
+        <span class="mic-wave-bar"></span>
+        <span class="mic-wave-bar"></span>
+        <span class="mic-wave-bar"></span>
+        <span class="mic-wave-bar"></span>
+      </span>
+      <span class="mic-stop-dot" aria-hidden="true"></span>
+    `;
+    return btn;
+  }
+
+  function startVoiceDictationForField(fieldEl, micBtn, wrapEl) {
+    if (activeVoiceSession && activeVoiceSession.field === fieldEl) {
+      stopActiveVoiceDictation();
+      return;
+    }
+    stopActiveVoiceDictation();
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      fieldEl.focus();
+      showToast('Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím');
+      return;
+    }
+
+    let recognition;
+    try {
+      recognition = new SpeechRec();
+    } catch {
+      fieldEl.focus();
+      showToast('Thiết bị chưa hỗ trợ nhập giọng nói trực tiếp — hãy dùng micro trên bàn phím');
+      return;
+    }
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    recognition.lang = state.lang === 'en' ? 'en-US' : (state.lang === 'zh' ? 'zh-CN' : 'vi-VN');
+    recognition.interimResults = true;
+    recognition.continuous = !isIOS;
+    recognition.maxAlternatives = 1;
+
+    const isNumericField = fieldEl.id === 'amtInput' || (fieldEl.tagName === 'INPUT' && fieldEl.type === 'number');
+    const baseText = isNumericField ? '' : String(fieldEl.value || '');
+    const sep = (baseText && !/\s$/.test(baseText)) ? ' ' : '';
+
+    const bars = Array.from(micBtn.querySelectorAll('.mic-wave-bar'));
+    const sess = {
+      field: fieldEl,
+      btn: micBtn,
+      wrap: wrapEl,
+      bars,
+      recognition,
+      rafId: null,
+      audioCtx: null,
+      analyser: null,
+      freqData: null,
+      audioStream: null,
+      speechEnergy: 0.35,
+      isSpeaking: false,
+      lastTranscriptLen: 0
+    };
+    activeVoiceSession = sess;
+
+    micBtn.classList.add('is-listening');
+    if (wrapEl) wrapEl.classList.add('is-voice-listening');
+    if (navigator.vibrate) navigator.vibrate(10);
+
+    // On non-iOS browsers, attach live Web Audio FFT analyser for hardware microphone amplitudes;
+    // On iOS, keep AVAudioSession exclusively dedicated to webkitSpeechRecognition and drive 60fps wave physics from live speech events!
+    if (!isIOS && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+        if (activeVoiceSession !== sess) {
+          stream.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.72;
+        src.connect(analyser);
+        sess.audioStream = stream;
+        sess.audioCtx = ctx;
+        sess.analyser = analyser;
+        sess.freqData = new Uint8Array(analyser.frequencyBinCount);
+      }).catch(() => {});
+    }
+
+    const animateWave = (ts) => {
+      if (activeVoiceSession !== sess) return;
+      const t = ts * 0.001;
+      sess.speechEnergy = Math.max(sess.isSpeaking ? 0.46 : 0.22, sess.speechEnergy * 0.93);
+
+      if (sess.analyser && sess.freqData) {
+        sess.analyser.getByteFrequencyData(sess.freqData);
+        const bins = [1, 2, 4, 6, 9];
+        bars.forEach((bar, idx) => {
+          const raw = (sess.freqData[bins[idx]] || 0) / 255;
+          const level = Math.max(0.20, Math.min(1, 0.18 + raw * 1.15));
+          bar.style.transform = `scaleY(${level.toFixed(3)})`;
+        });
+      } else {
+        const phases = [0, 1.15, 2.3, 3.45, 4.6];
+        const weights = [0.68, 0.92, 1.0, 0.88, 0.64];
+        bars.forEach((bar, idx) => {
+          const osc = 0.5 + 0.5 * Math.sin(t * 10.5 + phases[idx]) * Math.cos(t * 6.2 - idx * 0.8);
+          const level = Math.max(0.20, Math.min(1, (0.18 + osc * 0.82) * sess.speechEnergy * weights[idx] + 0.12));
+          bar.style.transform = `scaleY(${level.toFixed(3)})`;
+        });
+      }
+      sess.rafId = requestAnimationFrame(animateWave);
+    };
+    sess.rafId = requestAnimationFrame(animateWave);
+
+    recognition.onsoundstart = () => {
+      if (activeVoiceSession !== sess) return;
+      sess.isSpeaking = true;
+      sess.speechEnergy = Math.max(sess.speechEnergy, 0.72);
+    };
+    recognition.onspeechstart = () => {
+      if (activeVoiceSession !== sess) return;
+      sess.isSpeaking = true;
+      sess.speechEnergy = 0.95;
+    };
+    recognition.onspeechend = () => {
+      if (activeVoiceSession !== sess) return;
+      sess.isSpeaking = false;
+    };
+
+    recognition.onresult = (event) => {
+      if (activeVoiceSession !== sess) return;
+      let combined = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const piece = event.results[i][0]?.transcript || '';
+        combined += piece;
+      }
+      const clean = combined.trim();
+      if (clean.length !== sess.lastTranscriptLen) {
+        sess.lastTranscriptLen = clean.length;
+        sess.isSpeaking = true;
+        sess.speechEnergy = 1.0;
+      }
+      if (!clean) return;
+
+      if (isNumericField) {
+        const digits = parseSpokenNumericText(clean);
+        if (digits) {
+          fieldEl.value = digits;
+          fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      } else {
+        fieldEl.value = `${baseText}${sep}${clean}`;
+        if (fieldEl.tagName === 'TEXTAREA') {
+          autoResizeSingleTextbox(fieldEl);
+        }
+        fieldEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+
+    recognition.onerror = (ev) => {
+      if (activeVoiceSession !== sess) return;
+      if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+        showToast('Chưa được cấp quyền micro');
+      }
+      stopActiveVoiceDictation();
+    };
+
+    recognition.onend = () => {
+      if (activeVoiceSession === sess) {
+        stopActiveVoiceDictation();
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      stopActiveVoiceDictation();
+    }
+  }
+
+  function enhanceSingleTextboxWithMic(el) {
+    if (!shouldAttachVoiceMic(el)) return;
+    el.dataset.voiceEnhanced = '1';
+
+    const inlineSearchWrap = el.closest('.col-search-input-wrap, .media-search-input-wrap');
+    if (inlineSearchWrap) {
+      const micBtn = buildVoiceMicButton();
+      micBtn.classList.add('is-inline-mic');
+      inlineSearchWrap.appendChild(micBtn);
+      micBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      micBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startVoiceDictationForField(el, micBtn, inlineSearchWrap);
+      });
+      return;
+    }
+
+    const parent = el.parentNode;
+    if (!parent) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'textbox-voice-wrap';
+
+    const isFlexChild =
+      el.classList.contains('todo-little-input') ||
+      el.classList.contains('cat-dd-custom-input') ||
+      el.classList.contains('cat-mgr-edit-input') ||
+      el.classList.contains('cat-mgr-add-input');
+    if (isFlexChild) {
+      wrap.classList.add('is-flex-child');
+    }
+
+    const isMultilineTall =
+      el.tagName === 'TEXTAREA' && !el.hasAttribute('rows');
+    if (isMultilineTall) {
+      wrap.classList.add('is-multiline-box');
+    }
+
+    // Preserve outer vertical margins on the wrapper so spacing never changes
+    if (el.classList.contains('field-note') && el.style.marginTop !== '0px' && el.style.marginTop !== '0') {
+      wrap.style.marginTop = '10px';
+    } else if (el.style.marginTop) {
+      wrap.style.marginTop = el.style.marginTop;
+    }
+    if (el.style.marginBottom) {
+      wrap.style.marginBottom = el.style.marginBottom;
+    } else if (el.classList.contains('field-place')) {
+      wrap.style.marginBottom = '9px';
+    }
+
+    parent.insertBefore(wrap, el);
+    wrap.appendChild(el);
+
+    const micBtn = buildVoiceMicButton();
+    wrap.appendChild(micBtn);
+
+    micBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    micBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    micBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startVoiceDictationForField(el, micBtn, wrap);
+    });
+  }
+
+  function enhanceTextboxesWithVoiceMic(root = document.body) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('textarea, input').forEach((el) => {
+      enhanceSingleTextboxWithMic(el);
+    });
+  }
+
+  function initUniversalVoiceInputEngine() {
+    enhanceTextboxesWithVoiceMic(document.body);
+    if (typeof MutationObserver === 'undefined') return;
+    const targets = [
+      els.sheetBody,
+      els.modalBody,
+      els.todoList,
+      els.overviewScreen
+    ].filter(Boolean);
+    const obs = new MutationObserver((mutations) => {
+      mutations.forEach((m) => {
+        if (m.target && m.target.nodeType === 1) {
+          enhanceTextboxesWithVoiceMic(m.target);
+        }
+      });
+    });
+    targets.forEach((t) => obs.observe(t, { childList: true, subtree: true }));
+  }
+
   initLanguageObserver();
   applyStaticDomLanguage();
   initTextboxAutoGrowAndKeyboardLift();
+  initUniversalVoiceInputEngine();
   bindCardSwipe();
   bindGlobalPinchGesture();
   initTodoScopeSwitcher();

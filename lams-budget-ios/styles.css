@@ -513,6 +513,13 @@ body.no-bg-transition .bg-layer {
   color: #4A350B;
 }
 
+.todo-scope-btn.is-scope-overview {
+  background: #292316;
+  border-color: #292316;
+  color: #FBF6E2;
+  box-shadow: 0 4px 12px rgba(41, 35, 22, 0.16);
+}
+
 .todo-scope-btn:active,
 .todo-scope-btn.is-pressing {
   transform: scale(0.93);
@@ -537,6 +544,142 @@ body.no-bg-transition .bg-layer {
 
 .todo-add-wrap { margin-top: 24px; display: flex; justify-content: center; }
 #cardTodo .todo-add-wrap { margin-top: 16px; }
+
+/* To-do Overview Mode: 3 Top Counters (to-done · to-doing · to-do) + Zoomed-Out List Below */
+.todo-overview-stats {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  animation: todoActionsIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.todo-ov-stat-box {
+  border: 1px solid rgba(112, 92, 38, 0.12);
+  border-radius: 15px;
+  background: #FFFDF6;
+  padding: 10px 6px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+.todo-ov-stat-box:active {
+  transform: scale(0.95);
+}
+.todo-ov-stat-box.is-doing-stat {
+  background: rgba(244, 207, 78, 0.34);
+  border-color: rgba(178, 134, 16, 0.22);
+}
+.todo-ov-stat-box.is-active-filter {
+  background: #292316;
+  border-color: #292316;
+}
+.todo-ov-stat-num {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-todo);
+}
+.todo-ov-stat-box.is-done-stat .todo-ov-stat-num {
+  color: rgba(41, 35, 22, 0.48);
+}
+.todo-ov-stat-box.is-doing-stat .todo-ov-stat-num {
+  color: #141310;
+}
+.todo-ov-stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: rgba(41, 35, 22, 0.62);
+}
+.todo-ov-stat-box.is-active-filter .todo-ov-stat-num,
+.todo-ov-stat-box.is-active-filter .todo-ov-stat-label {
+  color: #FBF6E2;
+}
+
+.todo-list.is-overview-mode {
+  padding-top: 12px;
+  gap: 6px;
+  animation: todoOverviewZoomOut 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes todoOverviewZoomOut {
+  0% {
+    opacity: 0.35;
+    transform: scale(1.06);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+.todo-list.is-overview-mode .todo-card {
+  padding: 8px 11px;
+  border-radius: 12px;
+  gap: 4px;
+  box-shadow: none;
+}
+.todo-list.is-overview-mode .todo-card-main {
+  gap: 9px;
+}
+.todo-list.is-overview-mode .todo-card-text {
+  font-size: 11px;
+  line-height: 1.32;
+}
+.todo-list.is-overview-mode .todo-card-meta {
+  margin-top: 2px;
+  gap: 4px;
+}
+.todo-list.is-overview-mode .todo-scope-tag,
+.todo-list.is-overview-mode .todo-daily-tag {
+  font-size: 8.5px;
+  padding: 2px 5.5px;
+}
+.todo-list.is-overview-mode .todo-card-time {
+  font-size: 9.5px;
+}
+.todo-list.is-overview-mode .todo-check-btn {
+  width: 26px;
+  height: 26px;
+  margin: -4px -4px -4px 0;
+}
+.todo-list.is-overview-mode .todo-check-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+.todo-list.is-overview-mode .todo-check-box svg {
+  width: 10px;
+  height: 10px;
+}
+.todo-list.is-overview-mode .todo-prior-star {
+  width: 16px;
+  height: 16px;
+  top: -5px;
+  left: -5px;
+}
+.todo-list.is-overview-mode .todo-littles-list {
+  padding: 3px 0 1px 8px;
+  gap: 3px;
+}
+.todo-list.is-overview-mode .todo-little-text {
+  font-size: 10px;
+  line-height: 1.3;
+}
+.todo-list.is-overview-mode .todo-little-box {
+  width: 12.5px;
+  height: 12.5px;
+}
 
 /* Hold-and-Drag 3 Floating Text Boxes Overlay */
 .todo-scope-overlay {
@@ -598,15 +741,15 @@ body.no-bg-transition .bg-layer {
   position: fixed;
   left: var(--anchor-x, 50%);
   top: var(--anchor-y, 130px);
-  min-width: 96px;
-  padding: 13px 16px;
+  min-width: 86px;
+  padding: 12px 13px;
   border-radius: 16px;
   background: #FFFDF6;
   border: 1.5px solid rgba(112, 92, 38, 0.17);
   box-shadow: 0 12px 28px rgba(84, 65, 16, 0.13), inset 0 1px 0 #FFFFFF;
   color: var(--ink-todo);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
@@ -627,10 +770,13 @@ body.no-bg-transition .bg-layer {
 }
 
 .todo-scope-box[data-scope-box="work"] {
-  transition-delay: 0.018s;
+  transition-delay: 0.015s;
 }
 .todo-scope-box[data-scope-box="personal"] {
-  transition-delay: 0.036s;
+  transition-delay: 0.030s;
+}
+.todo-scope-box[data-scope-box="overview"] {
+  transition-delay: 0.045s;
 }
 
 .todo-scope-overlay.is-open .todo-scope-box {
@@ -2525,6 +2671,129 @@ textarea.field-todo.is-autogrow {
 }
 textarea.field-note.is-autogrow {
   min-height: 46px;
+}
+
+/* ==================== UNIVERSAL VOICE MICROPHONE & LIVE SOUNDWAVE VISUALIZER ==================== */
+.textbox-voice-wrap {
+  position: relative;
+  width: 100%;
+  display: block;
+}
+.textbox-voice-wrap.is-flex-child {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+.textbox-voice-wrap > input,
+.textbox-voice-wrap > textarea {
+  width: 100%;
+  padding-right: 42px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.textbox-voice-wrap.is-voice-listening > input,
+.textbox-voice-wrap.is-voice-listening > textarea {
+  padding-right: 76px !important;
+  box-shadow: inset 0 0 0 1.5px rgba(225, 29, 72, 0.38);
+}
+
+.textbox-mic-btn {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: currentColor;
+  opacity: 0.44;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  z-index: 3;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 0.16s ease,
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              color 0.18s ease,
+              min-width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.14s ease;
+}
+.textbox-voice-wrap.is-multiline-box > .textbox-mic-btn {
+  top: 8px;
+  transform: none;
+}
+.textbox-mic-btn:active {
+  opacity: 0.85;
+  background: rgba(0, 0, 0, 0.06);
+}
+.textbox-mic-btn.is-inline-mic {
+  position: relative;
+  right: auto;
+  top: auto;
+  transform: none;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+.textbox-mic-btn .mic-icon-svg {
+  width: 15.5px;
+  height: 15.5px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.textbox-mic-btn .mic-wave-bars {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2px;
+  height: 16px;
+}
+
+.textbox-mic-btn .mic-wave-bar {
+  width: 2.4px;
+  height: 14px;
+  border-radius: 999px;
+  background: #E11D48;
+  transform: scaleY(0.24);
+  transform-origin: center center;
+  transition: transform 0.06s linear;
+  will-change: transform;
+}
+
+.textbox-mic-btn .mic-stop-dot {
+  display: none;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 2px;
+  background: #E11D48;
+  flex-shrink: 0;
+}
+
+.textbox-mic-btn.is-listening {
+  opacity: 1;
+  min-width: 62px;
+  padding: 0 9px;
+  background: rgba(225, 29, 72, 0.11);
+  border-color: rgba(225, 29, 72, 0.28);
+  color: #E11D48;
+}
+.textbox-mic-btn.is-listening .mic-icon-svg {
+  display: none;
+}
+.textbox-mic-btn.is-listening .mic-wave-bars {
+  display: inline-flex;
+}
+.textbox-mic-btn.is-listening .mic-stop-dot {
+  display: inline-block;
 }
 
 /* ==================== ONLINE MEDIA SEARCH (WATCH / LISTEN) ==================== */
