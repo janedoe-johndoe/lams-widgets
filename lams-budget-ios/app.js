@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V119';
+  const APP_VERSION = 'V120';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -19094,7 +19094,16 @@
         catalogTagFn: () => '',
         isActiveFn: (d) => d.id === state.activeDeckId,
         onActiveChange: (idx) => { state.hubRecShelfIndex = idx; },
-        onTapFront: (deck) => { if (deck) openDeckDetailView(deck.id); }
+        onTapFront: (deck) => { if (deck) openDeckDetailView(deck.id); },
+        autoPlayMs: 2000,
+        canAutoPlay: () => (
+          state.isOverviewOpen &&
+          !state.isOnboardingOpen &&
+          !document.hidden &&
+          !els.deckSubView?.classList.contains('is-open') &&
+          !els.overlay?.classList.contains('is-open') &&
+          !els.modalView?.classList.contains('is-open')
+        )
       });
     }
   }
@@ -19217,6 +19226,7 @@
     let touchStart = null;
     const onTouchStart = (e) => {
       if (e.touches.length !== 1) { touchStart = null; return; }
+      isPointerActive = true;
       touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, locked: false };
     };
     const onTouchMove = (e) => {
@@ -19540,7 +19550,9 @@
     catalogTagFn = null,
     isActiveFn = null,
     onActiveChange = null,
-    onTapFront = null
+    onTapFront = null,
+    autoPlayMs = 0,
+    canAutoPlay = null
   } = {}) {
     const list = Array.isArray(decks) ? decks : [];
     const N = list.length;
@@ -19608,7 +19620,7 @@
       return slot;
     });
 
-    const syncWindowTo = (nextActiveSlot) => {
+    const syncWindowTo = (nextActiveSlot, { silent = false } = {}) => {
       if (isSingle || nextActiveSlot === activeSlot) return;
       const delta = nextActiveSlot - activeSlot;
       activeSlot = nextActiveSlot;
@@ -19657,13 +19669,40 @@
       }
 
       const curDeckIdx = modIndex(activeSlot);
-      try { navigator.vibrate?.(6); } catch {}
+      if (!silent) {
+        try { navigator.vibrate?.(6); } catch {}
+      }
       if (typeof onActiveChange === 'function') onActiveChange(curDeckIdx, list[curDeckIdx]);
     };
 
-    const stepBy = (steps) => {
+    const stepBy = (steps, opts = {}) => {
       if (isSingle || !steps) return;
-      syncWindowTo(activeSlot + steps);
+      syncWindowTo(activeSlot + steps, opts);
+    };
+
+    let autoTimer = null;
+    let isPointerActive = false;
+    const stopAutoPlay = () => {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    };
+    const startAutoPlay = () => {
+      stopAutoPlay();
+      if (isSingle || !(autoPlayMs > 0)) return;
+      autoTimer = setInterval(() => {
+        if (!stageEl.isConnected) {
+          stopAutoPlay();
+          return;
+        }
+        if (isPointerActive || document.hidden) return;
+        if (typeof canAutoPlay === 'function' && !canAutoPlay()) return;
+        stepBy(1, { silent: true });
+      }, autoPlayMs);
+    };
+    const resetAutoPlay = () => {
+      if (!isSingle && autoPlayMs > 0) startAutoPlay();
     };
 
     const goToDeckIndex = (destIdx) => {
@@ -19679,6 +19718,7 @@
     let touchStart = null;
     const onTouchStart = (e) => {
       if (e.touches.length !== 1) { touchStart = null; return; }
+      isPointerActive = true;
       touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, locked: false };
     };
     const onTouchMove = (e) => {
@@ -19700,7 +19740,8 @@
       }
     };
     const onTouchEnd = (e) => {
-      if (!touchStart || e.changedTouches.length !== 1) { touchStart = null; return; }
+      isPointerActive = false;
+      if (!touchStart || e.changedTouches.length !== 1) { touchStart = null; resetAutoPlay(); return; }
       const dx = e.changedTouches[0].clientX - touchStart.x;
       const dy = e.changedTouches[0].clientY - touchStart.y;
       touchStart = null;
@@ -19708,15 +19749,18 @@
         lastSwipeAt = Date.now();
         stepBy(dy > 0 ? 1 : -1);
       }
+      resetAutoPlay();
     };
 
     let mouseStart = null;
     const onMouseDown = (e) => {
       if (e.button !== 0) return;
+      isPointerActive = true;
       mouseStart = { x: e.clientX, y: e.clientY };
     };
     const onMouseUp = (e) => {
       if (!mouseStart) return;
+      isPointerActive = false;
       const dx = e.clientX - mouseStart.x;
       const dy = e.clientY - mouseStart.y;
       mouseStart = null;
@@ -19724,6 +19768,7 @@
         lastSwipeAt = Date.now();
         stepBy(dy > 0 ? 1 : -1);
       }
+      resetAutoPlay();
     };
 
     let wheelLock = 0;
@@ -19734,12 +19779,13 @@
       if (now - wheelLock < 200) return;
       wheelLock = now;
       stepBy(e.deltaY > 0 ? 1 : -1);
+      resetAutoPlay();
     };
 
     stageEl.addEventListener('touchstart', onTouchStart, { passive: true });
     stageEl.addEventListener('touchmove', onTouchMove, { passive: false });
     stageEl.addEventListener('touchend', onTouchEnd, { passive: true });
-    stageEl.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+    stageEl.addEventListener('touchcancel', () => { touchStart = null; isPointerActive = false; resetAutoPlay(); }, { passive: true });
     stageEl.addEventListener('mousedown', onMouseDown);
     stageEl.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('mouseup', onMouseUp);
@@ -19752,12 +19798,16 @@
           if (typeof onTapFront === 'function') onTapFront(list[slot.deckIdx], slot.deckIdx);
         } else if (!isSingle && rel > 0) {
           stepBy(rel);
+          resetAutoPlay();
         }
       });
     });
 
+    startAutoPlay();
+
     const obs = new MutationObserver(() => {
       if (!document.body.contains(stageEl)) {
+        stopAutoPlay();
         window.removeEventListener('mouseup', onMouseUp);
         obs.disconnect();
       }
