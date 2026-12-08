@@ -9448,6 +9448,41 @@ textarea.field-note.is-autogrow {
   line-height: 1.22;
   white-space: normal;
   text-align: center;
+  border-width: 1px;
+  border-style: solid;
+}
+.card-preview-actions.is-triple #btnPreviewUseCard,
+.detail-cta-row.is-card-detail-triple #btnCardDetailUse {
+  background: #F9A96C;
+  border-color: #F9A96C;
+  color: #2B170C;
+}
+.card-preview-actions.is-triple #btnPreviewUseCard:active,
+.detail-cta-row.is-card-detail-triple #btnCardDetailUse:active {
+  background: #EE9B5B;
+  border-color: #EE9B5B;
+}
+.card-preview-actions.is-triple #btnPreviewGuideCard,
+.detail-cta-row.is-card-detail-triple #btnCardDetailGuide {
+  background: #F17352;
+  border-color: #F17352;
+  color: #FFFFFF;
+}
+.card-preview-actions.is-triple #btnPreviewGuideCard:active,
+.detail-cta-row.is-card-detail-triple #btnCardDetailGuide:active {
+  background: #E26443;
+  border-color: #E26443;
+}
+.card-preview-actions.is-triple #btnPreviewAddToDeck,
+.detail-cta-row.is-card-detail-triple #btnCardDetailAdd {
+  background: #C84B6D;
+  border-color: #C84B6D;
+  color: #FFFFFF;
+}
+.card-preview-actions.is-triple #btnPreviewAddToDeck:active,
+.detail-cta-row.is-card-detail-triple #btnCardDetailAdd:active {
+  background: #B53E5F;
+  border-color: #B53E5F;
 }
 
 .add-deck-row {
