@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V83';
+  const APP_VERSION = 'V84';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -637,7 +637,8 @@
     'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识'],
     'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次'],
     'remember to drink your water': ['nhớ uống nước bạn nha', 'remember to drink your water', '记得喝水呀'],
-    'copied': ['đã sao chép', 'copied', '已复制']
+    'copied': ['đã sao chép', 'copied', '已复制'],
+    'thời gian bắt đầu (tùy chọn)': ['thời gian bắt đầu (tùy chọn)', 'start time (optional)', '开始时间（可选）']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -940,6 +941,7 @@
   const ICON_WATER_DROP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C12 2.7 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.7 12 2.7Z"/><path d="M9.5 15.2a2.7 2.7 0 0 0 2.7 2.6" opacity="0.6"/></svg>`;
   const ICON_HEART_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>`;
   const ICON_PENCIL_STAR = `<svg viewBox="0 0 28 28" fill="none"><path d="M14.1 3.1 L17.3 10.1 L24.6 10.9 L19.2 16.1 L20.9 23.6 L14.1 19.8 L7.3 23.8 L9.1 16.1 L3.4 11.1 L10.9 10.1 Z" fill="#F5C842" fill-opacity="0.76"/><path d="M9.5 13.4 L16.7 10.4 M8.8 16.8 L18.8 12.6 M10.3 19.7 L18.7 16.1" stroke="#C48910" stroke-width="1.05" stroke-linecap="round" opacity="0.58"/><path d="M13.8 2.4 Q15.6 6.2 17.1 9.8 Q21.2 10.1 25.2 10.6 Q22.0 13.4 19.1 16.0 Q20.2 20.1 21.0 24.1 Q17.4 21.9 14.0 19.9 Q10.3 22.2 6.8 24.3 Q7.9 20.1 8.8 16.1 Q5.7 13.4 2.7 10.8 Q6.8 10.2 10.7 9.9 Q12.3 6.1 13.8 2.4 Z" stroke="#3D2E10" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 3.0 Q15.3 6.5 16.9 10.0 L24.4 10.8 M19.0 16.2 L20.6 23.5 L14.0 19.7 L7.3 23.7" stroke="#5C4618" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" opacity="0.52"/></svg>`;
+  const ICON_TODO_STAR = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.45 6.2 20.5l1.1-6.47L2.6 9.45l6.5-.95L12 2.6Z"/></svg>`;
   const ICON_MIC_MINI = `<svg class="mic-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5v4M8.5 21.5h7"/></svg>`;
   const ICON_DOWNLOAD_PHOTO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
 
@@ -3843,8 +3845,7 @@
     els.todoList.innerHTML = visible.map((item) => {
       const isExpanded = state.expandedTodoId === item.id;
       const isAddingLittle = state.addingLittleForId === item.id;
-      const isDoing = Boolean(item.doing && !item.done);
-      const isPrior = Boolean(item.prior);
+      const isStarred = Boolean((item.prior || item.doing) && !item.done);
       const isDaily = Boolean(item.dailyId);
       const itemScope = getTodoItemScope(item);
       const flipTarget = itemScope === 'work' ? 'personal' : 'work';
@@ -3875,9 +3876,9 @@
       ` : '';
 
       return `
-        <div class="todo-card ${item.done ? 'is-done' : ''} ${isDoing ? 'is-doing' : ''}" data-todo-id="${item.id}" data-todo-group="${dragGroup}">
-          ${isPrior ? `<span class="todo-prior-star ${poppingStarId === item.id ? 'is-popping' : ''}" aria-hidden="true">${ICON_PENCIL_STAR}</span>` : ''}
+        <div class="todo-card ${item.done ? 'is-done' : ''} ${isStarred ? 'is-starred' : ''}" data-todo-id="${item.id}" data-todo-group="${dragGroup}">
           <div class="todo-card-main">
+            <button type="button" class="todo-star-btn ${isStarred ? 'is-starred' : ''} ${poppingStarId === item.id ? 'is-popping' : ''}" data-star-todo="${item.id}" aria-label="Ưu tiên">${ICON_TODO_STAR}</button>
             <div class="todo-card-content" data-toggle-detail="${item.id}">
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
               ${hasMeta ? `
@@ -3899,14 +3900,12 @@
           ${composerHtml}
           ${isExpanded ? `
             <div class="todo-card-actions">
-              <div class="todo-actions-row is-row-1">
-                <button type="button" class="todo-opt-btn ${isPrior ? 'is-active-prior' : ''}" data-todo-opt="prior" data-todo-id="${item.id}">prior</button>
-                <button type="button" class="todo-opt-btn ${isDoing ? 'is-active-doing' : ''}" data-todo-opt="doing" data-todo-id="${item.id}">to-doing</button>
+              <div class="todo-actions-row is-row-2">
                 <button type="button" class="todo-opt-btn ${isDaily ? 'is-active-daily' : ''}" data-todo-opt="daily" data-todo-id="${item.id}">daily</button>
                 <button type="button" class="todo-opt-btn" data-todo-opt="tomorrow" data-todo-id="${item.id}">to-morrow</button>
-              </div>
-              <div class="todo-actions-row is-row-2">
                 <button type="button" class="todo-opt-btn ${isAddingLittle ? 'is-active-little' : ''}" data-todo-opt="little" data-todo-id="${item.id}">add-step</button>
+              </div>
+              <div class="todo-actions-row is-row-2-cols">
                 <button type="button" class="todo-opt-btn" data-todo-opt="toggle-scope" data-todo-id="${item.id}">→ ${flipTarget}</button>
                 <button type="button" class="todo-opt-btn is-delete" data-todo-opt="delete" data-todo-id="${item.id}">xóa</button>
               </div>
@@ -3915,6 +3914,35 @@
         </div>
       `;
     }).join('');
+
+    els.todoList.querySelectorAll('[data-star-todo]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.todoItems.find((t) => t.id === btn.dataset.starTodo);
+        if (!item) return;
+        const nextStar = !(item.prior || item.doing);
+        item.prior = nextStar;
+        item.doing = false;
+        if (nextStar) {
+          if (item.done) {
+            item.done = false;
+            item.completedAt = null;
+          }
+          state.justStarredTodoId = item.id;
+          moveTodoItemToTop(item);
+        }
+        if (item.dailyId) {
+          const tpl = state.dailyTemplates.find((d) => d.id === item.dailyId);
+          if (tpl) {
+            tpl.prior = nextStar;
+            saveDailyTemplates();
+          }
+        }
+        if (navigator.vibrate) navigator.vibrate(10);
+        saveTodoItems();
+        renderTodos();
+      });
+    });
 
     els.todoList.querySelectorAll('[data-edit-todo]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -5074,12 +5102,13 @@
           <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
         </div>
         <div class="time-row">
-          <span class="time-label">bắt đầu (tùy chọn)</span>
+          <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
           <input id="todoTimeInput" class="field-time" type="time" />
         </div>
-        <div class="sheet-actions">
+        <div class="sheet-actions is-triple">
           <button type="button" id="cancelTodoBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Thêm to-do">${ICON_PLUS}</button>
+          <button type="button" id="saveTodoPriorBtn" class="btn-icon-save is-todo-prior-save" aria-label="Thêm to-do ưu tiên">${ICON_PLUS}</button>
         </div>
       `;
       bindAddTodoSheetEvents(targetDateKey, defaultScope);
@@ -5094,7 +5123,7 @@
           <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
         </div>
         <div class="time-row">
-          <span class="time-label">bắt đầu (tùy chọn)</span>
+          <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
           <input id="todoTimeInput" class="field-time" type="time" value="${escapeHtml(payload.time || '')}" />
         </div>
         <div class="sheet-actions">
@@ -6453,7 +6482,7 @@
       });
     });
 
-    const save = () => {
+    const save = (asPrior = false) => {
       const text = todoInput.value.trim();
       if (!text) { todoInput.focus(); return; }
 
@@ -6461,11 +6490,17 @@
       const createdItem = {
         id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         text, time: timeInput.value || '', scope: pickedScope,
-        prior: false, littles: [],
+        prior: Boolean(asPrior), littles: [],
         done: false, doing: false, dailyId: null,
         dateKey: targetDateKey, completedAt: null, order: 0
       };
-      insertNewNormalTodoItem(createdItem, targetDateKey);
+      if (asPrior) {
+        state.todoItems.unshift(createdItem);
+        moveTodoItemToTop(createdItem);
+        state.justStarredTodoId = createdItem.id;
+      } else {
+        insertNewNormalTodoItem(createdItem, targetDateKey);
+      }
       if (targetDateKey === getActiveTodoViewDateKey()) state.todoFilterDoneOnly = false;
       saveTodoItems();
       closeSheet();
@@ -6473,12 +6508,13 @@
       if (els.modalView.classList.contains('is-open') && state.activeModalType === 'plan') {
         renderTodoPlanBody();
       }
-      showToast(targetDateKey === getTodayKey() ? 'Đã thêm to-do' : `Đã lên lịch ${formatDayLabel(targetDateKey)}`);
+      showToast(targetDateKey === getTodayKey() ? (asPrior ? 'Đã thêm to-do ưu tiên' : 'Đã thêm to-do') : `Đã lên lịch ${formatDayLabel(targetDateKey)}`);
     };
 
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
-    document.getElementById('saveTodoBtn').addEventListener('click', save);
-    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
+    document.getElementById('saveTodoBtn').addEventListener('click', () => save(false));
+    document.getElementById('saveTodoPriorBtn')?.addEventListener('click', () => save(true));
+    todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(false); } });
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (!isTouch) setTimeout(() => todoInput.focus({ preventScroll: true }), 260);
   }

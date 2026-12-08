@@ -1247,10 +1247,46 @@ html.is-kb-open .ledger {
   -webkit-touch-callout: none;
   transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.22s ease, opacity 0.22s ease;
 }
-.todo-card.is-doing {
-  background: #F4CF4E;
-  border-color: transparent;
-  box-shadow: none;
+.todo-card.is-doing,
+.todo-card.is-starred {
+  background: #FCF0BA;
+  border-color: rgba(196, 152, 24, 0.30);
+  box-shadow: 0 3px 10px rgba(176, 134, 18, 0.08);
+}
+
+.todo-star-btn {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -3px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: rgba(41, 35, 22, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.14s ease;
+}
+.todo-star-btn:active {
+  transform: scale(0.84);
+}
+.todo-star-btn svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+.todo-star-btn.is-starred {
+  color: #E8AE1C;
+}
+.todo-star-btn.is-popping {
+  animation: todoStarBtnPop 0.28s cubic-bezier(0.20, 1.35, 0.36, 1);
+}
+@keyframes todoStarBtnPop {
+  0% { transform: scale(0.62) rotate(-18deg); }
+  60% { transform: scale(1.22) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
 /* Hand-drawn Pencil Illustration 5-Pointed Star (Top-Left Corner for 'prior') */
@@ -1639,6 +1675,24 @@ html.is-kb-open .ledger {
 }
 .todo-actions-row.is-row-2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.todo-actions-row.is-row-2-cols {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sheet-actions.is-triple {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.sheet-actions.is-triple .btn-icon-cancel,
+.sheet-actions.is-triple .btn-icon-save {
+  width: 100%;
+  flex: none;
+}
+.btn-icon-save.is-todo-prior-save {
+  background: #F4CF4E;
+  color: #09090B;
+  box-shadow: 0 6px 16px rgba(212, 166, 20, 0.26);
 }
 @keyframes todoActionsIn {
   from { opacity: 0; transform: translateY(-4px); }
