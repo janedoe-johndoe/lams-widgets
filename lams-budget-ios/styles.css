@@ -9435,6 +9435,20 @@ textarea.field-note.is-autogrow {
   gap: 9px;
   margin-top: 2px;
 }
+.card-preview-actions.is-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.card-preview-actions.is-triple button {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 6px;
+  font-size: 10.5px;
+  line-height: 1.22;
+  white-space: normal;
+  text-align: center;
+}
 
 .add-deck-row {
   justify-content: space-between;
@@ -12294,6 +12308,26 @@ textarea.field-note.is-autogrow {
   font-size: 11.5px;
   letter-spacing: 0.01em;
 }
+.detail-cta-row.is-card-detail-triple {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.detail-cta-row.is-card-detail-triple .detail-try-btn,
+.detail-cta-row.is-card-detail-triple .detail-save-btn,
+.detail-cta-row.is-card-detail-triple .detail-guide-btn {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 6px;
+  font-size: 10.5px;
+  line-height: 1.22;
+  letter-spacing: 0;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+}
 
 .add-deck-cover-grid {
   display: grid;
@@ -12974,4 +13008,10 @@ textarea.field-note.is-autogrow {
 .rec-gallery-dots.is-onb-dots {
   margin-top: 2px;
   margin-bottom: 2px;
+}
+
+body.is-pencil-guide-open .stage-top-nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
 }

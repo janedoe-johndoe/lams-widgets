@@ -1,12 +1,13 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V117';
+  const APP_VERSION = 'V118';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
   const ACTIVE_DECK_KEY = 'lams_active_deck_v1';
   const ONBOARDING_SEEN_KEY = 'lams_onboarding_v1';
+  const CARD_GUIDES_SEEN_KEY = 'lams_card_guides_seen_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
   const BUDGET_HISTORY_MAX = 60;
@@ -731,6 +732,33 @@
     try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch {}
   }
 
+  function loadSeenCardGuides() {
+    try {
+      const raw = localStorage.getItem(CARD_GUIDES_SEEN_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveSeenCardGuides() {
+    try { localStorage.setItem(CARD_GUIDES_SEEN_KEY, JSON.stringify(state.seenCardGuides || {})); } catch {}
+  }
+
+  function hasSeenCardGuide(cardId) {
+    return Boolean(cardId && state?.seenCardGuides && state.seenCardGuides[cardId]);
+  }
+
+  function markCardGuideSeen(cardId) {
+    if (!cardId || !state) return;
+    if (!state.seenCardGuides || typeof state.seenCardGuides !== 'object') state.seenCardGuides = {};
+    if (state.seenCardGuides[cardId]) return;
+    state.seenCardGuides[cardId] = true;
+    saveSeenCardGuides();
+  }
+
   let CARDS = [...ALL_CARDS];
 
   function saveCardOrder() {
@@ -1303,6 +1331,7 @@
     'Use This Card': ['Dùng thử thẻ này', 'Try This Card', '立即试用卡片'],
     'Try This Card': ['Dùng thử thẻ này', 'Try This Card', '立即试用卡片'],
     'What this do?': ['Xem hướng dẫn', 'What this do?', '查看指南'],
+    'What This Do?': ['Xem hướng dẫn', 'What This Do?', '查看指南'],
     'Bắt đầu': ['Bắt đầu', 'Start', '开始'],
     'Giới thiệu ngắn & hướng dẫn từng nút chức năng': ['Giới thiệu ngắn & hướng dẫn từng nút chức năng', 'Quick overview & interactive feature tour', '简介与交互式功能引导'],
     'Add to Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
@@ -2922,6 +2951,7 @@
   let state = {
     lang: loadLanguage(),
     permissions: loadRememberedPermissions(),
+    seenCardGuides: loadSeenCardGuides(),
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
@@ -3994,6 +4024,9 @@
         else updateDefineOverflowMask();
       }
       if (PLACE_KINDS.includes(activeObj.id)) updatePlacesOverflowMask(activeObj.id);
+      if (!isSplashActive && !isCardSplashActive && !state.isOverviewOpen && !state.isDeckCardsOpen && !state.isOnboardingOpen) {
+        scheduleAutoCardGuideCheck(420);
+      }
     });
   }
 
@@ -4148,6 +4181,7 @@
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
       resyncActiveCardStatusBar(false);
+      scheduleAutoCardGuideCheck(280);
     }, 2600));
 
     return true;
@@ -4260,6 +4294,7 @@
     }
 
     clearOverviewStatusTimers();
+    cancelAutoCardGuideTimer();
     state.isDeckCardsOpen = true;
     renderDeckCardsOverview();
     if (els.deckCardsInner) els.deckCardsInner.scrollTop = 0;
@@ -4293,6 +4328,7 @@
     closeFixedLayer(els.deckCardsScreen, 290, () => {
       if (!state.isDeckCardsOpen && !state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(false);
+        scheduleAutoCardGuideCheck(280);
       }
     });
   }
@@ -4785,6 +4821,7 @@
       rebuildActiveCards();
     }
     clearOverviewStatusTimers();
+    cancelAutoCardGuideTimer();
     state.isOverviewOpen = true;
     resetOverviewSearch();
     renderDeckHub();
@@ -4828,6 +4865,7 @@
     closeFixedLayer(els.overviewScreen, 290, () => {
       if (!state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(false);
+        scheduleAutoCardGuideCheck(280);
       }
     });
   }
@@ -6834,6 +6872,7 @@
   }
 
   function openSheet(mode, payload = null) {
+    cancelAutoCardGuideTimer();
     state.sheetMode = mode;
     els.sheetPanel.classList.remove(
       'is-todo-sheet', 'is-eat-sheet', 'is-drink-sheet', 'is-watch-sheet', 'is-listen-sheet',
@@ -7794,6 +7833,7 @@
         tmdbKey: loadTmdbKey(),
         language: state.lang,
         permissions: state.permissions,
+        seenCardGuides: state.seenCardGuides || {},
         soul: state.soul,
         thinkItems: state.thinkItems,
         gardenItems: state.gardenItems,
@@ -7963,6 +8003,11 @@
         notif: Boolean(state.permissions?.notif || data.permissions.notif)
       };
       saveRememberedPermissions();
+    }
+
+    if (data.seenCardGuides && typeof data.seenCardGuides === 'object' && !Array.isArray(data.seenCardGuides)) {
+      state.seenCardGuides = { ...(state.seenCardGuides || {}), ...data.seenCardGuides };
+      saveSeenCardGuides();
     }
 
     if (data.soul && typeof data.soul === 'object') {
@@ -14063,6 +14108,7 @@
 
   function stopPencilGuide() {
     clearPencilGuideTargetOverlay();
+    document.body.classList.remove('is-pencil-guide-open');
     if (!activePencilGuide) return;
     activePencilGuide = null;
     if (els.pencilGuideOverlay) {
@@ -14070,6 +14116,21 @@
         if (els.pencilGuideSvg) els.pencilGuideSvg.innerHTML = '';
       });
     }
+  }
+
+  function getGuideTargetRect(targetEl, step) {
+    if (!targetEl) return null;
+    const raw = targetEl.getBoundingClientRect();
+    if (!step?.tightText) return raw;
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(targetEl);
+      const textRect = range.getBoundingClientRect();
+      if (textRect && textRect.width >= 2 && textRect.height >= 2) {
+        return textRect;
+      }
+    } catch {}
+    return raw;
   }
 
   function renderCurrentPencilGuideStep() {
@@ -14083,7 +14144,7 @@
     }
 
     const targetEl = typeof step.getTarget === 'function' ? step.getTarget() : document.querySelector(step.selector);
-    const rect = targetEl ? targetEl.getBoundingClientRect() : null;
+    const rect = getGuideTargetRect(targetEl, step);
     if (!targetEl || !rect || (rect.width < 2 && rect.height < 2)) {
       advancePencilGuide();
       return;
@@ -14276,6 +14337,7 @@
     });
     if (visibleSteps.length === 0) return;
     activePencilGuide = { steps: visibleSteps, index: 0 };
+    document.body.classList.add('is-pencil-guide-open');
     openFixedLayer(els.pencilGuideOverlay);
     requestAnimationFrame(() => renderCurrentPencilGuideStep());
   }
@@ -14337,7 +14399,7 @@
     const placeGuide = (kind, addSel, countSel, viIntro, enIntro, viCount, enCount, viAdd, enAdd, viMenu, enMenu) => ({
       intro: { vi: viIntro, en: enIntro },
       steps: [
-        { selector: countSel, shape: 'circle', pad: 12, placement: 'bottom', arrowSpan: 68, text: { vi: viCount, en: enCount } },
+        { selector: countSel, tightText: true, shape: 'circle', pad: 14, placement: 'bottom', arrowSpan: 64, text: { vi: viCount, en: enCount } },
         { selector: addSel, shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: viAdd, en: enAdd } },
         { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: viMenu, en: enMenu } }
       ]
@@ -14356,7 +14418,7 @@
           ]
         },
         steps: [
-          { selector: '#budgetAmount', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Số dư thực tế còn lại trong tháng hiện tại, tự động cập nhật ngay khi bạn ghi thu chi.', en: 'Your live remaining monthly balance, updated automatically as you log entries.' } },
+          { selector: '#budgetAmount', tightText: true, shape: 'rect', pad: 12, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Số dư thực tế còn lại trong tháng hiện tại, tự động cập nhật ngay khi bạn ghi thu chi.', en: 'Your live remaining monthly balance, updated automatically as you log entries.' } },
           { selector: '#btnPlus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu + để nạp thêm ngân sách hoặc ghi lại một khoản thu mới.', en: 'Tap + to add income or top up your monthly budget.' } },
           { selector: '#btnMinus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu − để ghi khoản chi tiêu kèm ghi chú và phân loại hạng mục.', en: 'Tap − to log an expense with a quick note and spending category.' } },
           { selector: '.budget-history-bar', shape: 'rect', pad: 8, radius: 16, placement: 'bottom', arrowSpan: 60, text: { vi: 'Hoàn tác hoặc làm lại nhanh nếu bạn vừa nhập nhầm thao tác.', en: 'Undo or redo recent entries anytime in one tap.' } },
@@ -14479,7 +14541,7 @@
           ]
         },
         steps: [
-          { selector: '#cardThink .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Mọi ghi chú gần nhất sẽ hiển thị ngay bên dưới; chạm vào từng thẻ để mở sửa hoặc xóa.', en: 'Recent thoughts appear right below; tap any note to expand, edit, or delete.' } },
+          { selector: '#cardThink .hero-title', tightText: true, shape: 'rect', pad: 10, radius: 16, placement: 'bottom', arrowSpan: 64, text: { vi: 'Mọi ghi chú gần nhất sẽ hiển thị ngay bên dưới; chạm vào từng thẻ để mở sửa hoặc xóa.', en: 'Recent thoughts appear right below; tap any note to expand, edit, or delete.' } },
           { selector: '#btnAddThink', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để viết suy nghĩ mới nhanh hoặc chạm biểu tượng micro để đọc thành chữ.', en: 'Tap + to jot down a thought or use the mic button for instant voice dictation.' } },
           { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để vào All My Thoughts — xem toàn bộ ghi chú gom theo tháng và tìm kiếm nhanh.', en: 'Open Menu for All My Thoughts — browse monthly archives and search notes.' } }
         ]
@@ -14496,7 +14558,7 @@
           ]
         },
         steps: [
-          { selector: '#cardGarden .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Các lời nhắc được xếp gọn theo nhóm lặp; bạn có thể bật/tắt 1 chạm hoặc nhấn giữ kéo sắp xếp.', en: 'Reminders group cleanly by repeat cycle — one-tap toggle or hold & drag to reorder.' } },
+          { selector: '#cardGarden .hero-title', tightText: true, shape: 'rect', pad: 10, radius: 16, placement: 'bottom', arrowSpan: 64, text: { vi: 'Các lời nhắc được xếp gọn theo nhóm lặp; bạn có thể bật/tắt 1 chạm hoặc nhấn giữ kéo sắp xếp.', en: 'Reminders group cleanly by repeat cycle — one-tap toggle or hold & drag to reorder.' } },
           { selector: '#btnAddGarden', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để tạo lời nhắc mới, chọn chu kỳ lặp và thêm các mốc nhắc trước.', en: 'Tap + to create a reminder with repeat schedule and advance notice alerts.' } },
           { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Toàn bộ lời nhắc, cấp quyền thông báo điện thoại hoặc gửi thông báo thử.', en: 'Open Menu to view All Reminders, enable phone notifications, or send a test alert.' } }
         ]
@@ -14513,7 +14575,7 @@
           ]
         },
         steps: [
-          { selector: '#cardDefine .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Định nghĩa nổi bật nằm ngay đầu thẻ và tự động xoay vòng mỗi 1 giờ; bạn có thể xuất ảnh 4:5 để chia sẻ.', en: 'Your highlighted definition rotates hourly right below — tap to copy or export a 4:5 image.' } },
+          { selector: '#cardDefine .hero-title', tightText: true, shape: 'rect', pad: 10, radius: 16, placement: 'bottom', arrowSpan: 64, text: { vi: 'Định nghĩa nổi bật nằm ngay đầu thẻ và tự động xoay vòng mỗi 1 giờ; bạn có thể xuất ảnh 4:5 để chia sẻ.', en: 'Your highlighted definition rotates hourly right below — tap to copy or export a 4:5 image.' } },
           { selector: '#btnAddDefine', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để viết định nghĩa mới; nhấn giữ nút đổi màu để chọn đúng sắc pastel bạn thích.', en: 'Tap + to write a new definition; hold & drag the color button to pick your pastel tone.' } },
           { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Tổng hợp định nghĩa A → Z hoặc đổi ngẫu nhiên định nghĩa nổi bật ngay.', en: 'Open Menu for your A → Z lexicon archive or shuffle the highlight immediately.' } }
         ]
@@ -14521,6 +14583,88 @@
     };
 
     return configs[cardId] || configs.budget;
+  }
+
+  let autoCardGuideTimer = null;
+  function cancelAutoCardGuideTimer() {
+    if (autoCardGuideTimer) {
+      clearTimeout(autoCardGuideTimer);
+      autoCardGuideTimer = null;
+    }
+  }
+
+  function canAutoRunCardGuideNow() {
+    if (isSplashActive || isCardSplashActive) return false;
+    if (state.isOverviewOpen || state.isDeckCardsOpen || state.isOnboardingOpen || state.isHoldingTodoScope) return false;
+    if (
+      els.overlay?.classList.contains('is-open') ||
+      els.deckSubView?.classList.contains('is-open') ||
+      els.modalView?.classList.contains('is-open') ||
+      els.orbitView?.classList.contains('is-open') ||
+      els.pencilGuideOverlay?.classList.contains('is-open') ||
+      els.confirmPopupOverlay?.classList.contains('is-open') ||
+      els.cropOverlay?.classList.contains('is-open') ||
+      els.photoFullOverlay?.classList.contains('is-open') ||
+      document.getElementById('cardGuideIntroOverlay')
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  function scheduleAutoCardGuideCheck(delayMs = 420) {
+    cancelAutoCardGuideTimer();
+    const activeCardObj = CARDS[state.activeCard];
+    if (!activeCardObj || hasSeenCardGuide(activeCardObj.id)) return;
+    const targetId = activeCardObj.id;
+    autoCardGuideTimer = setTimeout(() => {
+      autoCardGuideTimer = null;
+      const nowCard = CARDS[state.activeCard];
+      if (!nowCard || nowCard.id !== targetId) return;
+      if (hasSeenCardGuide(targetId)) return;
+      if (!canAutoRunCardGuideNow()) return;
+      openCardGuideIntroSequence(targetId);
+    }, delayMs);
+  }
+
+  function prepareStageForCardGuide(cardId) {
+    const card = getCardDef(cardId);
+    if (!card) return;
+    cancelAutoCardGuideTimer();
+    markCardGuideSeen(card.id);
+
+    const isFromHub = Boolean(state.isOverviewOpen || state.isDeckCardsOpen || els.deckSubView?.classList.contains('is-open'));
+    if (isFromHub) {
+      closeDeckSubViewAll(true);
+      clearOverviewStatusTimers();
+      state.isOverviewOpen = false;
+      state.isDeckCardsOpen = false;
+      resetOverviewSearch();
+      resetKeyboardViewportState();
+      [els.overviewScreen, els.deckCardsScreen].forEach((layerEl) => {
+        if (!layerEl) return;
+        const prevTimer = fixedLayerHideTimers.get(layerEl);
+        if (prevTimer) {
+          clearTimeout(prevTimer);
+          fixedLayerHideTimers.delete(layerEl);
+        }
+        layerEl.classList.remove('is-open', 'is-dragging-card');
+        layerEl.classList.add('is-gone');
+        layerEl.setAttribute('aria-hidden', 'true');
+      });
+      els.app?.classList.add('is-ready');
+    }
+
+    const existingIdx = CARDS.findIndex((c) => c.id === card.id);
+    if (existingIdx !== -1) {
+      if (state.activeCard !== existingIdx || isFromHub) {
+        switchCard(existingIdx, 1, true, true);
+      }
+    } else {
+      state.trialCardId = card.id;
+      rebuildActiveCards({ preferCardId: card.id });
+      switchCard(0, 1, true, true);
+    }
   }
 
   function renderCardGuideConfirmSheet(cardId) {
@@ -14549,10 +14693,7 @@
       closeSheet();
       if (els.modalView?.classList.contains('is-open')) closeModal();
       setTimeout(() => {
-        const idx = CARDS.findIndex((c) => c.id === card.id);
-        if (idx !== -1 && state.activeCard !== idx) {
-          switchCard(idx, 1, true);
-        }
+        prepareStageForCardGuide(card.id);
         openCardGuideIntroSequence(card.id);
       }, 240);
     });
@@ -14563,8 +14704,13 @@
     const cfg = getCardGuideConfig(cardId);
     if (!card || !cfg) return;
 
+    cancelAutoCardGuideTimer();
+    markCardGuideSeen(card.id);
+
     const existing = document.getElementById('cardGuideIntroOverlay');
     if (existing) existing.remove();
+
+    setIosStatusBarColor(card.themeColor || '#FFFFFF', false);
 
     const isEn = state.lang === 'en';
     const sentences = (cfg.intro && (cfg.intro[isEn ? 'en' : 'vi'] || cfg.intro.vi)) || [];
@@ -20364,8 +20510,9 @@
           </div>
         </div>
 
-        <div class="detail-cta-row is-card-detail-dual">
+        <div class="detail-cta-row is-card-detail-triple">
           <button type="button" id="btnCardDetailUse" class="deck-sec-btn detail-save-btn">${escapeHtml(tr('Try This Card'))}</button>
+          <button type="button" id="btnCardDetailGuide" class="deck-sec-btn detail-guide-btn">${escapeHtml(tr('What This Do?'))}</button>
           <button type="button" id="btnCardDetailAdd" class="deck-primary-btn detail-try-btn is-add-to-deck-btn">
             <span>${escapeHtml(tr('Add to Deck'))}</span>
           </button>
@@ -20394,6 +20541,7 @@
 
     bindPinnedOverflowMask(document.getElementById('cardDetailInfoScroll'));
     document.getElementById('btnCardDetailUse')?.addEventListener('click', () => openTrialStageForCard(card.id));
+    document.getElementById('btnCardDetailGuide')?.addEventListener('click', () => openSheet('card-guide-confirm', card.id));
     document.getElementById('btnCardDetailAdd')?.addEventListener('click', () => openSheet('add-card-to-deck', card.id));
   }
 
@@ -20936,15 +21084,19 @@
           </ul>
         </div>
 
-        <div class="card-preview-actions">
-          <button type="button" id="btnPreviewUseCard" class="deck-primary-btn">${escapeHtml(tr('Try This Card'))}</button>
-          <button type="button" id="btnPreviewAddToDeck" class="deck-sec-btn">${escapeHtml(tr('Add to Deck'))}</button>
+        <div class="card-preview-actions is-triple">
+          <button type="button" id="btnPreviewUseCard" class="deck-sec-btn">${escapeHtml(tr('Try This Card'))}</button>
+          <button type="button" id="btnPreviewGuideCard" class="deck-sec-btn">${escapeHtml(tr('What This Do?'))}</button>
+          <button type="button" id="btnPreviewAddToDeck" class="deck-primary-btn">${escapeHtml(tr('Add to Deck'))}</button>
         </div>
       </div>
     `;
 
     document.getElementById('btnPreviewUseCard')?.addEventListener('click', () => {
       openTrialStageForCard(card.id);
+    });
+    document.getElementById('btnPreviewGuideCard')?.addEventListener('click', () => {
+      openSheet('card-guide-confirm', card.id);
     });
     document.getElementById('btnPreviewAddToDeck')?.addEventListener('click', () => {
       renderAddCardToDeckSheet(card.id);
@@ -21909,6 +22061,7 @@
           setIosStatusBarColor('#FFFFFF', false);
         } else {
           resyncActiveCardStatusBar(true);
+          scheduleAutoCardGuideCheck(360);
         }
         checkSoulWateringReminder();
       }, 780);
