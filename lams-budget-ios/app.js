@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V69';
+  const APP_VERSION = 'V70';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -825,7 +825,7 @@
     '.media-res-sub', '.capsule-quote-text', '.capsule-meta', '.winner-name',
     '.love-contender-name', '.love-contender-sub', '.love-contender-quote',
     '.love-champ-name', '.love-champ-sub', '.love-row-title',
-    '.define-hl-title', '.define-hl-body', '.define-card-title', '.define-card-body',
+    '.define-hl-title', '.define-hl-body', '.define-hl-source', '.define-card-title', '.define-card-body', '.define-card-source',
     '.kyg-tile-name', '.kyg-species-title', '.kyg-species-en', '.kyg-info-text'
   ].join(',');
 
@@ -4916,6 +4916,7 @@
 
   /* ==================== SHEETS (+, -, ADD TO-DO, ADD/EDIT PLACE, MENUS) ==================== */
   let activePasteHandler = null;
+  let activeSheetCleanup = null;
   let closeActiveSheetDropdown = null;
 
   function closeAllDropdownsExcept(eventOrTarget) {
@@ -5147,6 +5148,10 @@
     if (activePasteHandler) {
       window.removeEventListener('paste', activePasteHandler);
       activePasteHandler = null;
+    }
+    if (typeof activeSheetCleanup === 'function') {
+      try { activeSheetCleanup(); } catch {}
+      activeSheetCleanup = null;
     }
     activeMediaPickerHandler = null;
     closeActiveSheetDropdown = null;
@@ -15011,6 +15016,7 @@
         id: String(it.id || `df_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
         title: title || note.slice(0, 48),
         note,
+        source: String(it.source || '').trim(),
         colorKey: validSwatch,
         createdAt: it.createdAt || new Date().toISOString(),
         updatedAt: it.updatedAt || it.createdAt || new Date().toISOString()
@@ -15019,11 +15025,18 @@
     return out;
   }
 
+  function formatDefineSourceLine(rawSource) {
+    const clean = String(rawSource || '').trim();
+    if (!clean) return '';
+    return /^[-–—]/.test(clean) ? clean : `- ${clean}`;
+  }
+
   const DEFAULT_DEFINE_ITEMS = [
     {
       id: 'df_default_love',
       title: 'Love',
       note: "The will to extend one's self for the purpose of nurturing one's own or another's spiritual growth.",
+      source: 'bell hook',
       colorKey: 'rose'
     }
   ];
@@ -15040,8 +15053,8 @@
     try {
       seeded = localStorage.getItem(DEFINE_SEED_KEY) === '1';
     } catch {}
+    let changed = false;
     if (!seeded) {
-      let added = false;
       const nowIso = new Date().toISOString();
       DEFAULT_DEFINE_ITEMS.forEach((def) => {
         const exists = list.some(
@@ -15052,17 +15065,28 @@
             id: def.id,
             title: def.title,
             note: def.note,
+            source: def.source || '',
             colorKey: def.colorKey,
             createdAt: nowIso,
             updatedAt: nowIso
           });
-          added = true;
+          changed = true;
         }
       });
-      try {
-        localStorage.setItem(DEFINE_SEED_KEY, '1');
-        if (added) localStorage.setItem(DEFINE_STORAGE_KEY, JSON.stringify(list));
-      } catch {}
+      try { localStorage.setItem(DEFINE_SEED_KEY, '1'); } catch {}
+    } else {
+      // Backfill default author/source for users who already seeded Love in V69 without source
+      DEFAULT_DEFINE_ITEMS.forEach((def) => {
+        if (!def.source) return;
+        const hit = list.find((x) => x.id === def.id && !x.source);
+        if (hit) {
+          hit.source = def.source;
+          changed = true;
+        }
+      });
+    }
+    if (changed) {
+      try { localStorage.setItem(DEFINE_STORAGE_KEY, JSON.stringify(list)); } catch {}
     }
     return list;
   }
@@ -15163,13 +15187,14 @@
     const isHl = state.defineMeta?.highlightId === item.id;
     const vars = buildDefineCssVars(item.colorKey);
     const bodyText = item.note || '';
+    const sourceLine = formatDefineSourceLine(item.source);
     return `
       <div class="define-card ${isExp ? 'is-expanded' : ''} ${isFullRead ? 'is-full-read' : ''}" data-define-id="${escapeHtml(item.id)}" style="${vars}">
         <div class="define-card-head">
           <div class="define-card-title">${escapeHtml(item.title)}</div>
-          ${isHl ? `<span class="define-card-pin-tag">${escapeHtml(tr('✦ đang highlight'))}</span>` : ''}
         </div>
         ${bodyText ? `<div class="define-card-body">${escapeHtml(bodyText)}</div>` : ''}
+        ${sourceLine ? `<div class="define-card-source">${escapeHtml(sourceLine)}</div>` : ''}
         ${isExp ? `
           <div class="define-card-actions">
             <div class="define-card-act-left">
@@ -15295,20 +15320,25 @@
 
     const hlItem = all.find((x) => x.id === state.defineMeta?.highlightId) || all[0];
     const hlVars = buildDefineCssVars(hlItem.colorKey);
+    const hlSourceLine = formatDefineSourceLine(hlItem.source);
     const shouldAnimateHl = Boolean(state.justShuffledDefineHl);
     state.justShuffledDefineHl = false;
+    if (state.expandedDefineHlId && state.expandedDefineHlId !== hlItem.id) {
+      state.expandedDefineHlId = null;
+    }
+    const isHlExpanded = state.expandedDefineHlId === hlItem.id;
 
     const sortedList = sortDefineList(all, state.defineSortBy);
     const sortLabel = state.defineSortBy === 'az' ? tr('A → Z') : tr('mới nhất');
 
     els.defineStage.innerHTML = `
-      <div class="define-hl-wrap">
-        <div class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''}" style="${hlVars}">
+      <section class="define-hl-section" aria-label="Định nghĩa nổi bật">
+        <div id="defineHlCard" class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''} ${isHlExpanded ? 'is-expanded' : ''}" style="${hlVars}">
           <div class="define-hl-top">
-            <span class="define-hl-pill">${escapeHtml(tr('✦ highlight · mỗi 1h'))}</span>
+            <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
             <div class="define-hl-actions">
               ${all.length > 1 ? `
-                <button type="button" id="btnShuffleDefineHl" class="define-hl-icon-btn" aria-label="Randomize highlight ngay" title="Randomize highlight ngay">
+                <button type="button" id="btnShuffleDefineHl" class="define-hl-icon-btn" aria-label="Randomize định nghĩa ngay" title="Randomize định nghĩa ngay">
                   ${ICON_SHUFFLE_MINI}
                 </button>
               ` : ''}
@@ -15317,13 +15347,15 @@
               </button>
             </div>
           </div>
-          <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
           ${hlItem.note ? `
             <div class="define-hl-divider"></div>
-            <div class="define-hl-body">${escapeHtml(hlItem.note)}</div>
+            <div id="defineHlBody" class="define-hl-body">${escapeHtml(hlItem.note)}</div>
           ` : ''}
+          ${hlSourceLine ? `<div class="define-hl-source">${escapeHtml(hlSourceLine)}</div>` : ''}
         </div>
-      </div>
+      </section>
+
+      <div class="define-section-sep" aria-hidden="true"></div>
 
       <div class="define-toolbar">
         <span class="define-count-lbl">${escapeHtml(tr(`${all.length} định nghĩa`))}</span>
@@ -15343,6 +15375,23 @@
         ${sortedList.map((item) => buildDefineListCardHtml(item, { expandedId: state.expandedDefineId, isFullRead: false })).join('')}
       </div>
     `;
+
+    const hlCardEl = document.getElementById('defineHlCard');
+    const hlBodyEl = document.getElementById('defineHlBody');
+    if (hlCardEl && hlBodyEl) {
+      requestAnimationFrame(() => {
+        if (!isHlExpanded && hlBodyEl.scrollHeight > hlBodyEl.clientHeight + 2) {
+          hlBodyEl.classList.add('is-clamped');
+          hlCardEl.classList.add('is-expandable');
+        }
+      });
+      hlCardEl.addEventListener('click', (e) => {
+        if (e.target.closest('.define-hl-icon-btn')) return;
+        if (!isHlExpanded && !hlBodyEl.classList.contains('is-clamped')) return;
+        state.expandedDefineHlId = isHlExpanded ? null : hlItem.id;
+        renderDefines();
+      });
+    }
 
     const nextListEl = els.defineStage.querySelector('#defineList');
     if (nextListEl) {
@@ -15386,15 +15435,26 @@
     els.sheetBody.innerHTML = `
       <div id="defineFormRoot" style="${buildDefineCssVars(draftColorKey)}">
         <div class="define-form-top">
-          <span class="define-form-hint">${escapeHtml(tr(existing ? 'chỉnh sửa định nghĩa' : 'màu thẻ ngẫu nhiên'))}</span>
-          <button type="button" id="btnDefinePickRandomColor" class="define-color-chip">
-            <span class="define-color-dot"></span>
-            <span>${escapeHtml(tr('đổi màu khác'))}</span>
-          </button>
+          <div class="define-color-anchor">
+            <button type="button" id="btnDefinePickRandomColor" class="define-color-chip">
+              <span class="define-color-dot"></span>
+              <span>${escapeHtml(tr('đổi màu'))}</span>
+            </button>
+            <div id="defineColorPickerPop" class="define-color-picker-pop" aria-hidden="true">
+              <div class="define-color-picker-grid">
+                ${DEFINE_PALETTE.map((sw) => `
+                  <div class="define-swatch-ball ${sw.key === draftColorKey ? 'is-selected' : ''}" data-def-swatch="${sw.key}" style="background:${sw.bg};border-color:${sw.accent};">
+                    <span class="define-swatch-core" style="background:${sw.accent};"></span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
         </div>
         <div class="define-form-fields">
           <textarea id="defineTitleInput" class="field-define-title is-autogrow" rows="1" placeholder="${escapeHtml(tr('tên định nghĩa...'))}">${escapeHtml(existing?.title || '')}</textarea>
-          <textarea id="defineNoteInput" class="field-define-note is-autogrow" placeholder="${escapeHtml(tr('diễn giải định nghĩa...'))}">${escapeHtml(existing?.note || '')}</textarea>
+          <textarea id="defineNoteInput" class="field-define-note is-autogrow" placeholder="${escapeHtml(tr('diễn giải...'))}">${escapeHtml(existing?.note || '')}</textarea>
+          <textarea id="defineSourceInput" class="field-define-source is-autogrow" rows="1" placeholder="${escapeHtml(tr('nguồn/tác giả'))}">${escapeHtml(existing?.source || '')}</textarea>
         </div>
         <div class="sheet-actions">
           <button type="button" id="cancelDefineBtn" class="btn-icon-cancel is-define-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
@@ -15406,10 +15466,16 @@
     const formRoot = document.getElementById('defineFormRoot');
     const titleInp = document.getElementById('defineTitleInput');
     const noteInp = document.getElementById('defineNoteInput');
+    const sourceInp = document.getElementById('defineSourceInput');
     const saveBtnEl = document.getElementById('saveDefineBtn');
+    const colorBtn = document.getElementById('btnDefinePickRandomColor');
+    const colorPop = document.getElementById('defineColorPickerPop');
+    const swatchEls = colorPop ? Array.from(colorPop.querySelectorAll('[data-def-swatch]')) : [];
+
     const origState = existing ? {
       title: (existing.title || '').trim(),
       note: (existing.note || '').trim(),
+      source: (existing.source || '').trim(),
       colorKey: existing.colorKey
     } : null;
 
@@ -15418,23 +15484,175 @@
       const isDirty = (
         (titleInp?.value || '').trim() !== origState.title ||
         (noteInp?.value || '').trim() !== origState.note ||
+        (sourceInp?.value || '').trim() !== origState.source ||
         draftColorKey !== origState.colorKey
       );
       setMorphSaveChecked(saveBtnEl, isDirty);
     };
 
+    const applyDraftColor = (nextKey, hoveredKey = null) => {
+      draftColorKey = nextKey;
+      if (formRoot) formRoot.setAttribute('style', buildDefineCssVars(draftColorKey));
+      swatchEls.forEach((el) => {
+        const k = el.dataset.defSwatch;
+        el.classList.toggle('is-selected', k === draftColorKey);
+        el.classList.toggle('is-hovered', Boolean(hoveredKey) && k === hoveredKey);
+      });
+      syncDirty();
+    };
+
     titleInp?.addEventListener('input', syncDirty);
     noteInp?.addEventListener('input', syncDirty);
+    sourceInp?.addEventListener('input', syncDirty);
 
-    document.getElementById('btnDefinePickRandomColor')?.addEventListener('click', () => {
-      draftColorKey = pickRandomDefineColorKey([draftColorKey]);
-      if (formRoot) formRoot.setAttribute('style', buildDefineCssVars(draftColorKey));
-      syncDirty();
-    });
+    // Hold-and-Drag Color Picker on "đổi màu" button (Quick tap = random color; Hold + Drag = glide & pick exact swatch!)
+    if (colorBtn && colorPop) {
+      let holdTimer = 0;
+      let isHolding = false;
+      let isActivePointer = false;
+      let hoveredKey = null;
+      let suppressNextClick = false;
+      let startX = 0;
+      let startY = 0;
+
+      const clearHoldTimer = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = 0;
+        }
+      };
+
+      const closePickerPop = () => {
+        clearHoldTimer();
+        isHolding = false;
+        isActivePointer = false;
+        hoveredKey = null;
+        colorBtn.classList.remove('is-holding');
+        colorPop.classList.remove('is-open');
+        colorPop.setAttribute('aria-hidden', 'true');
+        swatchEls.forEach((el) => el.classList.remove('is-hovered'));
+      };
+
+      const openPickerPop = () => {
+        isHolding = true;
+        hoveredKey = draftColorKey;
+        colorBtn.classList.add('is-holding');
+        colorPop.classList.add('is-open');
+        colorPop.setAttribute('aria-hidden', 'false');
+        swatchEls.forEach((el) => {
+          const k = el.dataset.defSwatch;
+          el.classList.toggle('is-selected', k === draftColorKey);
+          el.classList.toggle('is-hovered', k === draftColorKey);
+        });
+        if (navigator.vibrate) navigator.vibrate(12);
+      };
+
+      const updateSwatchFromPoint = (clientX, clientY) => {
+        if (!isHolding) return;
+        let bestKey = null;
+        let bestDist = Infinity;
+        swatchEls.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(clientX - cx, clientY - cy);
+          if (d < bestDist && d <= 44) {
+            bestDist = d;
+            bestKey = el.dataset.defSwatch;
+          }
+        });
+        if (bestKey && bestKey !== hoveredKey) {
+          hoveredKey = bestKey;
+          applyDraftColor(bestKey, bestKey);
+          if (navigator.vibrate) navigator.vibrate(6);
+        }
+      };
+
+      const beginPress = (clientX, clientY) => {
+        clearHoldTimer();
+        isActivePointer = true;
+        isHolding = false;
+        startX = clientX;
+        startY = clientY;
+        holdTimer = setTimeout(() => {
+          if (isActivePointer) openPickerPop();
+        }, 210);
+      };
+
+      const handleMove = (clientX, clientY, ev) => {
+        if (!isActivePointer) return;
+        if (!isHolding) {
+          if (Math.hypot(clientX - startX, clientY - startY) > 10) {
+            clearHoldTimer();
+            openPickerPop();
+          } else {
+            return;
+          }
+        }
+        if (ev && ev.cancelable) ev.preventDefault();
+        updateSwatchFromPoint(clientX, clientY);
+      };
+
+      const handleRelease = (isCancel = false) => {
+        if (!isActivePointer) return;
+        const wasHolding = isHolding;
+        const chosen = hoveredKey;
+        closePickerPop();
+        if (wasHolding) {
+          suppressNextClick = true;
+          setTimeout(() => { suppressNextClick = false; }, 320);
+          if (!isCancel && chosen) {
+            applyDraftColor(chosen, null);
+          }
+        }
+      };
+
+      const onTouchMoveWin = (e) => {
+        if (!isActivePointer || e.touches.length !== 1) return;
+        handleMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      };
+      const onTouchEndWin = () => handleRelease(false);
+      const onTouchCancelWin = () => handleRelease(true);
+      const onMouseMoveWin = (e) => handleMove(e.clientX, e.clientY, e);
+      const onMouseUpWin = () => handleRelease(false);
+
+      colorBtn.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        beginPress(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      colorBtn.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        beginPress(e.clientX, e.clientY);
+      });
+      colorBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      colorBtn.addEventListener('click', (e) => {
+        if (suppressNextClick) {
+          e.preventDefault();
+          return;
+        }
+        applyDraftColor(pickRandomDefineColorKey([draftColorKey]), null);
+      });
+
+      window.addEventListener('touchmove', onTouchMoveWin, { passive: false });
+      window.addEventListener('touchend', onTouchEndWin, { passive: true });
+      window.addEventListener('touchcancel', onTouchCancelWin, { passive: true });
+      window.addEventListener('mousemove', onMouseMoveWin);
+      window.addEventListener('mouseup', onMouseUpWin);
+
+      activeSheetCleanup = () => {
+        closePickerPop();
+        window.removeEventListener('touchmove', onTouchMoveWin);
+        window.removeEventListener('touchend', onTouchEndWin);
+        window.removeEventListener('touchcancel', onTouchCancelWin);
+        window.removeEventListener('mousemove', onMouseMoveWin);
+        window.removeEventListener('mouseup', onMouseUpWin);
+      };
+    }
 
     const commitSave = () => {
       const title = (titleInp?.value || '').trim();
       const note = (noteInp?.value || '').trim();
+      const source = (sourceInp?.value || '').trim();
       if (!title) {
         titleInp?.focus();
         return;
@@ -15443,6 +15661,7 @@
       if (existing) {
         existing.title = title;
         existing.note = note;
+        existing.source = source;
         existing.colorKey = draftColorKey;
         existing.updatedAt = new Date().toISOString();
       } else {
@@ -15450,6 +15669,7 @@
           id: `df_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           title,
           note,
+          source,
           colorKey: draftColorKey,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
@@ -15530,7 +15750,8 @@
     const filtered = q
       ? all.filter((it) => (
           normalizeSearchText(it.title).includes(q) ||
-          normalizeSearchText(it.note).includes(q)
+          normalizeSearchText(it.note).includes(q) ||
+          normalizeSearchText(it.source).includes(q)
         ))
       : all;
 

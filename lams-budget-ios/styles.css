@@ -7279,10 +7279,17 @@ textarea.field-note.is-autogrow {
   max-width: 268px;
 }
 
-/* Top Hourly Highlight Spotlight */
-.define-hl-wrap {
+/* Top Hourly Highlight Section (Dedicated Reminder Section) */
+.define-hl-section {
   flex-shrink: 0;
-  padding: 8px 22px 6px;
+  padding: 6px 22px 10px;
+}
+
+.define-section-sep {
+  flex-shrink: 0;
+  height: 1px;
+  margin: 2px 24px 4px;
+  background: linear-gradient(90deg, transparent 0%, rgba(35, 31, 26, 0.11) 18%, rgba(35, 31, 26, 0.11) 82%, transparent 100%);
 }
 
 .define-hl-card {
@@ -7292,12 +7299,16 @@ textarea.field-note.is-autogrow {
   border: 1.5px solid var(--def-border, rgba(168, 118, 28, 0.22));
   box-shadow: 0 10px 26px rgba(35, 31, 26, 0.075),
               inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  padding: 13px 15px 14px;
+  padding: 14px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   color: var(--def-ink, #2B2110);
   transition: background-color 0.26s ease, border-color 0.26s ease, transform 0.16s ease;
+}
+.define-hl-card.is-expandable,
+.define-hl-card.is-expanded {
+  cursor: pointer;
 }
 
 .define-hl-card.is-shuffling {
@@ -7311,27 +7322,13 @@ textarea.field-note.is-autogrow {
 
 .define-hl-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.define-hl-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3.5px 9px;
-  border-radius: 999px;
-  background: var(--def-badge, rgba(168, 118, 28, 0.13));
-  color: var(--def-accent, #8F5E10);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
+  gap: 10px;
 }
 
 .define-hl-actions {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -7361,13 +7358,16 @@ textarea.field-note.is-autogrow {
 }
 
 .define-hl-title {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   line-height: 1.32;
   letter-spacing: -0.01em;
   color: var(--def-ink, #231F1A);
   word-break: break-word;
+  padding-top: 2px;
 }
 
 .define-hl-divider {
@@ -7385,13 +7385,40 @@ textarea.field-note.is-autogrow {
   opacity: 0.92;
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 126px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  max-height: 78px;
+  overflow: hidden;
+}
+.define-hl-body.is-clamped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 86%, transparent 100%);
+}
+.define-hl-card.is-expanded .define-hl-body {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: 190px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .define-hl-body::-webkit-scrollbar {
   display: none;
+}
+
+.define-hl-source {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--def-muted, rgba(35, 31, 26, 0.56));
+  text-align: right;
+  padding-top: 2px;
+  word-break: break-word;
 }
 
 /* Toolbar & Saved Definitions Lexicon List */
@@ -7537,6 +7564,18 @@ textarea.field-note.is-autogrow {
   opacity: 0.94;
 }
 
+.define-card-source {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--def-muted, rgba(35, 31, 26, 0.54));
+  text-align: right;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
 .define-card-actions {
   display: flex;
   align-items: center;
@@ -7588,16 +7627,15 @@ textarea.field-note.is-autogrow {
 .define-form-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-bottom: 10px;
 }
 
-.define-form-hint {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted-define);
+.define-color-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .define-color-chip {
@@ -7606,24 +7644,88 @@ textarea.field-note.is-autogrow {
   background: var(--def-bg, #FDF6E4);
   color: var(--def-ink, #231F1A);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 5px 11px;
+  padding: 5.5px 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 6.5px;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.18s ease;
 }
-.define-color-chip:active {
-  transform: scale(0.94);
+.define-color-chip:active,
+.define-color-chip.is-holding {
+  transform: scale(0.95);
+  box-shadow: 0 4px 12px rgba(35, 31, 26, 0.10);
 }
 .define-color-dot {
-  width: 9px;
-  height: 9px;
+  width: 9.5px;
+  height: 9.5px;
   border-radius: 50%;
   background: var(--def-accent, #4A5878);
   flex-shrink: 0;
+}
+
+.define-color-picker-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 253, 249, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(35, 31, 26, 0.12);
+  box-shadow: 0 14px 34px rgba(35, 31, 26, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.92);
+  transform-origin: top right;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.18, 0.36, 1), visibility 0s linear 0.18s;
+}
+.define-color-picker-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.18, 0.36, 1), visibility 0s linear 0s;
+}
+
+.define-color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
+  gap: 8px;
+}
+
+.define-swatch-ball {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(35, 31, 26, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.14s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.14s ease;
+}
+.define-swatch-core {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+.define-swatch-ball.is-selected {
+  box-shadow: 0 0 0 2px #FAF8F3, 0 0 0 4px rgba(35, 31, 26, 0.32);
+}
+.define-swatch-ball.is-hovered {
+  transform: scale(1.24);
+  box-shadow: 0 6px 14px rgba(35, 31, 26, 0.20), 0 0 0 2px #FFFFFF;
 }
 
 .define-form-fields {
@@ -7633,7 +7735,8 @@ textarea.field-note.is-autogrow {
 }
 
 .field-define-title,
-.field-define-note {
+.field-define-note,
+.field-define-source {
   width: 100%;
   border: 1.5px solid var(--def-border, rgba(35, 31, 26, 0.12));
   outline: none;
@@ -7651,15 +7754,22 @@ textarea.field-note.is-autogrow {
   font-weight: 700;
 }
 .field-define-note {
-  min-height: 112px;
+  min-height: 104px;
   line-height: 1.52;
   font-weight: 400;
 }
+.field-define-source {
+  font-size: 14px;
+  font-style: italic;
+  min-height: 44px;
+}
 .field-define-title::placeholder,
-.field-define-note::placeholder {
+.field-define-note::placeholder,
+.field-define-source::placeholder {
   color: var(--def-muted, rgba(35, 31, 26, 0.38));
   font-size: 13px;
   font-weight: 400;
+  font-style: normal;
 }
 
 /* Full-Screen Definitions Synthesis & Dictionary Modal */
