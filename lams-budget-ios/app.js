@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V74';
+  const APP_VERSION = 'V75';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -633,7 +633,8 @@
     'Trưởng thành': ['Trưởng thành', 'Full bloom', '盛放'],
     'Ghi chú': ['Ghi chú', 'Botanical note', '植物小记'],
     'Tượng trưng cho': ['Tượng trưng cho', 'Symbolizes', '象征寓意'],
-    'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识']
+    'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识'],
+    'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -15328,8 +15329,8 @@
     const sortLabel = state.defineSortBy === 'az' ? tr('A → Z') : tr('mới nhất');
 
     els.defineStage.innerHTML = `
-      <section class="define-hl-section" aria-label="definition of today">
-        <div class="define-hl-area-title">definition of today</div>
+      <section class="define-hl-section" aria-label="${escapeHtml(tr('maybe u’ll need to hear this again'))}">
+        <div class="define-hl-area-title">${escapeHtml(tr('maybe u’ll need to hear this again'))}</div>
         <div id="defineHlCard" class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''} ${isHlExpanded ? 'is-expanded' : ''}" style="${hlVars}">
           <div class="define-hl-top">
             <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
