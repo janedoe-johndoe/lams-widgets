@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V105';
+  const APP_VERSION = 'V106';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18534,7 +18534,7 @@
         slot.el.style.zIndex = String(zIdx);
         slot.el.style.opacity = op.toFixed(3);
         slot.el.style.visibility = op <= 0.01 ? 'hidden' : 'visible';
-        slot.el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+        slot.el.style.transform = `perspective(1100px) translate3d(0, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
         slot.el.style.pointerEvents = (op > 0.25 && d >= -0.30 && d <= 3.2) ? 'auto' : 'none';
         slot.el.classList.toggle('is-front', Math.abs(d) < 0.35);
       }
