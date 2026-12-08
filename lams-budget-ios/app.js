@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V98';
+  const APP_VERSION = 'V99';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1278,10 +1278,14 @@
     'Add to Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
     'Chọn Deck muốn thêm': ['Chọn Deck muốn thêm', 'Choose Decks', '选择要加入的卡组'],
     'Tên Deck': ['Tên Deck', 'Deck Name', '卡组名称'],
+    'Tùy chỉnh thiết kế Deck': ['Tùy chỉnh thiết kế Deck', 'Customize Deck Style', '自定义封面样式'],
+    'Ngẫu nhiên': ['Ngẫu nhiên', 'Random', '随机'],
     'Màu sắc': ['Màu sắc', 'Color', '颜色'],
     'Họa tiết trên Deck': ['Họa tiết trên Deck', 'Deck Pattern', '封面图案'],
     'Font tiêu đề': ['Font tiêu đề', 'Title Font', '标题字体'],
     'Chọn thẻ bắt đầu': ['Chọn thẻ bắt đầu', 'Starter Cards', '初始卡片'],
+    'Chạm để chọn · nhấn giữ để xem mô tả': ['Chạm để chọn · nhấn giữ để xem mô tả', 'Tap to select · hold to preview', '点击选择 · 长按查看介绍'],
+    'Thả tay để đóng': ['Thả tay để đóng', 'Release to close', '松手关闭'],
     'Chọn bìa Vinyl (Skin Preset)': ['Chọn bìa Vinyl (Skin Preset)', 'Vinyl Cover Skin Preset', '选择黑胶封面皮肤'],
     'Thẻ trong Deck (giữ kéo để xếp thứ tự)': ['Thẻ trong Deck (giữ kéo để xếp thứ tự)', 'Cards in Deck (drag to reorder)', '卡组内的卡片（长按拖动排序）'],
     'Thêm thẻ khác vào Deck': ['Thêm thẻ khác vào Deck', 'Add more cards', '添加更多卡片'],
@@ -19040,7 +19044,7 @@
     document.getElementById('btnCardDetailAdd')?.addEventListener('click', () => openSheet('add-card-to-deck', card.id));
   }
 
-  /* --- Deck Editor (V97: Clean 3-Axis Style Studio — Name, Color, Pattern, Title Font) --- */
+  /* --- Deck Editor (V99: Random Default + Collapsible Style Studio + 4:5 Card Picker with Hold-to-Peek) --- */
   function renderDeckEditorSubBody(deckId = null, seedCardId = null) {
     const existing = deckId ? (state.userDecks || []).find((d) => d.id === deckId) : null;
     const isEditing = Boolean(existing);
@@ -19048,12 +19052,13 @@
       els.deckSubTitle.textContent = isEditing ? tr('Edit Deck') : tr('Tạo Deck mới');
     }
 
+    const pickRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const initResolved = existing
       ? resolveDeckStyle(existing)
       : {
-          colorId: DECK_COLOR_PALETTES[(state.userDecks.length) % DECK_COLOR_PALETTES.length].id,
-          patternId: 'bauhaus',
-          fontId: 'mono'
+          colorId: pickRandomItem(DECK_COLOR_PALETTES).id,
+          patternId: pickRandomItem(DECK_PATTERNS).id,
+          fontId: pickRandomItem(DECK_FONTS).id
         };
 
     let draftName = existing ? existing.name : '';
@@ -19062,7 +19067,19 @@
     let draftFontId = initResolved.fontId;
     let draftCardIds = existing
       ? [...sanitizeDeckCardIds(existing.cardIds)]
-      : (seedCardId && CARD_REGISTRY.has(seedCardId) ? [seedCardId] : ['todo', 'budget', 'soul']);
+      : (seedCardId && CARD_REGISTRY.has(seedCardId) ? [seedCardId] : []);
+
+    const lang = state.lang || 'bi';
+    const getStyleSummaryText = () => {
+      const pal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
+      const pat = DECK_PATTERNS.find((p) => p.id === draftPatternId) || DECK_PATTERNS[0];
+      const fn = DECK_FONTS.find((f) => f.id === draftFontId) || DECK_FONTS[0];
+      return [
+        pal.name[lang] || pal.name.bi,
+        pat.name[lang] || pat.name.bi,
+        fn.name[lang] || fn.name.bi
+      ].join(' · ');
+    };
 
     const buildDraftDeck = () => ({
       id: existing?.id || 'draft',
@@ -19080,6 +19097,17 @@
       if (previewHost) {
         previewHost.innerHTML = buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
       }
+      const pal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
+      const toggleOrb = document.getElementById('deckStyleToggleOrb');
+      const toggleAcc = document.getElementById('deckStyleToggleAccent');
+      const toggleSum = document.getElementById('deckStyleToggleSummary');
+      if (toggleOrb) {
+        toggleOrb.style.background = pal.bg;
+        toggleOrb.style.borderColor = pal.border;
+      }
+      if (toggleAcc) toggleAcc.style.background = pal.accent;
+      if (toggleSum) toggleSum.textContent = getStyleSummaryText();
+
       // Keep pattern preview thumbnails tinted with the currently chosen color palette!
       els.deckSubBody.querySelectorAll('[data-pick-pattern]').forEach((btn) => {
         const pid = btn.dataset.pickPattern;
@@ -19097,7 +19125,57 @@
       });
     };
 
-    const lang = state.lang || 'bi';
+    const initPal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
+    const styleControlsHtml = `
+      <div class="deck-editor-block">
+        <div class="deck-editor-lbl-row">
+          <div class="deck-editor-lbl">${escapeHtml(tr('Màu sắc'))}</div>
+          ${!isEditing ? `
+            <button type="button" id="btnRandomDeckStyle" class="deck-style-random-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+              <span>${escapeHtml(tr('Ngẫu nhiên'))}</span>
+            </button>
+          ` : ''}
+        </div>
+        <div class="deck-skin-strip">
+          ${DECK_COLOR_PALETTES.map((pal) => `
+            <button type="button" class="deck-color-opt ${pal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${pal.id}">
+              <span class="deck-color-orb" style="background:${pal.bg};border-color:${pal.border};">
+                <span class="deck-color-orb-accent" style="background:${pal.accent};"></span>
+              </span>
+              <span class="deck-skin-name">${escapeHtml(pal.name[lang] || pal.name.bi)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="deck-editor-block">
+        <div class="deck-editor-lbl">${escapeHtml(tr('Họa tiết trên Deck'))}</div>
+        <div class="deck-skin-strip">
+          ${DECK_PATTERNS.map((pat) => `
+            <button type="button" class="deck-skin-opt ${pat.id === draftPatternId ? 'is-selected' : ''}" data-pick-pattern="${pat.id}">
+              <div class="deck-skin-mini-cover">
+                ${buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pat.id, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' })}
+              </div>
+              <span class="deck-skin-name">${escapeHtml(pat.name[lang] || pat.name.bi)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="deck-editor-block">
+        <div class="deck-editor-lbl">${escapeHtml(tr('Font tiêu đề'))}</div>
+        <div class="deck-skin-strip">
+          ${DECK_FONTS.map((fn) => `
+            <button type="button" class="deck-font-opt ${fn.id === draftFontId ? 'is-selected' : ''}" data-pick-font="${fn.id}">
+              <span class="deck-font-sample is-font-${fn.id}" style="font-family:${fn.css};font-weight:${fn.weight};">Aa</span>
+              <span class="deck-skin-name">${escapeHtml(fn.name[lang] || fn.name.bi)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
     els.deckSubBody.innerHTML = `
       <div class="deck-editor-wrap">
         <div class="deck-editor-preview" id="deckEditorLivePreview">
@@ -19109,56 +19187,45 @@
           <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
         </div>
 
-        <div class="deck-editor-block">
-          <div class="deck-editor-lbl">${escapeHtml(tr('Màu sắc'))}</div>
-          <div class="deck-skin-strip">
-            ${DECK_COLOR_PALETTES.map((pal) => `
-              <button type="button" class="deck-color-opt ${pal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${pal.id}">
-                <span class="deck-color-orb" style="background:${pal.bg};border-color:${pal.border};">
-                  <span class="deck-color-orb-accent" style="background:${pal.accent};"></span>
+        ${isEditing ? styleControlsHtml : `
+          <div class="deck-style-toggle-wrap">
+            <button type="button" id="btnToggleDeckStyle" class="deck-style-toggle-btn" aria-expanded="false">
+              <span class="deck-style-toggle-left">
+                <span id="deckStyleToggleOrb" class="deck-style-toggle-orb" style="background:${initPal.bg};border-color:${initPal.border};">
+                  <span id="deckStyleToggleAccent" class="deck-style-toggle-orb-accent" style="background:${initPal.accent};"></span>
                 </span>
-                <span class="deck-skin-name">${escapeHtml(pal.name[lang] || pal.name.bi)}</span>
-              </button>
-            `).join('')}
+                <span class="deck-style-toggle-copy">
+                  <span class="deck-style-toggle-title">${escapeHtml(tr('Tùy chỉnh thiết kế Deck'))}</span>
+                  <span id="deckStyleToggleSummary" class="deck-style-toggle-sub">${escapeHtml(getStyleSummaryText())}</span>
+                </span>
+              </span>
+              <span class="deck-style-toggle-chev" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+              </span>
+            </button>
+            <div id="deckStyleDrawer" class="deck-style-drawer" aria-hidden="true">
+              <div class="deck-style-drawer-inner">
+                ${styleControlsHtml}
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div class="deck-editor-block">
-          <div class="deck-editor-lbl">${escapeHtml(tr('Họa tiết trên Deck'))}</div>
-          <div class="deck-skin-strip">
-            ${DECK_PATTERNS.map((pat) => `
-              <button type="button" class="deck-skin-opt ${pat.id === draftPatternId ? 'is-selected' : ''}" data-pick-pattern="${pat.id}">
-                <div class="deck-skin-mini-cover">
-                  ${buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pat.id, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' })}
-                </div>
-                <span class="deck-skin-name">${escapeHtml(pat.name[lang] || pat.name.bi)}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="deck-editor-block">
-          <div class="deck-editor-lbl">${escapeHtml(tr('Font tiêu đề'))}</div>
-          <div class="deck-skin-strip">
-            ${DECK_FONTS.map((fn) => `
-              <button type="button" class="deck-font-opt ${fn.id === draftFontId ? 'is-selected' : ''}" data-pick-font="${fn.id}">
-                <span class="deck-font-sample is-font-${fn.id}" style="font-family:${fn.css};font-weight:${fn.weight};">Aa</span>
-                <span class="deck-skin-name">${escapeHtml(fn.name[lang] || fn.name.bi)}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
+        `}
 
         ${!isEditing ? `
-          <div class="deck-editor-block">
-            <div class="deck-editor-lbl">${escapeHtml(tr('Chọn thẻ bắt đầu'))} (<span id="deckNewCardsCnt">${draftCardIds.length}</span>)</div>
-            <div id="deckNewCardsChips" class="deck-add-chips-grid">
+          <div class="deck-editor-block" id="deckNewCardsBlock">
+            <div class="deck-editor-lbl-stack">
+              <div class="deck-editor-lbl">${escapeHtml(tr('Chọn thẻ bắt đầu'))} (<span id="deckNewCardsCnt">${draftCardIds.length}</span>)</div>
+              <div class="deck-editor-hint">${escapeHtml(tr('Chạm để chọn · nhấn giữ để xem mô tả'))}</div>
+            </div>
+            <div id="deckNewCardsGrid" class="cards-grid-45 is-deck-card-picker">
               ${ALL_CARDS.map((c) => {
                 const picked = draftCardIds.includes(c.id);
                 return `
-                  <button type="button" class="deck-add-card-chip is-toggle-chip ${picked ? 'is-picked' : ''}" data-new-deck-card="${c.id}" style="background:${c.themeColor};color:${c.ink};">
-                    <span>${picked ? '✓' : '+'}</span>
-                    <span>${escapeHtml(getCardLabel(c.id))}</span>
+                  <button type="button" class="deck-pick-card-45 ${picked ? 'is-selected' : ''}" data-new-deck-card="${c.id}" aria-pressed="${picked ? 'true' : 'false'}">
+                    <div class="card-tile-45-face deck-pick-card-face" style="background:${c.themeColor};color:${c.ink};">
+                      <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
+                      <span class="card-tile-45-title">${escapeHtml(getCardLabel(c.id))}</span>
+                    </div>
                   </button>
                 `;
               }).join('')}
@@ -19185,6 +19252,26 @@
       }
     });
 
+    const toggleStyleBtn = document.getElementById('btnToggleDeckStyle');
+    const styleDrawer = document.getElementById('deckStyleDrawer');
+    toggleStyleBtn?.addEventListener('click', () => {
+      const nextOpen = !toggleStyleBtn.classList.contains('is-open');
+      toggleStyleBtn.classList.toggle('is-open', nextOpen);
+      toggleStyleBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      if (styleDrawer) {
+        styleDrawer.classList.toggle('is-open', nextOpen);
+        styleDrawer.setAttribute('aria-hidden', nextOpen ? 'false' : 'true');
+      }
+    });
+
+    document.getElementById('btnRandomDeckStyle')?.addEventListener('click', () => {
+      draftColorId = pickRandomItem(DECK_COLOR_PALETTES).id;
+      draftPatternId = pickRandomItem(DECK_PATTERNS).id;
+      draftFontId = pickRandomItem(DECK_FONTS).id;
+      syncLivePreviewAndPatternSwatches();
+      try { navigator.vibrate?.(10); } catch {}
+    });
+
     els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
       btn.addEventListener('click', () => {
         draftColorId = btn.dataset.pickColor;
@@ -19207,23 +19294,201 @@
     });
 
     if (!isEditing) {
+      const pickerGrid = document.getElementById('deckNewCardsGrid');
+      let holdTimer = null;
+      let isPeeking = false;
+      let activePressBtn = null;
+      let startX = 0;
+      let startY = 0;
+      let suppressClickUntil = 0;
+      let peekOverlayEl = null;
+      let peekGen = 0;
+
+      const dismissPeekOverlay = (immediate = false) => {
+        const target = peekOverlayEl;
+        if (!target) return;
+        peekOverlayEl = null;
+        const myGen = ++peekGen;
+        if (immediate) {
+          target.remove();
+          return;
+        }
+        target.classList.remove('is-open');
+        target.classList.add('is-leaving');
+        setTimeout(() => {
+          if (target.isConnected && peekGen >= myGen) target.remove();
+        }, 250);
+      };
+
+      const openPeekOverlay = (cid) => {
+        const card = getCardDef(cid);
+        if (!card) return;
+        dismissPeekOverlay(true);
+        const engineObj = CARD_ENGINES[card.engine];
+        const engineLbl = engineObj ? (engineObj.label[lang] || engineObj.label.bi) : '';
+        const feats = (card.features && (card.features[lang] || card.features.bi || card.features.en)) || [];
+        const overlay = document.createElement('div');
+        overlay.id = 'cardPeekOverlay';
+        overlay.className = 'card-peek-overlay';
+        overlay.setAttribute('aria-hidden', 'false');
+        overlay.innerHTML = `
+          <div class="card-peek-backdrop"></div>
+          <div class="card-peek-card" role="dialog" aria-modal="true">
+            <div class="card-peek-head">
+              <div class="card-peek-swatch" style="background:${card.themeColor};color:${card.ink};">
+                <span>${escapeHtml(getCardLabel(card.id))}</span>
+              </div>
+              <div class="card-peek-title-col">
+                <div class="card-peek-name">${escapeHtml(getCardLabel(card.id))}</div>
+                ${engineLbl ? `<div class="card-peek-meta">${escapeHtml(engineLbl)}</div>` : ''}
+                <div class="card-peek-tagline">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</div>
+              </div>
+            </div>
+            <p class="card-peek-purpose">${escapeHtml(getCardLocalizedField(card, 'purpose'))}</p>
+            ${feats.length > 0 ? `
+              <ul class="card-peek-feats">
+                ${feats.slice(0, 4).map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+              </ul>
+            ` : ''}
+            <div class="card-peek-foot">${escapeHtml(tr('Thả tay để đóng'))}</div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        peekOverlayEl = overlay;
+        requestAnimationFrame(() => {
+          if (peekOverlayEl === overlay) overlay.classList.add('is-open');
+        });
+      };
+
+      const clearPress = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        if (activePressBtn) {
+          activePressBtn.classList.remove('is-pressing');
+          activePressBtn = null;
+        }
+      };
+
+      const beginHold = (btn, x, y) => {
+        clearPress();
+        const cid = btn.dataset.newDeckCard;
+        if (!CARD_REGISTRY.has(cid)) return;
+        activePressBtn = btn;
+        startX = x;
+        startY = y;
+        btn.classList.add('is-pressing');
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          isPeeking = true;
+          suppressClickUntil = Date.now() + 500;
+          try { navigator.vibrate?.(14); } catch {}
+          openPeekOverlay(cid);
+        }, 250);
+      };
+
+      const moveHold = (x, y, evt) => {
+        if (isPeeking) {
+          if (evt && evt.cancelable) evt.preventDefault();
+          return;
+        }
+        if (!holdTimer) return;
+        if (Math.hypot(x - startX, y - startY) > 10) {
+          clearPress();
+        }
+      };
+
+      const endHold = () => {
+        clearPress();
+        if (isPeeking) {
+          isPeeking = false;
+          suppressClickUntil = Date.now() + 500;
+          dismissPeekOverlay(false);
+        }
+      };
+
+      const onTouchStart = (e) => {
+        if (e.touches.length !== 1) {
+          endHold();
+          return;
+        }
+        const btn = e.target.closest('[data-new-deck-card]');
+        if (!btn) return;
+        const t = e.touches[0];
+        beginHold(btn, t.clientX, t.clientY);
+      };
+      const onTouchMove = (e) => {
+        if (!holdTimer && !isPeeking) return;
+        const t = e.touches[0];
+        if (!t) return;
+        moveHold(t.clientX, t.clientY, e);
+      };
+      const onTouchEnd = () => endHold();
+
+      const onMouseDown = (e) => {
+        if (e.button !== 0) return;
+        const btn = e.target.closest('[data-new-deck-card]');
+        if (!btn) return;
+        beginHold(btn, e.clientX, e.clientY);
+      };
+      const onMouseMove = (e) => {
+        if (!holdTimer && !isPeeking) return;
+        moveHold(e.clientX, e.clientY, e);
+      };
+      const onMouseUp = () => endHold();
+      const onContextMenu = (e) => {
+        if (e.target.closest('[data-new-deck-card]')) e.preventDefault();
+      };
+
+      pickerGrid?.addEventListener('touchstart', onTouchStart, { passive: true });
+      pickerGrid?.addEventListener('mousedown', onMouseDown);
+      pickerGrid?.addEventListener('contextmenu', onContextMenu);
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+      window.addEventListener('blur', onTouchEnd);
+
+      const cleanupPicker = () => {
+        clearPress();
+        dismissPeekOverlay(true);
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('touchcancel', onTouchEnd);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        window.removeEventListener('blur', onTouchEnd);
+      };
+      const pickerObs = new MutationObserver(() => {
+        if (!pickerGrid || !pickerGrid.isConnected) {
+          cleanupPicker();
+          pickerObs.disconnect();
+        }
+      });
+      if (els.deckSubBody) pickerObs.observe(els.deckSubBody, { childList: true });
+
       els.deckSubBody.querySelectorAll('[data-new-deck-card]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (Date.now() < suppressClickUntil) return;
           const cid = btn.dataset.newDeckCard;
           if (!CARD_REGISTRY.has(cid)) return;
           if (draftCardIds.includes(cid)) {
-            if (draftCardIds.length <= 1) {
-              showToast('Cần ít nhất 1 thẻ trong Deck');
-              return;
-            }
             draftCardIds = draftCardIds.filter((id) => id !== cid);
           } else {
             draftCardIds.push(cid);
           }
           const isPicked = draftCardIds.includes(cid);
-          btn.classList.toggle('is-picked', isPicked);
-          const mark = btn.querySelector('span:first-child');
-          if (mark) mark.textContent = isPicked ? '✓' : '+';
+          btn.classList.toggle('is-selected', isPicked);
+          btn.setAttribute('aria-pressed', isPicked ? 'true' : 'false');
+          if (isPicked) {
+            btn.classList.remove('is-just-picked');
+            void btn.offsetWidth;
+            btn.classList.add('is-just-picked');
+            setTimeout(() => btn.classList.remove('is-just-picked'), 360);
+            try { navigator.vibrate?.(8); } catch {}
+          }
           const cntEl = document.getElementById('deckNewCardsCnt');
           if (cntEl) cntEl.textContent = String(draftCardIds.length);
           syncLivePreviewAndPatternSwatches();
