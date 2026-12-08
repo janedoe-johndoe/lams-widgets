@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V110';
+  const APP_VERSION = 'V111';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -4475,11 +4475,10 @@
         return;
       }
 
-      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || state.isOnboardingOpen || state.isDraggingOverview) return;
+      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || state.isOnboardingOpen || state.isDraggingOverview) return;
 
-      // 3-Level Spatial Pinch Navigation:
-      // Pinch-IN:  Level 3 (Single Card) -> Level 2 (Deck Cards Overview) -> Level 1 (Deck Hub)
-      // Pinch-OUT: Level 1 (Deck Hub)    -> Level 2 (Deck Cards Overview) -> Level 3 (Single Card)
+      // Pinch-IN ONLY (kéo 2 ngón từ ngoài rìa vào giữa): zooms out to broader menu level
+      // Level 3 (Single Card) -> Level 2 (Deck Cards Overview) -> Level 1 (Deck Hub)
       if (delta < -46 || ratio < 0.78) {
         if (!state.isOverviewOpen && !state.isDeckCardsOpen) {
           pinchHandled = true;
@@ -4488,14 +4487,6 @@
         } else if (state.isDeckCardsOpen && !state.isOverviewOpen) {
           pinchHandled = true;
           openOverview();
-        }
-      } else if (delta > 46 || ratio > 1.24) {
-        if (state.isOverviewOpen) {
-          pinchHandled = true;
-          openDeckCardsOverview({ fromHub: true });
-        } else if (state.isDeckCardsOpen) {
-          pinchHandled = true;
-          closeDeckCardsOverview();
         }
       }
     }, { passive: false });
