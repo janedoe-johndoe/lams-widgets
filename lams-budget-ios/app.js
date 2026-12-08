@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V102';
+  const APP_VERSION = 'V103';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1320,6 +1320,8 @@
     'Đã cập nhật Deck': ['Đã cập nhật Deck', 'Decks updated', '已更新卡组'],
     'Chạm vào thẻ để chọn': ['Chạm vào thẻ để chọn', 'Tap cards to select', '点击卡片进行选择'],
     'Đã có': ['Đã có', 'In Deck', '已包含'],
+    'Xem chi tiết Deck': ['Xem chi tiết Deck', 'Open Deck Detail', '查看卡组详情'],
+    'vuốt lên / xuống để lật Deck': ['vuốt lên / xuống để lật Deck', 'swipe up or down to flip Decks', '上下滑动翻阅卡组'],
     'Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)': ['Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)', 'Removed from Deck (Card data kept)', '已移出卡组（卡片数据保留）'],
     'giữ kéo để xếp hoặc thả × để bỏ': ['giữ kéo để xếp hoặc thả × để bỏ', 'hold & drag to reorder or drop on ×', '长按排序，拖至 × 移出']
   };
@@ -18424,31 +18426,436 @@
     openDeckSubView({ type: 'deck-editor', deckId, seedCardId }, { replace });
   }
 
+  /* --- 3D Vertical Vinyl Crate Flip Engine (V103: Infinite Modular Loop + Top/Bottom Blur-Fade + 60fps Spring Physics) --- */
+  function mountVinylCrateStack(stageEl, decks, {
+    initialIndex = 0,
+    size = 'lg',
+    compact = false,
+    catalogTagFn = null,
+    isActiveFn = null,
+    onActiveChange = null,
+    onTapFront = null
+  } = {}) {
+    const list = Array.isArray(decks) ? decks : [];
+    const N = list.length;
+    if (!stageEl || N === 0) return null;
+
+    const SLOT_MIN = -1;
+    const SLOT_MAX = 5;
+    const isSingle = N === 1;
+    const stepY = compact ? 15 : 18;
+    const exitDrop = compact ? 136 : 168;
+    const dragUnit = compact ? 112 : 132;
+    const modIndex = (i) => ((i % N) + N) % N;
+
+    stageEl.innerHTML = `
+      <div class="vinyl-crate-viewport"></div>
+      <div class="vinyl-crate-fade is-top" aria-hidden="true"></div>
+      <div class="vinyl-crate-fade is-bottom" aria-hidden="true"></div>
+    `;
+    const viewport = stageEl.querySelector('.vinyl-crate-viewport');
+
+    const slots = [];
+    const relRange = isSingle ? [0] : Array.from({ length: SLOT_MAX - SLOT_MIN + 1 }, (_, k) => SLOT_MIN + k);
+    relRange.forEach(() => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vinyl-crate-slot';
+      viewport.appendChild(btn);
+      slots.push({ el: btn, renderedKey: null, deckIdx: -1, rel: 0, slotIdx: 0 });
+    });
+
+    let scrollPos = Math.max(0, Math.min(N - 1, initialIndex));
+    let targetPos = scrollPos;
+    let isDragging = false;
+    let isAnimating = false;
+    let animRaf = 0;
+    let lastActiveDeckIdx = modIndex(Math.round(scrollPos));
+    let lastDragEndAt = 0;
+
+    const renderAll = () => {
+      const baseIdx = Math.floor(scrollPos);
+      const nearestSlot = Math.round(scrollPos);
+      const curDeckIdx = modIndex(nearestSlot);
+
+      if (curDeckIdx !== lastActiveDeckIdx) {
+        lastActiveDeckIdx = curDeckIdx;
+        try { navigator.vibrate?.(6); } catch {}
+        if (typeof onActiveChange === 'function') onActiveChange(curDeckIdx, list[curDeckIdx]);
+      }
+
+      for (let s = 0; s < slots.length; s++) {
+        const slot = slots[s];
+        const rel = isSingle ? 0 : (SLOT_MIN + s);
+        const slotIdx = isSingle ? 0 : (baseIdx + rel);
+        const deckIdx = modIndex(slotIdx);
+        const deck = list[deckIdx];
+        const d = slotIdx - scrollPos; // 0 = front, >0 = behind stack, <0 = flipping out bottom
+
+        const tag = typeof catalogTagFn === 'function' ? catalogTagFn(deck, deckIdx) : '';
+        const isAct = typeof isActiveFn === 'function' ? Boolean(isActiveFn(deck, deckIdx)) : false;
+        const key = `${deck.id}|${tag}|${isAct ? 1 : 0}|${deck.cardIds?.length || 0}`;
+        if (slot.renderedKey !== key) {
+          slot.renderedKey = key;
+          slot.el.innerHTML = buildVinylCoverHtml(deck, { size, isActive: isAct, catalogTag: tag });
+          slot.el.setAttribute('aria-label', deck.name || 'Deck');
+        }
+        slot.deckIdx = deckIdx;
+        slot.slotIdx = slotIdx;
+        slot.rel = rel;
+
+        let ty = 0;
+        let sc = 1;
+        let rx = 0;
+        let op = 1;
+        let blurPx = 0;
+        let bright = 1;
+
+        if (d >= 0) {
+          // Stacked vinyls behind: rising top edges, perspective scale-down, top-end blur & fade
+          ty = -(d * stepY - d * d * 0.72);
+          sc = Math.max(0.72, 1 - d * 0.052);
+          rx = Math.min(9, d * 1.45);
+          bright = Math.max(0.84, 1 - d * 0.032);
+          if (d > 1.15) {
+            blurPx = Math.min(5.2, (d - 1.15) * 1.25);
+            const fadeT = Math.min(1, (d - 1.15) / 3.55);
+            op = Math.max(0, 1 - Math.pow(fadeT, 1.45));
+          } else {
+            op = 1 - d * 0.03;
+          }
+        } else {
+          // Front vinyl flipping forward & downward out of crate: bottom-end blur & fade
+          const p = Math.min(1.25, -d);
+          ty = p * exitDrop;
+          sc = 1 + p * 0.045;
+          rx = -p * 19;
+          const fadeT = Math.min(1, p / 0.86);
+          op = Math.max(0, 1 - Math.pow(fadeT, 1.42));
+          blurPx = p > 0.14 ? Math.min(6, (p - 0.14) * 4.4) : 0;
+        }
+
+        const zIdx = Math.round(120 - d * 14);
+        slot.el.style.zIndex = String(zIdx);
+        slot.el.style.opacity = op.toFixed(3);
+        slot.el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+        const filters = [];
+        if (blurPx > 0.08) filters.push(`blur(${blurPx.toFixed(2)}px)`);
+        if (bright < 0.995) filters.push(`brightness(${bright.toFixed(3)})`);
+        slot.el.style.filter = filters.length ? filters.join(' ') : 'none';
+        slot.el.style.pointerEvents = (op > 0.25 && d >= -0.35 && d <= 3.2) ? 'auto' : 'none';
+        slot.el.classList.toggle('is-front', Math.abs(d) < 0.35);
+      }
+    };
+
+    const stopAnim = () => {
+      if (animRaf) {
+        cancelAnimationFrame(animRaf);
+        animRaf = 0;
+      }
+      isAnimating = false;
+    };
+
+    const animateTo = (nextTarget) => {
+      targetPos = isSingle ? 0 : Math.round(nextTarget);
+      if (isAnimating) return;
+      isAnimating = true;
+      const tick = () => {
+        if (isDragging) {
+          isAnimating = false;
+          animRaf = 0;
+          return;
+        }
+        const diff = targetPos - scrollPos;
+        if (Math.abs(diff) < 0.0025) {
+          scrollPos = targetPos;
+          renderAll();
+          isAnimating = false;
+          animRaf = 0;
+          return;
+        }
+        scrollPos += diff * 0.19;
+        renderAll();
+        animRaf = requestAnimationFrame(tick);
+      };
+      animRaf = requestAnimationFrame(tick);
+    };
+
+    const goToDeckIndex = (destIdx) => {
+      if (isSingle) {
+        animateTo(0);
+        return;
+      }
+      const curSlot = Math.round(scrollPos);
+      const curMod = modIndex(curSlot);
+      let delta = modIndex(destIdx) - curMod;
+      if (delta > N / 2) delta -= N;
+      if (delta < -N / 2) delta += N;
+      animateTo(curSlot + delta);
+    };
+
+    // Touch & Mouse vertical crate flip physics
+    let ptr = null;
+    const beginPtr = (x, y, type) => {
+      stopAnim();
+      ptr = {
+        type,
+        startX: x,
+        startY: y,
+        lastY: y,
+        lastTime: performance.now(),
+        velocity: 0,
+        locked: false,
+        aborted: false,
+        moved: false,
+        startPos: scrollPos
+      };
+    };
+
+    const movePtr = (x, y, evt) => {
+      if (!ptr || ptr.aborted) return;
+      const dx = x - ptr.startX;
+      const dy = y - ptr.startY;
+      if (!ptr.locked) {
+        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
+          ptr.locked = true;
+          ptr.moved = true;
+          isDragging = true;
+        } else {
+          ptr.aborted = true;
+          return;
+        }
+      }
+      if (evt && evt.cancelable) evt.preventDefault();
+      const now = performance.now();
+      const dt = Math.max(8, now - ptr.lastTime);
+      const stepDelta = (y - ptr.lastY) / dragUnit;
+      const instVel = (stepDelta / dt) * 1000;
+      ptr.velocity = ptr.velocity * 0.55 + instVel * 0.45;
+      ptr.lastY = y;
+      ptr.lastTime = now;
+
+      if (isSingle) {
+        scrollPos = Math.max(-0.28, Math.min(0.28, (dy / dragUnit) * 0.24));
+      } else {
+        scrollPos = ptr.startPos + (dy / dragUnit);
+      }
+      renderAll();
+    };
+
+    const endPtr = () => {
+      if (!ptr) return;
+      const wasLocked = ptr.locked;
+      const vel = ptr.velocity;
+      ptr = null;
+      isDragging = false;
+      if (!wasLocked) return;
+      lastDragEndAt = Date.now();
+      if (isSingle) {
+        animateTo(0);
+        return;
+      }
+      const boost = Math.max(-2.6, Math.min(2.6, vel * 0.22));
+      animateTo(Math.round(scrollPos + boost));
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      beginPtr(e.touches[0].clientX, e.touches[0].clientY, 'touch');
+    };
+    const onTouchMove = (e) => {
+      if (!ptr || ptr.type !== 'touch' || e.touches.length !== 1) return;
+      movePtr(e.touches[0].clientX, e.touches[0].clientY, e);
+    };
+    const onTouchEnd = () => {
+      if (ptr && ptr.type === 'touch') endPtr();
+    };
+
+    const onMouseDown = (e) => {
+      if (e.button !== 0) return;
+      beginPtr(e.clientX, e.clientY, 'mouse');
+    };
+    const onMouseMove = (e) => {
+      if (!ptr || ptr.type !== 'mouse') return;
+      movePtr(e.clientX, e.clientY, e);
+    };
+    const onMouseUp = () => {
+      if (ptr && ptr.type === 'mouse') endPtr();
+    };
+
+    let wheelLock = 0;
+    const onWheel = (e) => {
+      if (isSingle) return;
+      if (Math.abs(e.deltaY) < 6) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLock < 140) return;
+      wheelLock = now;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      animateTo(Math.round(targetPos) + dir);
+    };
+
+    stageEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    stageEl.addEventListener('mousedown', onMouseDown);
+    stageEl.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+
+    slots.forEach((slot) => {
+      slot.el.addEventListener('click', () => {
+        if (Date.now() - lastDragEndAt < 260) return;
+        const d = slot.slotIdx - scrollPos;
+        if (Math.abs(d) < 0.35) {
+          if (typeof onTapFront === 'function') onTapFront(list[slot.deckIdx], slot.deckIdx);
+        } else if (!isSingle) {
+          animateTo(slot.slotIdx);
+        }
+      });
+    });
+
+    const obs = new MutationObserver(() => {
+      if (!document.body.contains(stageEl)) {
+        stopAnim();
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('touchcancel', onTouchEnd);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    renderAll();
+
+    return {
+      goToDeckIndex,
+      getActiveIndex: () => lastActiveDeckIdx
+    };
+  }
+
   function renderDeckCollectionSubBody() {
     if (els.deckSubTitle) els.deckSubTitle.textContent = tr("Deck's Collection");
-    const decks = state.userDecks || [];
-    els.deckSubBody.innerHTML = `
-      <div class="explore-sub-lead">${decks.length} ${escapeHtml(decks.length === 1 ? 'deck' : 'decks')} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
-      <div class="deck-collection-grid">
-        ${decks.map((d, idx) => `
-          <button type="button" class="deck-grid-item" data-open-deck="${escapeHtml(d.id)}">
-            ${buildVinylCoverHtml(d, { size: 'md', isActive: d.id === state.activeDeckId, catalogTag: d.isOriginal ? 'ORIG' : `NO.${pad2(idx + 1)}` })}
-            <div class="deck-grid-name">${escapeHtml(d.name)}</div>
-            <div class="deck-grid-sub">${escapeHtml(formatDeckCountLabel(d.cardIds.length))}${d.id === state.activeDeckId ? ` · ${escapeHtml(tr('Currently Using'))}` : ''}</div>
-          </button>
-        `).join('')}
-        <button type="button" id="btnSubCreateDeck" class="deck-grid-item is-create">
-          <div class="vinyl-create-tile">
-            ${ICON_PLUS}
-            <span>${escapeHtml(tr('Tạo Deck mới'))}</span>
-          </div>
-          <div class="deck-grid-name">&nbsp;</div>
+    if (els.deckSubRightSlot) {
+      els.deckSubRightSlot.innerHTML = `
+        <button type="button" id="btnSubCreateDeck" class="deck-sub-icon-btn" aria-label="${escapeHtml(tr('Tạo Deck mới'))}" title="${escapeHtml(tr('Tạo Deck mới'))}">
+          ${ICON_PLUS}
         </button>
+      `;
+    }
+
+    const decks = state.userDecks || [];
+    if (decks.length === 0) {
+      els.deckSubBody.innerHTML = '';
+      document.getElementById('btnSubCreateDeck')?.addEventListener('click', () => openDeckEditorView(null));
+      return;
+    }
+
+    const activeIdx = Math.max(0, decks.findIndex((d) => d.id === state.activeDeckId));
+    let focusedIdx = activeIdx;
+    const initDeck = decks[focusedIdx] || decks[0];
+    const isEn = state.lang === 'en';
+
+    els.deckSubBody.classList.add('is-pinned-layout');
+    els.deckSubBody.innerHTML = `
+      <div class="rec-gallery-stage is-crate-layout">
+        <div id="colCrateStage" class="vinyl-crate-stage" role="region" aria-label="${escapeHtml(tr("Deck's Collection"))}"></div>
+
+        ${decks.length > 1 ? `
+          <div id="colCrateDots" class="rec-gallery-dots">
+            ${decks.map((d, i) => `<button type="button" class="rec-gallery-dot ${i === focusedIdx ? 'is-active' : ''}" data-col-dot="${i}" aria-label="${escapeHtml(d.name)}"></button>`).join('')}
+          </div>
+        ` : ''}
+
+        <div id="colShowcaseCard" class="rec-showcase-card">
+          <div class="rec-showcase-head">
+            <div id="colShowcaseName" class="rec-showcase-name">${escapeHtml(initDeck.name)}</div>
+            <div id="colShowcaseCount" class="rec-showcase-count">${escapeHtml(formatDeckCountLabel(initDeck.cardIds.length))}${initDeck.id === state.activeDeckId ? ` · ${escapeHtml(tr('Currently Using'))}` : ''}</div>
+          </div>
+          <div id="colShowcaseScroll" class="rec-showcase-scroll">
+            <p id="colShowcaseDesc" class="rec-showcase-desc">${escapeHtml(getDeckDescriptionText(initDeck))}</p>
+            <div class="onb-picked-cards-heading">${escapeHtml(isEn ? 'Cards inside this deck' : 'Các thẻ trong Deck này')}</div>
+            <div id="colShowcaseCards" class="rec-showcase-cards">
+              ${sanitizeDeckCardIds(initDeck.cardIds).map((cid) => {
+                const c = getCardDef(cid);
+                return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+              }).join('')}
+            </div>
+          </div>
+          <div class="rec-showcase-actions is-col-dual">
+            <button type="button" id="btnColShowcaseDetail" class="deck-primary-btn detail-try-btn">${escapeHtml(tr('Xem chi tiết Deck'))}</button>
+            <button type="button" id="btnColShowcaseEdit" class="detail-share-icon-btn" aria-label="${escapeHtml(tr('Edit Deck'))}" title="${escapeHtml(tr('Edit Deck'))}">${ICON_PENCIL}</button>
+          </div>
+        </div>
       </div>
     `;
+
+    const scrollEl = document.getElementById('colShowcaseScroll');
+    const syncOverflow = () => {
+      if (!scrollEl) return;
+      const overflows = scrollEl.scrollHeight > scrollEl.clientHeight + 4;
+      const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
+      scrollEl.classList.toggle('has-overflow', overflows && !atBottom);
+    };
+    if (scrollEl) {
+      scrollEl.addEventListener('scroll', syncOverflow, { passive: true });
+      requestAnimationFrame(syncOverflow);
+    }
+
+    const updateColNotes = (idx) => {
+      focusedIdx = idx;
+      const d = decks[idx];
+      if (!d) return;
+      const nameEl = document.getElementById('colShowcaseName');
+      const cntEl = document.getElementById('colShowcaseCount');
+      const descEl = document.getElementById('colShowcaseDesc');
+      const cardsEl = document.getElementById('colShowcaseCards');
+      if (nameEl) nameEl.textContent = d.name;
+      if (cntEl) cntEl.textContent = `${formatDeckCountLabel(d.cardIds.length)}${d.id === state.activeDeckId ? ` · ${tr('Currently Using')}` : ''}`;
+      if (descEl) descEl.textContent = getDeckDescriptionText(d);
+      if (cardsEl) {
+        cardsEl.innerHTML = sanitizeDeckCardIds(d.cardIds).map((cid) => {
+          const c = getCardDef(cid);
+          return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+        }).join('');
+      }
+      document.querySelectorAll('#colCrateDots [data-col-dot]').forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === idx);
+      });
+      if (scrollEl) {
+        scrollEl.scrollTop = 0;
+        requestAnimationFrame(syncOverflow);
+      }
+    };
+
+    const crateCtrl = mountVinylCrateStack(document.getElementById('colCrateStage'), decks, {
+      initialIndex: focusedIdx,
+      size: 'lg',
+      catalogTagFn: (d, i) => (d.isOriginal ? 'ORIG' : `NO.${pad2(i + 1)}`),
+      isActiveFn: (d) => d.id === state.activeDeckId,
+      onActiveChange: (idx) => updateColNotes(idx),
+      onTapFront: (d) => { if (d) openDeckDetailView(d.id); }
+    });
+
+    document.querySelectorAll('#colCrateDots [data-col-dot]').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = parseInt(dot.dataset.colDot, 10);
+        if (!Number.isNaN(idx) && crateCtrl) crateCtrl.goToDeckIndex(idx);
+      });
+    });
+
     document.getElementById('btnSubCreateDeck')?.addEventListener('click', () => openDeckEditorView(null));
-    els.deckSubBody.querySelectorAll('[data-open-deck]').forEach((btn) => {
-      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+    document.getElementById('btnColShowcaseDetail')?.addEventListener('click', () => {
+      const target = decks[focusedIdx] || initDeck;
+      if (target) openDeckDetailView(target.id);
+    });
+    document.getElementById('btnColShowcaseEdit')?.addEventListener('click', () => {
+      const target = decks[focusedIdx] || initDeck;
+      if (target) openDeckEditorView(target.id);
     });
   }
 
@@ -18460,21 +18867,8 @@
 
     els.deckSubBody.classList.add('is-pinned-layout');
     els.deckSubBody.innerHTML = `
-      <div class="rec-gallery-stage">
-        <div id="recGalleryShelfBox" class="hub-vinyl-shelf-box is-gallery-hero">
-          <div id="recGalleryShelfTrack" class="vinyl-shelf-track is-gallery-hero">
-            ${RECOMMEND_DECKS.map((d, i) => `
-              <button type="button" class="vinyl-shelf-item is-gallery-hero" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
-                <div class="vinyl-shelf-sleeve-wrap">
-                  ${buildVinylCoverHtml(d, { size: 'lg', isActive: d.id === state.activeDeckId, catalogTag: `NO.${pad2(i + 1)}` })}
-                </div>
-              </button>
-            `).join('')}
-          </div>
-          <div class="vinyl-shelf-ledge is-gallery-hero" aria-hidden="true"></div>
-          <div class="vinyl-shelf-fade is-left" aria-hidden="true"></div>
-          <div class="vinyl-shelf-fade is-right" aria-hidden="true"></div>
-        </div>
+      <div class="rec-gallery-stage is-crate-layout">
+        <div id="recCrateStage" class="vinyl-crate-stage" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}"></div>
 
         <div id="recGalleryDots" class="rec-gallery-dots">
           ${RECOMMEND_DECKS.map((d, i) => `<button type="button" class="rec-gallery-dot ${i === initIdx ? 'is-active' : ''}" data-rec-dot="${i}" aria-label="${escapeHtml(d.name)}"></button>`).join('')}
@@ -18541,28 +18935,19 @@
       }
     };
 
-    const gBox = document.getElementById('recGalleryShelfBox');
-    const gTrack = document.getElementById('recGalleryShelfTrack');
-    const ctrl = (gBox && gTrack)
-      ? mountVinylShelfGallery(gBox, gTrack, { initialIndex: initIdx, onActiveChange: updateLinerNotes })
-      : null;
-
-    gTrack?.querySelectorAll('.vinyl-shelf-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (ctrl && ctrl.wasRecentlyDragged()) return;
-        const idx = parseInt(btn.dataset.shelfIdx, 10);
-        if (!Number.isNaN(idx) && idx !== focusedIdx && ctrl) {
-          ctrl.scrollToIndex(idx, true);
-        } else {
-          openDeckDetailView(btn.dataset.openDeck);
-        }
-      });
+    const crateCtrl = mountVinylCrateStack(document.getElementById('recCrateStage'), RECOMMEND_DECKS, {
+      initialIndex: initIdx,
+      size: 'lg',
+      catalogTagFn: () => '',
+      isActiveFn: (d) => d.id === state.activeDeckId,
+      onActiveChange: (idx) => updateLinerNotes(idx),
+      onTapFront: (d) => { if (d) openDeckDetailView(d.id); }
     });
 
     document.querySelectorAll('#recGalleryDots [data-rec-dot]').forEach((dot) => {
       dot.addEventListener('click', () => {
         const idx = parseInt(dot.dataset.recDot, 10);
-        if (!Number.isNaN(idx) && ctrl) ctrl.scrollToIndex(idx, true);
+        if (!Number.isNaN(idx) && crateCtrl) crateCtrl.goToDeckIndex(idx);
       });
     });
 
@@ -20216,7 +20601,7 @@
     let onbSwipeStart = null;
     const onTouchStartOnb = (e) => {
       if (state.onboardingStep < 0 || e.touches.length !== 1) { onbSwipeStart = null; return; }
-      if (e.target.closest('.onb-carousel-stage')) { onbSwipeStart = null; return; }
+      if (e.target.closest('.onb-carousel-stage, .vinyl-crate-stage')) { onbSwipeStart = null; return; }
       onbSwipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     };
     const onTouchEndOnb = (e) => {
@@ -20472,23 +20857,17 @@
           )}</p>
         `;
       } else {
-        const pickedDeck = quickDecks.find((d) => d.id === state.onboardingPickedDeckId) || quickDecks[0];
+        const pickedIdx = Math.max(0, quickDecks.findIndex((d) => d.id === state.onboardingPickedDeckId));
+        const pickedDeck = quickDecks[pickedIdx] || quickDecks[0];
         state.onboardingPickedDeckId = pickedDeck.id;
         const pickedCardNames = sanitizeDeckCardIds(pickedDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
 
         copyHtml = `
           <div class="onb-step4-pinned-top">
             <h2 class="onb-title is-compact">${escapeHtml(isEn ? 'Pick a Deck to begin' : 'Chọn 1 Deck để bắt đầu')}</h2>
-            <div class="onb-pick-grid" id="onbPickGrid">
-              ${quickDecks.map((d) => {
-                const sel = d.id === pickedDeck.id;
-                return `
-                  <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
-                    ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : '' })}
-                    <span class="onb-pick-name">${escapeHtml(d.name)}</span>
-                  </button>
-                `;
-              }).join('')}
+            <div id="onbCrateStage" class="vinyl-crate-stage is-compact" role="region" aria-label="${escapeHtml(isEn ? 'Pick a Deck' : 'Chọn Deck')}"></div>
+            <div id="onbCrateDots" class="rec-gallery-dots is-onb-dots">
+              ${quickDecks.map((d, i) => `<button type="button" class="rec-gallery-dot ${i === pickedIdx ? 'is-active' : ''}" data-onb-dot="${i}" aria-label="${escapeHtml(d.name)}"></button>`).join('')}
             </div>
           </div>
           <div id="onbPickedDescBox" class="onb-picked-desc-box">
@@ -20554,30 +20933,39 @@
           requestAnimationFrame(syncDescOverflow);
         }
 
-        // Zero-flicker & zero-jump in-place selection update (pinned grid + fixed-height scrollable desc box!)
-        els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const pickedId = btn.dataset.onbPick;
-            if (pickedId === state.onboardingPickedDeckId) return;
-            state.onboardingPickedDeckId = pickedId;
-            els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((b) => {
-              const isSel = b.dataset.onbPick === pickedId;
-              b.classList.toggle('is-selected', isSel);
-              b.querySelector('.vinyl-cover')?.classList.toggle('is-active-cover', isSel);
-            });
-            const nextDeck = quickDecks.find((d) => d.id === pickedId);
-            if (nextDeck) {
-              const tEl = document.getElementById('onbPickedDescTitle');
-              const cEl = document.getElementById('onbPickedDescCards');
-              const dEl = document.getElementById('onbPickedDescText');
-              if (tEl) tEl.textContent = nextDeck.name;
-              if (cEl) cEl.textContent = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
-              if (dEl) dEl.textContent = getDeckDescriptionText(nextDeck);
-              if (descScrollEl) {
-                descScrollEl.scrollTop = 0;
-                requestAnimationFrame(syncDescOverflow);
-              }
-            }
+        const updateOnbDeckSelection = (idx) => {
+          const nextDeck = quickDecks[idx];
+          if (!nextDeck) return;
+          state.onboardingPickedDeckId = nextDeck.id;
+          els.onboardingInner.querySelectorAll('#onbCrateDots [data-onb-dot]').forEach((dot, i) => {
+            dot.classList.toggle('is-active', i === idx);
+          });
+          const tEl = document.getElementById('onbPickedDescTitle');
+          const cEl = document.getElementById('onbPickedDescCards');
+          const dEl = document.getElementById('onbPickedDescText');
+          if (tEl) tEl.textContent = nextDeck.name;
+          if (cEl) cEl.textContent = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
+          if (dEl) dEl.textContent = getDeckDescriptionText(nextDeck);
+          if (descScrollEl) {
+            descScrollEl.scrollTop = 0;
+            requestAnimationFrame(syncDescOverflow);
+          }
+        };
+
+        const initOnbIdx = Math.max(0, quickDecks.findIndex((d) => d.id === state.onboardingPickedDeckId));
+        const onbCrateCtrl = mountVinylCrateStack(document.getElementById('onbCrateStage'), quickDecks, {
+          initialIndex: initOnbIdx,
+          size: 'md',
+          compact: true,
+          catalogTagFn: (d) => (d.isOriginal ? 'ALL 12' : ''),
+          isActiveFn: () => false,
+          onActiveChange: (idx) => updateOnbDeckSelection(idx)
+        });
+
+        els.onboardingInner.querySelectorAll('#onbCrateDots [data-onb-dot]').forEach((dot) => {
+          dot.addEventListener('click', () => {
+            const idx = parseInt(dot.dataset.onbDot, 10);
+            if (!Number.isNaN(idx) && onbCrateCtrl) onbCrateCtrl.goToDeckIndex(idx);
           });
         });
       }

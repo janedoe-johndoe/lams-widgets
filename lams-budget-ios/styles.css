@@ -12398,3 +12398,117 @@ textarea.field-note.is-autogrow {
 .btn-icon-save.is-deck-confirm:active {
   background: #2A2A2E;
 }
+
+/* ==================== V103: 3D VERTICAL VINYL CRATE FLIP (INFINITE LOOP + TOP/BOTTOM BLUR-FADE) ==================== */
+
+.rec-gallery-stage.is-crate-layout {
+  gap: 10px;
+}
+
+.vinyl-crate-stage {
+  position: relative;
+  width: 100%;
+  height: 292px;
+  flex-shrink: 0;
+  overflow: hidden;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.vinyl-crate-stage:active {
+  cursor: grabbing;
+}
+.vinyl-crate-stage.is-compact {
+  height: 238px;
+}
+
+.vinyl-crate-viewport {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  perspective-origin: 50% 44%;
+  transform-style: preserve-3d;
+}
+
+.vinyl-crate-slot {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  width: 204px;
+  height: 204px;
+  margin-left: -102px;
+  margin-top: -102px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transform-origin: 50% 62%;
+  will-change: transform, opacity, filter;
+  -webkit-tap-highlight-color: transparent;
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot {
+  top: 62%;
+  width: 168px;
+  height: 168px;
+  margin-left: -84px;
+  margin-top: -84px;
+}
+.vinyl-crate-slot .vinyl-cover {
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.13), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.vinyl-crate-slot.is-front .vinyl-cover {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Soft Top & Bottom Blur-Fade Veils (mờ ở phần đầu & cuối dãy Deck) */
+.vinyl-crate-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  pointer-events: none;
+}
+.vinyl-crate-fade.is-top {
+  top: 0;
+  height: 54px;
+  background: linear-gradient(
+    to bottom,
+    #FFFFFF 0%,
+    rgba(255, 255, 255, 0.82) 34%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+.vinyl-crate-fade.is-bottom {
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(
+    to top,
+    #FFFFFF 0%,
+    rgba(255, 255, 255, 0.86) 36%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-fade.is-top {
+  height: 44px;
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-fade.is-bottom {
+  height: 44px;
+}
+
+.rec-showcase-actions.is-col-dual {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rec-showcase-actions.is-col-dual .detail-try-btn {
+  flex: 1;
+}
+
+.rec-gallery-dots.is-onb-dots {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
