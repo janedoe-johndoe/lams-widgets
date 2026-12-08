@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V94';
+  const APP_VERSION = 'V95';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -2461,6 +2461,7 @@
     activeDeckId: 'deck_original',
     trialCardId: null,
     deckSubStack: [],
+    hubRecShelfIndex: 1,
     isOnboardingOpen: false,
     onboardingStep: 0,
     onboardingPickedDeckId: 'rec_qol',
@@ -4139,20 +4140,14 @@
           <div class="deck-add-empty">${escapeHtml(tr('Deck này đã có đủ toàn bộ thẻ'))}</div>
         ` : `
           <div class="deck-add-cards-grid">
-            ${available.map((card) => {
-              const engineObj = CARD_ENGINES[card.engine];
-              const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
-              return `
-                <button type="button" class="card-tile-45 is-pick-add" data-add-card-to-active="${escapeHtml(card.id)}" style="background:${card.themeColor};color:${card.ink};">
-                  <div class="card-tile-45-top">
-                    <span class="card-tile-45-num">+</span>
-                    <span class="card-tile-45-engine">${escapeHtml(engineLbl)}</span>
-                  </div>
-                  <div class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</div>
-                  <div class="card-tile-45-tag">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</div>
-                </button>
-              `;
-            }).join('')}
+            ${available.map((card) => `
+              <button type="button" class="card-tile-45-item is-pick-add" data-add-card-to-active="${escapeHtml(card.id)}">
+                <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
+                  <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
+                </span>
+                <span class="card-tile-45-caption">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</span>
+              </button>
+            `).join('')}
           </div>
         `}
         <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px;">
@@ -17822,7 +17817,6 @@
         <div class="vinyl-spine" aria-hidden="true"></div>
         ${skin.layout === 'stripe' ? `<div class="vinyl-stripe-band" aria-hidden="true"></div>` : ''}
         ${skin.layout === 'framed' ? `<div class="vinyl-inner-frame" aria-hidden="true"></div>` : ''}
-        ${getVinylGrooveSvg(skin)}
       `;
     }
 
@@ -17843,18 +17837,15 @@
     `;
   }
 
-  function buildCardTile4x5Html(card, { trackNum = null, dataAttr = 'data-preview-card' } = {}) {
+  function buildCardTile4x5Html(card, { dataAttr = 'data-preview-card' } = {}) {
     if (!card) return '';
-    const engineObj = CARD_ENGINES[card.engine];
-    const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+    const tagline = getCardLocalizedField(card, 'tagline');
     return `
-      <button type="button" class="card-tile-45" ${dataAttr}="${escapeHtml(card.id)}" style="background:${card.themeColor};color:${card.ink};">
-        <div class="card-tile-45-top">
-          ${trackNum !== null ? `<span class="card-tile-45-num">${pad2(trackNum)}</span>` : `<span class="card-tile-45-dot"></span>`}
-          <span class="card-tile-45-engine">${escapeHtml(engineLbl)}</span>
-        </div>
-        <div class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</div>
-        <div class="card-tile-45-tag">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</div>
+      <button type="button" class="card-tile-45-item" ${dataAttr}="${escapeHtml(card.id)}">
+        <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
+          <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
+        </span>
+        <span class="card-tile-45-caption">${escapeHtml(tagline)}</span>
       </button>
     `;
   }
@@ -17993,7 +17984,6 @@
             ${RECOMMEND_DECKS.map((d, i) => `
               <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
                 <div class="vinyl-shelf-sleeve-wrap">
-                  <div class="vinyl-shelf-disc-peek" style="--peek-label:${getDeckSkin(d.skinId).discInner};" aria-hidden="true"></div>
                   ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: 'REC' })}
                 </div>
               </button>
@@ -18039,12 +18029,16 @@
     const hubShelfBox = document.getElementById('hubRecShelfBox');
     const hubShelfTrack = document.getElementById('hubRecShelfTrack');
     if (hubShelfBox && hubShelfTrack) {
+      const savedIdx = Math.max(0, Math.min(RECOMMEND_DECKS.length - 1, state.hubRecShelfIndex ?? (RECOMMEND_DECKS.length >= 3 ? 1 : 0)));
       const shelfCtrl = mountVinylShelfGallery(hubShelfBox, hubShelfTrack, {
-        initialIndex: RECOMMEND_DECKS.length >= 3 ? 1 : 0
+        initialIndex: savedIdx,
+        onActiveChange: (idx) => { state.hubRecShelfIndex = idx; }
       });
       hubShelfTrack.querySelectorAll('[data-open-deck]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (shelfCtrl.wasRecentlyDragged()) return;
+          const idx = parseInt(btn.dataset.shelfIdx, 10);
+          if (!Number.isNaN(idx)) state.hubRecShelfIndex = idx;
           openDeckDetailView(btn.dataset.openDeck);
         });
       });
@@ -18152,10 +18146,26 @@
     });
     obs.observe(document.body, { childList: true, subtree: true });
 
-    requestAnimationFrame(() => {
-      scrollToIndex(Math.max(0, Math.min(items.length - 1, initialIndex)), false);
-      requestAnimationFrame(updateShelfOptics);
-    });
+    // Position shelf synchronously before paint (without snap-jolt!)
+    const clampedInit = Math.max(0, Math.min(items.length - 1, initialIndex));
+    const initTarget = items[clampedInit];
+    if (initTarget) {
+      const prevSnap = trackEl.style.scrollSnapType;
+      trackEl.style.scrollSnapType = 'none';
+      const applyInitScroll = () => {
+        if (trackEl.clientWidth <= 0) return false;
+        const leftPos = Math.max(0, initTarget.offsetLeft - (trackEl.clientWidth - initTarget.offsetWidth) / 2);
+        trackEl.scrollLeft = leftPos;
+        updateShelfOptics();
+        requestAnimationFrame(() => { trackEl.style.scrollSnapType = prevSnap; });
+        return true;
+      };
+      if (!applyInitScroll()) {
+        requestAnimationFrame(() => {
+          applyInitScroll();
+        });
+      }
+    }
 
     return {
       scrollToIndex,
@@ -18199,9 +18209,7 @@
       els.deckSubView.classList.add('is-gone');
       els.deckSubView.setAttribute('aria-hidden', 'true');
     } else {
-      closeFixedLayer(els.deckSubView, 260, () => {
-        if (state.isOverviewOpen) renderDeckHub();
-      });
+      closeFixedLayer(els.deckSubView, 260);
     }
   }
 
@@ -18293,7 +18301,6 @@
             ${RECOMMEND_DECKS.map((d, i) => `
               <button type="button" class="vinyl-shelf-item is-gallery-hero" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
                 <div class="vinyl-shelf-sleeve-wrap">
-                  <div class="vinyl-shelf-disc-peek is-hero-peek" style="--peek-label:${getDeckSkin(d.skinId).discInner};" aria-hidden="true"></div>
                   ${buildVinylCoverHtml(d, { size: 'lg', isActive: d.id === state.activeDeckId, catalogTag: `NO.${pad2(i + 1)}` })}
                 </div>
               </button>
@@ -18560,7 +18567,6 @@
       <div class="deck-detail-pinned">
         <div class="detail-top-split">
           <div class="detail-top-card-45" style="background:${card.themeColor};color:${card.ink};">
-            <span class="card-preview-swatch-eng">${escapeHtml(engineLbl)}</span>
             <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
           </div>
           <div class="detail-top-desc-col">
@@ -18943,7 +18949,6 @@
       <div class="card-preview-sheet">
         <div class="card-preview-top">
           <div class="card-preview-swatch-45" style="background:${card.themeColor};color:${card.ink};">
-            <span class="card-preview-swatch-eng">${escapeHtml(engineLbl)}</span>
             <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
           </div>
           <div class="card-preview-head-info">
@@ -19218,35 +19223,11 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
     } else {
-      // Classic left spine crease + right-top vinyl record groove artwork
+      // Classic clean left sleeve spine crease (no vinyl disc illustration)
       ctx.fillStyle = skin.ink;
       ctx.globalAlpha = 0.06;
       ctx.fillRect(pad + 34, pad + 2, 2.5, cardH - 4);
-      const vx = pad + cardW - 140;
-      const vy = pad + 170;
-      ctx.fillStyle = skin.disc;
-      ctx.globalAlpha = 0.10;
-      ctx.beginPath();
-      ctx.arc(vx, vy, 230, 0, Math.PI * 2);
-      ctx.fill();
-      [195, 160, 125, 92].forEach((r) => {
-        ctx.strokeStyle = skin.ink;
-        ctx.globalAlpha = 0.12;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(vx, vy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-      ctx.fillStyle = skin.discInner;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.arc(vx, vy, 54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = skin.bg;
       ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.arc(vx, vy, 14, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.restore();
 
@@ -19986,6 +19967,7 @@
         e.target.closest('.overview-footer-btns') ||
         e.target.closest('.hub-deck-btn') ||
         e.target.closest('.card-tile-45') ||
+        e.target.closest('.card-tile-45-item') ||
         e.target.closest('#btnHubOpenCurrentDeck') ||
         e.target.closest('#btnHubExplore') ||
         e.target.closest('.hub-area-box') ||
