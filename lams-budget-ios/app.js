@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V82';
+  const APP_VERSION = 'V83';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -66,7 +66,7 @@
     { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
     { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' },
     { id: 'garden',   label: 'little reminder',    elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' },
-    { id: 'define',   label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define',   themeColor: '#F6F3EC', nudgeColor: '#F6F3EB', ink: '#231F1A' }
+    { id: 'define',   label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define',   themeColor: '#F0EAD6', nudgeColor: '#F0EAD5', ink: '#231F1A' }
   ];
 
   function loadOrderedCards() {
@@ -15320,8 +15320,8 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Warm paper backdrop
-    ctx.fillStyle = '#FAF8F3';
+    // Eggshell white paper backdrop
+    ctx.fillStyle = '#F0EAD6';
     ctx.fillRect(0, 0, W, H);
 
     // Main tinted card surface (flat matte editorial)
@@ -15472,7 +15472,7 @@
       const { dataUrl, blob } = await generateDefineShareCard(item);
       const filename = buildPhotoFileName(item.title || 'definition', 'png');
 
-      els.shareCard.style.background = '#FAF8F3';
+      els.shareCard.style.background = '#F0EAD6';
       els.shareCard.style.color = sw.ink;
       els.shareCard.innerHTML = `
         <div class="share-preview-frame">
