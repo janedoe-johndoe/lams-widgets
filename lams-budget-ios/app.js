@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V113';
+  const APP_VERSION = 'V114';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18358,7 +18358,7 @@
 
     pool.forEach((slot) => {
       slot.el.addEventListener('click', () => {
-        if (Date.now() - lastSwipeAt < 280) return;
+        if (Date.now() - lastSwipeAt < 420) return;
         const rel = slot.slotIdx - activeSlot;
         if (rel === 0) {
           if (typeof onTapCenter === 'function') onTapCenter(list[slot.deckIdx], slot.deckIdx);
@@ -18777,12 +18777,16 @@
       if (!touchStart.locked && Math.hypot(dx, dy) > 8) {
         if (Math.abs(dy) >= Math.abs(dx) * 0.75) {
           touchStart.locked = true;
+          lastSwipeAt = Date.now();
         } else {
           touchStart = null;
           return;
         }
       }
-      if (touchStart.locked && e.cancelable) e.preventDefault();
+      if (touchStart.locked) {
+        lastSwipeAt = Date.now();
+        if (e.cancelable) e.preventDefault();
+      }
     };
     const onTouchEnd = (e) => {
       if (!touchStart || e.changedTouches.length !== 1) { touchStart = null; return; }
@@ -18831,7 +18835,7 @@
 
     pool.forEach((slot) => {
       slot.el.addEventListener('click', () => {
-        if (Date.now() - lastSwipeAt < 280) return;
+        if (Date.now() - lastSwipeAt < 420) return;
         const rel = slot.slotIdx - activeSlot;
         if (rel === 0) {
           if (typeof onTapFront === 'function') onTapFront(list[slot.deckIdx], slot.deckIdx);
