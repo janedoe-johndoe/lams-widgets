@@ -11373,3 +11373,285 @@ textarea.field-note.is-autogrow {
   flex-shrink: 0;
   display: flex;
 }
+
+/* ==================== V94: 5 ARCHITECTURAL DESIGNER VINYL COVER STYLES ==================== */
+
+/* Upgraded Mini-Cover Skin Picker in Deck Editor */
+.deck-skin-opt {
+  width: 78px;
+  padding: 6px;
+  gap: 6px;
+}
+.deck-skin-mini-cover {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+.vinyl-cover.is-size-swatch {
+  border-radius: 10px;
+  padding: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+/* 1. TOKYO OBI STRIP (Japanese Collector Vinyl) */
+.vinyl-cover.is-layout-obi {
+  padding-left: calc(25% + 9px);
+}
+.vinyl-cover.is-layout-obi.is-size-thumb {
+  padding-left: calc(25% + 6px);
+}
+.vinyl-cover.is-layout-obi.is-size-swatch {
+  padding: 0;
+}
+.vinyl-obi-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24%;
+  background: var(--vk-accent);
+  color: var(--vk-accent2, #FAF6EE);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 2px;
+  z-index: 1;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+.vinyl-obi-vert {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.90;
+  white-space: nowrap;
+}
+.vinyl-cover.is-size-hero .vinyl-obi-vert { font-size: 8.5px; }
+.vinyl-cover.is-size-thumb .vinyl-obi-vert,
+.vinyl-cover.is-size-swatch .vinyl-obi-vert { font-size: 4.5px; letter-spacing: 0.06em; }
+.vinyl-obi-num {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  opacity: 0.92;
+}
+.vinyl-cover.is-size-thumb .vinyl-obi-num,
+.vinyl-cover.is-size-swatch .vinyl-obi-num { font-size: 6px; }
+.vinyl-obi-rule {
+  position: absolute;
+  left: calc(24% + 8px);
+  right: 10px;
+  top: 34%;
+  height: 1px;
+  background: var(--vk-ink);
+  opacity: 0.14;
+  pointer-events: none;
+}
+.vinyl-cover.is-layout-obi .vinyl-count-pill {
+  display: none;
+}
+
+/* 2. DIE-CUT 7" CENTER WINDOW SLEEVE */
+.vinyl-cover.is-layout-diecut {
+  background: radial-gradient(circle at 30% 20%, #302D29 0%, #23211E 68%, #1A1816 100%);
+  padding: 10px 11px;
+}
+.vinyl-cover.is-layout-diecut.is-size-thumb {
+  padding: 6px 7px;
+}
+.vinyl-cover.is-layout-diecut.is-size-swatch {
+  padding: 0;
+}
+.vinyl-diecut-window {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  width: 52%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #101012;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.vinyl-cover.is-size-swatch .vinyl-diecut-window {
+  top: 50%;
+  width: 60%;
+}
+.vinyl-diecut-grooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, #111113 0px, #111113 2px, #252529 2.5px, #141416 4px);
+}
+.vinyl-diecut-label {
+  position: relative;
+  width: 50%;
+  height: 50%;
+  border-radius: 50%;
+  background: var(--vk-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+}
+.vinyl-diecut-hole {
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: #1C1A18;
+}
+.vinyl-cover.is-layout-diecut .vinyl-cover-bottom {
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.vinyl-cover.is-layout-diecut .vinyl-dots-row {
+  justify-content: center;
+}
+
+/* 3. SWISS EDITORIAL GRID (ECM Records Aesthetic) */
+.vinyl-cover.is-layout-swiss {
+  padding: 10px 11px;
+}
+.vinyl-cover.is-layout-swiss.is-size-thumb {
+  padding: 6px 7px;
+}
+.vinyl-cover.is-layout-swiss.is-size-swatch {
+  padding: 0;
+}
+.vinyl-swiss-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.vinyl-swiss-h1 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  height: 1px;
+  background: var(--vk-ink);
+  opacity: 0.16;
+}
+.vinyl-swiss-v1 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 60%;
+  width: 1px;
+  background: var(--vk-ink);
+  opacity: 0.16;
+}
+.vinyl-swiss-arc {
+  position: absolute;
+  right: 9%;
+  top: 38%;
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--vk-accent);
+  opacity: 0.94;
+}
+.vinyl-swiss-block {
+  position: absolute;
+  left: 60%;
+  top: 0;
+  width: 40%;
+  height: 30%;
+  background: var(--vk-surface);
+  opacity: 0.65;
+}
+.vinyl-cover.is-layout-swiss .vinyl-cover-title {
+  max-width: 62%;
+  letter-spacing: -0.02em;
+}
+
+/* 4. BAUHAUS DUO GEOMETRY */
+.vinyl-cover.is-layout-bauhaus {
+  padding: 11px 12px;
+}
+.vinyl-cover.is-layout-bauhaus.is-size-thumb {
+  padding: 6px 7px;
+}
+.vinyl-cover.is-layout-bauhaus.is-size-swatch {
+  padding: 0;
+}
+.vinyl-bauhaus-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.vinyl-cover.is-layout-bauhaus .vinyl-count-pill {
+  background: rgba(255, 255, 255, 0.88);
+  color: #171C1B;
+}
+
+/* 5. ATELIER KRAFT & GOLD FOIL */
+.vinyl-cover.is-layout-kraft {
+  background: linear-gradient(148deg, #D5BE9E 0%, #C9B08D 54%, #BB9E77 100%);
+  padding: 13px 13px;
+}
+.vinyl-cover.is-layout-kraft.is-size-thumb {
+  padding: 8px 8px;
+}
+.vinyl-cover.is-layout-kraft.is-size-swatch {
+  padding: 0;
+}
+.vinyl-kraft-frame-outer {
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 242, 206, 0.72);
+  pointer-events: none;
+  z-index: 0;
+}
+.vinyl-kraft-frame-inner {
+  position: absolute;
+  inset: 9.5px;
+  border-radius: 7.5px;
+  border: 1px solid rgba(44, 32, 20, 0.16);
+  pointer-events: none;
+  z-index: 0;
+}
+.vinyl-cover.is-size-swatch .vinyl-kraft-frame-outer { inset: 4px; border-radius: 7px; }
+.vinyl-cover.is-size-swatch .vinyl-kraft-frame-inner { inset: 7px; border-radius: 5px; }
+.vinyl-kraft-seal {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--vk-accent);
+  text-shadow: 0 1px 2px rgba(44, 32, 20, 0.22);
+  pointer-events: none;
+  z-index: 1;
+}
+.vinyl-cover.is-size-hero .vinyl-kraft-seal { font-size: 28px; }
+.vinyl-cover.is-size-thumb .vinyl-kraft-seal,
+.vinyl-cover.is-size-swatch .vinyl-kraft-seal { top: 48%; font-size: 14px; }
+.vinyl-cover.is-layout-kraft .vinyl-cat-tag {
+  color: #FFF4D6;
+  text-shadow: 0 1px 1px rgba(44, 32, 20, 0.24);
+}
+.vinyl-cover.is-layout-kraft .vinyl-cover-bottom {
+  align-items: center;
+  text-align: center;
+}
+.vinyl-cover.is-layout-kraft .vinyl-dots-row {
+  justify-content: center;
+}

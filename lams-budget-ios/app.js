@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V93';
+  const APP_VERSION = 'V94';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -381,6 +381,82 @@
       disc: '#1B2332',
       discInner: '#6D85AD',
       layout: 'editorial'
+    },
+    // 5 Architectural Designer Vinyl Styles (V94)
+    {
+      id: 'tokyo-obi',
+      name: { bi: 'Tokyo Obi', vi: 'Bìa Obi Nhật', en: 'Tokyo Obi', zh: '日系腰封' },
+      bg: '#F5F1E8',
+      surface: '#EAE3D4',
+      ink: '#1E1A17',
+      muted: 'rgba(30, 26, 23, 0.54)',
+      accent: '#B83B2A',
+      accent2: '#FAF6EE',
+      border: 'rgba(30, 26, 23, 0.14)',
+      disc: '#1B1917',
+      discInner: '#B83B2A',
+      layout: 'obi',
+      isDesigner: true
+    },
+    {
+      id: 'diecut-center',
+      name: { bi: 'Die-Cut 7"', vi: 'Khoét Tròn 7"', en: 'Die-Cut 7"', zh: '镂空黑胶' },
+      bg: '#23211E',
+      surface: '#322F2A',
+      ink: '#F4EFE6',
+      muted: 'rgba(244, 239, 230, 0.56)',
+      accent: '#DF8B49',
+      accent2: '#111113',
+      border: 'rgba(255, 255, 255, 0.13)',
+      disc: '#111113',
+      discInner: '#DF8B49',
+      layout: 'diecut',
+      isDesigner: true
+    },
+    {
+      id: 'swiss-grid',
+      name: { bi: 'Swiss Grid', vi: 'Lưới Thụy Sĩ', en: 'Swiss Grid', zh: '瑞士网格' },
+      bg: '#F7F7F4',
+      surface: '#EBEBE4',
+      ink: '#121214',
+      muted: 'rgba(18, 18, 20, 0.50)',
+      accent: '#2353D0',
+      accent2: '#121214',
+      border: 'rgba(18, 18, 20, 0.16)',
+      disc: '#121214',
+      discInner: '#2353D0',
+      layout: 'swiss',
+      isDesigner: true
+    },
+    {
+      id: 'bauhaus-duo',
+      name: { bi: 'Bauhaus Duo', vi: 'Hình Học Bauhaus', en: 'Bauhaus Duo', zh: '包豪斯几何' },
+      bg: '#F3E8D4',
+      surface: '#E6D6BC',
+      ink: '#171C1B',
+      muted: 'rgba(23, 28, 27, 0.54)',
+      accent: '#1C5B52',
+      accent2: '#D99A2E',
+      border: 'rgba(23, 28, 27, 0.14)',
+      disc: '#171C1B',
+      discInner: '#D99A2E',
+      layout: 'bauhaus',
+      isDesigner: true
+    },
+    {
+      id: 'kraft-foil',
+      name: { bi: 'Kraft Foil', vi: 'Kraft Ép Kim', en: 'Kraft Foil', zh: '牛皮纸烫金' },
+      bg: '#CBB392',
+      surface: '#BDA27E',
+      ink: '#2C2014',
+      muted: 'rgba(44, 32, 20, 0.58)',
+      accent: '#FFF2CE',
+      accent2: '#9E7843',
+      border: 'rgba(44, 32, 20, 0.22)',
+      disc: '#2C2014',
+      discInner: '#E5C67E',
+      layout: 'kraft',
+      isDesigner: true
     }
   ];
 
@@ -17697,22 +17773,72 @@
     }).join('') + (ids.length > 7 ? `<span class="vinyl-card-dot-more" style="color:${skin.muted};">+${ids.length - 7}</span>` : '');
 
     const topTag = catalogTag || (deck?.isRecommend ? 'REC' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
-    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-border:${skin.border};`;
+    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};`;
+    const isSwatch = size === 'swatch';
 
-    return `
-      <div class="vinyl-cover is-size-${size} is-layout-${skin.layout} ${isActive ? 'is-active-cover' : ''}" style="${styleVars}">
+    let artHtml = '';
+    if (skin.layout === 'obi') {
+      artHtml = `
+        <div class="vinyl-obi-strip" aria-hidden="true">
+          <span class="vinyl-obi-vert">LP · 33RPM</span>
+          <span class="vinyl-obi-num">${pad2(ids.length)}</span>
+        </div>
+        <div class="vinyl-obi-rule" aria-hidden="true"></div>
+      `;
+    } else if (skin.layout === 'diecut') {
+      artHtml = `
+        <div class="vinyl-diecut-window" aria-hidden="true">
+          <div class="vinyl-diecut-grooves"></div>
+          <div class="vinyl-diecut-label">
+            <span class="vinyl-diecut-hole"></span>
+          </div>
+        </div>
+      `;
+    } else if (skin.layout === 'swiss') {
+      artHtml = `
+        <div class="vinyl-swiss-lines" aria-hidden="true">
+          <span class="vinyl-swiss-h1"></span>
+          <span class="vinyl-swiss-v1"></span>
+          <span class="vinyl-swiss-block"></span>
+          <span class="vinyl-swiss-arc"></span>
+        </div>
+      `;
+    } else if (skin.layout === 'bauhaus') {
+      artHtml = `
+        <svg class="vinyl-bauhaus-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 120 0 L 120 74 A 56 56 0 0 1 64 18 L 64 0 Z" fill="${skin.accent}" opacity="0.92"/>
+          <circle cx="88" cy="64" r="24" fill="${skin.accent2 || '#D99A2E'}" opacity="0.92"/>
+          <path d="M 0 92 L 54 92" stroke="${skin.ink}" stroke-width="1.2" opacity="0.22"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'kraft') {
+      artHtml = `
+        <div class="vinyl-kraft-frame-outer" aria-hidden="true"></div>
+        <div class="vinyl-kraft-frame-inner" aria-hidden="true"></div>
+        <div class="vinyl-kraft-seal" aria-hidden="true">✦</div>
+      `;
+    } else {
+      artHtml = `
         <div class="vinyl-spine" aria-hidden="true"></div>
         ${skin.layout === 'stripe' ? `<div class="vinyl-stripe-band" aria-hidden="true"></div>` : ''}
         ${skin.layout === 'framed' ? `<div class="vinyl-inner-frame" aria-hidden="true"></div>` : ''}
         ${getVinylGrooveSvg(skin)}
-        <div class="vinyl-cover-top">
-          <span class="vinyl-cat-tag">${escapeHtml(topTag)}</span>
-          <span class="vinyl-count-pill">${ids.length}</span>
-        </div>
-        <div class="vinyl-cover-bottom">
-          <div class="vinyl-cover-title">${escapeHtml(deck?.name || 'Deck')}</div>
-          <div class="vinyl-dots-row">${dotsHtml}</div>
-        </div>
+      `;
+    }
+
+    return `
+      <div class="vinyl-cover is-size-${size} is-layout-${skin.layout} ${isActive ? 'is-active-cover' : ''}" style="${styleVars}">
+        ${artHtml}
+        ${isSwatch ? '' : `
+          <div class="vinyl-cover-top">
+            <span class="vinyl-cat-tag">${escapeHtml(topTag)}</span>
+            <span class="vinyl-count-pill">${ids.length}</span>
+          </div>
+          <div class="vinyl-cover-bottom">
+            <div class="vinyl-cover-title">${escapeHtml(deck?.name || 'Deck')}</div>
+            <div class="vinyl-dots-row">${dotsHtml}</div>
+          </div>
+        `}
       </div>
     `;
   }
@@ -18637,11 +18763,11 @@
           <div class="deck-editor-block">
             <div class="deck-editor-lbl">${escapeHtml(tr('Chọn bìa Vinyl (Skin Preset)'))}</div>
             <div class="deck-skin-strip">
-              ${DECK_SKINS.map((sk) => `
-                <button type="button" class="deck-skin-opt ${sk.id === draftSkinId ? 'is-selected' : ''}" data-pick-skin="${sk.id}">
-                  <span class="deck-skin-swatch" style="background:${sk.bg};border-color:${sk.border};">
-                    <span class="deck-skin-dot" style="background:${sk.accent};"></span>
-                  </span>
+              ${[...DECK_SKINS.filter((s) => s.isDesigner), ...DECK_SKINS.filter((s) => !s.isDesigner)].map((sk) => `
+                <button type="button" class="deck-skin-opt ${sk.id === draftSkinId ? 'is-selected' : ''} ${sk.isDesigner ? 'is-designer' : ''}" data-pick-skin="${sk.id}">
+                  <div class="deck-skin-mini-cover">
+                    ${buildVinylCoverHtml({ name: '', skinId: sk.id, cardIds: draftCardIds }, { size: 'swatch' })}
+                  </div>
                   <span class="deck-skin-name">${escapeHtml(sk.name[state.lang || 'bi'] || sk.name.bi)}</span>
                 </button>
               `).join('')}
@@ -19024,44 +19150,107 @@
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Subtle left vinyl sleeve spine crease
-    ctx.fillStyle = skin.ink;
-    ctx.globalAlpha = 0.06;
-    ctx.fillRect(pad + 34, pad + 2, 2.5, cardH - 4);
-    ctx.globalAlpha = 1;
-
-    // Subtle right-top vinyl record groove artwork
+    // Layout-specific architectural artwork for 1:1 Share PNG
     ctx.save();
     drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
     ctx.clip();
-    const vx = pad + cardW - 140;
-    const vy = pad + 170;
-    ctx.fillStyle = skin.disc;
-    ctx.globalAlpha = 0.10;
-    ctx.beginPath();
-    ctx.arc(vx, vy, 230, 0, Math.PI * 2);
-    ctx.fill();
-    [195, 160, 125, 92].forEach((r) => {
-      ctx.strokeStyle = skin.ink;
-      ctx.globalAlpha = 0.12;
-      ctx.lineWidth = 2;
+    if (skin.layout === 'obi') {
+      ctx.fillStyle = skin.accent;
+      ctx.fillRect(pad, pad, 132, cardH);
+      ctx.fillStyle = skin.accent2 || '#FAF6EE';
+      ctx.globalAlpha = 0.88;
+      ctx.font = `700 20px ${mono}`;
+      ctx.save();
+      ctx.translate(pad + 54, pad + cardH - 80);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("LAM'S PRESS · 33RPM", 0, 0);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'diecut') {
+      const vx = pad + cardW - 185;
+      const vy = pad + 210;
+      ctx.fillStyle = '#111113';
       ctx.beginPath();
-      ctx.arc(vx, vy, r, 0, Math.PI * 2);
+      ctx.arc(vx, vy, 155, 0, Math.PI * 2);
+      ctx.fill();
+      [130, 108, 86].forEach((r) => {
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(vx, vy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = skin.accent;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.bg;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin.layout === 'swiss') {
+      ctx.strokeStyle = skin.border;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + 310);
+      ctx.lineTo(pad + cardW, pad + 310);
+      ctx.moveTo(pad + cardW - 250, pad);
+      ctx.lineTo(pad + cardW - 250, pad + cardH);
       ctx.stroke();
-    });
-    ctx.fillStyle = skin.discInner;
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    ctx.arc(vx, vy, 54, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = skin.bg;
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.arc(vx, vy, 14, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = skin.accent;
+      ctx.beginPath();
+      ctx.arc(pad + cardW - 125, pad + 185, 76, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin.layout === 'bauhaus') {
+      ctx.fillStyle = skin.accent;
+      ctx.beginPath();
+      ctx.arc(pad + cardW, pad + 80, 260, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.accent2 || '#D99A2E';
+      ctx.beginPath();
+      ctx.arc(pad + cardW - 170, pad + 220, 96, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin.layout === 'kraft') {
+      drawRoundedRectPath(ctx, pad + 24, pad + 24, cardW - 48, cardH - 48, 32);
+      ctx.strokeStyle = skin.accent;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.72;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else {
+      // Classic left spine crease + right-top vinyl record groove artwork
+      ctx.fillStyle = skin.ink;
+      ctx.globalAlpha = 0.06;
+      ctx.fillRect(pad + 34, pad + 2, 2.5, cardH - 4);
+      const vx = pad + cardW - 140;
+      const vy = pad + 170;
+      ctx.fillStyle = skin.disc;
+      ctx.globalAlpha = 0.10;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 230, 0, Math.PI * 2);
+      ctx.fill();
+      [195, 160, 125, 92].forEach((r) => {
+        ctx.strokeStyle = skin.ink;
+        ctx.globalAlpha = 0.12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(vx, vy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = skin.discInner;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.bg;
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
 
-    const leftX = pad + 88;
+    const leftX = skin.layout === 'obi' ? (pad + 176) : (pad + 88);
     const rightX = pad + cardW - 76;
     const contentW = rightX - leftX;
 
