@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V108';
+  const APP_VERSION = 'V109';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18146,7 +18146,7 @@
             </svg>
           </button>
         </div>
-        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-pencil-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-mahogany-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
           <div id="hubRecShelfTrack" class="vinyl-shelf-track">
             ${RECOMMEND_DECKS.map((d, i) => `
               <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
@@ -18156,22 +18156,9 @@
               </button>
             `).join('')}
           </div>
-          <svg class="vinyl-pencil-shelf-svg" viewBox="0 0 360 36" preserveAspectRatio="none" aria-hidden="true">
-            <!-- Soft pencil shadow under shelf -->
-            <path d="M 18 22 Q 180 25 342 22" fill="none" stroke="rgba(45,42,36,0.12)" stroke-width="4" stroke-linecap="round" />
-            <!-- Hand-sketched left & right wooden wall brackets -->
-            <path d="M 46 21 L 46 31 Q 46 32.5 48 31.5 L 59 22 Z" fill="#D9C5A5" stroke="#2D2A24" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M 314 21 L 314 31 Q 314 32.5 312 31.5 L 301 22 Z" fill="#D9C5A5" stroke="#2D2A24" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
-            <!-- Top shelf surface (light birch colored pencil) -->
-            <path d="M 12 12.5 Q 180 11 348 12.5 L 344 17 Q 180 16 16 17 Z" fill="#EFE4D2" stroke="#2D2A24" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
-            <!-- Front raised vinyl-stopper lip (warm kraft pencil + hatching) -->
-            <path d="M 10 14.5 Q 180 13.5 350 14.5 L 349 21.5 Q 180 22.8 11 21.5 Z" fill="#E3D0B2" stroke="#2D2A24" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />
-            <!-- Hand-drawn colored-pencil wood grain & diagonal shading strokes -->
-            <path d="M 28 17.8 Q 92 17.0 156 18.2 M 192 18.4 Q 254 17.4 326 18.1" fill="none" stroke="#8C6D46" stroke-width="0.95" stroke-linecap="round" opacity="0.52" />
-            <path d="M 22 20.5 L 28 15.2 M 66 20.8 L 72 15.2 M 118 21.0 L 124 15.0 M 176 21.1 L 182 15.0 M 234 21.0 L 240 15.1 M 288 20.8 L 294 15.2 M 332 20.5 L 338 15.3" fill="none" stroke="#7A5C38" stroke-width="0.85" stroke-linecap="round" opacity="0.34" />
-            <!-- Loose double-sketch pencil accent line -->
-            <path d="M 14 14.2 Q 180 12.8 346 14.3" fill="none" stroke="#2D2A24" stroke-width="0.7" stroke-linecap="round" opacity="0.38" />
-          </svg>
+          <div class="vinyl-mahogany-shelf" aria-hidden="true">
+            <div class="vinyl-mahogany-bar"></div>
+          </div>
         </div>
       </section>
 
