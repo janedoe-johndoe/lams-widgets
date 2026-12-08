@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V72';
+  const APP_VERSION = 'V73';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15286,13 +15286,27 @@
     const all = state.defineItems || [];
     ensureDefinitionHighlight(false);
 
+    const addBtnHtml = `
+      <div class="define-add-wrap">
+        <button id="btnAddDefine" type="button" class="tactile-circle-btn is-define-circle" aria-label="Thêm định nghĩa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </div>
+    `;
+
     if (all.length === 0) {
       els.defineStage.innerHTML = `
+        ${addBtnHtml}
         <div class="define-empty">
           <div class="define-empty-title">${escapeHtml(tr('chưa có định nghĩa nào'))}</div>
           <div class="define-empty-sub">${escapeHtml(tr('bấm dấu + để viết và lưu lại định nghĩa đầu tiên của bạn'))}</div>
         </div>
       `;
+      document.getElementById('btnAddDefine')?.addEventListener('click', () => {
+        openSheet('define-form', null);
+      });
       if (CARDS[state.activeCard]?.id === 'define') updateBottomStamp();
       return;
     }
@@ -15314,7 +15328,8 @@
     const sortLabel = state.defineSortBy === 'az' ? tr('A → Z') : tr('mới nhất');
 
     els.defineStage.innerHTML = `
-      <section class="define-hl-section" aria-label="Định nghĩa nổi bật">
+      <section class="define-hl-section" aria-label="definition of today">
+        <div class="define-hl-area-title">definition of today</div>
         <div id="defineHlCard" class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''} ${isHlExpanded ? 'is-expanded' : ''}" style="${hlVars}">
           <div class="define-hl-top">
             <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
@@ -15333,6 +15348,8 @@
           ${hlSourceLine ? `<div class="define-hl-source">${escapeHtml(hlSourceLine)}</div>` : ''}
         </div>
       </section>
+
+      ${addBtnHtml}
 
       <div class="define-section-sep" aria-hidden="true"></div>
 
@@ -15354,6 +15371,10 @@
         ${sortedList.map((item) => buildDefineListCardHtml(item, { expandedId: state.expandedDefineId, isFullRead: false })).join('')}
       </div>
     `;
+
+    document.getElementById('btnAddDefine')?.addEventListener('click', () => {
+      openSheet('define-form', null);
+    });
 
     const hlCardEl = document.getElementById('defineHlCard');
     const hlBodyEl = document.getElementById('defineHlBody');

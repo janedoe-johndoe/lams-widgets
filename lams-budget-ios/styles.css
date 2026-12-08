@@ -7242,10 +7242,7 @@ textarea.field-note.is-autogrow {
 
 /* ==================== CARD 12: KNOW YOUR DEFINITION ==================== */
 .hero.is-define-hero {
-  padding-bottom: 4px;
-}
-.todo-add-wrap.is-define-add-wrap {
-  margin-top: 14px;
+  padding-bottom: 10px;
 }
 
 .define-stage {
@@ -7253,6 +7250,14 @@ textarea.field-note.is-autogrow {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.define-add-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 6px;
 }
 
 .define-empty {
@@ -7282,7 +7287,19 @@ textarea.field-note.is-autogrow {
 /* Top Hourly Highlight Section (Dedicated Reminder Section) */
 .define-hl-section {
   flex-shrink: 0;
-  padding: 6px 22px 10px;
+  padding: 2px 22px 4px;
+}
+
+.define-hl-area-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--muted-define);
+  text-align: center;
+  margin: 0 0 8px;
+  opacity: 0.82;
 }
 
 .define-section-sep {
