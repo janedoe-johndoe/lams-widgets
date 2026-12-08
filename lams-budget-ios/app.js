@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V90';
+  const APP_VERSION = 'V91';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -19347,8 +19347,9 @@
           <div id="onbPickedDescBox" class="onb-picked-desc-box">
             <div id="onbPickedDescTitle" class="onb-picked-desc-title">${escapeHtml(pickedDeck.name)}</div>
             <div id="onbPickedDescScroll" class="onb-picked-desc-scroll">
-              <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
               <div id="onbPickedDescText" class="onb-picked-desc-text">${escapeHtml(getDeckDescriptionText(pickedDeck))}</div>
+              <div class="onb-picked-cards-heading">${escapeHtml(isEn ? 'Cards inside this deck' : 'Các thẻ trong Deck này')}</div>
+              <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
             </div>
           </div>
         `;

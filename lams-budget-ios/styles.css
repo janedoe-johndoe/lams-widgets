@@ -10932,7 +10932,7 @@ textarea.field-note.is-autogrow {
 .onb-stage-slide.is-step-4-pinned .onb-picked-desc-box {
   flex: 1;
   min-height: 112px;
-  max-height: 148px;
+  max-height: 176px;
   width: 100%;
   max-width: 312px;
   overflow: hidden;
@@ -10943,6 +10943,13 @@ textarea.field-note.is-autogrow {
 }
 .onb-stage-slide.is-step-4-pinned .onb-picked-desc-title {
   flex-shrink: 0;
+}
+.onb-picked-cards-heading {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #141416;
+  margin-top: 6px;
 }
 .onb-picked-desc-scroll {
   flex: 1;
