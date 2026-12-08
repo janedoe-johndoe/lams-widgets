@@ -10513,15 +10513,24 @@ textarea.field-note.is-autogrow {
   padding: 0 2px;
 }
 .deck-cards-swatch {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  border: 1px solid rgba(20, 20, 22, 0.14);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.08);
+}
+.deck-cards-swatch .vinyl-cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  box-shadow: none;
 }
 .deck-cards-swatch-dot {
   width: 11px;

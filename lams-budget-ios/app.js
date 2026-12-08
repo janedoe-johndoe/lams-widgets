@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V101';
+  const APP_VERSION = 'V102';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -3762,9 +3762,9 @@
     const activeCards = CARDS || [];
 
     if (els.deckCardsSwatch) {
-      els.deckCardsSwatch.style.background = skin.bg;
-      els.deckCardsSwatch.style.borderColor = skin.border;
-      els.deckCardsSwatch.innerHTML = `<span class="deck-cards-swatch-dot" style="background:${skin.accent};"></span>`;
+      els.deckCardsSwatch.style.background = 'transparent';
+      els.deckCardsSwatch.style.borderColor = 'transparent';
+      els.deckCardsSwatch.innerHTML = buildVinylCoverHtml(deck, { size: 'swatch' });
     }
     if (els.deckCardsTitle) {
       els.deckCardsTitle.textContent = deck?.name || "Lam's Widgets";
