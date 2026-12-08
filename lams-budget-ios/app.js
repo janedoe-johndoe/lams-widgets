@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V78';
+  const APP_VERSION = 'V79';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -636,7 +636,8 @@
     'Tượng trưng cho': ['Tượng trưng cho', 'Symbolizes', '象征寓意'],
     'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识'],
     'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次'],
-    'remember to drink your water': ['nhớ uống nước bạn nha', 'remember to drink your water', '记得喝水呀']
+    'remember to drink your water': ['nhớ uống nước bạn nha', 'remember to drink your water', '记得喝水呀'],
+    'copied': ['đã sao chép', 'copied', '已复制']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -15018,6 +15019,8 @@
   const ICON_SHUFFLE_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.4-6.4L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.4 6.4L21 16"/><path d="M16 16h5v5"/></svg>`;
   const ICON_SPARK_MINI = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.5l2.3 6.2 6.2 2.3-6.2 2.3L12 19.5l-2.3-6.2-6.2-2.3 6.2-2.3L12 2.5Z"/></svg>`;
   const ICON_BOOK_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>`;
+  const ICON_COPY_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M5 15H4.4A2.4 2.4 0 0 1 2 12.6V4.4A2.4 2.4 0 0 1 4.4 2h8.2A2.4 2.4 0 0 1 15 4.4V5"/></svg>`;
+  const ICON_SHARE_MINI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></svg>`;
 
   const DEFINE_PALETTE = [
     { key: 'amber',      bg: '#FDF5DF', border: 'rgba(180, 132, 34, 0.24)', ink: '#2D220E', muted: 'rgba(45, 34, 14, 0.50)', accent: '#B57D14', badge: 'rgba(181, 125, 20, 0.14)' },
@@ -15025,7 +15028,7 @@
     { key: 'sky',        bg: '#EAF4FC', border: 'rgba(56, 136, 198, 0.23)', ink: '#152534', muted: 'rgba(21, 37, 52, 0.50)', accent: '#2F82C4', badge: 'rgba(47, 130, 196, 0.14)' },
     { key: 'sage',       bg: '#ECF6EE', border: 'rgba(54, 142, 92, 0.23)',  ink: '#162B1E', muted: 'rgba(22, 43, 30, 0.50)', accent: '#2D8A56', badge: 'rgba(45, 138, 86, 0.14)' },
     { key: 'lavender',   bg: '#F2EEFC', border: 'rgba(122, 92, 210, 0.23)', ink: '#231A38', muted: 'rgba(35, 26, 56, 0.50)', accent: '#7353C8', badge: 'rgba(115, 83, 200, 0.14)' },
-    { key: 'rose',       bg: '#FBEFF4', border: 'rgba(194, 88, 130, 0.23)', ink: '#301923', muted: 'rgba(48, 25, 35, 0.50)', accent: '#BF537E', badge: 'rgba(191, 83, 126, 0.14)' },
+    { key: 'rose',       bg: '#FCEBF2', border: 'rgba(202, 92, 138, 0.25)', ink: '#311824', muted: 'rgba(49, 24, 36, 0.52)', accent: '#C45584', badge: 'rgba(196, 85, 132, 0.14)' },
     { key: 'teal',       bg: '#E8F6F4', border: 'rgba(42, 142, 128, 0.23)', ink: '#152B28', muted: 'rgba(21, 43, 40, 0.50)', accent: '#268577', badge: 'rgba(38, 133, 119, 0.14)' },
     { key: 'apricot',    bg: '#FBF1E4', border: 'rgba(188, 112, 50, 0.23)', ink: '#2F2013', muted: 'rgba(47, 32, 19, 0.50)', accent: '#B86A28', badge: 'rgba(184, 106, 40, 0.14)' },
     { key: 'periwinkle', bg: '#EDF0FA', border: 'rgba(84, 106, 178, 0.23)', ink: '#1B2238', muted: 'rgba(27, 34, 56, 0.50)', accent: '#5067B5', badge: 'rgba(80, 103, 181, 0.14)' },
@@ -15229,6 +15232,302 @@
     listEl.classList.toggle('has-overflow', overflows && !atBottom);
   }
 
+  let defineCopyPopupTimer = 0;
+  function showDefineCopiedPopup() {
+    let el = document.getElementById('defineCopyPopup');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'defineCopyPopup';
+      el.className = 'define-copy-popup';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = tr('copied');
+    el.classList.remove('is-leaving', 'is-visible');
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    clearTimeout(defineCopyPopupTimer);
+    defineCopyPopupTimer = setTimeout(() => {
+      el.classList.add('is-leaving');
+      el.classList.remove('is-visible');
+    }, 1150);
+  }
+
+  function formatDefineCopyText(item) {
+    if (!item) return '';
+    const parts = [];
+    const title = String(item.title || '').trim();
+    const note = String(item.note || '').trim();
+    const sourceLine = formatDefineSourceLine(item.source);
+    if (title) parts.push(title);
+    if (note) parts.push(note);
+    if (sourceLine) parts.push(sourceLine);
+    return parts.join('\n');
+  }
+
+  async function copyDefineItem(item) {
+    const text = formatDefineCopyText(item);
+    if (!text) return;
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {}
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        copied = document.execCommand('copy');
+        ta.remove();
+      } catch {}
+    }
+    if (navigator.vibrate) navigator.vibrate(10);
+    showDefineCopiedPopup();
+  }
+
+  async function generateDefineShareCard(item) {
+    const sw = getDefineSwatch(item?.colorKey);
+    const W = 1080;
+    const H = 1350; // Strict 4:5 portrait ratio
+    const outerPad = 56;
+    const cardX = outerPad;
+    const cardY = outerPad;
+    const cardW = W - outerPad * 2;
+    const cardH = H - outerPad * 2;
+    const innerPadX = 86;
+    const contentW = cardW - innerPadX * 2;
+    const mono = 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Warm paper backdrop
+    ctx.fillStyle = '#FAF8F3';
+    ctx.fillRect(0, 0, W, H);
+
+    // Main tinted card surface
+    ctx.save();
+    ctx.shadowColor = 'rgba(35, 31, 26, 0.085)';
+    ctx.shadowBlur = 46;
+    ctx.shadowOffsetY = 18;
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 56);
+    ctx.fillStyle = sw.bg;
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 56);
+    ctx.strokeStyle = sw.border;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Subtle inner highlight line along top edge
+    ctx.save();
+    drawRoundedRectPath(ctx, cardX + 2, cardY + 2, cardW - 4, cardH - 4, 54);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    const leftX = cardX + innerPadX;
+    const rightX = cardX + cardW - innerPadX;
+
+    // Top editorial header
+    const headerY = cardY + 74;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.font = `700 22px ${mono}`;
+    ctx.fillStyle = sw.muted;
+    ctx.fillText('know your definition', leftX, headerY);
+
+    ctx.textAlign = 'right';
+    ctx.font = `700 26px ${mono}`;
+    ctx.fillStyle = sw.accent;
+    ctx.fillText('✦', rightX, headerY - 3);
+    ctx.textAlign = 'left';
+
+    // Measure & pick adaptive typography scale so any length fits cleanly in 4:5
+    const titleStr = String(item?.title || '').trim();
+    const noteStr = String(item?.note || '').trim();
+    const sourceStr = formatDefineSourceLine(item?.source);
+
+    const presets = [
+      { titlePx: 66, titleLH: 82, bodyPx: 38, bodyLH: 58, srcPx: 30, srcLH: 42, divGapTop: 42, divGapBot: 46, srcGap: 44 },
+      { titlePx: 58, titleLH: 72, bodyPx: 33, bodyLH: 50, srcPx: 27, srcLH: 38, divGapTop: 36, divGapBot: 38, srcGap: 36 },
+      { titlePx: 50, titleLH: 62, bodyPx: 28, bodyLH: 43, srcPx: 24, srcLH: 34, divGapTop: 30, divGapBot: 32, srcGap: 30 },
+      { titlePx: 42, titleLH: 52, bodyPx: 24, bodyLH: 36, srcPx: 22, srcLH: 30, divGapTop: 24, divGapBot: 26, srcGap: 24 }
+    ];
+
+    const bodyZoneTop = cardY + 178;
+    const bodyZoneBot = cardY + cardH - 142;
+    const maxZoneH = bodyZoneBot - bodyZoneTop;
+
+    let chosen = presets[presets.length - 1];
+    let titleLines = [];
+    let bodyLines = [];
+    let srcLines = [];
+    let totalBlockH = 0;
+
+    for (let i = 0; i < presets.length; i++) {
+      const p = presets[i];
+      ctx.font = `700 ${p.titlePx}px ${mono}`;
+      const tL = titleStr ? wrapCanvasText(ctx, titleStr, contentW) : [];
+      ctx.font = `400 ${p.bodyPx}px ${mono}`;
+      const bL = noteStr ? wrapCanvasText(ctx, noteStr, contentW) : [];
+      ctx.font = `italic 600 ${p.srcPx}px ${mono}`;
+      const sL = sourceStr ? wrapCanvasText(ctx, sourceStr, contentW) : [];
+
+      let h = tL.length * p.titleLH;
+      if (bL.length > 0) h += p.divGapTop + 4 + p.divGapBot + bL.length * p.bodyLH;
+      if (sL.length > 0) h += p.srcGap + sL.length * p.srcLH;
+
+      chosen = p;
+      titleLines = tL;
+      bodyLines = bL;
+      srcLines = sL;
+      totalBlockH = h;
+      if (h <= maxZoneH) break;
+    }
+
+    // Clamp excess body lines cleanly if extremely long
+    if (totalBlockH > maxZoneH && bodyLines.length > 3) {
+      const overhead = titleLines.length * chosen.titleLH
+        + chosen.divGapTop + 4 + chosen.divGapBot
+        + (srcLines.length > 0 ? chosen.srcGap + srcLines.length * chosen.srcLH : 0);
+      const maxBodyLines = Math.max(3, Math.floor((maxZoneH - overhead) / chosen.bodyLH));
+      if (bodyLines.length > maxBodyLines) {
+        bodyLines = bodyLines.slice(0, maxBodyLines);
+        bodyLines[bodyLines.length - 1] = `${bodyLines[bodyLines.length - 1].replace(/\s+\S*$/, '')}…`;
+        totalBlockH = overhead + bodyLines.length * chosen.bodyLH;
+      }
+    }
+
+    let y = bodyZoneTop + Math.max(0, Math.floor((maxZoneH - totalBlockH) / 2));
+
+    // Title
+    ctx.font = `700 ${chosen.titlePx}px ${mono}`;
+    ctx.fillStyle = sw.ink;
+    ctx.textAlign = 'left';
+    titleLines.forEach((line) => {
+      ctx.fillText(line, leftX, y);
+      y += chosen.titleLH;
+    });
+
+    // Divider & Definition Body
+    if (bodyLines.length > 0) {
+      y += chosen.divGapTop;
+      ctx.fillStyle = sw.border;
+      ctx.fillRect(leftX, y, contentW, 2.5);
+      ctx.fillStyle = sw.accent;
+      ctx.fillRect(leftX, y - 0.5, 96, 4);
+      y += 4 + chosen.divGapBot;
+
+      ctx.font = `400 ${chosen.bodyPx}px ${mono}`;
+      ctx.fillStyle = sw.ink;
+      ctx.globalAlpha = 0.92;
+      bodyLines.forEach((line) => {
+        ctx.fillText(line, leftX, y);
+        y += chosen.bodyLH;
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // Author / Source
+    if (srcLines.length > 0) {
+      y += chosen.srcGap;
+      ctx.font = `italic 600 ${chosen.srcPx}px ${mono}`;
+      ctx.fillStyle = sw.muted;
+      ctx.textAlign = 'right';
+      srcLines.forEach((line) => {
+        ctx.fillText(line, rightX, y);
+        y += chosen.srcLH;
+      });
+      ctx.textAlign = 'left';
+    }
+
+    // Bottom watermark
+    const footerY = cardY + cardH - 76;
+    ctx.font = `400 22px ${mono}`;
+    ctx.fillStyle = sw.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText("Lam's Widgets", rightX, footerY);
+    ctx.textAlign = 'left';
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return { dataUrl, blob };
+  }
+
+  async function openDefineSharePopup(item) {
+    if (!item || !els.shareOverlay || !els.shareCard) return;
+    const sw = getDefineSwatch(item.colorKey);
+    showToast('Đang tạo thẻ ảnh...');
+
+    try {
+      const { dataUrl, blob } = await generateDefineShareCard(item);
+      const safeName = (item.title || 'definition')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase() || 'definition';
+      const filename = `${safeName}-4x5.png`;
+
+      els.shareCard.style.background = '#FAF8F3';
+      els.shareCard.style.color = sw.ink;
+      els.shareCard.innerHTML = `
+        <div class="share-preview-frame">
+          <img class="share-preview-img" src="${dataUrl}" alt="${escapeHtml(item.title)}" />
+        </div>
+        <div class="share-actions">
+          <button type="button" id="shareCloseBtn" class="share-btn" style="background:${sw.bg};color:${sw.ink};border:1px solid ${sw.border};">đóng</button>
+          <button type="button" id="shareSendBtn" class="share-btn" style="background:${sw.accent};color:#FFFFFF;">
+            ${ICON_PLANE}
+            <span>chia sẻ</span>
+          </button>
+        </div>
+      `;
+
+      document.getElementById('shareCloseBtn')?.addEventListener('click', closeSharePopup);
+      document.getElementById('shareSendBtn')?.addEventListener('click', async () => {
+        if (blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file] });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Đã lưu ảnh thẻ');
+      });
+
+      openFixedLayer(els.shareOverlay);
+    } catch {
+      showToast('Không tạo được ảnh chia sẻ');
+    }
+  }
+
   function buildDefineListCardHtml(item, { expandedId = null, isFullRead = false } = {}) {
     const isExp = expandedId === item.id;
     const isHl = state.defineMeta?.highlightId === item.id;
@@ -15239,6 +15538,14 @@
       <div class="define-card ${isExp ? 'is-expanded' : ''} ${isFullRead ? 'is-full-read' : ''}" data-define-id="${escapeHtml(item.id)}" style="${vars}">
         <div class="define-card-head">
           <div class="define-card-title">${escapeHtml(item.title)}</div>
+          <div class="define-card-quick-acts">
+            <button type="button" class="define-mini-icon-btn" data-define-share="${escapeHtml(item.id)}" aria-label="Chia sẻ ảnh định nghĩa" title="Chia sẻ ảnh">
+              ${ICON_SHARE_MINI}
+            </button>
+            <button type="button" class="define-mini-icon-btn" data-define-copy="${escapeHtml(item.id)}" aria-label="Sao chép định nghĩa" title="Sao chép">
+              ${ICON_COPY_MINI}
+            </button>
+          </div>
         </div>
         ${bodyText ? `<div class="define-card-body">${escapeHtml(bodyText)}</div>` : ''}
         ${sourceLine ? `<div class="define-card-source">${escapeHtml(sourceLine)}</div>` : ''}
@@ -15274,6 +15581,8 @@
       card.addEventListener('click', (e) => {
         if (
           e.target.closest('[data-define-pin]') ||
+          e.target.closest('[data-define-copy]') ||
+          e.target.closest('[data-define-share]') ||
           e.target.closest('[data-define-edit]') ||
           e.target.closest('[data-define-del]')
         ) {
@@ -15301,6 +15610,22 @@
         renderDefines();
         if (isModal) renderDefinitionsModalResults();
         showToast('Đã đưa lên highlight');
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-copy]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.defineItems.find((x) => x.id === btn.dataset.defineCopy);
+        if (item) copyDefineItem(item);
+      });
+    });
+
+    rootEl.querySelectorAll('[data-define-share]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.defineItems.find((x) => x.id === btn.dataset.defineShare);
+        if (item) openDefineSharePopup(item);
       });
     });
 
@@ -15380,13 +15705,19 @@
         <div id="defineHlCard" class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''} ${isHlExpanded ? 'is-expanded' : ''}" style="${hlVars}">
           <div class="define-hl-top">
             <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
-            ${all.length > 1 ? `
-              <div class="define-hl-actions">
+            <div class="define-hl-actions">
+              <button type="button" id="btnShareDefineHl" class="define-hl-icon-btn" aria-label="Chia sẻ ảnh định nghĩa" title="Chia sẻ ảnh">
+                ${ICON_SHARE_MINI}
+              </button>
+              <button type="button" id="btnCopyDefineHl" class="define-hl-icon-btn" aria-label="Sao chép định nghĩa" title="Sao chép">
+                ${ICON_COPY_MINI}
+              </button>
+              ${all.length > 1 ? `
                 <button type="button" id="btnShuffleDefineHl" class="define-hl-icon-btn" aria-label="Randomize định nghĩa ngay" title="Randomize định nghĩa ngay">
                   ${ICON_SHUFFLE_MINI}
                 </button>
-              </div>
-            ` : ''}
+              ` : ''}
+            </div>
           </div>
           ${hlItem.note ? `
             <div class="define-hl-divider"></div>
@@ -15446,6 +15777,16 @@
       nextListEl.addEventListener('scroll', updateDefineOverflowMask, { passive: true });
       bindDefineCardEvents(nextListEl, { isModal: false });
     }
+
+    document.getElementById('btnCopyDefineHl')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      copyDefineItem(hlItem);
+    });
+
+    document.getElementById('btnShareDefineHl')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDefineSharePopup(hlItem);
+    });
 
     document.getElementById('btnShuffleDefineHl')?.addEventListener('click', (e) => {
       e.stopPropagation();
