@@ -7708,17 +7708,8 @@ textarea.field-note.is-autogrow {
   height: 34px;
   border-radius: 50%;
   border: 2px solid transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-shadow: 0 2px 6px rgba(35, 31, 26, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   transition: transform 0.14s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.14s ease;
-}
-.define-swatch-core {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  opacity: 0.85;
 }
 .define-swatch-ball.is-selected {
   box-shadow: 0 0 0 2px #FAF8F3, 0 0 0 4px rgba(35, 31, 26, 0.32);

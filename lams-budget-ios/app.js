@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V70';
+  const APP_VERSION = 'V71';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15443,9 +15443,7 @@
             <div id="defineColorPickerPop" class="define-color-picker-pop" aria-hidden="true">
               <div class="define-color-picker-grid">
                 ${DEFINE_PALETTE.map((sw) => `
-                  <div class="define-swatch-ball ${sw.key === draftColorKey ? 'is-selected' : ''}" data-def-swatch="${sw.key}" style="background:${sw.bg};border-color:${sw.accent};">
-                    <span class="define-swatch-core" style="background:${sw.accent};"></span>
-                  </div>
+                  <div class="define-swatch-ball ${sw.key === draftColorKey ? 'is-selected' : ''}" data-def-swatch="${sw.key}" style="background:${sw.bg};border-color:${sw.accent};"></div>
                 `).join('')}
               </div>
             </div>
