@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V121';
+  const APP_VERSION = 'V122';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -21967,7 +21967,10 @@
         const pickedIdx = Math.max(0, quickDecks.findIndex((d) => d.id === state.onboardingPickedDeckId));
         const pickedDeck = quickDecks[pickedIdx] || quickDecks[0];
         state.onboardingPickedDeckId = pickedDeck.id;
-        const pickedCardNames = sanitizeDeckCardIds(pickedDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
+        const pickedPillsHtml = sanitizeDeckCardIds(pickedDeck.cardIds).map((cid) => {
+          const c = getCardDef(cid);
+          return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+        }).join('');
 
         copyHtml = `
           <div class="onb-step4-pinned-top">
@@ -21982,7 +21985,7 @@
             <div id="onbPickedDescScroll" class="onb-picked-desc-scroll">
               <div id="onbPickedDescText" class="onb-picked-desc-text">${escapeHtml(getDeckDescriptionText(pickedDeck))}</div>
               <div class="onb-picked-cards-heading">${escapeHtml(isEn ? 'Cards inside this deck' : 'Các thẻ trong Deck này')}</div>
-              <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
+              <div id="onbPickedDescCards" class="rec-showcase-cards">${pickedPillsHtml}</div>
             </div>
           </div>
         `;
@@ -22051,7 +22054,12 @@
           const cEl = document.getElementById('onbPickedDescCards');
           const dEl = document.getElementById('onbPickedDescText');
           if (tEl) tEl.textContent = nextDeck.name;
-          if (cEl) cEl.textContent = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
+          if (cEl) {
+            cEl.innerHTML = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => {
+              const c = getCardDef(cid);
+              return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+            }).join('');
+          }
           if (dEl) dEl.textContent = getDeckDescriptionText(nextDeck);
           if (descScrollEl) {
             descScrollEl.scrollTop = 0;
