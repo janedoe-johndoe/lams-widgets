@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V116';
+  const APP_VERSION = 'V117';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -192,9 +192,9 @@
         en: 'Preserve books, literary passages, and favorite quotes with author, page notes, and elegant quote cards.'
       },
       features: {
-        bi: ['Hiển thị bìa sách hoặc thẻ trích dẫn tinh tế', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
-        vi: ['Hiển thị bìa sách hoặc thẻ trích dẫn tinh tế', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
-        en: ['Automatic literary quote-card fallback tiles', 'Books, Quotes, Poetry & Essays categories', 'Instant shareable editorial cards']
+        bi: ['Tìm sách tiếng Anh & Việt tự động lấy bìa + tác giả', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
+        vi: ['Tìm sách tiếng Anh & Việt tự động lấy bìa + tác giả', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
+        en: ['Online EN & VI book search with auto covers & authors', 'Books, Quotes, Poetry & Essays categories', 'Instant shareable editorial cards']
       },
       keywords: ['sách', 'đọc sách', 'trích dẫn', 'quote', 'thơ', 'văn', 'book', 'read', 'poetry', 'literature']
     },
@@ -592,6 +592,28 @@
       },
       skinId: 'lavender-mist',
       cardIds: ['soul', 'think', 'remember'],
+      isRecommend: true
+    },
+    {
+      id: 'rec_all_i_can_do',
+      name: 'All I Can Do',
+      subtitle: {
+        bi: 'Trọn bộ 7 thẻ All I Can của riêng bạn',
+        vi: 'Trọn bộ 7 thẻ All I Can của riêng bạn',
+        en: 'All 7 All I Can cards in one deck',
+        zh: '全套 7 张 All I Can 卡片'
+      },
+      description: {
+        bi: 'Gom trọn toàn bộ 7 thẻ mang tiền tố All I Can: Eat, Drink, Watch, Listen, Read, Remember và Think — lưu giữ mọi trải nghiệm ăn uống, phim ảnh, âm nhạc, sách hay, kỷ niệm và suy nghĩ trong một Deck duy nhất.',
+        vi: 'Gom trọn toàn bộ 7 thẻ All I Can: Ăn uống, Xem phim, Nghe nhạc, Đọc sách, Lưu kỷ niệm và Ghi suy nghĩ — bộ sưu tập đầy đủ cho mọi trải nghiệm sống của bạn.',
+        en: 'Unites all 7 All I Can cards — Eat, Drink, Watch, Listen, Read, Remember & Think — capturing everything you taste, watch, hear, read, remember, and think in one deck.',
+        zh: '集齐全部 7 张 All I Can 卡片：吃、喝、看、听、读、回忆与思考，一站记录生活点滴。'
+      },
+      skinId: 'cobalt-mono',
+      colorId: 'cobalt',
+      patternId: 'diagonal',
+      fontId: 'mono',
+      cardIds: ['eat', 'drink', 'watch', 'listen', 'read', 'remember', 'think'],
       isRecommend: true
     }
   ];
@@ -1197,6 +1219,8 @@
     'Phim lẻ': ['Phim lẻ', 'Movie', '电影'],
     'Nhạc': ['Nhạc', 'Music', '音乐'],
     'Album': ['Album', 'Album', '专辑'],
+    'Sách VN': ['Sách VN', 'VN Book', '越南书籍'],
+    'tìm sách (Anh / Việt) trên mạng...': ['tìm sách (Anh / Việt) trên mạng...', 'search books (EN / VI) online...', '在线搜索书籍（英 / 越）...'],
     'What I Love The Most': ['What I Love The Most', 'What I Love The Most', '我最喜欢的'],
     'Đấu hạng': ['Đấu hạng', 'Tournament', '对决'],
     'Bảng xếp hạng': ['Bảng xếp hạng', 'Leaderboard', '排行榜'],
@@ -2377,6 +2401,397 @@
     return searchMoviesFree(q);
   }
 
+  /* ==================== ONLINE BOOK SEARCH (BILINGUAL EN + VI: APPLE BOOKS + GOOGLE BOOKS + OPEN LIBRARY + NHÃ NAM + NHÂN VĂN + ALPHA + WIKI) ==================== */
+  function cleanBookStoreTitle(raw) {
+    return String(raw || '')
+      .replace(/\s*\((?:TB|Tái\s*bản|Bìa\s*mềm|Bìa\s*cứng|Khổ\s*nhỏ|Khổ\s*lớn|Phiên\s*bản[^)]*)[^)]*\)/gi, '')
+      .replace(/\s*\(\s*\d{2,3}[.,]\d{3}\s*đ?\s*\)/gi, '')
+      .replace(/^\s*Sách\s*[-–:]?\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function decodeHtmlEntitiesQuick(str) {
+    if (!str || !str.includes('&')) return String(str || '');
+    const ta = document.createElement('textarea');
+    ta.innerHTML = str;
+    return ta.value;
+  }
+
+  function scoreBookMatch(query, title, author = '') {
+    const qRaw = String(query || '').trim().toLowerCase();
+    const qNorm = normalizeSearchText(qRaw);
+    const tRaw = String(title || '').trim().toLowerCase();
+    const tNorm = normalizeSearchText(tRaw);
+    const aNorm = normalizeSearchText(author);
+    const combinedNorm = `${tNorm} ${aNorm}`.trim();
+    const combinedRaw = `${tRaw} ${String(author || '').toLowerCase()}`.trim();
+    if (!qNorm || !tNorm) return -1;
+
+    const qTokens = qNorm.split(/\s+/).filter((w) => w.length >= 2 || qNorm.length <= 4);
+    const qRawTokens = qRaw.split(/\s+/).filter((w) => w.length >= 2 || qRaw.length <= 4);
+    if (qTokens.length === 0) return -1;
+
+    let score = 0;
+    if (tRaw === qRaw) score += 130;
+    else if (tNorm === qNorm) score += 110;
+    else if (tRaw.startsWith(qRaw)) score += 90;
+    else if (tNorm.startsWith(qNorm)) score += 74;
+    else if (tRaw.includes(qRaw)) score += 66;
+    else if (tNorm.includes(qNorm)) score += 50;
+
+    const normHits = qTokens.filter((tok) => combinedNorm.includes(tok)).length;
+    const rawHits = qRawTokens.filter((tok) => combinedRaw.includes(tok)).length;
+    const ratio = normHits / qTokens.length;
+    const hasViDiacritics = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(qRaw);
+
+    if (qTokens.length >= 2 && ratio < 0.72) return -1;
+    if (qTokens.length === 1 && ratio < 1) return -1;
+    if (hasViDiacritics && qRawTokens.length > 0 && (rawHits / qRawTokens.length) < 0.5) return -1;
+
+    // Slightly down-rank non-book stationery / coloring / combo listings when real books exist
+    if (/\b(tô màu|sổ tay|bút ký|bút bi|lịch bàn|combo\s+\d+|hộp quà)\b/i.test(tRaw)) {
+      score -= 48;
+    }
+
+    score += Math.round(ratio * 35) + Math.round((rawHits / Math.max(1, qRawTokens.length)) * 22);
+    return score;
+  }
+
+  function fetchWithTimeout(url, ms = 4200, opts = {}) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+    return fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts)
+      .finally(() => { if (timer) clearTimeout(timer); });
+  }
+
+  async function searchBooksOnline(query) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    const hasViQuery = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(q);
+
+    // 1) English & Global Primary: Apple Books (ACAO: *, crisp 500x750 portrait covers)
+    const applePromise = fetchWithTimeout(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=ebook&country=us&limit=10`,
+      4800
+    )
+      .then((r) => (r.ok ? r.text() : null))
+      .then((txt) => {
+        if (!txt) return [];
+        const json = JSON.parse(txt);
+        const list = Array.isArray(json?.results) ? json.results : [];
+        return list.map((r) => {
+          const title = String(r.trackName || '').trim();
+          const author = String(r.artistName || '').trim();
+          const year = r.releaseDate ? String(r.releaseDate).slice(0, 4) : '';
+          const rawThumb = r.artworkUrl100 || r.artworkUrl60 || '';
+          const thumbUrl = rawThumb ? rawThumb.replace(/\/\d+x\d+bb\./, '/220x330bb.') : '';
+          const coverUrl = rawThumb ? rawThumb.replace(/\/\d+x\d+bb\./, '/500x750bb.') : '';
+          const genres = Array.isArray(r.genres) ? r.genres : [];
+          return {
+            title,
+            address: author,
+            price: year,
+            note: '',
+            thumbUrl,
+            coverUrl,
+            badge: year || 'Book',
+            sub: [author, year].filter(Boolean).join(' · '),
+            genreHints: ['Sách', ...genres],
+            sourceLang: 'en'
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 2) English & Vietnamese: Google Books API (works cleanly on user IP, graceful [] if rate-limited)
+    const googlePromise = fetchWithTimeout(
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8`,
+      4500
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const items = Array.isArray(json?.items) ? json.items : [];
+        return items.map((it) => {
+          const v = it.volumeInfo || {};
+          const title = String(v.title || '').trim();
+          const author = Array.isArray(v.authors) ? v.authors.slice(0, 2).join(', ') : '';
+          const year = v.publishedDate ? String(v.publishedDate).slice(0, 4) : '';
+          const pages = v.pageCount ? `${v.pageCount} trang` : '';
+          const rawThumb = (v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || '').replace(/^http:\/\//i, 'https://');
+          const coverUrl = rawThumb ? rawThumb.replace(/&edge=curl/gi, '').replace(/zoom=\d/i, 'zoom=2') : '';
+          const lang = String(v.language || '').toLowerCase();
+          return {
+            title,
+            address: author,
+            price: [year, pages].filter(Boolean).join(' · '),
+            note: '',
+            thumbUrl: rawThumb,
+            coverUrl: coverUrl || rawThumb,
+            badge: lang === 'vi' ? 'Sách VN' : (year || 'Book'),
+            sub: [author, year].filter(Boolean).join(' · '),
+            genreHints: ['Sách', ...(Array.isArray(v.categories) ? v.categories : [])],
+            sourceLang: lang === 'vi' ? 'vi' : 'en'
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 3) English & World Literature: Open Library (short timeout so it never slows down search)
+    const openLibPromise = fetchWithTimeout(
+      `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6&fields=title,author_name,first_publish_year,cover_i,number_of_pages_median,subject`,
+      3600
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const docs = Array.isArray(json?.docs) ? json.docs : [];
+        return docs.map((d) => {
+          const title = String(d.title || '').trim();
+          const author = Array.isArray(d.author_name) ? d.author_name.slice(0, 2).join(', ') : '';
+          const year = d.first_publish_year ? String(d.first_publish_year) : '';
+          const pages = d.number_of_pages_median ? `${d.number_of_pages_median} trang` : '';
+          const thumbUrl = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+          const coverUrl = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '';
+          return {
+            title,
+            address: author,
+            price: [year, pages].filter(Boolean).join(' · '),
+            note: '',
+            thumbUrl,
+            coverUrl,
+            badge: year || 'OpenLib',
+            sub: [author, year].filter(Boolean).join(' · '),
+            genreHints: ['Sách', ...(Array.isArray(d.subject) ? d.subject.slice(0, 4) : [])],
+            sourceLang: 'en'
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 4) Vietnamese Bookstore Primary #1: Nhã Nam (Sapo JSON, ACAO: *, high-res covers + on-pick author/pages hydration)
+    const nhaNamPromise = fetchWithTimeout(
+      `https://nhanam.vn/search?q=${encodeURIComponent(q)}&view=json`,
+      4500
+    )
+      .then((r) => (r.ok ? r.text() : null))
+      .then((txt) => {
+        const trimmed = String(txt || '').trim();
+        if (!trimmed || trimmed.charCodeAt(0) !== 123) return [];
+        const json = JSON.parse(trimmed);
+        const list = Array.isArray(json?.results) ? json.results : [];
+        return list.slice(0, 8).map((item) => {
+          const cleanTitle = cleanBookStoreTitle(decodeHtmlEntitiesQuick(item.title || ''));
+          const rawThumb = String(item.thumb || '').trim();
+          const httpsThumb = rawThumb.startsWith('//') ? `https:${rawThumb}` : rawThumb;
+          const coverUrl = httpsThumb ? httpsThumb.replace('/thumb/compact/', '/thumb/large/') : '';
+          const detailPath = String(item.url || '').trim();
+          return {
+            title: cleanTitle,
+            address: '',
+            price: '',
+            note: '',
+            thumbUrl: httpsThumb,
+            coverUrl: coverUrl || httpsThumb,
+            badge: 'Nhã Nam',
+            sub: 'Sách tiếng Việt · Nhã Nam',
+            genreHints: ['Sách'],
+            sourceLang: 'vi',
+            hydrateDetail: detailPath ? async () => {
+              try {
+                const dRes = await fetchWithTimeout(`https://nhanam.vn${detailPath}.json`, 4200);
+                if (!dRes.ok) return null;
+                const dj = await dRes.json();
+                const tags = Array.isArray(dj?.tags) ? dj.tags : [];
+                let author = '';
+                let pages = '';
+                tags.forEach((t) => {
+                  const s = String(t || '').trim();
+                  if (!author && /^tác giả[:\s]+/i.test(s)) author = s.replace(/^tác giả[:\s]+/i, '').trim();
+                  if (!pages && /^số trang[:\s]+/i.test(s)) {
+                    const num = s.replace(/^số trang[:\s]+/i, '').replace(/[^\d]/g, '').trim();
+                    if (num) pages = `${num} trang`;
+                  }
+                });
+                return { address: author, price: pages };
+              } catch { return null; }
+            } : null
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 5) Vietnamese Bookstore Primary #2: Nhà Sách Nhân Văn (All VN Publishers: NXB Trẻ, First News, Nhã Nam, Kim Đồng..., ACAO: *)
+    const nhanVanPromise = fetchWithTimeout(
+      `https://nhanvan.vn/search?type=product&q=filter=(title:product**${encodeURIComponent(q)})&view=ultimate-product`,
+      4500
+    )
+      .then((r) => (r.ok ? r.text() : null))
+      .then((html) => {
+        if (!html || !html.includes('item-ult')) return [];
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const nodes = Array.from(doc.querySelectorAll('.item-ult')).slice(0, 8);
+        return nodes.map((el) => {
+          const linkEl = el.querySelector('h4 a') || el.querySelector('a[href*="/products/"]');
+          const imgEl = el.querySelector('img');
+          const rawTitle = (linkEl?.textContent || imgEl?.getAttribute('alt') || '').trim();
+          const cleanTitle = cleanBookStoreTitle(rawTitle);
+          const rawThumb = (imgEl?.getAttribute('src') || imgEl?.getAttribute('data-src') || '').trim();
+          const httpsThumb = rawThumb.startsWith('//') ? `https:${rawThumb}` : rawThumb;
+          const coverUrl = httpsThumb ? httpsThumb.replace(/_compact(\.[a-z0-9]+)$/i, '_grande$1') : '';
+          const detailPath = (linkEl?.getAttribute('href') || '').trim();
+          return {
+            title: cleanTitle,
+            address: '',
+            price: '',
+            note: '',
+            thumbUrl: httpsThumb,
+            coverUrl: coverUrl || httpsThumb,
+            badge: 'Sách VN',
+            sub: 'Sách tiếng Việt · Nhân Văn',
+            genreHints: ['Sách'],
+            sourceLang: 'vi',
+            hydrateDetail: detailPath ? async () => {
+              try {
+                const dRes = await fetchWithTimeout(`https://nhanvan.vn${detailPath}.js`, 4200);
+                if (!dRes.ok) return null;
+                const dj = await dRes.json();
+                let author = '';
+                const tags = Array.isArray(dj?.tags) ? dj.tags : [];
+                tags.forEach((t) => {
+                  const s = String(t || '').trim();
+                  if (!author && /^tacgia[:\s]+/i.test(s)) author = s.replace(/^tacgia[:\s]+/i, '').trim();
+                });
+                const plain = stripHtmlTags(dj?.description || '');
+                if (!author) {
+                  const mA = plain.match(/Tác giả\s*[:\-]?\s*([^\n\r|•]{2,48}?)(?=\s+(?:NXB|Nhà xuất bản|Người dịch|Dịch giả|Năm XB|Trọng lượng|Kích thước|Số trang|$))/i);
+                  if (mA) author = mA[1].trim();
+                }
+                const mYear = plain.match(/Năm\s*(?:XB|xuất bản)\s*[:\-]?\s*(19\d{2}|20\d{2})/i);
+                const mPages = plain.match(/Số\s*trang\s*[:\-]?\s*(\d{2,4})/i);
+                const priceMeta = [mYear ? mYear[1] : '', mPages ? `${mPages[1]} trang` : ''].filter(Boolean).join(' · ');
+                return { address: author || (dj?.vendor && !/nhân văn/i.test(dj.vendor) ? dj.vendor : ''), price: priceMeta };
+              } catch { return null; }
+            } : null
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 6) Vietnamese Bookstore #3: Alpha Books (Non-fiction / Business / Self-help, ACAO: *)
+    const alphaPromise = fetchWithTimeout(
+      `https://alphabooks.vn/search?q=${encodeURIComponent(q)}&view=json`,
+      4200
+    )
+      .then((r) => (r.ok ? r.text() : null))
+      .then((txt) => {
+        const trimmed = String(txt || '').trim();
+        if (!trimmed || trimmed.charCodeAt(0) !== 123) return [];
+        const json = JSON.parse(trimmed);
+        const list = Array.isArray(json?.results) ? json.results : [];
+        return list.slice(0, 6).map((item) => {
+          const cleanTitle = cleanBookStoreTitle(decodeHtmlEntitiesQuick(item.title || ''));
+          const rawThumb = String(item.thumb || '').trim();
+          const httpsThumb = rawThumb.startsWith('//') ? `https:${rawThumb}` : rawThumb;
+          const coverUrl = httpsThumb ? httpsThumb.replace('/thumb/compact/', '/thumb/large/') : '';
+          return {
+            title: cleanTitle,
+            address: '',
+            price: '',
+            note: '',
+            thumbUrl: httpsThumb,
+            coverUrl: coverUrl || httpsThumb,
+            badge: 'Alpha',
+            sub: 'Sách tiếng Việt · Alpha Books',
+            genreHints: ['Sách'],
+            sourceLang: 'vi'
+          };
+        }).filter((x) => x.title);
+      }).catch(() => []);
+
+    // 7) Classic Literature & Exact Metadata Fallback: Vietnamese Wikipedia (ACAO: *)
+    const viWikiPromise = fetchWithTimeout(
+      `https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${q} tiểu thuyết sách`)}&gsrlimit=5&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`,
+      4200
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 9) - (b.index || 9));
+        return pages
+          .filter((pg) => {
+            const txt = `${pg.title || ''} ${pg.extract || ''}`.toLowerCase();
+            return /(tiểu thuyết|tác phẩm|cuốn sách|quyển sách|tập thơ|truyện dài|truyện ngắn|hồi ký|tản văn|sách phi hư cấu|sách tự lực)/i.test(txt)
+              && !/\(phim\)/i.test(pg.title || '');
+          })
+          .map((pg) => {
+            const cleanTitle = String(pg.title || '').replace(/\s*\([^)]*(?:tiểu thuyết|sách|tác phẩm|truyện|thơ)[^)]*\)\s*$/i, '').trim();
+            const extract = String(pg.extract || '').trim();
+            const yearMatch = extract.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
+            const year = yearMatch ? yearMatch[1] : '';
+            let author = '';
+            const authorMatch = extract.match(/(?:của|do)\s+(?:nhà văn|tác giả|nhà thơ|học giả|doanh nhân)?(?:\s+(?:người|gốc)\s+[\p{L}\s]{2,18})?\s+([\p{Lu}][\p{L}]+(?:\s+(?:de|van|von|da|del|la|le|du|nhật|trọng|ngọc|văn|thị|hữu|minh|quang|[\p{Lu}][\p{L}\-.]+)){1,5})/u);
+            if (authorMatch) author = authorMatch[1].trim();
+            const imgUrl = pg.thumbnail?.source || '';
+            const isPoem = /tập thơ|truyện thơ|bài thơ/i.test(extract);
+            return {
+              title: cleanTitle || pg.title || '',
+              address: author,
+              price: year,
+              note: '',
+              thumbUrl: imgUrl,
+              coverUrl: imgUrl,
+              badge: 'Wiki VN',
+              sub: [author, year, 'Wiki VN'].filter(Boolean).join(' · '),
+              genreHints: [isPoem ? 'Thơ' : 'Sách'],
+              sourceLang: 'vi'
+            };
+          }).filter((x) => x.title);
+      }).catch(() => []);
+
+    const [appleRes, googleRes, openLibRes, nhaNamRes, nhanVanRes, alphaRes, viWikiRes] = await Promise.all([
+      applePromise,
+      googlePromise,
+      openLibPromise,
+      nhaNamPromise,
+      nhanVanPromise,
+      alphaPromise,
+      viWikiPromise
+    ]);
+
+    const combined = [
+      ...appleRes,
+      ...googleRes,
+      ...nhaNamRes,
+      ...nhanVanRes,
+      ...alphaRes,
+      ...openLibRes,
+      ...viWikiRes
+    ];
+
+    const scored = [];
+    combined.forEach((it) => {
+      const baseScore = scoreBookMatch(q, it.title, it.address);
+      if (baseScore < 0) return;
+      let total = baseScore;
+      if (it.thumbUrl) total += 16;
+      if (it.address) total += 8;
+      if (hasViQuery && it.sourceLang === 'vi') total += 14;
+      if (!hasViQuery && it.sourceLang === 'en') total += 12;
+      scored.push({ item: it, score: total });
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+
+    const seen = new Set();
+    const out = [];
+    scored.forEach(({ item }) => {
+      const coreTitle = normalizeSearchText(item.title.split(/\s*[:\-–]\s*/)[0] || item.title);
+      const authorKey = normalizeSearchText(item.address || '').split(',')[0] || '';
+      const key = `${coreTitle}|${authorKey || item.sourceLang}`;
+      const looseKey = `${coreTitle}|${item.sourceLang}`;
+      if (seen.has(key) || (seen.has(looseKey) && !item.address)) return;
+      seen.add(key);
+      seen.add(looseKey);
+      out.push(item);
+    });
+
+    return out.slice(0, 12);
+  }
+
   function matchCatsFromHints(kind, hints) {
     const available = state.placeCats[kind] || [];
     if (!hints || hints.length === 0 || available.length === 0) return [];
@@ -2394,7 +2809,11 @@
       { keys: ['hip-hop', 'rap'], match: ['rap', 'hip-hop'] },
       { keys: ['indie', 'alternative', 'singer/songwriter'], match: ['indie'] },
       { keys: ['ballad', 'r&b', 'soul', 'acoustic'], match: ['ballad'] },
-      { keys: ['chill', 'lo-fi', 'lofi', 'electronic', 'ambient'], match: ['chill'] }
+      { keys: ['chill', 'lo-fi', 'lofi', 'electronic', 'ambient'], match: ['chill'] },
+      { keys: ['poetry', 'poem', 'tho'], match: ['tho'] },
+      { keys: ['essay', 'tan van', 'memoir'], match: ['tan van'] },
+      { keys: ['quote', 'trich dan'], match: ['quote'] },
+      { keys: ['sach', 'book', 'novel', 'fiction', 'nonfiction', 'biography', 'history', 'self-help', 'business', 'philosophy', 'psychology'], match: ['sach'] }
     ];
     available.forEach((cat) => {
       const nc = normalizeSearchText(cat);
@@ -6624,14 +7043,14 @@
     if (catsChanged) savePlaceCats();
     let isCatDdOpen = false;
     let isAddingCustomCat = false;
-    const supportsOnlineSearch = (kind === 'watch' || kind === 'listen');
+    const supportsOnlineSearch = (kind === 'watch' || kind === 'listen' || kind === 'read');
     const isRememberQuick = (kind === 'remember');
     const nowDt = new Date();
     const defaultRememberStamp = `${pad2(nowDt.getDate())}.${pad2(nowDt.getMonth() + 1)}.${nowDt.getFullYear()} · ${pad2(nowDt.getHours())}:${pad2(nowDt.getMinutes())}`;
     const initialPriceVal = existingPlace ? (existingPlace.price || '') : (isRememberQuick ? defaultRememberStamp : '');
     const searchPlaceholder = kind === 'listen'
-      ? 'tìm bài hát / album trên mạng...'
-      : 'tìm phim / anime trên mạng...';
+      ? tr('tìm bài hát / album trên mạng...')
+      : (kind === 'read' ? tr('tìm sách (Anh / Việt) trên mạng...') : tr('tìm phim / anime trên mạng...'));
 
     const photoButtonsHtml = `
       <div class="photo-btn-row" ${isRememberQuick ? 'style="margin-bottom:10px;margin-top:0;"' : ''}>
@@ -6992,7 +7411,7 @@
 
         const results = kind === 'listen'
           ? await searchMusicOnline(q)
-          : await searchMoviesOnline(q);
+          : (kind === 'read' ? await searchBooksOnline(q) : await searchMoviesOnline(q));
 
         if (mySeq !== searchSeq || !msResults) return;
         if (results.length === 0) {
@@ -7082,6 +7501,45 @@
               lookupMusicCoverOnline(picked.title, picked.address, picked.price).then((foundUrl) => {
                 if (foundUrl) attachPickedCover(foundUrl);
               });
+            }
+
+            if (typeof picked.hydrateDetail === 'function') {
+              const pickedTitleSnap = picked.title || '';
+              picked.hydrateDetail().then((extra) => {
+                if (!extra) return;
+                const nameElNow = document.getElementById('pName');
+                const addrElNow = document.getElementById('pAddr');
+                const priceElNow = document.getElementById('pPrice');
+                if (nameElNow && nameElNow.value.trim() === pickedTitleSnap.trim()) {
+                  let changed = false;
+                  if (extra.address && addrElNow && !addrElNow.value.trim()) {
+                    addrElNow.value = extra.address;
+                    changed = true;
+                  }
+                  if (extra.price && priceElNow && !priceElNow.value.trim()) {
+                    priceElNow.value = extra.price;
+                    changed = true;
+                  }
+                  if (changed) {
+                    autoResizeTextboxesIn(els.sheetBody);
+                    syncPlaceDirtyState();
+                  }
+                } else if (savedItemRef && savedItemRef.name === pickedTitleSnap) {
+                  let changed = false;
+                  if (extra.address && !savedItemRef.address) {
+                    savedItemRef.address = extra.address;
+                    changed = true;
+                  }
+                  if (extra.price && !savedItemRef.price) {
+                    savedItemRef.price = extra.price;
+                    changed = true;
+                  }
+                  if (changed) {
+                    savePlaces(kind);
+                    renderPlaces(kind);
+                  }
+                }
+              }).catch(() => {});
             }
           });
         });
@@ -13989,12 +14447,12 @@
       ),
       read: placeGuide(
         'read', '#btnAddRead', '#readCount',
-        ['Nơi lưu giữ những cuốn sách hay, đoạn thơ và câu trích dẫn chạm tới bạn.', 'Mở ngẫu nhiên một câu chữ cũ bất cứ lúc nào để tìm lại cảm hứng.'],
-        ['A quiet shelf for beloved books, poems, and quotes that stay with you.', 'Open a random saved quote anytime whenever you need a spark.'],
+        ['Nơi lưu giữ những cuốn sách hay, đoạn thơ và câu trích dẫn chạm tới bạn.', 'Hỗ trợ tìm sách trực tuyến cả tiếng Anh lẫn tiếng Việt tự động lấy ảnh bìa và tác giả.'],
+        ['A quiet shelf for beloved books, poems, and quotes that stay with you.', 'Search both English and Vietnamese books online with auto covers and authors.'],
         'Tổng số cuốn sách và trích dẫn đã lưu.',
         'Total saved books and quotes.',
-        'Bấm + để lưu tựa sách, tác giả và đoạn trích dẫn bạn tâm đắc.',
-        'Tap + to save a book title, author, and favorite quote.',
+        'Bấm + để tìm sách trực tuyến (Anh / Việt) tự lấy bìa hoặc tự thêm trích dẫn bạn tâm đắc.',
+        'Tap + to search English or Vietnamese books online with auto covers, or add a favorite quote.',
         'Mở Menu để vào thư viện sách, mở câu trích dẫn ngẫu nhiên và đấu hạng sách yêu thích.',
         'Open Menu for My Collections, random quote pop-up, and What I Love The Most.'
       ),
