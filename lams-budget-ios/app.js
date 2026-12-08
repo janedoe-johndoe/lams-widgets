@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V109';
+  const APP_VERSION = 'V110';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18146,19 +18146,29 @@
             </svg>
           </button>
         </div>
-        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-mahogany-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-illust-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
           <div id="hubRecShelfTrack" class="vinyl-shelf-track">
-            ${RECOMMEND_DECKS.map((d, i) => `
-              <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
+            ${(RECOMMEND_DECKS.length >= 2 ? [...RECOMMEND_DECKS, ...RECOMMEND_DECKS, ...RECOMMEND_DECKS] : RECOMMEND_DECKS).map((d, i) => `
+              <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i % RECOMMEND_DECKS.length}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
                 <div class="vinyl-shelf-sleeve-wrap">
                   ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: '' })}
                 </div>
               </button>
             `).join('')}
           </div>
-          <div class="vinyl-mahogany-shelf" aria-hidden="true">
-            <div class="vinyl-mahogany-bar"></div>
-          </div>
+          <svg class="vinyl-illust-shelf-svg" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Subtle flat ground shadow -->
+            <rect x="20" y="21" width="320" height="3.5" rx="1.75" fill="rgba(43, 20, 16, 0.08)" />
+            <!-- Left & Right clean flat illustrated wall-mount brackets -->
+            <path d="M 48 19 L 48 29 A 2 2 0 0 0 51.2 30.6 L 64 19 Z" fill="#6C2D21" stroke="#2B1410" stroke-width="1.45" stroke-linejoin="round" />
+            <path d="M 312 19 L 312 29 A 2 2 0 0 1 308.8 30.6 L 296 19 Z" fill="#6C2D21" stroke="#2B1410" stroke-width="1.45" stroke-linejoin="round" />
+            <circle cx="52.5" cy="23.5" r="1.2" fill="#E8C7BE" />
+            <circle cx="307.5" cy="23.5" r="1.2" fill="#E8C7BE" />
+            <!-- Clean flat 90s rosewood rounded shelf bar (no bevel, crisp minimal line) -->
+            <rect x="10" y="8" width="340" height="12.5" rx="6.25" fill="#8C3F30" stroke="#2B1410" stroke-width="1.5" />
+            <!-- Minimal flat top-edge illustration accent line -->
+            <line x1="20" y1="11.5" x2="340" y2="11.5" stroke="#B66352" stroke-width="1.35" stroke-linecap="round" />
+          </svg>
         </div>
       </section>
 
@@ -18196,36 +18206,64 @@
     const hubShelfBox = document.getElementById('hubRecShelfBox');
     const hubShelfTrack = document.getElementById('hubRecShelfTrack');
     if (hubShelfBox && hubShelfTrack) {
-      const savedIdx = Math.max(0, Math.min(RECOMMEND_DECKS.length - 1, state.hubRecShelfIndex ?? (RECOMMEND_DECKS.length >= 3 ? 1 : 0)));
+      const recN = RECOMMEND_DECKS.length;
+      const savedIdx = Math.max(0, Math.min(recN - 1, state.hubRecShelfIndex ?? (recN >= 3 ? 1 : 0)));
+      const useLoop = recN >= 2;
       const shelfCtrl = mountVinylShelfGallery(hubShelfBox, hubShelfTrack, {
-        initialIndex: savedIdx,
-        onActiveChange: (idx) => { state.hubRecShelfIndex = idx; }
+        initialIndex: useLoop ? (recN + savedIdx) : savedIdx,
+        loopBaseCount: useLoop ? recN : 0,
+        onActiveChange: (idx) => { state.hubRecShelfIndex = useLoop ? (idx % recN) : idx; }
       });
       hubShelfTrack.querySelectorAll('[data-open-deck]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (shelfCtrl.wasRecentlyDragged()) return;
           const idx = parseInt(btn.dataset.shelfIdx, 10);
-          if (!Number.isNaN(idx)) state.hubRecShelfIndex = idx;
+          if (!Number.isNaN(idx)) state.hubRecShelfIndex = idx % recN;
           openDeckDetailView(btn.dataset.openDeck);
         });
       });
     }
   }
 
-  function mountVinylShelfGallery(boxEl, trackEl, { initialIndex = 0, onActiveChange = null } = {}) {
+  function mountVinylShelfGallery(boxEl, trackEl, { initialIndex = 0, loopBaseCount = 0, onActiveChange = null } = {}) {
     const items = Array.from(trackEl.querySelectorAll('.vinyl-shelf-item'));
+    const hasLoop = loopBaseCount > 0 && items.length >= loopBaseCount * 3;
     let rafId = 0;
     let lastActiveIdx = -1;
     let lastDragEndAt = 0;
+    let isWrapping = false;
+
+    const getCycleWidth = () => {
+      if (!hasLoop) return 0;
+      return Math.max(0, items[loopBaseCount].offsetLeft - items[0].offsetLeft);
+    };
+
+    const wrapLoopIfNeeded = () => {
+      if (!hasLoop || isWrapping) return;
+      const cycleW = getCycleWidth();
+      if (cycleW <= 0) return;
+      const cur = trackEl.scrollLeft;
+      if (cur < cycleW * 0.42 || cur > cycleW * 1.58) {
+        isWrapping = true;
+        const prevSnap = trackEl.style.scrollSnapType;
+        trackEl.style.scrollSnapType = 'none';
+        trackEl.scrollLeft = cur < cycleW * 0.42 ? (cur + cycleW) : (cur - cycleW);
+        requestAnimationFrame(() => {
+          trackEl.style.scrollSnapType = prevSnap;
+          isWrapping = false;
+        });
+      }
+    };
 
     const updateShelfOptics = () => {
       rafId = 0;
       const trackRect = trackEl.getBoundingClientRect();
       if (trackRect.width <= 0) return;
+      wrapLoopIfNeeded();
       const trackCenter = trackRect.left + trackRect.width / 2;
 
-      const hasLeft = trackEl.scrollLeft > 10;
-      const hasRight = (trackEl.scrollLeft + trackEl.clientWidth) < (trackEl.scrollWidth - 10);
+      const hasLeft = hasLoop || trackEl.scrollLeft > 10;
+      const hasRight = hasLoop || (trackEl.scrollLeft + trackEl.clientWidth) < (trackEl.scrollWidth - 10);
       boxEl.classList.toggle('has-left-blur', hasLeft);
       boxEl.classList.toggle('has-right-blur', hasRight);
 

@@ -12640,39 +12640,31 @@ textarea.field-note.is-autogrow {
   background: linear-gradient(270deg, #F6F2E9 14%, rgba(246, 242, 233, 0.78) 54%, transparent 100%);
 }
 
-/* ==================== V109: CLEAN 90S ROSEWOOD / MAHOGANY ROUNDED VINYL SHELF ==================== */
-.hub-vinyl-shelf-box.is-mahogany-rack {
+/* ==================== V110: FLAT CLEAN 90S ROSEWOOD ILLUSTRATION VINYL SHELF WITH BRACKETS ==================== */
+.hub-vinyl-shelf-box.is-illust-rack {
   background: #FAF9F6;
   border: 1px solid rgba(20, 20, 22, 0.08);
   box-shadow: none;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
 }
-.hub-vinyl-shelf-box.is-mahogany-rack .vinyl-shelf-track {
+.hub-vinyl-shelf-box.is-illust-rack .vinyl-shelf-track {
   padding-top: 14px;
   padding-bottom: 24px;
   z-index: 2;
 }
-.hub-vinyl-shelf-box.is-mahogany-rack .vinyl-shelf-sleeve-wrap {
-  filter: drop-shadow(0 6px 10px rgba(42, 16, 10, 0.14));
+.hub-vinyl-shelf-box.is-illust-rack .vinyl-shelf-sleeve-wrap {
+  filter: drop-shadow(0 5px 8px rgba(43, 20, 16, 0.12));
 }
-.vinyl-mahogany-shelf {
+.vinyl-illust-shelf-svg {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 11px;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  width: calc(100% - 12px);
+  height: 34px;
   z-index: 3;
   pointer-events: none;
-}
-.vinyl-mahogany-bar {
-  width: 100%;
-  height: 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(62, 22, 14, 0.42);
-  background: linear-gradient(180deg, #9B4B38 0%, #7E3626 48%, #612418 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 226, 210, 0.36),
-    inset 0 -1px 0 rgba(42, 12, 8, 0.35),
-    0 6px 14px rgba(74, 26, 16, 0.22);
+  overflow: visible;
 }
 
 .rec-showcase-actions.is-col-dual {
