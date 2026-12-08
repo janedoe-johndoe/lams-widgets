@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V99';
+  const APP_VERSION = 'V100';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1317,6 +1317,9 @@
     'Thêm thẻ vào Deck': ['Thêm thẻ vào Deck', 'Add Cards to Deck', '添加卡片到卡组'],
     'Deck này đã có đủ toàn bộ thẻ': ['Deck này đã có đủ toàn bộ thẻ', 'This Deck already includes all cards', '此卡组已包含全部卡片'],
     'Đã thêm thẻ vào Deck': ['Đã thêm thẻ vào Deck', 'Card added to Deck', '已将卡片加入卡组'],
+    'Đã cập nhật Deck': ['Đã cập nhật Deck', 'Decks updated', '已更新卡组'],
+    'Chạm vào thẻ để chọn': ['Chạm vào thẻ để chọn', 'Tap cards to select', '点击卡片进行选择'],
+    'Đã có': ['Đã có', 'In Deck', '已包含'],
     'Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)': ['Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)', 'Removed from Deck (Card data kept)', '已移出卡组（卡片数据保留）'],
     'giữ kéo để xếp hoặc thả × để bỏ': ['giữ kéo để xếp hoặc thả × để bỏ', 'hold & drag to reorder or drop on ×', '长按排序，拖至 × 移出']
   };
@@ -4223,55 +4226,124 @@
     });
   }
 
-  function renderDeckAddCardsSheet() {
-    const deck = getCurrentActiveDeck();
-    const curIds = new Set(sanitizeDeckCardIds(deck?.cardIds || []));
+  function resolveEditableDeckById(deckId = null) {
+    if (!deckId) return ensureEditableActiveDeck();
+    const userMatch = (state.userDecks || []).find((d) => d.id === deckId);
+    if (userMatch) return userMatch;
+    const rec = RECOMMEND_DECKS.find((d) => d.id === deckId);
+    if (!rec) return ensureEditableActiveDeck();
+    let copy = (state.userDecks || []).find((d) => d.sourceRecommendId === rec.id);
+    if (!copy) {
+      copy = {
+        id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: rec.name,
+        skinId: rec.skinId,
+        colorId: rec.colorId,
+        patternId: rec.patternId,
+        fontId: rec.fontId,
+        cardIds: [...sanitizeDeckCardIds(rec.cardIds)],
+        isOriginal: false,
+        sourceRecommendId: rec.id,
+        createdAt: new Date().toISOString()
+      };
+      state.userDecks.push(copy);
+    }
+    if (state.activeDeckId === rec.id) {
+      state.activeDeckId = copy.id;
+      saveActiveDeckId();
+    }
+    const topEntry = state.deckSubStack[state.deckSubStack.length - 1];
+    if (topEntry && topEntry.type === 'deck-detail' && topEntry.deckId === rec.id) {
+      topEntry.deckId = copy.id;
+    }
+    saveUserDecks();
+    return copy;
+  }
+
+  function renderDeckAddCardsSheet(targetDeckId = null) {
+    const deck = targetDeckId ? getDeckById(targetDeckId) : getCurrentActiveDeck();
+    if (!deck) { closeSheet(); return; }
+    const curIds = new Set(sanitizeDeckCardIds(deck.cardIds || []));
     const available = ALL_CARDS.filter((c) => !curIds.has(c.id));
+    const pickedIds = new Set();
 
     els.sheetBody.innerHTML = `
       <div class="add-to-deck-sheet">
         <div class="cat-mgr-head" style="color:var(--ink);">
           <h3 class="cat-mgr-title">${escapeHtml(tr('Thêm thẻ vào Deck'))}</h3>
-          <div class="cat-mgr-sub">${escapeHtml(deck?.name || 'Deck')} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
+          <div class="cat-mgr-sub">${escapeHtml(deck.name || 'Deck')} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
         </div>
         ${available.length === 0 ? `
           <div class="deck-add-empty">${escapeHtml(tr('Deck này đã có đủ toàn bộ thẻ'))}</div>
+          <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px;">
+            <button type="button" id="btnDeckAddCardsCancel" class="btn-icon-cancel" aria-label="Đóng">${ICON_CLOSE}</button>
+          </div>
         ` : `
           <div class="deck-add-cards-grid">
             ${available.map((card) => `
-              <button type="button" class="card-tile-45-item is-pick-add" data-add-card-to-active="${escapeHtml(card.id)}">
-                <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
+              <button type="button" class="deck-pick-card-45" data-add-card-pick="${escapeHtml(card.id)}" aria-pressed="false">
+                <span class="card-tile-45-face deck-pick-card-face" style="background:${card.themeColor};color:${card.ink};">
+                  <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
                   <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
                 </span>
               </button>
             `).join('')}
           </div>
+          <div class="sheet-actions" style="margin-top:14px;">
+            <button type="button" id="btnDeckAddCardsCancel" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+            <button type="button" id="btnDeckAddCardsConfirm" class="btn-icon-save is-deck-confirm" aria-label="Xác nhận">${ICON_CHECK}</button>
+          </div>
         `}
-        <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px;">
-          <button type="button" id="btnDeckAddCardsDone" class="btn-icon-cancel" aria-label="Đóng">${ICON_CLOSE}</button>
-        </div>
       </div>
     `;
 
-    els.sheetBody.querySelectorAll('[data-add-card-to-active]').forEach((btn) => {
+    els.sheetBody.querySelectorAll('[data-add-card-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const cid = btn.dataset.addCardToActive;
+        const cid = btn.dataset.addCardPick;
         if (!CARD_REGISTRY.has(cid)) return;
-        const editable = ensureEditableActiveDeck();
-        if (!editable.cardIds.includes(cid)) {
-          const prevActiveId = CARDS[state.activeCard]?.id;
-          editable.cardIds.push(cid);
-          saveUserDecks();
-          rebuildActiveCards({ preferCardId: prevActiveId });
-          if (state.isDeckCardsOpen) renderDeckCardsOverview();
-          if (navigator.vibrate) navigator.vibrate(10);
-          showToast('Đã thêm thẻ vào Deck');
-          renderDeckAddCardsSheet();
+        if (pickedIds.has(cid)) pickedIds.delete(cid);
+        else pickedIds.add(cid);
+        const on = pickedIds.has(cid);
+        btn.classList.toggle('is-selected', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) {
+          btn.classList.remove('is-just-picked');
+          void btn.offsetWidth;
+          btn.classList.add('is-just-picked');
+          setTimeout(() => btn.classList.remove('is-just-picked'), 360);
+          try { navigator.vibrate?.(8); } catch {}
         }
       });
     });
 
-    document.getElementById('btnDeckAddCardsDone')?.addEventListener('click', closeSheet);
+    document.getElementById('btnDeckAddCardsCancel')?.addEventListener('click', closeSheet);
+    document.getElementById('btnDeckAddCardsConfirm')?.addEventListener('click', () => {
+      if (pickedIds.size === 0) {
+        showToast('Chạm vào thẻ để chọn');
+        return;
+      }
+      const editable = resolveEditableDeckById(targetDeckId);
+      const prevActiveId = CARDS[state.activeCard]?.id;
+      let addedCount = 0;
+      pickedIds.forEach((cid) => {
+        if (CARD_REGISTRY.has(cid) && !editable.cardIds.includes(cid)) {
+          editable.cardIds.push(cid);
+          addedCount += 1;
+        }
+      });
+      if (addedCount > 0) {
+        saveUserDecks();
+        if (state.activeDeckId === editable.id && !state.trialCardId) {
+          rebuildActiveCards({ preferCardId: prevActiveId });
+        }
+        renderDeckHub();
+        if (state.isDeckCardsOpen) renderDeckCardsOverview();
+        if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
+        try { navigator.vibrate?.(12); } catch {}
+        showToast('Đã thêm thẻ vào Deck');
+      }
+      closeSheet();
+    });
   }
 
   function openOverview() {
@@ -6487,7 +6559,7 @@
     } else if (mode === 'add-card-to-deck' && payload) {
       renderAddCardToDeckSheet(payload);
     } else if (mode === 'deck-add-cards') {
-      renderDeckAddCardsSheet();
+      renderDeckAddCardsSheet(payload || null);
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -18510,7 +18582,6 @@
     `;
     els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (dragCtrl && dragCtrl.isClickBlocked()) return;
         openCardDetailView(btn.dataset.previewCard);
       });
     });
@@ -18870,6 +18941,12 @@
       <div id="deckDetailCardsScroll" class="deck-detail-cards-scroll">
         <div id="deckDetailCardsGrid" class="cards-grid-45">
           ${cardsInDeck.map((c) => buildCardTile4x5Html(c)).join('')}
+          ${!isSharedImport && cardsInDeck.length < ALL_CARDS.length ? `
+            <button type="button" id="btnDeckDetailAddCard" class="deck-ov-add-tile" aria-label="${escapeHtml(tr('Thêm thẻ vào Deck'))}">
+              <span class="deck-ov-add-plus">${ICON_PLUS}</span>
+              <span class="deck-ov-add-lbl">${escapeHtml(tr('thêm thẻ'))}</span>
+            </button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -18979,6 +19056,11 @@
         openCardDetailView(btn.dataset.previewCard);
       });
     });
+
+    document.getElementById('btnDeckDetailAddCard')?.addEventListener('click', () => {
+      if (dragCtrl && dragCtrl.isClickBlocked()) return;
+      openSheet('deck-add-cards', deck.id);
+    });
   }
 
   function renderCardDetailSubBody(cardId) {
@@ -19011,10 +19093,10 @@
           </div>
         </div>
 
-        <div class="detail-cta-row is-try-share">
-          <button type="button" id="btnCardDetailUse" class="deck-primary-btn detail-try-btn">${escapeHtml(tr('Use This Card'))}</button>
-          <button type="button" id="btnCardDetailAdd" class="detail-share-icon-btn" aria-label="${escapeHtml(tr('Add to Deck'))}" title="${escapeHtml(tr('Add to Deck'))}">
-            ${ICON_PLUS}
+        <div class="detail-cta-row is-card-detail-dual">
+          <button type="button" id="btnCardDetailUse" class="deck-sec-btn detail-save-btn">${escapeHtml(tr('Use This Card'))}</button>
+          <button type="button" id="btnCardDetailAdd" class="deck-primary-btn detail-try-btn is-add-to-deck-btn">
+            <span>${escapeHtml(tr('Add to Deck'))}</span>
           </button>
         </div>
       </div>
@@ -19602,6 +19684,8 @@
     const card = getCardDef(cardId);
     if (!card) return;
     const decks = state.userDecks || [];
+    const initialSet = new Set(decks.filter((d) => (d.cardIds || []).includes(card.id)).map((d) => d.id));
+    const draftSet = new Set(initialSet);
 
     els.sheetBody.innerHTML = `
       <div class="add-to-deck-sheet">
@@ -19609,54 +19693,60 @@
           <h3 class="cat-mgr-title">${escapeHtml(tr('Chọn Deck muốn thêm'))}</h3>
           <div class="cat-mgr-sub">${escapeHtml(getCardLabel(card.id))} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
         </div>
-        <div class="menu-list">
-          ${decks.map((d) => {
-            const skin = resolveDeckStyle(d);
-            const hasCard = (d.cardIds || []).includes(card.id);
+        <div class="add-deck-cover-grid">
+          ${decks.map((d, idx) => {
+            const isSelected = draftSet.has(d.id);
+            const alreadyHad = initialSet.has(d.id);
             return `
-              <button type="button" class="menu-item add-deck-row ${hasCard ? 'is-included' : ''}" data-toggle-deck-card="${escapeHtml(d.id)}">
-                <span class="add-deck-row-left">
-                  <span class="add-deck-mini-sq" style="background:${skin.bg};border-color:${skin.border};">
-                    <span style="background:${skin.accent};"></span>
-                  </span>
-                  <span class="menu-item-name">${escapeHtml(d.name)}</span>
-                </span>
-                <span class="menu-item-desc">${hasCard ? '✓' : formatDeckCountLabel(d.cardIds.length)}</span>
+              <button type="button" class="add-deck-cover-item ${isSelected ? 'is-selected' : ''}" data-pick-deck-cover="${escapeHtml(d.id)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+                <div class="add-deck-cover-wrap">
+                  ${buildVinylCoverHtml(d, { size: 'md', isActive: false, catalogTag: d.isOriginal ? 'ORIG' : `NO.${pad2(idx + 1)}` })}
+                  <span class="add-deck-cover-check" aria-hidden="true">${ICON_CHECK}</span>
+                </div>
+                <div class="add-deck-cover-name">${escapeHtml(d.name)}</div>
+                <div class="add-deck-cover-sub">${escapeHtml(formatDeckCountLabel(d.cardIds.length))}${alreadyHad ? ` · ${escapeHtml(tr('Đã có'))}` : ''}</div>
               </button>
             `;
           }).join('')}
-          <button type="button" id="btnAddCardNewDeck" class="menu-item add-deck-new-btn">
-            <span class="menu-item-name">+ ${escapeHtml(tr('Tạo Deck mới'))}</span>
-            <span class="menu-item-desc">${escapeHtml(getCardLabel(card.id))}</span>
+          <button type="button" id="btnAddCardNewDeck" class="add-deck-cover-item is-create">
+            <div class="vinyl-create-tile">
+              ${ICON_PLUS}
+              <span>${escapeHtml(tr('Tạo Deck mới'))}</span>
+            </div>
+            <div class="add-deck-cover-name">&nbsp;</div>
           </button>
         </div>
-        <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:12px;">
-          <button type="button" id="btnAddDeckDone" class="btn-icon-cancel" aria-label="Đóng">${ICON_CLOSE}</button>
+        <div class="sheet-actions" style="margin-top:14px;">
+          <button type="button" id="btnAddDeckCancel" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="btnAddDeckConfirm" class="btn-icon-save is-deck-confirm" aria-label="Xác nhận">${ICON_CHECK}</button>
         </div>
       </div>
     `;
 
-    els.sheetBody.querySelectorAll('[data-toggle-deck-card]').forEach((btn) => {
+    els.sheetBody.querySelectorAll('[data-pick-deck-cover]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const d = state.userDecks.find((x) => x.id === btn.dataset.toggleDeckCard);
-        if (!d) return;
-        const has = d.cardIds.includes(card.id);
-        if (has) {
-          if (d.cardIds.length <= 1) {
+        const did = btn.dataset.pickDeckCover;
+        const targetDeck = state.userDecks.find((x) => x.id === did);
+        if (!targetDeck) return;
+        if (draftSet.has(did)) {
+          if (initialSet.has(did) && targetDeck.cardIds.length <= 1) {
             showToast('Cần ít nhất 1 thẻ trong Deck');
             return;
           }
-          d.cardIds = d.cardIds.filter((x) => x !== card.id);
+          draftSet.delete(did);
         } else {
-          d.cardIds.push(card.id);
+          draftSet.add(did);
         }
-        saveUserDecks();
-        if (state.activeDeckId === d.id && !state.trialCardId) {
-          rebuildActiveCards();
+        const on = draftSet.has(did);
+        btn.classList.toggle('is-selected', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) {
+          btn.classList.remove('is-just-picked');
+          void btn.offsetWidth;
+          btn.classList.add('is-just-picked');
+          setTimeout(() => btn.classList.remove('is-just-picked'), 360);
+          try { navigator.vibrate?.(8); } catch {}
         }
-        renderDeckHub();
-        if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
-        renderAddCardToDeckSheet(card.id);
       });
     });
 
@@ -19665,7 +19755,38 @@
       if (!state.isOverviewOpen) openOverview();
       setTimeout(() => openDeckEditorView(null, card.id), 160);
     });
-    document.getElementById('btnAddDeckDone')?.addEventListener('click', closeSheet);
+    document.getElementById('btnAddDeckCancel')?.addEventListener('click', closeSheet);
+    document.getElementById('btnAddDeckConfirm')?.addEventListener('click', () => {
+      let changed = false;
+      let addedAny = false;
+      const prevActiveId = CARDS[state.activeCard]?.id;
+
+      state.userDecks.forEach((d) => {
+        const want = draftSet.has(d.id);
+        const has = d.cardIds.includes(card.id);
+        if (want && !has) {
+          d.cardIds.push(card.id);
+          changed = true;
+          addedAny = true;
+        } else if (!want && has && d.cardIds.length > 1) {
+          d.cardIds = d.cardIds.filter((x) => x !== card.id);
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        saveUserDecks();
+        if (!state.trialCardId) {
+          rebuildActiveCards({ preferCardId: prevActiveId });
+        }
+        renderDeckHub();
+        if (state.isDeckCardsOpen) renderDeckCardsOverview();
+        if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
+        try { navigator.vibrate?.(12); } catch {}
+        showToast(addedAny ? 'Đã thêm thẻ vào Deck' : 'Đã cập nhật Deck');
+      }
+      closeSheet();
+    });
   }
 
   /* --- Share My Deck (1:1 Editorial Vinyl PNG + Privacy-Safe Deck Link Import) --- */
