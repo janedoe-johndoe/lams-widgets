@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V91';
+  const APP_VERSION = 'V92';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -3601,19 +3601,11 @@
       els.deckCardsTrashLabel.textContent = tr('bỏ khỏi Deck');
     }
 
-    const cardsHtml = activeCards.map((card, idx) => {
-      const engineObj = CARD_ENGINES[card.engine];
-      const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
-      return `
-        <button type="button" class="deck-ov-card ${idx === state.activeCard ? 'is-current' : ''}" data-deck-ov-card="${escapeHtml(card.id)}" data-deck-ov-idx="${idx}" style="background:${card.themeColor};color:${card.ink};">
-          <div class="deck-ov-card-top">
-            <span class="deck-ov-card-num">${pad2(idx + 1)}</span>
-            <span class="deck-ov-card-eng">${escapeHtml(engineLbl)}</span>
-          </div>
-          <div class="deck-ov-card-title">${escapeHtml(getCardLabel(card.id))}</div>
-        </button>
-      `;
-    }).join('');
+    const cardsHtml = activeCards.map((card, idx) => `
+      <button type="button" class="deck-ov-card ${idx === state.activeCard ? 'is-current' : ''}" data-deck-ov-card="${escapeHtml(card.id)}" data-deck-ov-idx="${idx}" style="background:${card.themeColor};color:${card.ink};">
+        <span class="deck-ov-card-title">${escapeHtml(getCardLabel(card.id))}</span>
+      </button>
+    `).join('');
 
     const addTileHtml = `
       <button type="button" id="btnDeckCardsAdd" class="deck-ov-add-tile" aria-label="${escapeHtml(tr('Thêm thẻ vào Deck'))}">

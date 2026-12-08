@@ -10564,11 +10564,12 @@ textarea.field-note.is-autogrow {
   border-radius: 18px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  padding: 11px 10px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   cursor: pointer;
   overflow: hidden;
   user-select: none;
@@ -10617,10 +10618,11 @@ textarea.field-note.is-autogrow {
 }
 .deck-ov-card-title {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.25;
   word-break: break-word;
+  text-align: center;
 }
 
 /* Empty '+' Card Tile to Add Cards into Active Deck */
