@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V100';
+  const APP_VERSION = 'V101';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -17936,7 +17936,7 @@
       return `<span class="vinyl-card-dot" style="background:${c.themeColor};border-color:${skin.border};"></span>`;
     }).join('') + (ids.length > 7 ? `<span class="vinyl-card-dot-more" style="color:${skin.muted};">+${ids.length - 7}</span>` : '');
 
-    const topTag = catalogTag || (deck?.isRecommend ? 'REC' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
+    const topTag = catalogTag || (deck?.isRecommend ? '' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
     const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
     const isSwatch = size === 'swatch';
 
@@ -18149,7 +18149,7 @@
             ${RECOMMEND_DECKS.map((d, i) => `
               <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
                 <div class="vinyl-shelf-sleeve-wrap">
-                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: 'REC' })}
+                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: '' })}
                 </div>
               </button>
             `).join('')}
@@ -18909,7 +18909,7 @@
 
         <div class="detail-top-split">
           <div class="detail-top-cover">
-            ${buildVinylCoverHtml(deck, { size: 'md', isActive, catalogTag: isSharedImport ? 'SHARE' : (isRec ? 'REC' : (deck.isOriginal ? 'ORIG' : 'DECK')) })}
+            ${buildVinylCoverHtml(deck, { size: 'md', isActive, catalogTag: isSharedImport ? 'SHARE' : (isRec ? '' : (deck.isOriginal ? 'ORIG' : 'DECK')) })}
           </div>
           <div class="detail-top-desc-col">
             <div class="detail-top-name">${escapeHtml(deck.name)}</div>
@@ -20484,7 +20484,7 @@
                 const sel = d.id === pickedDeck.id;
                 return `
                   <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
-                    ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : 'REC' })}
+                    ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : '' })}
                     <span class="onb-pick-name">${escapeHtml(d.name)}</span>
                   </button>
                 `;
