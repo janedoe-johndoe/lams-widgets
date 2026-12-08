@@ -11659,12 +11659,12 @@ textarea.field-note.is-autogrow {
 /* ==================== V95 CLEAN TITLE-ONLY 4:5 CARDS & ALIGNED BOTTOM CAPTION ==================== */
 .cards-grid-45 {
   column-gap: 11px;
-  row-gap: 16px;
+  row-gap: 11px;
   align-items: start;
 }
 .deck-add-cards-grid {
   column-gap: 10px;
-  row-gap: 14px;
+  row-gap: 10px;
   align-items: start;
 }
 .card-tile-45-item {

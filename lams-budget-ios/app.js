@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V97';
+  const APP_VERSION = 'V98';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -4239,7 +4239,6 @@
                 <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
                   <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
                 </span>
-                <span class="card-tile-45-caption">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</span>
               </button>
             `).join('')}
           </div>
@@ -17931,13 +17930,11 @@
 
   function buildCardTile4x5Html(card, { dataAttr = 'data-preview-card' } = {}) {
     if (!card) return '';
-    const tagline = getCardLocalizedField(card, 'tagline');
     return `
       <button type="button" class="card-tile-45-item" ${dataAttr}="${escapeHtml(card.id)}">
         <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
           <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
         </span>
-        <span class="card-tile-45-caption">${escapeHtml(tagline)}</span>
       </button>
     `;
   }
