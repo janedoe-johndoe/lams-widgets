@@ -11679,10 +11679,31 @@ textarea.field-note.is-autogrow {
   gap: 6px;
   text-align: center;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 0.14s ease;
 }
 .card-tile-45-item:active {
   transform: scale(0.95);
+}
+.card-tile-45-item.is-drag-placeholder {
+  opacity: 0.16;
+  pointer-events: none;
+}
+.card-tile-45-item.is-drag-placeholder .card-tile-45-face {
+  border-style: dashed;
+  box-shadow: none;
+}
+.card-tile-45-item.is-drag-sibling {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.card-tile-45-item.deck-ov-drag-inner.is-lifted {
+  box-shadow: none;
+}
+.card-tile-45-item.deck-ov-drag-inner.is-lifted .card-tile-45-face {
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.18), 0 0 0 1.5px rgba(20, 20, 22, 0.18);
 }
 .card-tile-45-face {
   width: 100%;

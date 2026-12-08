@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V95';
+  const APP_VERSION = 'V96';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18416,7 +18416,10 @@
       </div>
     `;
     els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
-      btn.addEventListener('click', () => openCardDetailView(btn.dataset.previewCard));
+      btn.addEventListener('click', () => {
+        if (dragCtrl && dragCtrl.isClickBlocked()) return;
+        openCardDetailView(btn.dataset.previewCard);
+      });
     });
   }
 
@@ -18429,6 +18432,281 @@
     };
     scrollEl.addEventListener('scroll', syncMask, { passive: true });
     requestAnimationFrame(syncMask);
+  }
+
+  function bindDeckDetailCardsDrag(gridEl, scrollEl, onCommitReorder) {
+    let holdTimer = null;
+    let pending = null;
+    let drag = null;
+    let autoScrollRaf = null;
+    let lastDragEndAt = 0;
+
+    const clearPending = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      pending = null;
+    };
+    const stopAutoScroll = () => {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    };
+
+    const applySiblingShifts = () => {
+      if (!drag) return;
+      const { items, slots, originIdx, targetIdx } = drag;
+      for (let i = 0; i < items.length; i++) {
+        if (i === originIdx) continue;
+        let visualSlotIdx = i;
+        if (originIdx < targetIdx && i > originIdx && i <= targetIdx) {
+          visualSlotIdx = i - 1;
+        } else if (originIdx > targetIdx && i >= targetIdx && i < originIdx) {
+          visualSlotIdx = i + 1;
+        }
+        const dx = slots[visualSlotIdx].left - slots[i].left;
+        const dy = slots[visualSlotIdx].top - slots[i].top;
+        items[i].el.style.transform = (dx === 0 && dy === 0)
+          ? 'translate3d(0, 0, 0)'
+          : `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+    };
+
+    const updateFromPointer = (x, y) => {
+      if (!drag || drag.finishing) return;
+      drag.lastX = x;
+      drag.lastY = y;
+
+      const dx = x - drag.startX;
+      const dy = y - drag.startY;
+      drag.wrap.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+      const scrollDelta = scrollEl ? (scrollEl.scrollTop - drag.initialScrollTop) : 0;
+      const cx = drag.originRect.left + dx + drag.originRect.width / 2;
+      const cy = drag.originRect.top + dy + drag.originRect.height / 2 + scrollDelta;
+
+      let bestIdx = drag.targetIdx;
+      let bestDist = Infinity;
+      for (let k = 0; k < drag.slots.length; k++) {
+        const s = drag.slots[k];
+        const dist = Math.hypot(cx - (s.left + s.width / 2), cy - (s.top + s.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = k;
+        }
+      }
+
+      if (bestIdx !== drag.targetIdx && bestDist < Math.max(drag.originRect.width, drag.originRect.height) * 0.95) {
+        drag.targetIdx = bestIdx;
+        applySiblingShifts();
+        if (navigator.vibrate) navigator.vibrate(6);
+      }
+    };
+
+    const runAutoScroll = () => {
+      if (!drag || !scrollEl) { stopAutoScroll(); return; }
+      const br = scrollEl.getBoundingClientRect();
+      const edgeZone = 52;
+      let step = 0;
+      if (scrollEl.scrollHeight > scrollEl.clientHeight + 4) {
+        if (drag.lastY < br.top + edgeZone && scrollEl.scrollTop > 0) {
+          step = -Math.ceil(Math.min(1, (br.top + edgeZone - drag.lastY) / edgeZone) * 7);
+        } else if (drag.lastY > br.bottom - edgeZone && scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight) {
+          step = Math.ceil(Math.min(1, (drag.lastY - (br.bottom - edgeZone)) / edgeZone) * 7);
+        }
+      }
+      if (step !== 0) {
+        scrollEl.scrollTop += step;
+        updateFromPointer(drag.lastX, drag.lastY);
+      }
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    };
+
+    const activate = (tileEl, startX, startY) => {
+      if (drag) return;
+      clearPending();
+      const itemEls = Array.from(gridEl.querySelectorAll('.card-tile-45-item'));
+      if (itemEls.length < 2) return;
+      const originIdx = itemEls.indexOf(tileEl);
+      if (originIdx === -1) return;
+
+      const items = itemEls.map((el) => ({ el, rect: el.getBoundingClientRect() }));
+      const slots = items.map((it) => ({
+        left: it.rect.left,
+        top: it.rect.top,
+        width: it.rect.width,
+        height: it.rect.height
+      }));
+      const originRect = items[originIdx].rect;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'deck-ov-drag-wrap';
+      wrap.style.left = `${originRect.left}px`;
+      wrap.style.top = `${originRect.top}px`;
+      wrap.style.width = `${originRect.width}px`;
+      wrap.style.height = `${originRect.height}px`;
+      wrap.style.transform = 'translate3d(0, 0, 0)';
+
+      const inner = tileEl.cloneNode(true);
+      inner.classList.add('deck-ov-drag-inner');
+      inner.style.width = '100%';
+      inner.style.height = '100%';
+      inner.style.margin = '0';
+      wrap.appendChild(inner);
+      document.body.appendChild(wrap);
+
+      tileEl.classList.add('is-drag-placeholder');
+      items.forEach((it, idx) => {
+        if (idx !== originIdx) {
+          it.el.classList.add('is-drag-sibling');
+          it.el.style.transform = 'translate3d(0, 0, 0)';
+        }
+      });
+
+      drag = {
+        items,
+        slots,
+        originIdx,
+        targetIdx: originIdx,
+        originRect,
+        initialScrollTop: scrollEl ? scrollEl.scrollTop : 0,
+        startX,
+        startY,
+        lastX: startX,
+        lastY: startY,
+        wrap,
+        inner,
+        finishing: false
+      };
+
+      void inner.offsetWidth;
+      requestAnimationFrame(() => {
+        if (drag && drag.inner) drag.inner.classList.add('is-lifted');
+      });
+
+      if (navigator.vibrate) navigator.vibrate(14);
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    };
+
+    const finish = (cancelled = false) => {
+      clearPending();
+      if (!drag || drag.finishing) return;
+      drag.finishing = true;
+      stopAutoScroll();
+
+      const d = drag;
+      const scrollDelta = scrollEl ? (scrollEl.scrollTop - d.initialScrollTop) : 0;
+      const finalIdx = cancelled ? d.originIdx : d.targetIdx;
+      if (cancelled) {
+        d.targetIdx = d.originIdx;
+        applySiblingShifts();
+      }
+      const targetSlot = d.slots[finalIdx];
+      const landDx = targetSlot.left - d.originRect.left;
+      const landDy = (targetSlot.top - scrollDelta) - d.originRect.top;
+
+      d.wrap.classList.add('is-landing');
+      d.inner.classList.remove('is-lifted');
+      d.wrap.style.transform = `translate3d(${landDx}px, ${landDy}px, 0)`;
+
+      setTimeout(() => {
+        d.wrap.remove();
+        d.items.forEach((it) => {
+          it.el.classList.remove('is-drag-placeholder', 'is-drag-sibling');
+          it.el.style.transform = '';
+        });
+        const shouldCommit = !cancelled && finalIdx !== d.originIdx;
+        drag = null;
+        lastDragEndAt = Date.now();
+        if (shouldCommit && typeof onCommitReorder === 'function') {
+          onCommitReorder(d.originIdx, finalIdx);
+        }
+      }, 250);
+    };
+
+    const beginHold = (tileEl, x, y, delayMs) => {
+      clearPending();
+      pending = { tileEl, x, y };
+      holdTimer = setTimeout(() => {
+        if (!pending) return;
+        activate(pending.tileEl, pending.x, pending.y);
+      }, delayMs);
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) { clearPending(); return; }
+      const tile = e.target.closest('.card-tile-45-item');
+      if (!tile) return;
+      beginHold(tile, e.touches[0].clientX, e.touches[0].clientY, 240);
+    };
+    const onTouchMove = (e) => {
+      if (!pending && !drag) return;
+      if (e.touches.length !== 1) {
+        if (pending) clearPending();
+        if (drag) finish(true);
+        return;
+      }
+      const t = e.touches[0];
+      if (pending && !drag) {
+        if (Math.hypot(t.clientX - pending.x, t.clientY - pending.y) > 9) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(t.clientX, t.clientY);
+      }
+    };
+    const onTouchEnd = () => { if (drag) finish(false); else clearPending(); };
+    const onTouchCancel = () => { if (drag) finish(true); else clearPending(); };
+
+    const onMouseDown = (e) => {
+      if (e.button !== 0) return;
+      const tile = e.target.closest('.card-tile-45-item');
+      if (!tile) return;
+      beginHold(tile, e.clientX, e.clientY, 200);
+    };
+    const onMouseMove = (e) => {
+      if (pending && !drag) {
+        if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 9) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(e.clientX, e.clientY);
+      }
+    };
+    const onMouseUp = () => { if (drag) finish(false); else clearPending(); };
+
+    gridEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    gridEl.addEventListener('mousedown', onMouseDown);
+    gridEl.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.card-tile-45-item')) e.preventDefault();
+    });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+
+    const cleanObs = new MutationObserver(() => {
+      if (!document.body.contains(gridEl)) {
+        clearPending();
+        stopAutoScroll();
+        if (drag && drag.wrap) drag.wrap.remove();
+        drag = null;
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('touchcancel', onTouchCancel);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        cleanObs.disconnect();
+      }
+    });
+    cleanObs.observe(els.deckSubBody, { childList: true });
+
+    return {
+      isClickBlocked: () => Boolean(drag) || (Date.now() - lastDragEndAt < 320)
+    };
   }
 
   function renderDeckDetailSubBody(deckId, sharedDeck = null) {
@@ -18497,13 +18775,71 @@
       </div>
 
       <div id="deckDetailCardsScroll" class="deck-detail-cards-scroll">
-        <div class="cards-grid-45">
-          ${cardsInDeck.map((c, i) => buildCardTile4x5Html(c, { trackNum: i + 1 })).join('')}
+        <div id="deckDetailCardsGrid" class="cards-grid-45">
+          ${cardsInDeck.map((c) => buildCardTile4x5Html(c)).join('')}
         </div>
       </div>
     `;
 
-    bindPinnedOverflowMask(document.getElementById('deckDetailCardsScroll'));
+    const detailScrollEl = document.getElementById('deckDetailCardsScroll');
+    const detailGridEl = document.getElementById('deckDetailCardsGrid');
+    bindPinnedOverflowMask(detailScrollEl);
+
+    const dragCtrl = (detailGridEl && cardsInDeck.length >= 2)
+      ? bindDeckDetailCardsDrag(detailGridEl, detailScrollEl, (fromIdx, toIdx) => {
+          const prevScroll = detailScrollEl ? detailScrollEl.scrollTop : 0;
+          const nextIds = [...sanitizeDeckCardIds(deck.cardIds)];
+          if (fromIdx < 0 || toIdx < 0 || fromIdx >= nextIds.length || toIdx >= nextIds.length) return;
+          const [moved] = nextIds.splice(fromIdx, 1);
+          nextIds.splice(toIdx, 0, moved);
+
+          if (isSharedImport) {
+            deck.cardIds = nextIds;
+            renderDeckDetailSubBody(deck.id, deck);
+          } else if (isRec) {
+            let userCopy = (state.userDecks || []).find((d) => d.sourceRecommendId === deck.id);
+            if (!userCopy) {
+              userCopy = {
+                id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                name: deck.name,
+                skinId: deck.skinId,
+                cardIds: nextIds,
+                isOriginal: false,
+                sourceRecommendId: deck.id,
+                createdAt: new Date().toISOString()
+              };
+              state.userDecks.push(userCopy);
+            } else {
+              userCopy.cardIds = nextIds;
+            }
+            if (state.activeDeckId === deck.id) {
+              state.activeDeckId = userCopy.id;
+              saveActiveDeckId();
+            }
+            saveUserDecks();
+            if (state.activeDeckId === userCopy.id && !state.trialCardId) {
+              rebuildActiveCards({ preferCardId: CARDS[state.activeCard]?.id });
+            }
+            renderDeckHub();
+            const topEntry = state.deckSubStack[state.deckSubStack.length - 1];
+            if (topEntry && topEntry.type === 'deck-detail') {
+              topEntry.deckId = userCopy.id;
+            }
+            renderDeckDetailSubBody(userCopy.id);
+          } else {
+            deck.cardIds = nextIds;
+            saveUserDecks();
+            if (state.activeDeckId === deck.id && !state.trialCardId) {
+              rebuildActiveCards({ preferCardId: CARDS[state.activeCard]?.id });
+            }
+            renderDeckHub();
+            renderDeckDetailSubBody(deck.id);
+          }
+
+          const nextScrollEl = document.getElementById('deckDetailCardsScroll');
+          if (nextScrollEl && prevScroll > 0) nextScrollEl.scrollTop = prevScroll;
+        })
+      : null;
 
     if (isSharedImport) {
       const saveImported = (activateNow) => {
@@ -18542,7 +18878,10 @@
     }
 
     els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
-      btn.addEventListener('click', () => openCardDetailView(btn.dataset.previewCard));
+      btn.addEventListener('click', () => {
+        if (dragCtrl && dragCtrl.isClickBlocked()) return;
+        openCardDetailView(btn.dataset.previewCard);
+      });
     });
   }
 
