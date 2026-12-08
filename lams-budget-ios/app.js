@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V81';
+  const APP_VERSION = 'V82';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -8039,14 +8039,7 @@
 
     try {
       const { dataUrl, blob } = await generatePlaceShareCard(ctx.kind, p, ctx.activeIdx || 0);
-      const safeName = (p.name || 'card')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'd')
-        .replace(/[^a-zA-Z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .toLowerCase() || 'lams-card';
-      const filename = `${safeName}.png`;
+      const filename = buildPhotoFileName(p.name || 'lams-card', 'png');
 
       els.shareCard.style.background = cfg.sheetBg;
       els.shareCard.style.color = cfg.ink;
@@ -8102,10 +8095,23 @@
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
 
+  function sanitizeShareSlug(rawName, fallback = 'lams-photo') {
+    const clean = String(rawName || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/gi, 'd')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .toLowerCase();
+    return clean || fallback;
+  }
+
   function buildPhotoFileName(prefix = 'lams-photo', ext = 'jpg') {
     const d = new Date();
-    const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
-    return `${prefix}-${stamp}.${ext}`;
+    const safePrefix = sanitizeShareSlug(prefix, 'lams-photo');
+    const timePart = `${pad2(d.getHours())}h${pad2(d.getMinutes())}`;
+    const datePart = `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+    return `${safePrefix}-${timePart}-${datePart}.${ext}`;
   }
 
   function extFromMimeType(mime) {
@@ -8264,8 +8270,9 @@
   function openPhotoSaveMenuPopup(src, imgEl = null, prebuiltFile = null) {
     if (!src || !els.photoSaveMenuOverlay || !els.photoSaveMenuCard) return;
 
+    const namePrefix = (imgEl && imgEl.alt && imgEl.alt.trim()) ? imgEl.alt.trim() : 'lams-photo';
     const syncFile = prebuiltFile ||
-      (String(src).startsWith('data:image/') ? dataUrlToImageFile(src, 'lams-photo') : tryExtractFileFromLoadedImgEl(imgEl, 'lams-photo'));
+      (String(src).startsWith('data:image/') ? dataUrlToImageFile(src, namePrefix) : tryExtractFileFromLoadedImgEl(imgEl, namePrefix));
 
     const ctx = {
       src,
@@ -8275,7 +8282,7 @@
     activePhotoSaveCtx = ctx;
 
     if (!ctx.readyFile) {
-      ctx.loadingPromise = prepareImageFileFromSrcAsync(src, imgEl, 'lams-photo').then((f) => {
+      ctx.loadingPromise = prepareImageFileFromSrcAsync(src, imgEl, namePrefix).then((f) => {
         if (activePhotoSaveCtx === ctx && f) {
           ctx.readyFile = f;
         }
@@ -15463,14 +15470,7 @@
 
     try {
       const { dataUrl, blob } = await generateDefineShareCard(item);
-      const safeName = (item.title || 'definition')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'd')
-        .replace(/[^a-zA-Z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .toLowerCase() || 'definition';
-      const filename = `${safeName}-4x5.png`;
+      const filename = buildPhotoFileName(item.title || 'definition', 'png');
 
       els.shareCard.style.background = '#FAF8F3';
       els.shareCard.style.color = sw.ink;
