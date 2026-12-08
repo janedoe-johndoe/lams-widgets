@@ -1,13 +1,14 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V85';
+  const APP_VERSION = 'V86';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
   const BUDGET_HISTORY_MAX = 60;
   const TODO_STORAGE_KEY = 'lams_todos_v1';
+  const TODO_TRASH_KEY = 'lams_todo_trash_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const TODO_SCOPE_KEY = 'lams_todo_scope_v1';
   const TODO_SCOPES = ['all', 'work', 'personal', 'overview'];
@@ -1816,6 +1817,7 @@
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
     todoItems: loadTodoItems(),
+    todoTrash: loadTodoTrash(),
     dailyTemplates: loadDailyTemplates(),
     todoScope: loadTodoScope(),
     todoOverviewBucket: null,
@@ -2024,6 +2026,27 @@
   };
 
   /* ==================== STORAGE ==================== */
+  function loadTodoTrash() {
+    try {
+      const raw = localStorage.getItem(TODO_TRASH_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === 'object' && x.id) : [];
+    } catch { return []; }
+  }
+
+  function saveTodoTrash() {
+    try { localStorage.setItem(TODO_TRASH_KEY, JSON.stringify((state.todoTrash || []).slice(0, 80))); } catch {}
+  }
+
+  function moveTodoItemToTrash(item) {
+    if (!item || !item.id) return;
+    if (!Array.isArray(state.todoTrash)) state.todoTrash = [];
+    const copy = { ...item, deletedAt: new Date().toISOString() };
+    state.todoTrash = [copy, ...state.todoTrash.filter((x) => x.id !== item.id)].slice(0, 80);
+    saveTodoTrash();
+  }
+
   function loadBudgetItems() {
     try {
       const raw = localStorage.getItem(BUDGET_STORAGE_KEY);
@@ -4187,8 +4210,10 @@
           renderTodos();
           showToast(baseKey === todayKey ? 'Đã chuyển sang ngày mai' : 'Đã chuyển sang ngày kế tiếp');
         } else if (opt === 'delete') {
+          moveTodoItemToTrash(item);
           if (item.dailyId) {
-            state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== item.dailyId);
+            const oldDailyId = item.dailyId;
+            state.dailyTemplates = state.dailyTemplates.filter((d) => d.id !== oldDailyId);
             saveDailyTemplates();
           }
           state.todoItems = state.todoItems.filter((t) => t.id !== id);
@@ -4196,7 +4221,7 @@
           state.addingLittleForId = null;
           saveTodoItems();
           renderTodos();
-          showToast('Đã xóa to-do');
+          showToast('Đã chuyển vào mục đã xóa gần đây');
         }
       });
     });
@@ -5918,6 +5943,7 @@
         budgetItems: state.budgetItems,
         budgetHistory: state.budgetHistory,
         todoItems: state.todoItems,
+        todoTrash: state.todoTrash || [],
         dailyTemplates: state.dailyTemplates,
         todoScope: state.todoScope,
         cardOrder: CARDS.map((c) => c.id),
@@ -6764,6 +6790,7 @@
   function renderTodoMenuSheet() {
     const todayAll = getTodayTodos();
     const todayDone = todayAll.filter((t) => t.done).length;
+    const trashCount = (state.todoTrash || []).length;
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="todoMenuAll" class="menu-item is-todo-menu">
@@ -6786,6 +6813,10 @@
           <span class="menu-item-name">Your Achievement</span>
           <span class="menu-item-desc">tổng thành tích</span>
         </button>
+        <button type="button" id="todoMenuTrash" class="menu-item is-todo-menu">
+          <span class="menu-item-name">Đã xóa gần đây</span>
+          <span class="menu-item-desc">${trashCount} mục</span>
+        </button>
       </div>
     `;
     document.getElementById('todoMenuAll').addEventListener('click', () => { state.todoFilterDoneOnly = false; closeSheet(); renderTodos(); });
@@ -6793,6 +6824,100 @@
     document.getElementById('todoMenuPlan').addEventListener('click', () => { closeSheet(); openTodoPlan(); });
     document.getElementById('todoMenuStats').addEventListener('click', () => { closeSheet(); openTodoStats(); });
     document.getElementById('todoMenuAch').addEventListener('click', () => { closeSheet(); openYourAchievement(); });
+    document.getElementById('todoMenuTrash').addEventListener('click', () => { closeSheet(); openTodoTrashModal(); });
+  }
+
+  function openTodoTrashModal() {
+    state.activeModalType = 'todo-trash';
+    state.activeDetailCtx = null;
+    let armedClearAll = false;
+
+    function renderTodoTrashBody() {
+      const list = state.todoTrash || [];
+      if (list.length === 0) {
+        els.modalBody.innerHTML = `<div class="stats-empty">chưa có mục nào đã xóa gần đây</div>`;
+        return;
+      }
+
+      els.modalBody.innerHTML = `
+        <div class="trash-list">
+          ${list.map((item) => {
+            const scopeTag = getTodoItemScope(item);
+            const dateTag = item.dateKey ? formatDayLabel(item.dateKey) : '';
+            const delStamp = item.deletedAt ? `xóa lúc ${formatIsoStamp(item.deletedAt)}` : '';
+            const subLine = [scopeTag, dateTag, item.time || '', delStamp].filter(Boolean).join(' · ');
+            return `
+              <div class="trash-row">
+                <div class="trash-info">
+                  <div class="trash-name">${escapeHtml(item.text || '')}</div>
+                  ${subLine ? `<div class="trash-meta">${escapeHtml(subLine)}</div>` : ''}
+                </div>
+                <div class="trash-actions">
+                  <button type="button" class="trash-btn" data-td-trash-restore="${escapeHtml(item.id)}" style="background:#F3E8C4;color:var(--ink-todo);">khôi phục</button>
+                  <button type="button" class="trash-btn trash-btn-del" data-td-trash-purge="${escapeHtml(item.id)}">xóa hẳn</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+          ${list.length >= 2 ? `
+            <button type="button" id="btnTodoTrashEmptyAll" class="trash-empty-all-btn">
+              ${armedClearAll ? 'bấm lần nữa để xóa tất cả vĩnh viễn' : `xóa hẳn tất cả (${list.length})`}
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      els.modalBody.querySelectorAll('[data-td-trash-restore]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.tdTrashRestore;
+          const idx = (state.todoTrash || []).findIndex((x) => x.id === id);
+          if (idx === -1) return;
+          const [restored] = state.todoTrash.splice(idx, 1);
+          delete restored.deletedAt;
+          if (!restored.dateKey) restored.dateKey = getActiveTodoViewDateKey();
+          if (restored.prior) {
+            state.todoItems.unshift(restored);
+            moveTodoItemToTop(restored);
+          } else {
+            insertNewNormalTodoItem(restored, restored.dateKey);
+          }
+          saveTodoTrash();
+          saveTodoItems();
+          renderTodos();
+          renderTodoTrashBody();
+          showToast('Đã khôi phục to-do');
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-td-trash-purge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.tdTrashPurge;
+          state.todoTrash = (state.todoTrash || []).filter((x) => x.id !== id);
+          saveTodoTrash();
+          renderTodoTrashBody();
+          showToast('Đã xóa vĩnh viễn');
+        });
+      });
+
+      const emptyBtn = document.getElementById('btnTodoTrashEmptyAll');
+      if (emptyBtn) {
+        emptyBtn.addEventListener('click', () => {
+          if (!armedClearAll) {
+            armedClearAll = true;
+            renderTodoTrashBody();
+            return;
+          }
+          state.todoTrash = [];
+          armedClearAll = false;
+          saveTodoTrash();
+          renderTodoTrashBody();
+          showToast('Đã dọn sạch thùng rác');
+        });
+      }
+    }
+
+    renderTodoTrashBody();
+    showModal('Đã xóa gần đây', 'todo');
   }
 
   function renderPlacesMenuSheet(kind) {
