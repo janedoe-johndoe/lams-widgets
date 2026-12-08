@@ -1,9 +1,12 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V86';
+  const APP_VERSION = 'V87';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
+  const DECKS_STORAGE_KEY = 'lams_decks_v1';
+  const ACTIVE_DECK_KEY = 'lams_active_deck_v1';
+  const ONBOARDING_SEEN_KEY = 'lams_onboarding_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
   const BUDGET_HISTORY_MAX = 60;
@@ -55,43 +58,474 @@
     remember: ['Du lịch', 'Bạn bè', 'Gia đình', 'Hẹn hò', 'Đời thường']
   };
 
+  /* ==================== MODULAR CARD REGISTRY & ENGINES ==================== */
+  const CARD_ENGINES = {
+    ledger:     { id: 'ledger',     label: { bi: 'Ledger',     vi: 'Sổ thu chi',  en: 'Ledger',     zh: '账本' } },
+    checklist:  { id: 'checklist',  label: { bi: 'Checklist',  vi: 'Danh sách',   en: 'Checklist',  zh: '清单' } },
+    collection: { id: 'collection', label: { bi: 'Collection', vi: 'Bộ sưu tập',  en: 'Collection', zh: '收藏' } },
+    ritual:     { id: 'ritual',     label: { bi: 'Ritual',     vi: 'Tâm hồn',     en: 'Ritual',     zh: '仪式' } },
+    notes:      { id: 'notes',      label: { bi: 'Notes',      vi: 'Ghi chú',     en: 'Notes',      zh: '笔记' } },
+    scheduler:  { id: 'scheduler',  label: { bi: 'Scheduler',  vi: 'Nhắc lịch',   en: 'Scheduler',  zh: '提醒' } },
+    lexicon:    { id: 'lexicon',    label: { bi: 'Lexicon',    vi: 'Định nghĩa',  en: 'Lexicon',    zh: '词典' } }
+  };
+
   const BASE_CARDS = [
-    { id: 'budget',   label: 'Budget',             elId: 'cardBudget',   themeClass: '',               themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416' },
-    { id: 'todo',     label: 'To-do',              elId: 'cardTodo',     themeClass: 'theme-todo',     themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316' },
-    { id: 'eat',      label: 'All I Can Eat',      elId: 'cardEat',      themeClass: 'theme-eat',      themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814' },
-    { id: 'drink',    label: 'All I Can Drink',    elId: 'cardDrink',    themeClass: 'theme-drink',    themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330' },
-    { id: 'watch',    label: 'All I Can Watch',    elId: 'cardWatch',    themeClass: 'theme-watch',    themeColor: '#F3EFFC', nudgeColor: '#F3EFFB', ink: '#221836' },
-    { id: 'listen',   label: 'All I Can Listen',   elId: 'cardListen',   themeClass: 'theme-listen',   themeColor: '#EEF8F2', nudgeColor: '#EEF8F1', ink: '#132A1F' },
-    { id: 'soul',     label: 'Water My Soul',      elId: 'cardSoul',     themeClass: 'theme-soul',     themeColor: '#F2F6EA', nudgeColor: '#F2F6E9', ink: '#22301C' },
-    { id: 'read',     label: 'All I Can Read',     elId: 'cardRead',     themeClass: 'theme-read',     themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216' },
-    { id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24' },
-    { id: 'think',    label: 'All I Can Think',    elId: 'cardThink',    themeClass: 'theme-think',    themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430' },
-    { id: 'garden',   label: 'little reminder',    elId: 'cardGarden',   themeClass: 'theme-garden',   themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27' },
-    { id: 'define',   label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define',   themeColor: '#F0EAD6', nudgeColor: '#F0EAD5', ink: '#231F1A' }
+    {
+      id: 'budget', label: 'Budget', elId: 'cardBudget', themeClass: '', themeColor: '#FFFFFF', nudgeColor: '#FFFFFE', ink: '#141416',
+      engine: 'ledger',
+      tagline: { bi: 'Thu chi tối giản hàng tháng', vi: 'Thu chi tối giản hàng tháng', en: 'Minimal monthly cashflow', zh: '极简月度收支' },
+      purpose: {
+        bi: 'Ghi nhanh mọi khoản thu – chi chỉ với 1 chạm hoặc giọng nói, theo dõi số dư tháng tức thì mà không rườm rà.',
+        vi: 'Ghi nhanh mọi khoản thu – chi chỉ với 1 chạm hoặc giọng nói, theo dõi số dư tháng tức thì mà không rườm rà.',
+        en: 'Log income and expenses in one tap or with your voice, keeping monthly cashflow crystal clear.'
+      },
+      features: {
+        bi: ['Nhập số tiền + ghi chú bằng giọng nói 1 lần', 'Hoàn tác (Undo / Redo) tức thì', 'Thống kê thu – chi trực quan theo từng tháng'],
+        vi: ['Nhập số tiền + ghi chú bằng giọng nói 1 lần', 'Hoàn tác (Undo / Redo) tức thì', 'Thống kê thu – chi trực quan theo từng tháng'],
+        en: ['Single-shot voice entry for amount + note', 'Instant Undo & Redo history', 'Clean monthly spending breakdown']
+      },
+      keywords: ['tiền', 'chi tiêu', 'thu chi', 'ngân sách', 'tài chính', 'money', 'finance', 'spend', 'expense', 'income', 'budget']
+    },
+    {
+      id: 'todo', label: 'To-do', elId: 'cardTodo', themeClass: 'theme-todo', themeColor: '#FBF6E2', nudgeColor: '#FBF6E1', ink: '#292316',
+      engine: 'checklist',
+      tagline: { bi: 'Quản lý việc làm nhẹ nhàng mỗi ngày', vi: 'Quản lý việc làm nhẹ nhàng mỗi ngày', en: 'Calm daily task checklist', zh: '轻松每日待办' },
+      purpose: {
+        bi: 'Sắp xếp việc cần làm theo Work / Personal, đánh dấu sao ưu tiên, tách bước nhỏ và lên lịch từng ngày.',
+        vi: 'Sắp xếp việc cần làm theo Work / Personal, đánh dấu sao ưu tiên, tách bước nhỏ và lên lịch từng ngày.',
+        en: 'Organize work & personal tasks with star priorities, sub-steps, daily routines, and day-by-day planning.'
+      },
+      features: {
+        bi: ['Đánh dấu sao ưu tiên & kéo thả đổi thứ tự', 'Chia phạm vi Work / Personal / Overview', 'Việc lặp Daily, Add-step, lịch tháng & Đã xóa gần đây'],
+        vi: ['Đánh dấu sao ưu tiên & kéo thả đổi thứ tự', 'Chia phạm vi Work / Personal / Overview', 'Việc lặp Daily, Add-step, lịch tháng & Đã xóa gần đây'],
+        en: ['Star priorities & liquid drag-to-reorder', 'Work / Personal / Overview scopes', 'Daily templates, sub-steps, calendar & Recently Deleted']
+      },
+      keywords: ['việc', 'công việc', 'nhiệm vụ', 'lịch', 'kế hoạch', 'work', 'personal', 'task', 'checklist', 'daily', 'plan', 'todo']
+    },
+    {
+      id: 'eat', label: 'All I Can Eat', elId: 'cardEat', themeClass: 'theme-eat', themeColor: '#FDF0EC', nudgeColor: '#FDF0EB', ink: '#2B1814',
+      engine: 'collection',
+      tagline: { bi: 'Tủ quán ngon & vòng quay hôm nay ăn gì', vi: 'Tủ quán ngon & vòng quay hôm nay ăn gì', en: 'Food spots & meal decision wheel', zh: '美食清单与转盘' },
+      purpose: {
+        bi: 'Lưu lại mọi quán ăn ngon kèm ảnh, giá, địa chỉ và để vòng quay quyết định hộ những hôm không biết ăn gì.',
+        vi: 'Lưu lại mọi quán ăn ngon kèm ảnh, giá, địa chỉ và để vòng quay quyết định hộ những hôm không biết ăn gì.',
+        en: 'Save favorite restaurants with photos, prices & notes, and spin the wheel whenever you cannot decide what to eat.'
+      },
+      features: {
+        bi: ['Phân loại theo bữa sáng / trưa / tối / ăn vặt', 'Vòng quay ngẫu nhiên Help-me IDK what to eat', 'Đấu hạng What I Love The Most & xuất thẻ ảnh chia sẻ'],
+        vi: ['Phân loại theo bữa sáng / trưa / tối / ăn vặt', 'Vòng quay ngẫu nhiên chọn món theo hạng mục', 'Đấu hạng món yêu thích nhất & xuất thẻ ảnh chia sẻ'],
+        en: ['Custom meal categories & favorites', 'Random Orbit decision wheel', 'Head-to-head Love Tournament & shareable cards']
+      },
+      keywords: ['ăn', 'đồ ăn', 'quán ăn', 'món ngon', 'nhà hàng', 'food', 'eat', 'restaurant', 'dinner', 'lunch', 'breakfast']
+    },
+    {
+      id: 'drink', label: 'All I Can Drink', elId: 'cardDrink', themeClass: 'theme-drink', themeColor: '#EDF6FC', nudgeColor: '#EDF6FB', ink: '#142330',
+      engine: 'collection',
+      tagline: { bi: 'Bản đồ cà phê, trà sữa & quán chill', vi: 'Bản đồ cà phê, trà sữa & quán chill', en: 'Cafes, tea & chill drink spots', zh: '咖啡饮品清单' },
+      purpose: {
+        bi: 'Lưu giữ các quán cà phê, trà sữa, bar yêu thích cùng ảnh không gian, mức giá và đánh giá cá nhân.',
+        vi: 'Lưu giữ các quán cà phê, trà sữa, bar yêu thích cùng ảnh không gian, mức giá và đánh giá cá nhân.',
+        en: 'Curate your favorite coffee shops, milk tea spots, and bars with photos, prices, and quick randomizer.'
+      },
+      features: {
+        bi: ['Bộ sưu tập phân loại Cà phê / Trà sữa / Bar', 'Vòng quay chọn quán nước nhanh', 'Đấu hạng & xuất thẻ ảnh chia sẻ đẹp mắt'],
+        vi: ['Bộ sưu tập phân loại Cà phê / Trà sữa / Bar', 'Vòng quay chọn quán nước nhanh', 'Đấu hạng & xuất thẻ ảnh chia sẻ đẹp mắt'],
+        en: ['Organized by Coffee / Tea / Bar categories', 'Orbit wheel to pick your next drink', 'Favorites ranking & shareable image cards']
+      },
+      keywords: ['uống', 'cà phê', 'cafe', 'trà sữa', 'bar', 'chill', 'drink', 'coffee', 'tea', 'cocktail']
+    },
+    {
+      id: 'watch', label: 'All I Can Watch', elId: 'cardWatch', themeClass: 'theme-watch', themeColor: '#F3EFFC', nudgeColor: '#F3EFFB', ink: '#221836',
+      engine: 'collection',
+      tagline: { bi: 'Kho phim lẻ, phim bộ & anime cá nhân', vi: 'Kho phim lẻ, phim bộ & anime cá nhân', en: 'Personal movies, series & anime archive', zh: '影视动漫片单' },
+      purpose: {
+        bi: 'Tìm kiếm phim trực tuyến tự động lấy poster, lưu danh sách muốn xem hoặc đã xem và xếp hạng phim yêu thích.',
+        vi: 'Tìm kiếm phim trực tuyến tự động lấy poster, lưu danh sách muốn xem hoặc đã xem và xếp hạng phim yêu thích.',
+        en: 'Search films & anime with auto-fetched posters, organize your watchlist, and rank all-time favorites.'
+      },
+      features: {
+        bi: ['Tìm phim & tự tải poster 4:5 trực tuyến', 'Vòng quay chọn phim xem tối nay', 'Đấu hạng tìm bộ phim yêu thích nhất'],
+        vi: ['Tìm phim & tự tải poster 4:5 trực tuyến', 'Vòng quay chọn phim xem tối nay', 'Đấu hạng tìm bộ phim yêu thích nhất'],
+        en: ['Online movie & anime search with auto posters', 'Tonight-watch randomizer wheel', 'Tournament bracket to crown your #1 film']
+      },
+      keywords: ['phim', 'xem phim', 'anime', 'series', 'movie', 'watch', 'cinema', 'film', 'netflix']
+    },
+    {
+      id: 'listen', label: 'All I Can Listen', elId: 'cardListen', themeClass: 'theme-listen', themeColor: '#EEF8F2', nudgeColor: '#EEF8F1', ink: '#132A1F',
+      engine: 'collection',
+      tagline: { bi: 'Tủ đĩa nhạc, bài hát & album tâm đắc', vi: 'Tủ đĩa nhạc, bài hát & album tâm đắc', en: 'Curated songs & vinyl album shelf', zh: '音乐专辑收藏' },
+      purpose: {
+        bi: 'Lưu bài hát & album với bìa vuông như kệ đĩa than, hỗ trợ tìm nhạc online và chọn ngẫu nhiên theo mood.',
+        vi: 'Lưu bài hát & album với bìa vuông như kệ đĩa than, hỗ trợ tìm nhạc online và chọn ngẫu nhiên theo mood.',
+        en: 'Collect songs and albums with square cover art, online metadata lookup, and mood-based randomizer.'
+      },
+      features: {
+        bi: ['Tìm bài hát / album online kèm bìa đĩa sắc nét', 'Chia theo mood Chill / Indie / Pop / Ballad', 'Đấu hạng bài hát & xuất thẻ chia sẻ'],
+        vi: ['Tìm bài hát / album online kèm bìa đĩa sắc nét', 'Chia theo mood Chill / Indie / Pop / Ballad', 'Đấu hạng bài hát & xuất thẻ chia sẻ'],
+        en: ['Online song & album search with cover art', 'Mood categories (Chill, Indie, Pop, Ballad)', 'Favorite track tournament & shareable cards']
+      },
+      keywords: ['nhạc', 'nghe nhạc', 'bài hát', 'album', 'ca sĩ', 'music', 'listen', 'song', 'playlist', 'chill']
+    },
+    {
+      id: 'soul', label: 'Water My Soul', elId: 'cardSoul', themeClass: 'theme-soul', themeColor: '#F2F6EA', nudgeColor: '#F2F6E9', ink: '#22301C',
+      engine: 'ritual',
+      tagline: { bi: 'Tưới cây bằng những niềm vui nhỏ mỗi ngày', vi: 'Tưới cây bằng những niềm vui nhỏ mỗi ngày', en: 'Grow unique plants with daily happy moments', zh: '用小小快乐浇灌心灵' },
+      purpose: {
+        bi: 'Ghi lại những khoảnh khắc khiến bạn vui để tích giọt nước, kéo bình tưới nuôi lớn từng loài hoa độc bản 100%.',
+        vi: 'Ghi lại những khoảnh khắc khiến bạn vui để tích giọt nước, kéo bình tưới nuôi lớn từng loài hoa độc bản 100%.',
+        en: 'Capture little happy moments to earn water drops, drag the watering can, and bloom 100% unique hand-drawn plants.'
+      },
+      features: {
+        bi: ['Kéo bình tưới nước tương tác & hiệu ứng nở hoa', 'Mỗi cây trồng ra đều độc bản 100% về dáng, lá & màu', 'Sổ tay thực vật Know Your Garden & Vườn kỷ niệm'],
+        vi: ['Kéo bình tưới nước tương tác & hiệu ứng nở hoa', 'Mỗi cây trồng ra đều độc bản 100% về dáng, lá & màu', 'Sổ tay thực vật Know Your Garden & Vườn kỷ niệm'],
+        en: ['Interactive drag-to-water ritual', '100% procedural unique botanical illustrations', 'Know Your Garden encyclopedia & My Garden gallery']
+      },
+      keywords: ['cây', 'hoa', 'tâm hồn', 'vui', 'hạnh phúc', 'biết ơn', 'chữa lành', 'soul', 'plant', 'garden', 'gratitude', 'happy', 'heal']
+    },
+    {
+      id: 'read', label: 'All I Can Read', elId: 'cardRead', themeClass: 'theme-read', themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216',
+      engine: 'collection',
+      tagline: { bi: 'Lưu sách hay, đoạn thơ & trích dẫn tâm đắc', vi: 'Lưu sách hay, đoạn thơ & trích dẫn tâm đắc', en: 'Books, poetry & memorable quotes', zh: '书籍与摘录' },
+      purpose: {
+        bi: 'Cất giữ những cuốn sách đã đọc, câu quote ấn tượng và đoạn văn hay kèm trang sách, tác giả và ảnh bìa.',
+        vi: 'Cất giữ những cuốn sách đã đọc, câu quote ấn tượng và đoạn văn hay kèm trang sách, tác giả và ảnh bìa.',
+        en: 'Preserve books, literary passages, and favorite quotes with author, page notes, and elegant quote cards.'
+      },
+      features: {
+        bi: ['Hiển thị bìa sách hoặc thẻ trích dẫn tinh tế', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
+        vi: ['Hiển thị bìa sách hoặc thẻ trích dẫn tinh tế', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
+        en: ['Automatic literary quote-card fallback tiles', 'Books, Quotes, Poetry & Essays categories', 'Instant shareable editorial cards']
+      },
+      keywords: ['sách', 'đọc sách', 'trích dẫn', 'quote', 'thơ', 'văn', 'book', 'read', 'poetry', 'literature']
+    },
+    {
+      id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24',
+      engine: 'collection',
+      tagline: { bi: 'Hộp thời gian lưu ảnh kỷ niệm kiểu Polaroid', vi: 'Hộp thời gian lưu ảnh kỷ niệm kiểu Polaroid', en: 'Polaroid time capsule for cherished memories', zh: '拍立得回忆胶囊' },
+      purpose: {
+        bi: 'Chụp hoặc lưu những bức ảnh đáng nhớ trong khung Polaroid kèm ngày giờ và vài dòng cảm xúc nhỏ.',
+        vi: 'Chụp hoặc lưu những bức ảnh đáng nhớ trong khung Polaroid kèm ngày giờ và vài dòng cảm xúc nhỏ.',
+        en: 'Frame meaningful life moments as Polaroid snapshots with timestamps and heartfelt notes.'
+      },
+      features: {
+        bi: ['Lưới ảnh khung Polaroid hoài niệm', 'Chụp ảnh nhanh & tự gắn ngày giờ hiện tại', 'Mở ngẫu nhiên kỷ niệm qua Time Capsule'],
+        vi: ['Lưới ảnh khung Polaroid hoài niệm', 'Chụp ảnh nhanh & tự gắn ngày giờ hiện tại', 'Mở ngẫu nhiên kỷ niệm qua Time Capsule'],
+        en: ['Minimal Polaroid gallery aesthetic', 'Quick camera capture with automatic timestamps', 'Revisit random memories via Time Capsule']
+      },
+      keywords: ['kỷ niệm', 'ảnh', 'nhật ký', 'du lịch', 'polaroid', 'memory', 'remember', 'photo', 'diary', 'capsule']
+    },
+    {
+      id: 'think', label: 'All I Can Think', elId: 'cardThink', themeClass: 'theme-think', themeColor: '#F2F4F8', nudgeColor: '#F2F4F7', ink: '#1E2430',
+      engine: 'notes',
+      tagline: { bi: 'Ghi chú nhanh mọi ý tưởng chợt lóe lên', vi: 'Ghi chú nhanh mọi ý tưởng chợt lóe lên', en: 'Frictionless quick thought capture', zh: '随手灵感笔记' },
+      purpose: {
+        bi: 'Không gian thoáng nhẹ để thả nhanh suy nghĩ, ý tưởng bất chợt bằng phím hoặc giọng nói trước khi chúng trôi đi.',
+        vi: 'Không gian thoáng nhẹ để thả nhanh suy nghĩ, ý tưởng bất chợt bằng phím hoặc giọng nói trước khi chúng trôi đi.',
+        en: 'A quiet scratchpad to capture fleeting ideas and reflections by typing or voice before they slip away.'
+      },
+      features: {
+        bi: ['Ghi nhanh 1 chạm & nhập giọng nói rảnh tay', 'Tự lưu mốc thời gian rõ ràng cho từng suy nghĩ', 'Xem toàn bộ dạng lưới All My Thoughts kèm tìm kiếm'],
+        vi: ['Ghi nhanh 1 chạm & nhập giọng nói rảnh tay', 'Tự lưu mốc thời gian rõ ràng cho từng suy nghĩ', 'Xem toàn bộ dạng lưới All My Thoughts kèm tìm kiếm'],
+        en: ['One-tap capture with voice dictation', 'Automatic timestamping for every note', 'Searchable gallery view of all thoughts']
+      },
+      keywords: ['suy nghĩ', 'ý tưởng', 'ghi chú', 'note', 'nháp', 'think', 'idea', 'brainstorm', 'journal', 'memo']
+    },
+    {
+      id: 'garden', label: 'little reminder', elId: 'cardGarden', themeClass: 'theme-garden', themeColor: '#EAF3F0', nudgeColor: '#EAF3EF', ink: '#182B27',
+      engine: 'scheduler',
+      tagline: { bi: 'Những lời nhắc dịu dàng theo nhịp sinh hoạt', vi: 'Những lời nhắc dịu dàng theo nhịp sinh hoạt', en: 'Gentle recurring self-reminders', zh: '温柔的日常小提醒' },
+      purpose: {
+        bi: 'Đặt lịch nhắc bản thân uống nước, nghỉ ngơi hay làm điều nhỏ bé theo giờ, hàng ngày, hàng tuần hoặc hàng năm.',
+        vi: 'Đặt lịch nhắc bản thân uống nước, nghỉ ngơi hay làm điều nhỏ bé theo giờ, hàng ngày, hàng tuần hoặc hàng năm.',
+        en: 'Schedule gentle reminders by hour, day, weekday, month, or year with custom advance alerts.'
+      },
+      features: {
+        bi: ['8 chế độ lặp linh hoạt + nhắc trước nhiều mốc', 'Kéo thả đổi thứ tự trong cùng nhóm lặp', 'Bật/tắt 1 chạm & gửi thông báo điện thoại'],
+        vi: ['8 chế độ lặp linh hoạt + nhắc trước nhiều mốc', 'Kéo thả đổi thứ tự trong cùng nhóm lặp', 'Bật/tắt 1 chạm & gửi thông báo điện thoại'],
+        en: ['8 repeat cycles plus advance notice alerts', 'Hold-and-drag reorder within each category', 'One-tap toggle & phone notifications']
+      },
+      keywords: ['nhắc', 'nhắc nhở', 'báo thức', 'lịch hẹn', 'uống nước', 'reminder', 'alert', 'habit', 'routine', 'notify']
+    },
+    {
+      id: 'define', label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define', themeColor: '#F0EAD6', nudgeColor: '#F0EAD5', ink: '#231F1A',
+      engine: 'lexicon',
+      tagline: { bi: 'Từ điển sống lưu những định nghĩa của riêng bạn', vi: 'Từ điển sống lưu những định nghĩa của riêng bạn', en: 'Personal lexicon & hourly wisdom reminder', zh: '个人定义词典' },
+      purpose: {
+        bi: 'Viết lại cách bạn định nghĩa cuộc sống, tình yêu hay giá trị cốt lõi — tự động xoay vòng nhắc lại mỗi 1 giờ.',
+        vi: 'Viết lại cách bạn định nghĩa cuộc sống, tình yêu hay giá trị cốt lõi — tự động xoay vòng nhắc lại mỗi 1 giờ.',
+        en: 'Write and collect your own definitions of concepts that matter, randomly resurfacing one every hour.'
+      },
+      features: {
+        bi: ['Gợi nhắc ngẫu nhiên mỗi 1 tiếng ở đầu thẻ', 'Chọn màu pastel bằng Hold & Drag tinh tế', 'Sao chép nhanh & xuất ảnh trích dẫn chuẩn 4:5'],
+        vi: ['Gợi nhắc ngẫu nhiên mỗi 1 tiếng ở đầu thẻ', 'Chọn màu pastel bằng Hold & Drag tinh tế', 'Sao chép nhanh & xuất ảnh trích dẫn chuẩn 4:5'],
+        en: ['Hourly randomized highlight reminder', 'Hold-and-drag pastel color swatch picker', 'One-tap copy & 4:5 editorial image share']
+      },
+      keywords: ['định nghĩa', 'triết lý', 'từ điển', 'câu nói', 'tác giả', 'define', 'definition', 'quote', 'philosophy', 'meaning', 'love']
+    }
   ];
 
-  function loadOrderedCards() {
+  const ALL_CARDS = BASE_CARDS;
+  const CARD_REGISTRY = new Map(ALL_CARDS.map((c) => [c.id, c]));
+  function getCardDef(cardId) { return CARD_REGISTRY.get(cardId) || null; }
+
+  function getCardLocalizedField(card, field) {
+    if (!card || !card[field]) return '';
+    const lang = state?.lang || 'bi';
+    const v = card[field];
+    if (typeof v === 'string') return v;
+    return v[lang] || v.bi || v.en || v.vi || '';
+  }
+
+  /* ==================== VINYL SKIN PRESET CATALOG (NO USER IMAGE UPLOAD) ==================== */
+  const DECK_SKINS = [
+    {
+      id: 'ivory-edition',
+      name: { bi: 'Ivory Edition', vi: 'Giấy Ngà', en: 'Ivory Edition', zh: '象牙白' },
+      bg: '#F4EFE4',
+      surface: '#EAE2D2',
+      ink: '#231F1A',
+      muted: 'rgba(35, 31, 26, 0.52)',
+      accent: '#C85A45',
+      border: 'rgba(35, 31, 26, 0.13)',
+      disc: '#231F1A',
+      discInner: '#C85A45',
+      layout: 'editorial'
+    },
+    {
+      id: 'obsidian-press',
+      name: { bi: 'Obsidian Press', vi: 'Đĩa Than Đen', en: 'Obsidian Press', zh: '黑胶唱片' },
+      bg: '#18181B',
+      surface: '#25252A',
+      ink: '#F7F4EC',
+      muted: 'rgba(247, 244, 236, 0.54)',
+      accent: '#E2B354',
+      border: 'rgba(255, 255, 255, 0.12)',
+      disc: '#0C0C0E',
+      discInner: '#E2B354',
+      layout: 'vinyl'
+    },
+    {
+      id: 'sage-botanical',
+      name: { bi: 'Botanical Sleeve', vi: 'Xanh Thảo Mộc', en: 'Botanical Sleeve', zh: '森系草木' },
+      bg: '#E8F0E2',
+      surface: '#DAE6D1',
+      ink: '#1E2F1C',
+      muted: 'rgba(30, 47, 28, 0.52)',
+      accent: '#4A8849',
+      border: 'rgba(30, 47, 28, 0.13)',
+      disc: '#22331F',
+      discInner: '#70A868',
+      layout: 'framed'
+    },
+    {
+      id: 'amber-sunset',
+      name: { bi: 'Warm Amber', vi: 'Hổ Phách Ấm', en: 'Warm Amber', zh: '暖阳琥珀' },
+      bg: '#F7E9C8',
+      surface: '#EFE0B6',
+      ink: '#2B200E',
+      muted: 'rgba(43, 32, 14, 0.52)',
+      accent: '#BE6C28',
+      border: 'rgba(43, 32, 14, 0.14)',
+      disc: '#2D2110',
+      discInner: '#DF8B3B',
+      layout: 'stripe'
+    },
+    {
+      id: 'lavender-mist',
+      name: { bi: 'Lavender Mist', vi: 'Sương Oải Hương', en: 'Lavender Mist', zh: '薰衣草雾' },
+      bg: '#EFEAFA',
+      surface: '#E3DBF6',
+      ink: '#231938',
+      muted: 'rgba(35, 25, 56, 0.52)',
+      accent: '#7A59DF',
+      border: 'rgba(35, 25, 56, 0.12)',
+      disc: '#271C40',
+      discInner: '#9D82F0',
+      layout: 'minimal'
+    },
+    {
+      id: 'cobalt-mono',
+      name: { bi: 'Cobalt Mono', vi: 'Xanh Cô-ban', en: 'Cobalt Mono', zh: '钴蓝单色' },
+      bg: '#1D3152',
+      surface: '#284068',
+      ink: '#F4F7FC',
+      muted: 'rgba(244, 247, 252, 0.56)',
+      accent: '#75BAF2',
+      border: 'rgba(255, 255, 255, 0.14)',
+      disc: '#101C30',
+      discInner: '#75BAF2',
+      layout: 'stripe'
+    },
+    {
+      id: 'blush-velvet',
+      name: { bi: 'Blush Velvet', vi: 'Hồng Phấn Nhung', en: 'Blush Velvet', zh: '柔雾玫瑰' },
+      bg: '#FAEBF1',
+      surface: '#F3DCE5',
+      ink: '#311824',
+      muted: 'rgba(49, 24, 36, 0.52)',
+      accent: '#C45584',
+      border: 'rgba(49, 24, 36, 0.12)',
+      disc: '#331A26',
+      discInner: '#DC75A0',
+      layout: 'framed'
+    },
+    {
+      id: 'slate-archive',
+      name: { bi: 'Slate Archive', vi: 'Xám Lưu Trữ', en: 'Slate Archive', zh: '岩灰档案' },
+      bg: '#E8EDF4',
+      surface: '#DCE3EE',
+      ink: '#1A2230',
+      muted: 'rgba(26, 34, 48, 0.52)',
+      accent: '#4C6287',
+      border: 'rgba(26, 34, 48, 0.13)',
+      disc: '#1B2332',
+      discInner: '#6D85AD',
+      layout: 'editorial'
+    }
+  ];
+
+  function getDeckSkin(skinId) {
+    return DECK_SKINS.find((s) => s.id === skinId) || DECK_SKINS[0];
+  }
+
+  /* ==================== RECOMMEND DECKS ==================== */
+  const RECOMMEND_DECKS = [
+    {
+      id: 'rec_qol',
+      name: 'Quality of Life Deck',
+      subtitle: { bi: 'Nhịp sống cân bằng mỗi ngày', vi: 'Nhịp sống cân bằng mỗi ngày', en: 'Balanced daily essentials', zh: '日常品质生活' },
+      skinId: 'sage-botanical',
+      cardIds: ['todo', 'budget', 'soul', 'eat', 'garden'],
+      isRecommend: true
+    },
+    {
+      id: 'rec_collector',
+      name: 'Collector Deck',
+      subtitle: { bi: 'Ăn, uống, xem & nghe chọn lọc', vi: 'Ăn, uống, xem & nghe chọn lọc', en: 'Curated tastes & media', zh: '品味收藏家' },
+      skinId: 'amber-sunset',
+      cardIds: ['eat', 'drink', 'watch', 'listen'],
+      isRecommend: true
+    },
+    {
+      id: 'rec_dreamer',
+      name: 'Dreamer Deck',
+      subtitle: { bi: 'Tâm hồn, suy nghĩ & ký ức', vi: 'Tâm hồn, suy nghĩ & ký ức', en: 'Soul, thoughts & memories', zh: '造梦者清单' },
+      skinId: 'lavender-mist',
+      cardIds: ['soul', 'think', 'remember'],
+      isRecommend: true
+    }
+  ];
+
+  function sanitizeDeckCardIds(rawIds) {
+    if (!Array.isArray(rawIds)) return [];
+    const seen = new Set();
+    const clean = [];
+    rawIds.forEach((id) => {
+      const k = String(id || '').trim();
+      if (CARD_REGISTRY.has(k) && !seen.has(k)) {
+        seen.add(k);
+        clean.push(k);
+      }
+    });
+    return clean;
+  }
+
+  function loadLegacyCardOrderIds() {
     try {
       const raw = localStorage.getItem(CARD_ORDER_KEY);
-      if (!raw) return [...BASE_CARDS];
+      if (!raw) return ALL_CARDS.map((c) => c.id);
       const ids = JSON.parse(raw);
-      if (!Array.isArray(ids)) return [...BASE_CARDS];
-      const byId = new Map(BASE_CARDS.map((c) => [c.id, c]));
-      const ordered = [];
-      ids.forEach((id) => {
-        if (byId.has(id)) {
-          ordered.push(byId.get(id));
-          byId.delete(id);
-        }
-      });
-      byId.forEach((c) => ordered.push(c));
-      return ordered;
+      if (!Array.isArray(ids)) return ALL_CARDS.map((c) => c.id);
+      const out = sanitizeDeckCardIds(ids);
+      ALL_CARDS.forEach((c) => { if (!out.includes(c.id)) out.push(c.id); });
+      return out;
     } catch {
-      return [...BASE_CARDS];
+      return ALL_CARDS.map((c) => c.id);
     }
   }
 
-  let CARDS = loadOrderedCards();
+  function buildDefaultOriginalDeck() {
+    return {
+      id: 'deck_original',
+      name: "Lam's Original",
+      skinId: 'ivory-edition',
+      cardIds: loadLegacyCardOrderIds(),
+      isOriginal: true,
+      createdAt: new Date().toISOString()
+    };
+  }
+
+  function normalizeUserDecks(raw) {
+    const out = [];
+    const seen = new Set();
+    if (Array.isArray(raw)) {
+      raw.forEach((d) => {
+        if (!d || typeof d !== 'object') return;
+        const id = String(d.id || `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+        if (seen.has(id)) return;
+        seen.add(id);
+        const cardIds = sanitizeDeckCardIds(d.cardIds);
+        if (cardIds.length === 0) return;
+        out.push({
+          id,
+          name: String(d.name || 'My Deck').trim() || 'My Deck',
+          skinId: DECK_SKINS.some((s) => s.id === d.skinId) ? d.skinId : 'ivory-edition',
+          cardIds,
+          isOriginal: Boolean(d.isOriginal || id === 'deck_original'),
+          createdAt: d.createdAt || new Date().toISOString()
+        });
+      });
+    }
+    if (out.length === 0) {
+      out.push(buildDefaultOriginalDeck());
+    }
+    return out;
+  }
+
+  function loadUserDecks() {
+    try {
+      const raw = localStorage.getItem(DECKS_STORAGE_KEY);
+      if (!raw) {
+        const initial = [buildDefaultOriginalDeck()];
+        localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(initial));
+        return initial;
+      }
+      const norm = normalizeUserDecks(JSON.parse(raw));
+      return norm;
+    } catch {
+      return [buildDefaultOriginalDeck()];
+    }
+  }
+
+  function saveUserDecks() {
+    try { localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(state.userDecks || [])); } catch {}
+  }
+
+  function loadActiveDeckId(userDecks) {
+    try {
+      const saved = localStorage.getItem(ACTIVE_DECK_KEY);
+      if (saved) {
+        if (userDecks.some((d) => d.id === saved) || RECOMMEND_DECKS.some((d) => d.id === saved)) {
+          return saved;
+        }
+      }
+    } catch {}
+    return userDecks[0]?.id || 'deck_original';
+  }
+
+  function saveActiveDeckId() {
+    try { localStorage.setItem(ACTIVE_DECK_KEY, state.activeDeckId || 'deck_original'); } catch {}
+  }
+
+  function hasSeenOnboarding() {
+    try { return localStorage.getItem(ONBOARDING_SEEN_KEY) === '1'; } catch { return true; }
+  }
+
+  function markOnboardingSeen() {
+    try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch {}
+  }
+
+  let CARDS = [...ALL_CARDS];
 
   function saveCardOrder() {
     try { localStorage.setItem(CARD_ORDER_KEY, JSON.stringify(CARDS.map((c) => c.id))); } catch {}
@@ -639,7 +1073,51 @@
     'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次'],
     'remember to drink your water': ['nhớ uống nước bạn nha', 'remember to drink your water', '记得喝水呀'],
     'copied': ['đã sao chép', 'copied', '已复制'],
-    'thời gian bắt đầu (tùy chọn)': ['thời gian bắt đầu (tùy chọn)', 'start time (optional)', '开始时间（可选）']
+    'thời gian bắt đầu (tùy chọn)': ['thời gian bắt đầu (tùy chọn)', 'start time (optional)', '开始时间（可选）'],
+
+    // Deck & Card Architecture (V87)
+    'Your Deck': ['Deck của bạn', 'Your Deck', '我的卡组'],
+    'Currently Using': ['Đang sử dụng', 'Currently Using', '正在使用'],
+    "Deck's Collection": ['Bộ sưu tập Deck', "Deck's Collection", '我的卡组库'],
+    'Recommend Deck': ['Deck gợi ý', 'Recommend Deck', '推荐卡组'],
+    'Explore': ['Khám phá', 'Explore', '探索全部卡片'],
+    'Explore All Cards': ['Khám phá tất cả thẻ', 'Explore All Cards', '探索全部卡片'],
+    'Khám phá toàn bộ thẻ lẻ': ['Khám phá toàn bộ thẻ lẻ', 'Browse every individual card', '浏览全部独立卡片'],
+    'Tạo Deck mới': ['Tạo Deck mới', 'New Deck', '新建卡组'],
+    'Use this Deck': ['Dùng Deck này', 'Use this Deck', '使用此卡组'],
+    'Đang dùng · Mở ngay': ['Đang dùng · Mở ngay', 'Active · Open Now', '使用中 · 立即打开'],
+    'Edit Deck': ['Chỉnh sửa Deck', 'Edit Deck', '编辑卡组'],
+    'Lưu & Tùy chỉnh': ['Lưu & Tùy chỉnh', 'Save & Customize', '保存并自定义'],
+    'Share My Deck': ['Chia sẻ Deck', 'Share My Deck', '分享卡组'],
+    'Use This Card': ['Dùng thử thẻ này', 'Use This Card', '立即试用卡片'],
+    'Add to Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
+    'Chọn Deck muốn thêm': ['Chọn Deck muốn thêm', 'Choose Decks', '选择要加入的卡组'],
+    'Tên Deck': ['Tên Deck', 'Deck Name', '卡组名称'],
+    'Chọn bìa Vinyl (Skin Preset)': ['Chọn bìa Vinyl (Skin Preset)', 'Vinyl Cover Skin Preset', '选择黑胶封面皮肤'],
+    'Thẻ trong Deck (giữ kéo để xếp thứ tự)': ['Thẻ trong Deck (giữ kéo để xếp thứ tự)', 'Cards in Deck (drag to reorder)', '卡组内的卡片（长按拖动排序）'],
+    'Thêm thẻ khác vào Deck': ['Thêm thẻ khác vào Deck', 'Add more cards', '添加更多卡片'],
+    'Lưu Deck': ['Lưu Deck', 'Save Deck', '保存卡组'],
+    'Xóa Deck này': ['Xóa Deck này', 'Delete this Deck', '删除此卡组'],
+    'Dữ liệu của các Card vẫn được giữ nguyên 100%': ['Dữ liệu của các Card vẫn được giữ nguyên 100%', 'All Card data remains 100% safe & untouched', '卡片中的所有数据将 100% 保留'],
+    'Sao chép link cài Deck': ['Sao chép link cài Deck', 'Copy Deck Link', '复制卡组安装链接'],
+    'Chia sẻ ảnh bìa 1:1': ['Chia sẻ ảnh bìa 1:1', 'Share 1:1 Vinyl Cover', '分享 1:1 黑胶封面图'],
+    'Lưu Deck về máy': ['Lưu Deck về máy', 'Save to My Collection', '保存到我的卡组'],
+    'Lưu & Dùng ngay': ['Lưu & Dùng ngay', 'Save & Use Now', '保存并立即使用'],
+    'Deck được chia sẻ': ['Deck được chia sẻ', 'Shared Deck', '好友分享的卡组'],
+    'Link chỉ chứa cấu trúc thẻ & bìa — không chứa dữ liệu cá nhân': ['Link chỉ chứa cấu trúc thẻ & bìa — không chứa dữ liệu cá nhân', 'Link shares Deck layout & skin only — zero personal data', '链接仅包含卡片排列与皮肤，不含任何个人数据'],
+    'Xem lại hướng dẫn': ['Xem lại hướng dẫn', 'Replay Onboarding', '重看新手引导'],
+    'giới thiệu Deck & Card lần đầu': ['giới thiệu Deck & Card lần đầu', 'Deck & Card intro walkthrough', 'Deck 与 Card 核心理念介绍'],
+    'tìm Deck hoặc Card theo tên, nhu cầu...': ['tìm Deck hoặc Card theo tên, nhu cầu...', 'search Decks or Cards by name, need...', '按名称或需求搜索卡组与卡片...'],
+    'không tìm thấy Deck hoặc Card phù hợp': ['không tìm thấy Deck hoặc Card phù hợp', 'no matching Decks or Cards', '未找到匹配的卡组或卡片'],
+    'Bỏ qua': ['Bỏ qua', 'Skip', '跳过'],
+    'Tiếp theo': ['Tiếp theo', 'Next', '下一步'],
+    'Tính năng chính': ['Tính năng chính', 'Key Features', '核心功能'],
+    'Đã chuyển sang Deck mới': ['Đã chuyển sang Deck mới', 'Switched active Deck', '已切换当前卡组'],
+    'Đã lưu Deck': ['Đã lưu Deck', 'Deck saved', '已保存卡组'],
+    'Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)': ['Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)', 'Deck removed (Card data untouched)', '已删除卡组（卡片数据完好无损）'],
+    'Đã lưu vào Bộ sưu tập Deck': ['Đã lưu vào Bộ sưu tập Deck', 'Saved to Deck Collection', '已保存到我的卡组库'],
+    'Cần ít nhất 1 thẻ trong Deck': ['Cần ít nhất 1 thẻ trong Deck', 'A Deck needs at least 1 Card', '卡组中至少需要保留 1 张卡片'],
+    '+ add to deck': ['+ thêm vào Deck', '+ add to deck', '+ 加入卡组']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1875,6 +2353,13 @@
     isOverviewOpen: false,
     isOverviewSearchOpen: false,
     overviewSearchQuery: '',
+    userDecks: [],
+    activeDeckId: 'deck_original',
+    trialCardId: null,
+    deckSubStack: [],
+    isOnboardingOpen: false,
+    onboardingStep: 0,
+    onboardingPickedDeckId: 'rec_qol',
     activeModalType: null,
     activeCollectionsKind: null,
     activeDetailCtx: null,
@@ -1905,6 +2390,8 @@
     cardSplashTint: document.getElementById('cardSplashTint'),
     cardSplashTitle: document.getElementById('cardSplashTitle'),
     app: document.getElementById('app'),
+    btnBackToHub: document.getElementById('btnBackToHub'),
+    btnTrialAddToDeck: document.getElementById('btnTrialAddToDeck'),
     themeColorMeta: document.getElementById('themeColorMeta'),
     cardDeck: document.getElementById('cardDeck'),
     budgetAmount: document.getElementById('budgetAmount'),
@@ -1983,6 +2470,8 @@
     shareOverlay: document.getElementById('shareOverlay'),
     shareCard: document.getElementById('shareCard'),
     overviewScreen: document.getElementById('overviewScreen'),
+    overviewInner: document.getElementById('overviewInner'),
+    deckHubRoot: document.getElementById('deckHubRoot'),
     overviewFooter: document.getElementById('overviewFooter'),
     overviewSearchBar: document.getElementById('overviewSearchBar'),
     overviewSearchInput: document.getElementById('overviewSearchInput'),
@@ -1991,6 +2480,13 @@
     appVersionTag: document.getElementById('appVersionTag'),
     btnOverviewSearch: document.getElementById('btnOverviewSearch'),
     btnOverviewSettings: document.getElementById('btnOverviewSettings'),
+    deckSubView: document.getElementById('deckSubView'),
+    btnDeckSubBack: document.getElementById('btnDeckSubBack'),
+    deckSubTitle: document.getElementById('deckSubTitle'),
+    deckSubRightSlot: document.getElementById('deckSubRightSlot'),
+    deckSubBody: document.getElementById('deckSubBody'),
+    onboardingOverlay: document.getElementById('onboardingOverlay'),
+    onboardingInner: document.getElementById('onboardingInner'),
     overlay: document.getElementById('overlay'),
     sheetPanel: document.getElementById('sheetPanel'),
     sheetBody: document.getElementById('sheetBody'),
@@ -2642,12 +3138,15 @@
   }
 
   function getUnderlyingSurfaceHex() {
+    if (state.isOnboardingOpen || (els.deckSubView && els.deckSubView.classList.contains('is-open'))) {
+      return '#FFFFFF';
+    }
     if (els.modalView && els.modalView.classList.contains('is-open')) {
       if (els.modalView.classList.contains('is-todo-modal')) return '#FBF6E2';
       if (els.modalView.classList.contains('is-soul-modal')) return '#F2F6EA';
       if (els.modalView.classList.contains('is-think-modal')) return '#F2F4F8';
       if (els.modalView.classList.contains('is-garden-modal')) return '#EAF3F0';
-      if (els.modalView.classList.contains('is-define-modal')) return '#F6F3EC';
+      if (els.modalView.classList.contains('is-define-modal')) return '#F0EAD6';
       for (const k of PLACE_KINDS) {
         if (els.modalView.classList.contains(PLACE_THEMES[k].modalClass)) return PLACE_THEMES[k].bg;
       }
@@ -2741,6 +3240,13 @@
 
   /* ==================== CARD NAVIGATION (4-CARD CYCLIC BLUR) ==================== */
   function renderDots() {
+    if (!els.pageDots) return;
+    if (CARDS.length <= 1) {
+      els.pageDots.innerHTML = '';
+      els.pageDots.classList.add('is-hidden');
+      return;
+    }
+    els.pageDots.classList.remove('is-hidden');
     els.pageDots.innerHTML = CARDS.map((card, idx) => `
       <button type="button" class="page-dot ${idx === state.activeCard ? 'is-active' : ''}" data-dot="${idx}" aria-label="${card.label}"></button>
     `).join('');
@@ -2755,7 +3261,8 @@
   }
 
   function updateBottomStamp() {
-    const id = CARDS[state.activeCard].id;
+    const activeCardObj = CARDS[state.activeCard] || ALL_CARDS[0];
+    const id = activeCardObj.id;
     if (id === 'budget') {
       els.bottomStamp.textContent = String(getCurrentMonthInfo().month);
     } else if (id === 'todo') {
@@ -2779,21 +3286,34 @@
     const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden', 'theme-define'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
-    if (card.themeClass) {
+    if (card && card.themeClass) {
       document.body.classList.add(card.themeClass);
     }
   }
 
   function switchCard(targetIndex, direction = 1, forceStatusBar = true, instant = false) {
-    const count = CARDS.length;
+    const count = CARDS.length || 1;
     const next = ((targetIndex % count) + count) % count;
     const prev = state.activeCard;
     state.activeCard = next;
 
-    const panes = CARDS.map((card) => document.getElementById(card.elId)).filter(Boolean);
+    const activeIdsSet = new Set(CARDS.map((c) => c.id));
+    const allPanes = ALL_CARDS.map((card) => document.getElementById(card.elId)).filter(Boolean);
     if (instant) {
-      panes.forEach((p) => p.classList.add('is-instant'));
+      allPanes.forEach((p) => p.classList.add('is-instant'));
     }
+
+    // Hide every pane not belonging to the currently active Deck (Single Source of Truth preserved)
+    ALL_CARDS.forEach((card) => {
+      const pane = document.getElementById(card.elId);
+      if (!pane) return;
+      if (!activeIdsSet.has(card.id)) {
+        pane.classList.remove('is-active', 'is-hidden-left', 'is-hidden-right');
+        pane.classList.add('is-off-deck');
+      } else {
+        pane.classList.remove('is-off-deck');
+      }
+    });
 
     CARDS.forEach((card, idx) => {
       const pane = document.getElementById(card.elId);
@@ -2810,10 +3330,10 @@
 
     if (instant) {
       void els.cardDeck?.offsetWidth;
-      requestAnimationFrame(() => panes.forEach((p) => p.classList.remove('is-instant')));
+      requestAnimationFrame(() => allPanes.forEach((p) => p.classList.remove('is-instant')));
     }
 
-    const activeObj = CARDS[next];
+    const activeObj = CARDS[next] || ALL_CARDS[0];
     if (!isSplashActive && !isCardSplashHoldingWhite) {
       applyCardThemeClass(activeObj);
     }
@@ -2986,14 +3506,18 @@
   }
 
   function openOverview() {
-    if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope) return;
+    if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope || state.isOnboardingOpen) return;
     if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
+    }
+    if (state.trialCardId) {
+      state.trialCardId = null;
+      rebuildActiveCards();
     }
     clearOverviewStatusTimers();
     state.isOverviewOpen = true;
     resetOverviewSearch();
-    renderOverviewGrid();
+    renderDeckHub();
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
     openFixedLayer(els.overviewScreen);
     setIosStatusBarColor('#FFFFFF', false);
@@ -3001,6 +3525,9 @@
 
   function closeOverview(targetIdx = null) {
     stopActiveVoiceDictation();
+    if (els.deckSubView?.classList.contains('is-open')) {
+      closeDeckSubViewAll(true);
+    }
     if (!state.isOverviewOpen && targetIdx === null) return;
     if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx)) {
       if (playCardTransitionSplash(targetIdx)) return;
@@ -3025,35 +3552,28 @@
 
   function getFilteredOverviewCards() {
     const q = normalizeSearchText(state.overviewSearchQuery);
-    const list = CARDS.map((card, idx) => ({ card, idx }));
+    const list = ALL_CARDS.map((card, idx) => ({ card, idx }));
     if (!q) return list;
     return list.filter(({ card }) => {
       const i18n = CARD_TITLES_I18N[card.id] || {};
-      const pool = [card.id, card.label, i18n.bi, i18n.vi, i18n.en, i18n.zh].filter(Boolean).join(' ');
+      const engineObj = CARD_ENGINES[card.engine];
+      const pool = [
+        card.id,
+        card.label,
+        i18n.bi, i18n.vi, i18n.en, i18n.zh,
+        card.tagline?.bi, card.tagline?.vi, card.tagline?.en,
+        card.purpose?.bi, card.purpose?.vi, card.purpose?.en,
+        ...(card.features?.bi || []),
+        ...(card.features?.en || []),
+        ...(card.keywords || []),
+        engineObj?.label?.bi, engineObj?.label?.vi, engineObj?.label?.en
+      ].filter(Boolean).join(' ');
       return normalizeSearchText(pool).includes(q);
     });
   }
 
   function renderOverviewGrid() {
-    const matched = getFilteredOverviewCards();
-    if (matched.length === 0) {
-      els.overviewGrid.innerHTML = `<div class="overview-empty">${escapeHtml(tr('không tìm thấy thẻ phù hợp'))}</div>`;
-      return;
-    }
-
-    els.overviewGrid.innerHTML = matched.map(({ card, idx }) => `
-      <button type="button" class="overview-tile ${idx === state.activeCard ? 'is-current' : ''}" data-ov-card="${idx}" style="background:${card.themeColor};color:${card.ink};">
-        <span>${escapeHtml(getCardLabel(card.id))}</span>
-      </button>
-    `).join('');
-
-    els.overviewGrid.querySelectorAll('.overview-tile').forEach((tile) => {
-      tile.addEventListener('click', () => {
-        if (state.isDraggingOverview || (Date.now() - state.lastOverviewDragEnd < 320)) return;
-        const idx = parseInt(tile.dataset.ovCard, 10);
-        closeOverview(idx);
-      });
-    });
+    renderDeckHub();
   }
 
   function bindGlobalPinchGesture() {
@@ -3097,7 +3617,7 @@
         return;
       }
 
-      if (els.overlay.classList.contains('is-open')) return;
+      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || state.isOnboardingOpen) return;
 
       if (!state.isOverviewOpen && (delta < -46 || ratio < 0.78)) {
         pinchHandled = true;
@@ -3115,9 +3635,14 @@
       }
     }, { passive: true });
 
-    // Desktop shortcut: Escape closes overview
+    // Desktop shortcut: Escape steps back through Deck Sub-View or closes Deck Hub
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.isOverviewOpen) closeOverview();
+      if (e.key !== 'Escape') return;
+      if (els.deckSubView?.classList.contains('is-open')) {
+        popDeckSubView();
+      } else if (state.isOverviewOpen && !state.isOnboardingOpen) {
+        closeOverview();
+      }
     });
   }
 
@@ -3148,6 +3673,7 @@
       startX = null;
       startY = null;
       if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        if (CARDS.length <= 1) return;
         const dir = dx < 0 ? 1 : -1;
         switchCard(state.activeCard + dir, dir);
       }
@@ -4946,31 +5472,6 @@
         }
       });
     });
-
-    createGridDragEngine({
-      containerEl: els.overviewGrid,
-      itemSelector: '.overview-tile',
-      isScrollable: false,
-      onStateChange: (active) => {
-        state.isDraggingOverview = active;
-        if (!active) state.lastOverviewDragEnd = Date.now();
-      },
-      onCommit: (fromIdx, toIdx) => {
-        if (state.overviewSearchQuery.trim()) {
-          renderOverviewGrid();
-          return;
-        }
-        if (fromIdx < 0 || toIdx < 0 || fromIdx >= CARDS.length || toIdx >= CARDS.length) return;
-        const activeId = CARDS[state.activeCard]?.id;
-        const [moved] = CARDS.splice(fromIdx, 1);
-        CARDS.splice(toIdx, 0, moved);
-        const nextActive = CARDS.findIndex((c) => c.id === activeId);
-        if (nextActive !== -1) state.activeCard = nextActive;
-        saveCardOrder();
-        renderOverviewGrid();
-        renderDots();
-      }
-    });
   }
 
   /* ==================== SHEETS (+, -, ADD TO-DO, ADD/EDIT PLACE, MENUS) ==================== */
@@ -5181,6 +5682,10 @@
       renderDefineFormSheet(payload);
     } else if (mode === 'pick-todo-date') {
       renderTodoDatePickerSheet();
+    } else if (mode === 'card-preview' && payload) {
+      renderCardPreviewSheet(payload);
+    } else if (mode === 'add-card-to-deck' && payload) {
+      renderAddCardToDeckSheet(payload);
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -5947,6 +6452,8 @@
         dailyTemplates: state.dailyTemplates,
         todoScope: state.todoScope,
         cardOrder: CARDS.map((c) => c.id),
+        userDecks: state.userDecks || [],
+        activeDeckId: state.activeDeckId || 'deck_original',
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
         language: state.lang,
@@ -6169,18 +6676,25 @@
       saveLoveRankings();
     }
 
-    if (Array.isArray(data.cardOrder)) {
-      const byId = new Map(BASE_CARDS.map((c) => [c.id, c]));
-      const ordered = [];
-      data.cardOrder.forEach((id) => {
-        if (byId.has(id)) {
-          ordered.push(byId.get(id));
-          byId.delete(id);
-        }
-      });
-      byId.forEach((c) => ordered.push(c));
-      CARDS = ordered;
-      saveCardOrder();
+    if (Array.isArray(data.userDecks) && data.userDecks.length > 0) {
+      state.userDecks = normalizeUserDecks(data.userDecks);
+      saveUserDecks();
+      if (typeof data.activeDeckId === 'string' && getDeckById(data.activeDeckId)) {
+        state.activeDeckId = data.activeDeckId;
+      } else {
+        state.activeDeckId = state.userDecks[0].id;
+      }
+      saveActiveDeckId();
+      rebuildActiveCards();
+    } else if (Array.isArray(data.cardOrder)) {
+      const cleanIds = sanitizeDeckCardIds(data.cardOrder);
+      ALL_CARDS.forEach((c) => { if (!cleanIds.includes(c.id)) cleanIds.push(c.id); });
+      const origDeck = state.userDecks.find((d) => d.isOriginal || d.id === 'deck_original') || state.userDecks[0];
+      if (origDeck) {
+        origDeck.cardIds = cleanIds;
+        saveUserDecks();
+      }
+      rebuildActiveCards();
     }
 
     state.expandedBudgetId = null;
@@ -6294,6 +6808,8 @@
     renderGarden();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
+    if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
+    if (els.btnTrialAddToDeck) els.btnTrialAddToDeck.textContent = tr('+ add to deck');
     updateBottomStamp();
     renderLanguageSheet();
     const toastMsg = nextLang === 'bi'
@@ -6349,6 +6865,10 @@
           <span class="menu-item-desc">chọn tệp khôi phục 100%</span>
           <input id="backupImportInput" class="backup-file-input" type="file" accept=".json,application/json,text/plain" />
         </label>
+        <button type="button" id="btnReplayOnboarding" class="menu-item">
+          <span class="menu-item-name">${escapeHtml(tr('Xem lại hướng dẫn'))}</span>
+          <span class="menu-item-desc">${escapeHtml(tr('giới thiệu Deck & Card lần đầu'))}</span>
+        </button>
         <button type="button" id="btnForceUpdatePwa" class="menu-item">
           <span class="menu-item-name">cập nhật bản mới</span>
           <span class="menu-item-desc">${APP_VERSION} · làm mới ngay</span>
@@ -6357,6 +6877,10 @@
     `;
 
     document.getElementById('btnLangConfig').addEventListener('click', renderLanguageSheet);
+    document.getElementById('btnReplayOnboarding')?.addEventListener('click', () => {
+      closeSheet();
+      setTimeout(() => openOnboardingSequence(true), 240);
+    });
 
     document.getElementById('btnExportBackup').addEventListener('click', () => {
       exportAllDataToFile();
@@ -16402,6 +16926,1451 @@
     showModal('Tổng hợp định nghĩa', 'define', { showDefineTools: true, preserveScroll: wasSame });
   }
 
+  /* ==================== DECK & CARD ARCHITECTURE ENGINE (V87) ==================== */
+  function getDeckById(deckId) {
+    if (!deckId) return null;
+    return (state.userDecks || []).find((d) => d.id === deckId)
+      || RECOMMEND_DECKS.find((d) => d.id === deckId)
+      || null;
+  }
+
+  function getCurrentActiveDeck() {
+    return getDeckById(state.activeDeckId) || (state.userDecks || [])[0] || buildDefaultOriginalDeck();
+  }
+
+  function formatDeckCountLabel(count) {
+    const n = Number(count) || 0;
+    const lang = state?.lang || 'bi';
+    if (lang === 'vi') return `${n} thẻ`;
+    if (lang === 'zh') return `${n} 张卡片`;
+    return `${n} ${n === 1 ? 'card' : 'cards'}`;
+  }
+
+  function getDeckSubtitleText(deck) {
+    if (!deck) return '';
+    if (deck.subtitle && typeof deck.subtitle === 'object') {
+      const lang = state?.lang || 'bi';
+      return deck.subtitle[lang] || deck.subtitle.bi || deck.subtitle.en || '';
+    }
+    if (deck.isOriginal) {
+      const lang = state?.lang || 'bi';
+      if (lang === 'vi') return 'Bộ thẻ nguyên bản đầy đủ';
+      if (lang === 'zh') return '完整原版合集';
+      return 'Complete original collection';
+    }
+    return formatDeckCountLabel((deck.cardIds || []).length);
+  }
+
+  function rebuildActiveCards({ preferCardId = null } = {}) {
+    const prevCardId = preferCardId || CARDS[state.activeCard]?.id || null;
+    if (state.trialCardId && CARD_REGISTRY.has(state.trialCardId)) {
+      CARDS = [CARD_REGISTRY.get(state.trialCardId)];
+      state.activeCard = 0;
+    } else {
+      const deck = getCurrentActiveDeck();
+      const resolved = sanitizeDeckCardIds(deck.cardIds)
+        .map((id) => CARD_REGISTRY.get(id))
+        .filter(Boolean);
+      CARDS = resolved.length > 0 ? resolved : [...ALL_CARDS];
+      const nextIdx = prevCardId ? CARDS.findIndex((c) => c.id === prevCardId) : 0;
+      state.activeCard = nextIdx !== -1 ? nextIdx : 0;
+    }
+    if (els.btnTrialAddToDeck) {
+      els.btnTrialAddToDeck.classList.toggle('is-hidden', !state.trialCardId);
+      els.btnTrialAddToDeck.textContent = tr('+ add to deck');
+    }
+    const activeIdsSet = new Set(CARDS.map((c) => c.id));
+    ALL_CARDS.forEach((card) => {
+      const pane = document.getElementById(card.elId);
+      if (!pane) return;
+      pane.classList.toggle('is-off-deck', !activeIdsSet.has(card.id));
+    });
+    renderDots();
+    updateBottomStamp();
+  }
+
+  function activateDeckAndOpenStage(deckId, startCardId = null) {
+    const deck = getDeckById(deckId);
+    if (!deck) return;
+    state.trialCardId = null;
+    state.activeDeckId = deck.id;
+    saveActiveDeckId();
+    rebuildActiveCards({ preferCardId: startCardId || deck.cardIds[0] });
+    closeDeckSubViewAll(true);
+    closeSheet();
+    closeOverview(state.activeCard);
+  }
+
+  function openTrialStageForCard(cardId) {
+    const def = getCardDef(cardId);
+    if (!def) return;
+    state.trialCardId = cardId;
+    rebuildActiveCards({ preferCardId: cardId });
+    closeDeckSubViewAll(true);
+    closeSheet();
+    closeOverview(0);
+  }
+
+  function getVinylGrooveSvg(skin) {
+    return `
+      <svg class="vinyl-disc-motif" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="${skin.disc}" opacity="0.14"/>
+        <circle cx="60" cy="60" r="46" fill="none" stroke="${skin.ink}" stroke-width="0.9" opacity="0.16"/>
+        <circle cx="60" cy="60" r="36" fill="none" stroke="${skin.ink}" stroke-width="0.8" opacity="0.13"/>
+        <circle cx="60" cy="60" r="26" fill="none" stroke="${skin.ink}" stroke-width="0.8" opacity="0.13"/>
+        <circle cx="60" cy="60" r="16" fill="${skin.discInner}" opacity="0.88"/>
+        <circle cx="60" cy="60" r="4.2" fill="${skin.bg}"/>
+      </svg>
+    `;
+  }
+
+  function buildVinylCoverHtml(deck, { size = 'md', isActive = false, catalogTag = '' } = {}) {
+    const skin = getDeckSkin(deck?.skinId);
+    const ids = sanitizeDeckCardIds(deck?.cardIds || []);
+    const dotsHtml = ids.slice(0, 7).map((cid) => {
+      const c = getCardDef(cid);
+      if (!c) return '';
+      return `<span class="vinyl-card-dot" style="background:${c.themeColor};border-color:${skin.border};"></span>`;
+    }).join('') + (ids.length > 7 ? `<span class="vinyl-card-dot-more" style="color:${skin.muted};">+${ids.length - 7}</span>` : '');
+
+    const topTag = catalogTag || (deck?.isRecommend ? 'REC' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
+    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-border:${skin.border};`;
+
+    return `
+      <div class="vinyl-cover is-size-${size} is-layout-${skin.layout} ${isActive ? 'is-active-cover' : ''}" style="${styleVars}">
+        <div class="vinyl-spine" aria-hidden="true"></div>
+        ${skin.layout === 'stripe' ? `<div class="vinyl-stripe-band" aria-hidden="true"></div>` : ''}
+        ${skin.layout === 'framed' ? `<div class="vinyl-inner-frame" aria-hidden="true"></div>` : ''}
+        ${getVinylGrooveSvg(skin)}
+        <div class="vinyl-cover-top">
+          <span class="vinyl-cat-tag">${escapeHtml(topTag)}</span>
+          <span class="vinyl-count-pill">${ids.length}</span>
+        </div>
+        <div class="vinyl-cover-bottom">
+          <div class="vinyl-cover-title">${escapeHtml(deck?.name || 'Deck')}</div>
+          <div class="vinyl-dots-row">${dotsHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildCardTile4x5Html(card, { trackNum = null, dataAttr = 'data-preview-card' } = {}) {
+    if (!card) return '';
+    const engineObj = CARD_ENGINES[card.engine];
+    const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+    return `
+      <button type="button" class="card-tile-45" ${dataAttr}="${escapeHtml(card.id)}" style="background:${card.themeColor};color:${card.ink};">
+        <div class="card-tile-45-top">
+          ${trackNum !== null ? `<span class="card-tile-45-num">${pad2(trackNum)}</span>` : `<span class="card-tile-45-dot"></span>`}
+          <span class="card-tile-45-engine">${escapeHtml(engineLbl)}</span>
+        </div>
+        <div class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</div>
+        <div class="card-tile-45-tag">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</div>
+      </button>
+    `;
+  }
+
+  function getFilteredDecksForSearch(qNorm) {
+    const allDecks = [...(state.userDecks || []), ...RECOMMEND_DECKS];
+    if (!qNorm) return allDecks;
+    return allDecks.filter((deck) => {
+      const cardNames = (deck.cardIds || []).map((cid) => {
+        const c = getCardDef(cid);
+        const i18n = CARD_TITLES_I18N[cid] || {};
+        return [cid, c?.label, i18n.bi, i18n.vi, i18n.en, ...(c?.keywords || [])].filter(Boolean).join(' ');
+      }).join(' ');
+      const sub = deck.subtitle ? `${deck.subtitle.bi || ''} ${deck.subtitle.vi || ''} ${deck.subtitle.en || ''}` : '';
+      const pool = `${deck.name} ${sub} ${cardNames}`;
+      return normalizeSearchText(pool).includes(qNorm);
+    });
+  }
+
+  function renderDeckHub() {
+    if (!els.deckHubRoot) return;
+    const qRaw = (state.overviewSearchQuery || '').trim();
+    const qNorm = normalizeSearchText(qRaw);
+
+    if (qNorm) {
+      const matchedDecks = getFilteredDecksForSearch(qNorm);
+      const matchedCards = getFilteredOverviewCards();
+
+      if (matchedDecks.length === 0 && matchedCards.length === 0) {
+        els.deckHubRoot.innerHTML = `
+          <div class="hub-search-empty">${escapeHtml(tr('không tìm thấy Deck hoặc Card phù hợp'))}</div>
+        `;
+        return;
+      }
+
+      els.deckHubRoot.innerHTML = `
+        <div class="hub-search-results">
+          ${matchedDecks.length > 0 ? `
+            <section class="hub-sec">
+              <div class="hub-sec-head">
+                <span class="hub-sec-title">Decks</span>
+                <span class="hub-sec-meta">${matchedDecks.length}</span>
+              </div>
+              <div class="hub-hscroll">
+                ${matchedDecks.map((d) => `
+                  <button type="button" class="hub-deck-btn" data-open-deck="${escapeHtml(d.id)}">
+                    ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId })}
+                    <span class="hub-deck-caption">${escapeHtml(d.name)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+          ${matchedCards.length > 0 ? `
+            <section class="hub-sec">
+              <div class="hub-sec-head">
+                <span class="hub-sec-title">Cards</span>
+                <span class="hub-sec-meta">${matchedCards.length}</span>
+              </div>
+              <div class="cards-grid-45">
+                ${matchedCards.map(({ card }) => buildCardTile4x5Html(card)).join('')}
+              </div>
+            </section>
+          ` : ''}
+        </div>
+      `;
+
+      els.deckHubRoot.querySelectorAll('[data-open-deck]').forEach((btn) => {
+        btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+      });
+      els.deckHubRoot.querySelectorAll('[data-preview-card]').forEach((btn) => {
+        btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+      });
+      return;
+    }
+
+    const activeDeck = getCurrentActiveDeck();
+    const userDecks = state.userDecks || [];
+    const previewStripCards = ALL_CARDS.slice(0, 6);
+
+    els.deckHubRoot.innerHTML = `
+      <header class="hub-header">
+        <h1 class="hub-title">Lam's Widgets</h1>
+        <p class="hub-sub">${escapeHtml(state.lang === 'vi' ? 'bộ thẻ tối giản cá nhân' : 'deck & card · editorial suite')}</p>
+      </header>
+
+      <section class="hub-sec">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title">${escapeHtml(tr('Your Deck'))}</span>
+        </div>
+        <div class="hub-your-deck-row">
+          <div class="hub-using-col">
+            <div class="hub-sub-label">
+              <span class="hub-active-pulse" aria-hidden="true"></span>
+              <span>${escapeHtml(tr('Currently Using'))}</span>
+            </div>
+            <button type="button" id="btnHubOpenCurrentDeck" class="hub-using-btn" aria-label="${escapeHtml(activeDeck.name)}">
+              ${buildVinylCoverHtml(activeDeck, { size: 'lg', isActive: true, catalogTag: 'NOW' })}
+              <span class="hub-using-meta">${escapeHtml(formatDeckCountLabel(activeDeck.cardIds.length))} · ${escapeHtml(state.lang === 'vi' ? 'chạm để mở' : 'tap to open')}</span>
+            </button>
+          </div>
+
+          <div class="hub-collection-col">
+            <div class="hub-sub-label">${escapeHtml(tr("Deck's Collection"))}</div>
+            <div class="hub-hscroll is-collection">
+              ${userDecks.map((d, idx) => `
+                <button type="button" class="hub-deck-btn" data-open-deck="${escapeHtml(d.id)}">
+                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === activeDeck.id, catalogTag: `NO.${pad2(idx + 1)}` })}
+                  <span class="hub-deck-caption">${escapeHtml(d.name)}</span>
+                </button>
+              `).join('')}
+              <button type="button" id="btnHubCreateDeck" class="hub-deck-btn is-create">
+                <div class="vinyl-create-tile">
+                  ${ICON_PLUS}
+                  <span>${escapeHtml(tr('Tạo Deck mới'))}</span>
+                </div>
+                <span class="hub-deck-caption">&nbsp;</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="hub-sec">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title">${escapeHtml(tr('Recommend Deck'))}</span>
+          <span class="hub-sec-meta">${RECOMMEND_DECKS.length}</span>
+        </div>
+        <div class="hub-hscroll is-recommend">
+          ${RECOMMEND_DECKS.map((d) => `
+            <button type="button" class="hub-deck-btn is-rec" data-open-deck="${escapeHtml(d.id)}">
+              ${buildVinylCoverHtml(d, { size: 'md', isActive: d.id === activeDeck.id, catalogTag: 'REC' })}
+              <span class="hub-deck-caption">${escapeHtml(d.name)}</span>
+              <span class="hub-deck-subcap">${escapeHtml(getDeckSubtitleText(d))}</span>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="hub-sec">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title">${escapeHtml(tr('Explore'))}</span>
+          <span class="hub-sec-meta">${ALL_CARDS.length}</span>
+        </div>
+        <button type="button" id="btnHubExplore" class="hub-explore-banner">
+          <div class="hub-explore-left">
+            <div class="hub-explore-title">${escapeHtml(tr('Explore All Cards'))}</div>
+            <div class="hub-explore-desc">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
+          </div>
+          <div class="hub-explore-fan" aria-hidden="true">
+            ${previewStripCards.map((c, i) => `
+              <span class="hub-fan-card" style="background:${c.themeColor};color:${c.ink};--fan-i:${i};"></span>
+            `).join('')}
+            <span class="hub-explore-arrow">→</span>
+          </div>
+        </button>
+      </section>
+    `;
+
+    document.getElementById('btnHubOpenCurrentDeck')?.addEventListener('click', () => {
+      activateDeckAndOpenStage(activeDeck.id);
+    });
+    document.getElementById('btnHubCreateDeck')?.addEventListener('click', () => {
+      openDeckEditorView(null);
+    });
+    document.getElementById('btnHubExplore')?.addEventListener('click', () => {
+      openExploreCardsView();
+    });
+    els.deckHubRoot.querySelectorAll('[data-open-deck]').forEach((btn) => {
+      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+    });
+  }
+
+  /* --- Deck Sub-View Navigation Stack (Explore / Deck Detail / Deck Editor) --- */
+  function openDeckSubView(entry, { replace = false } = {}) {
+    if (!els.deckSubView || !els.deckSubBody) return;
+    if (replace && state.deckSubStack.length > 0) {
+      state.deckSubStack[state.deckSubStack.length - 1] = entry;
+    } else {
+      state.deckSubStack.push(entry);
+    }
+    renderTopDeckSubView();
+    openFixedLayer(els.deckSubView);
+    setIosStatusBarColor('#FFFFFF', false);
+  }
+
+  function popDeckSubView() {
+    if (state.deckSubStack.length > 1) {
+      state.deckSubStack.pop();
+      renderTopDeckSubView();
+      return;
+    }
+    closeDeckSubViewAll(false);
+  }
+
+  function closeDeckSubViewAll(instant = false) {
+    state.deckSubStack = [];
+    if (!els.deckSubView) return;
+    if (instant) {
+      const prevTimer = fixedLayerHideTimers.get(els.deckSubView);
+      if (prevTimer) {
+        clearTimeout(prevTimer);
+        fixedLayerHideTimers.delete(els.deckSubView);
+      }
+      els.deckSubView.classList.remove('is-open');
+      els.deckSubView.classList.add('is-gone');
+      els.deckSubView.setAttribute('aria-hidden', 'true');
+    } else {
+      closeFixedLayer(els.deckSubView, 260, () => {
+        if (state.isOverviewOpen) renderDeckHub();
+      });
+    }
+  }
+
+  function renderTopDeckSubView() {
+    const top = state.deckSubStack[state.deckSubStack.length - 1];
+    if (!top || !els.deckSubBody) return;
+    if (els.deckSubRightSlot) els.deckSubRightSlot.innerHTML = '';
+    els.deckSubBody.scrollTop = 0;
+
+    if (top.type === 'explore') {
+      renderExploreCardsSubBody();
+    } else if (top.type === 'deck-detail') {
+      renderDeckDetailSubBody(top.deckId, top.sharedDeck || null);
+    } else if (top.type === 'deck-editor') {
+      renderDeckEditorSubBody(top.deckId || null, top.seedCardId || null);
+    }
+  }
+
+  function openExploreCardsView() {
+    openDeckSubView({ type: 'explore' });
+  }
+
+  function openDeckDetailView(deckId, sharedDeck = null, { replace = false } = {}) {
+    openDeckSubView({ type: 'deck-detail', deckId, sharedDeck }, { replace });
+  }
+
+  function openDeckEditorView(deckId = null, seedCardId = null, { replace = false } = {}) {
+    openDeckSubView({ type: 'deck-editor', deckId, seedCardId }, { replace });
+  }
+
+  function renderExploreCardsSubBody() {
+    if (els.deckSubTitle) els.deckSubTitle.textContent = tr('Explore All Cards');
+    els.deckSubBody.innerHTML = `
+      <div class="explore-sub-lead">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
+      <div class="cards-grid-45">
+        ${ALL_CARDS.map((c) => buildCardTile4x5Html(c)).join('')}
+      </div>
+    `;
+    els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
+      btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+    });
+  }
+
+  function renderDeckDetailSubBody(deckId, sharedDeck = null) {
+    const isSharedImport = Boolean(sharedDeck);
+    const deck = isSharedImport ? sharedDeck : getDeckById(deckId);
+    if (!deck) {
+      popDeckSubView();
+      return;
+    }
+
+    const isActive = !isSharedImport && deck.id === state.activeDeckId;
+    const isRec = Boolean(deck.isRecommend);
+    const cardsInDeck = sanitizeDeckCardIds(deck.cardIds).map((cid) => getCardDef(cid)).filter(Boolean);
+
+    if (els.deckSubTitle) {
+      els.deckSubTitle.textContent = isSharedImport ? tr('Deck được chia sẻ') : deck.name;
+    }
+
+    els.deckSubBody.innerHTML = `
+      <div class="deck-detail-wrap">
+        ${isSharedImport ? `
+          <div class="deck-import-banner">
+            <strong>${escapeHtml(tr('Deck được chia sẻ'))}</strong>
+            <span>${escapeHtml(tr('Link chỉ chứa cấu trúc thẻ & bìa — không chứa dữ liệu cá nhân'))}</span>
+          </div>
+        ` : ''}
+
+        <div class="deck-detail-hero">
+          <div class="deck-detail-cover-box">
+            ${buildVinylCoverHtml(deck, { size: 'hero', isActive, catalogTag: isSharedImport ? 'SHARE' : (isRec ? 'REC' : (deck.isOriginal ? 'ORIG' : 'DECK')) })}
+          </div>
+          <div class="deck-detail-name">${escapeHtml(deck.name)}</div>
+          <div class="deck-detail-meta">
+            ${escapeHtml(formatDeckCountLabel(cardsInDeck.length))}
+            ${isActive ? ` · <span class="deck-detail-active-txt">${escapeHtml(tr('Currently Using'))}</span>` : ''}
+          </div>
+        </div>
+
+        ${isSharedImport ? `
+          <div class="deck-detail-cta-group">
+            <button type="button" id="btnImportSaveAndUse" class="deck-primary-btn">${escapeHtml(tr('Lưu & Dùng ngay'))}</button>
+            <button type="button" id="btnImportSaveOnly" class="deck-sec-btn">${escapeHtml(tr('Lưu Deck về máy'))}</button>
+          </div>
+        ` : `
+          <div class="deck-detail-cta-group">
+            <button type="button" id="btnDeckUseNow" class="deck-primary-btn">
+              ${escapeHtml(isActive ? tr('Đang dùng · Mở ngay') : tr('Use this Deck'))}
+            </button>
+            <div class="deck-detail-sec-row">
+              <button type="button" id="btnDeckEdit" class="deck-sec-btn">
+                ${ICON_PENCIL}
+                <span>${escapeHtml(isRec ? tr('Lưu & Tùy chỉnh') : tr('Edit Deck'))}</span>
+              </button>
+              <button type="button" id="btnDeckShare" class="deck-sec-btn">
+                ${ICON_SHARE_MINI}
+                <span>${escapeHtml(tr('Share My Deck'))}</span>
+              </button>
+            </div>
+          </div>
+        `}
+
+        <div class="deck-detail-section">
+          <div class="hub-sec-head">
+            <span class="hub-sec-title">Tracklist · Cards</span>
+            <span class="hub-sec-meta">${cardsInDeck.length}</span>
+          </div>
+          <div class="cards-grid-45">
+            ${cardsInDeck.map((c, i) => buildCardTile4x5Html(c, { trackNum: i + 1 })).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (isSharedImport) {
+      const saveImported = (activateNow) => {
+        const created = {
+          id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: deck.name,
+          skinId: deck.skinId,
+          cardIds: [...deck.cardIds],
+          isOriginal: false,
+          createdAt: new Date().toISOString()
+        };
+        state.userDecks.push(created);
+        saveUserDecks();
+        renderDeckHub();
+        if (activateNow) {
+          showToast('Đã chuyển sang Deck mới');
+          activateDeckAndOpenStage(created.id);
+        } else {
+          showToast('Đã lưu vào Bộ sưu tập Deck');
+          openDeckDetailView(created.id, null, { replace: true });
+        }
+      };
+      document.getElementById('btnImportSaveAndUse')?.addEventListener('click', () => saveImported(true));
+      document.getElementById('btnImportSaveOnly')?.addEventListener('click', () => saveImported(false));
+    } else {
+      document.getElementById('btnDeckUseNow')?.addEventListener('click', () => {
+        if (!isActive) showToast('Đã chuyển sang Deck mới');
+        activateDeckAndOpenStage(deck.id);
+      });
+      document.getElementById('btnDeckEdit')?.addEventListener('click', () => {
+        if (isRec) {
+          // Clone Recommend Deck into User's Deck Collection so they can freely customize it
+          const cloned = {
+            id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: deck.name,
+            skinId: deck.skinId,
+            cardIds: [...deck.cardIds],
+            isOriginal: false,
+            createdAt: new Date().toISOString()
+          };
+          state.userDecks.push(cloned);
+          saveUserDecks();
+          renderDeckHub();
+          showToast('Đã lưu vào Bộ sưu tập Deck');
+          openDeckEditorView(cloned.id, null, { replace: true });
+        } else {
+          openDeckEditorView(deck.id);
+        }
+      });
+      document.getElementById('btnDeckShare')?.addEventListener('click', () => {
+        openDeckSharePopup(deck);
+      });
+    }
+
+    els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
+      btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+    });
+  }
+
+  /* --- Deck Editor (Create / Edit Name, Skin Preset, Add/Remove/Drag Reorder Cards) --- */
+  function renderDeckEditorSubBody(deckId = null, seedCardId = null) {
+    const existing = deckId ? (state.userDecks || []).find((d) => d.id === deckId) : null;
+    const isEditing = Boolean(existing);
+    if (els.deckSubTitle) {
+      els.deckSubTitle.textContent = isEditing ? tr('Edit Deck') : tr('Tạo Deck mới');
+    }
+
+    let draftName = existing ? existing.name : '';
+    let draftSkinId = existing ? existing.skinId : DECK_SKINS[(state.userDecks.length) % DECK_SKINS.length].id;
+    let draftCardIds = existing
+      ? [...sanitizeDeckCardIds(existing.cardIds)]
+      : (seedCardId && CARD_REGISTRY.has(seedCardId) ? [seedCardId] : ['todo', 'budget', 'soul']);
+
+    function bindEditorCardDrag(listEl) {
+      if (!listEl) return;
+      let holdTimer = 0;
+      let pending = null;
+      let active = null;
+
+      const clearPending = () => { clearTimeout(holdTimer); holdTimer = 0; pending = null; };
+      const updateDrag = (clientY) => {
+        if (!active) return;
+        const dy = clientY - active.startY;
+        active.ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
+        const ghostMid = active.origRect.top + dy + active.origRect.height / 2;
+        const rows = Array.from(listEl.querySelectorAll('.deck-edit-card-row'));
+        const curIdx = rows.indexOf(active.rowEl);
+        if (curIdx === -1) return;
+        let targetIdx = curIdx;
+        for (let i = 0; i < rows.length; i++) {
+          if (i === curIdx) continue;
+          const r = rows[i].getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          if (i < curIdx && ghostMid < mid) { targetIdx = i; break; }
+          if (i > curIdx && ghostMid > mid) targetIdx = i;
+        }
+        if (targetIdx !== curIdx) {
+          const ref = targetIdx > curIdx ? rows[targetIdx].nextSibling : rows[targetIdx];
+          listEl.insertBefore(active.rowEl, ref);
+          if (navigator.vibrate) navigator.vibrate(6);
+        }
+      };
+
+      const startDrag = (p) => {
+        const origRect = p.rowEl.getBoundingClientRect();
+        const ghost = p.rowEl.cloneNode(true);
+        ghost.classList.add('deck-edit-drag-ghost');
+        ghost.style.position = 'fixed';
+        ghost.style.left = `${origRect.left}px`;
+        ghost.style.top = `${origRect.top}px`;
+        ghost.style.width = `${origRect.width}px`;
+        ghost.style.height = `${origRect.height}px`;
+        ghost.style.margin = '0';
+        ghost.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
+        document.body.appendChild(ghost);
+        p.rowEl.classList.add('is-drag-placeholder');
+        if (navigator.vibrate) navigator.vibrate(12);
+        active = { rowEl: p.rowEl, ghost, origRect, startY: p.startY, pointerType: p.pointerType };
+      };
+
+      const finishDrag = () => {
+        clearPending();
+        if (!active) return;
+        const { rowEl, ghost } = active;
+        active = null;
+        const nextIds = Array.from(listEl.querySelectorAll('.deck-edit-card-row'))
+          .map((r) => r.dataset.edCardId)
+          .filter((id) => CARD_REGISTRY.has(id));
+        ghost.remove();
+        rowEl.classList.remove('is-drag-placeholder');
+        if (nextIds.length > 0) {
+          draftCardIds = nextIds;
+          drawEditor();
+        }
+      };
+
+      const onTouchMove = (e) => {
+        if (pending && pending.pointerType === 'touch') {
+          if (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - pending.startX, e.touches[0].clientY - pending.startY) > 10) clearPending();
+          return;
+        }
+        if (!active || active.pointerType !== 'touch') return;
+        e.preventDefault();
+        updateDrag(e.touches[0].clientY);
+      };
+      const onTouchEnd = () => { clearPending(); if (active && active.pointerType === 'touch') finishDrag(); };
+      const onMouseMove = (e) => {
+        if (pending && pending.pointerType === 'mouse') {
+          if (Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) > 8) clearPending();
+          return;
+        }
+        if (!active || active.pointerType !== 'mouse') return;
+        e.preventDefault();
+        updateDrag(e.clientY);
+      };
+      const onMouseUp = () => { clearPending(); if (active && active.pointerType === 'mouse') finishDrag(); };
+
+      listEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target.closest('button')) return;
+        const rowEl = e.target.closest('.deck-edit-card-row');
+        if (!rowEl || draftCardIds.length < 2) return;
+        const t = e.touches[0];
+        clearPending();
+        pending = { rowEl, startX: t.clientX, startY: t.clientY, pointerType: 'touch' };
+        holdTimer = setTimeout(() => { if (pending) { const p = pending; clearPending(); startDrag(p); } }, 240);
+      }, { passive: true });
+      listEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        const rowEl = e.target.closest('.deck-edit-card-row');
+        if (!rowEl || draftCardIds.length < 2) return;
+        clearPending();
+        pending = { rowEl, startX: e.clientX, startY: e.clientY, pointerType: 'mouse' };
+        holdTimer = setTimeout(() => { if (pending) { const p = pending; clearPending(); startDrag(p); } }, 200);
+      });
+
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+
+      // Clean up global listeners once listEl is detached
+      const cleanObs = new MutationObserver(() => {
+        if (!document.body.contains(listEl)) {
+          window.removeEventListener('touchmove', onTouchMove);
+          window.removeEventListener('touchend', onTouchEnd);
+          window.removeEventListener('touchcancel', onTouchEnd);
+          window.removeEventListener('mousemove', onMouseMove);
+          window.removeEventListener('mouseup', onMouseUp);
+          cleanObs.disconnect();
+        }
+      });
+      cleanObs.observe(els.deckSubBody, { childList: true });
+    }
+
+    function drawEditor() {
+      const previewDeck = {
+        id: existing?.id || 'draft',
+        name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck'),
+        skinId: draftSkinId,
+        cardIds: draftCardIds,
+        isOriginal: Boolean(existing?.isOriginal)
+      };
+      const remainingCards = ALL_CARDS.filter((c) => !draftCardIds.includes(c.id));
+
+      els.deckSubBody.innerHTML = `
+        <div class="deck-editor-wrap">
+          <div class="deck-editor-preview" id="deckEditorLivePreview">
+            ${buildVinylCoverHtml(previewDeck, { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' })}
+          </div>
+
+          <div class="deck-editor-block">
+            <label class="deck-editor-lbl" for="deckEditNameInput">${escapeHtml(tr('Tên Deck'))}</label>
+            <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
+          </div>
+
+          <div class="deck-editor-block">
+            <div class="deck-editor-lbl">${escapeHtml(tr('Chọn bìa Vinyl (Skin Preset)'))}</div>
+            <div class="deck-skin-strip">
+              ${DECK_SKINS.map((sk) => `
+                <button type="button" class="deck-skin-opt ${sk.id === draftSkinId ? 'is-selected' : ''}" data-pick-skin="${sk.id}">
+                  <span class="deck-skin-swatch" style="background:${sk.bg};border-color:${sk.border};">
+                    <span class="deck-skin-dot" style="background:${sk.accent};"></span>
+                  </span>
+                  <span class="deck-skin-name">${escapeHtml(sk.name[state.lang || 'bi'] || sk.name.bi)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="deck-editor-block">
+            <div class="deck-editor-lbl">${escapeHtml(tr('Thẻ trong Deck (giữ kéo để xếp thứ tự)'))} (${draftCardIds.length})</div>
+            <div id="deckEditCardList" class="deck-edit-card-list">
+              ${draftCardIds.map((cid, idx) => {
+                const c = getCardDef(cid);
+                if (!c) return '';
+                return `
+                  <div class="deck-edit-card-row" data-ed-card-id="${cid}">
+                    <span class="deck-edit-grip" aria-hidden="true">≡</span>
+                    <span class="deck-edit-color-dot" style="background:${c.themeColor};border-color:rgba(0,0,0,0.14);"></span>
+                    <span class="deck-edit-card-name">${escapeHtml(getCardLabel(cid))}</span>
+                    <div class="deck-edit-row-btns">
+                      <button type="button" class="deck-edit-mini-btn" data-ed-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Lên">↑</button>
+                      <button type="button" class="deck-edit-mini-btn" data-ed-dn="${idx}" ${idx === draftCardIds.length - 1 ? 'disabled' : ''} aria-label="Xuống">↓</button>
+                      <button type="button" class="deck-edit-mini-btn is-rm" data-ed-rm="${cid}" aria-label="Bỏ khỏi Deck">×</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${remainingCards.length > 0 ? `
+            <div class="deck-editor-block">
+              <div class="deck-editor-lbl">${escapeHtml(tr('Thêm thẻ khác vào Deck'))}</div>
+              <div class="deck-add-chips-grid">
+                ${remainingCards.map((c) => `
+                  <button type="button" class="deck-add-card-chip" data-ed-add="${c.id}" style="background:${c.themeColor};color:${c.ink};">
+                    <span>+</span>
+                    <span>${escapeHtml(getCardLabel(c.id))}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="deck-editor-footer">
+            <button type="button" id="btnDeckSaveFinal" class="deck-primary-btn">${escapeHtml(tr('Lưu Deck'))}</button>
+            ${isEditing && !existing.isOriginal ? `
+              <button type="button" id="btnDeckDeleteFinal" class="deck-danger-btn">${escapeHtml(tr('Xóa Deck này'))}</button>
+              <div class="deck-safe-note">${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const nameInp = document.getElementById('deckEditNameInput');
+      nameInp?.addEventListener('input', () => {
+        draftName = nameInp.value;
+        const previewHost = document.getElementById('deckEditorLivePreview');
+        if (previewHost) {
+          const liveDeck = { ...previewDeck, name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck') };
+          previewHost.innerHTML = buildVinylCoverHtml(liveDeck, { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
+        }
+      });
+
+      els.deckSubBody.querySelectorAll('[data-pick-skin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draftSkinId = btn.dataset.pickSkin;
+          drawEditor();
+        });
+      });
+
+      els.deckSubBody.querySelectorAll('[data-ed-up]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.edUp, 10);
+          if (i > 0) {
+            [draftCardIds[i - 1], draftCardIds[i]] = [draftCardIds[i], draftCardIds[i - 1]];
+            drawEditor();
+          }
+        });
+      });
+      els.deckSubBody.querySelectorAll('[data-ed-dn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.edDn, 10);
+          if (i >= 0 && i < draftCardIds.length - 1) {
+            [draftCardIds[i + 1], draftCardIds[i]] = [draftCardIds[i], draftCardIds[i + 1]];
+            drawEditor();
+          }
+        });
+      });
+      els.deckSubBody.querySelectorAll('[data-ed-rm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (draftCardIds.length <= 1) {
+            showToast('Cần ít nhất 1 thẻ trong Deck');
+            return;
+          }
+          draftCardIds = draftCardIds.filter((id) => id !== btn.dataset.edRm);
+          drawEditor();
+        });
+      });
+      els.deckSubBody.querySelectorAll('[data-ed-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.edAdd;
+          if (CARD_REGISTRY.has(cid) && !draftCardIds.includes(cid)) {
+            draftCardIds.push(cid);
+            drawEditor();
+          }
+        });
+      });
+
+      bindEditorCardDrag(document.getElementById('deckEditCardList'));
+
+      document.getElementById('btnDeckSaveFinal')?.addEventListener('click', () => {
+        const finalName = draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck');
+        if (draftCardIds.length === 0) {
+          showToast('Cần ít nhất 1 thẻ trong Deck');
+          return;
+        }
+        if (existing) {
+          existing.name = finalName;
+          existing.skinId = draftSkinId;
+          existing.cardIds = [...draftCardIds];
+          saveUserDecks();
+          if (state.activeDeckId === existing.id) {
+            rebuildActiveCards();
+          }
+          renderDeckHub();
+          showToast('Đã lưu Deck');
+          openDeckDetailView(existing.id, null, { replace: true });
+        } else {
+          const created = {
+            id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: finalName,
+            skinId: draftSkinId,
+            cardIds: [...draftCardIds],
+            isOriginal: false,
+            createdAt: new Date().toISOString()
+          };
+          state.userDecks.push(created);
+          saveUserDecks();
+          renderDeckHub();
+          showToast('Đã lưu Deck');
+          openDeckDetailView(created.id, null, { replace: true });
+        }
+      });
+
+      document.getElementById('btnDeckDeleteFinal')?.addEventListener('click', () => {
+        if (!existing || existing.isOriginal) return;
+        state.userDecks = state.userDecks.filter((d) => d.id !== existing.id);
+        if (state.activeDeckId === existing.id) {
+          state.activeDeckId = state.userDecks[0]?.id || 'deck_original';
+          saveActiveDeckId();
+          rebuildActiveCards();
+        }
+        saveUserDecks();
+        renderDeckHub();
+        showToast('Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)');
+        closeDeckSubViewAll(false);
+      });
+    }
+
+    drawEditor();
+  }
+
+  /* --- Card Preview & Add-to-Deck Bottom Sheets --- */
+  function renderCardPreviewSheet(cardId) {
+    const card = getCardDef(cardId);
+    if (!card) return;
+    const engineObj = CARD_ENGINES[card.engine];
+    const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+    const lang = state?.lang || 'bi';
+    const feats = (card.features && (card.features[lang] || card.features.bi || card.features.en)) || [];
+    const containingDecks = (state.userDecks || []).filter((d) => (d.cardIds || []).includes(card.id));
+
+    els.sheetBody.innerHTML = `
+      <div class="card-preview-sheet">
+        <div class="card-preview-top">
+          <div class="card-preview-swatch-45" style="background:${card.themeColor};color:${card.ink};">
+            <span class="card-preview-swatch-eng">${escapeHtml(engineLbl)}</span>
+            <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
+          </div>
+          <div class="card-preview-head-info">
+            <div class="card-preview-badge">${escapeHtml(engineLbl)}</div>
+            <h3 class="card-preview-title">${escapeHtml(getCardLabel(card.id))}</h3>
+            <p class="card-preview-tagline">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</p>
+            ${containingDecks.length > 0 ? `
+              <div class="card-preview-in-decks">
+                ${containingDecks.map((d) => `<span class="card-preview-deck-pill">${escapeHtml(d.name)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <p class="card-preview-purpose">${escapeHtml(getCardLocalizedField(card, 'purpose'))}</p>
+
+        <div class="card-preview-feats">
+          <div class="card-preview-feats-lbl">${escapeHtml(tr('Tính năng chính'))}</div>
+          <ul class="card-preview-feats-list">
+            ${feats.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="card-preview-actions">
+          <button type="button" id="btnPreviewUseCard" class="deck-primary-btn">${escapeHtml(tr('Use This Card'))}</button>
+          <button type="button" id="btnPreviewAddToDeck" class="deck-sec-btn">${escapeHtml(tr('Add to Deck'))}</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnPreviewUseCard')?.addEventListener('click', () => {
+      openTrialStageForCard(card.id);
+    });
+    document.getElementById('btnPreviewAddToDeck')?.addEventListener('click', () => {
+      renderAddCardToDeckSheet(card.id);
+    });
+  }
+
+  function renderAddCardToDeckSheet(cardId) {
+    const card = getCardDef(cardId);
+    if (!card) return;
+    const decks = state.userDecks || [];
+
+    els.sheetBody.innerHTML = `
+      <div class="add-to-deck-sheet">
+        <div class="cat-mgr-head" style="color:var(--ink);">
+          <h3 class="cat-mgr-title">${escapeHtml(tr('Chọn Deck muốn thêm'))}</h3>
+          <div class="cat-mgr-sub">${escapeHtml(getCardLabel(card.id))} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
+        </div>
+        <div class="menu-list">
+          ${decks.map((d) => {
+            const skin = getDeckSkin(d.skinId);
+            const hasCard = (d.cardIds || []).includes(card.id);
+            return `
+              <button type="button" class="menu-item add-deck-row ${hasCard ? 'is-included' : ''}" data-toggle-deck-card="${escapeHtml(d.id)}">
+                <span class="add-deck-row-left">
+                  <span class="add-deck-mini-sq" style="background:${skin.bg};border-color:${skin.border};">
+                    <span style="background:${skin.accent};"></span>
+                  </span>
+                  <span class="menu-item-name">${escapeHtml(d.name)}</span>
+                </span>
+                <span class="menu-item-desc">${hasCard ? '✓' : formatDeckCountLabel(d.cardIds.length)}</span>
+              </button>
+            `;
+          }).join('')}
+          <button type="button" id="btnAddCardNewDeck" class="menu-item add-deck-new-btn">
+            <span class="menu-item-name">+ ${escapeHtml(tr('Tạo Deck mới'))}</span>
+            <span class="menu-item-desc">${escapeHtml(getCardLabel(card.id))}</span>
+          </button>
+        </div>
+        <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:12px;">
+          <button type="button" id="btnAddDeckDone" class="btn-icon-cancel" aria-label="Đóng">${ICON_CLOSE}</button>
+        </div>
+      </div>
+    `;
+
+    els.sheetBody.querySelectorAll('[data-toggle-deck-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = state.userDecks.find((x) => x.id === btn.dataset.toggleDeckCard);
+        if (!d) return;
+        const has = d.cardIds.includes(card.id);
+        if (has) {
+          if (d.cardIds.length <= 1) {
+            showToast('Cần ít nhất 1 thẻ trong Deck');
+            return;
+          }
+          d.cardIds = d.cardIds.filter((x) => x !== card.id);
+        } else {
+          d.cardIds.push(card.id);
+        }
+        saveUserDecks();
+        if (state.activeDeckId === d.id && !state.trialCardId) {
+          rebuildActiveCards();
+        }
+        renderDeckHub();
+        if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
+        renderAddCardToDeckSheet(card.id);
+      });
+    });
+
+    document.getElementById('btnAddCardNewDeck')?.addEventListener('click', () => {
+      closeSheet();
+      if (!state.isOverviewOpen) openOverview();
+      setTimeout(() => openDeckEditorView(null, card.id), 160);
+    });
+    document.getElementById('btnAddDeckDone')?.addEventListener('click', closeSheet);
+  }
+
+  /* --- Share My Deck (1:1 Editorial Vinyl PNG + Privacy-Safe Deck Link Import) --- */
+  function encodeSharedDeckParam(deck) {
+    try {
+      const payload = {
+        n: String(deck?.name || 'Shared Deck').trim().slice(0, 40),
+        s: getDeckSkin(deck?.skinId).id,
+        c: sanitizeDeckCardIds(deck?.cardIds || [])
+      };
+      const utf8 = unescape(encodeURIComponent(JSON.stringify(payload)));
+      return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function decodeSharedDeckParam(rawToken) {
+    if (!rawToken || typeof rawToken !== 'string') return null;
+    try {
+      let b64 = rawToken.trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(jsonStr);
+      const cardIds = sanitizeDeckCardIds(parsed?.c);
+      if (cardIds.length === 0) return null;
+      return {
+        id: `shared_${Date.now()}`,
+        name: String(parsed?.n || 'Shared Deck').trim().slice(0, 40) || 'Shared Deck',
+        skinId: DECK_SKINS.some((sk) => sk.id === parsed?.s) ? parsed.s : 'ivory-edition',
+        cardIds,
+        isShared: true
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildShareDeckUrl(deck) {
+    const token = encodeSharedDeckParam(deck);
+    if (!token) return window.location.href;
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}#deck=${token}`;
+  }
+
+  function extractIncomingSharedDeck() {
+    try {
+      const hash = String(window.location.hash || '');
+      const mHash = hash.match(/deck=([A-Za-z0-9_-]+)/);
+      if (mHash && mHash[1]) return decodeSharedDeckParam(mHash[1]);
+      const qVal = new URLSearchParams(window.location.search).get('deck');
+      if (qVal) return decodeSharedDeckParam(qVal);
+    } catch {}
+    return null;
+  }
+
+  function checkIncomingSharedDeckLink() {
+    const shared = extractIncomingSharedDeck();
+    if (!shared) return false;
+    try {
+      history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    } catch {}
+    if (!state.isOverviewOpen) {
+      state.isOverviewOpen = true;
+      renderDeckHub();
+      els.overviewScreen.style.backgroundColor = '#FFFFFF';
+      openFixedLayer(els.overviewScreen);
+    }
+    openDeckDetailView(shared.id, shared);
+    return true;
+  }
+
+  async function generateDeckShareCard(deck) {
+    const skin = getDeckSkin(deck?.skinId);
+    const W = 1080;
+    const H = 1080; // Strict 1:1 Vinyl Album Cover ratio
+    const pad = 48;
+    const cardW = W - pad * 2;
+    const cardH = H - pad * 2;
+    const mono = 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Outer gallery matte backdrop
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1:1 Vinyl Album Sleeve Surface
+    drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
+    ctx.fillStyle = skin.bg;
+    ctx.fill();
+
+    drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
+    ctx.strokeStyle = skin.border;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Subtle left vinyl sleeve spine crease
+    ctx.fillStyle = skin.ink;
+    ctx.globalAlpha = 0.06;
+    ctx.fillRect(pad + 34, pad + 2, 2.5, cardH - 4);
+    ctx.globalAlpha = 1;
+
+    // Subtle right-top vinyl record groove artwork
+    ctx.save();
+    drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
+    ctx.clip();
+    const vx = pad + cardW - 140;
+    const vy = pad + 170;
+    ctx.fillStyle = skin.disc;
+    ctx.globalAlpha = 0.10;
+    ctx.beginPath();
+    ctx.arc(vx, vy, 230, 0, Math.PI * 2);
+    ctx.fill();
+    [195, 160, 125, 92].forEach((r) => {
+      ctx.strokeStyle = skin.ink;
+      ctx.globalAlpha = 0.12;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(vx, vy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.fillStyle = skin.discInner;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.arc(vx, vy, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = skin.bg;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(vx, vy, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const leftX = pad + 88;
+    const rightX = pad + cardW - 76;
+    const contentW = rightX - leftX;
+
+    // Top Catalog Tag
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.font = `700 22px ${mono}`;
+    ctx.fillStyle = skin.muted;
+    ctx.fillText("LAM'S WIDGETS · VINYL DECK", leftX, pad + 64);
+
+    // Accent bar + Deck Name
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(leftX, pad + 114, 72, 6);
+
+    const deckTitle = String(deck?.name || 'My Deck').trim();
+    const titlePx = deckTitle.length > 22 ? 52 : 64;
+    ctx.font = `700 ${titlePx}px ${mono}`;
+    ctx.fillStyle = skin.ink;
+    const titleLines = wrapCanvasText(ctx, deckTitle, contentW - 140).slice(0, 2);
+    let y = pad + 140;
+    titleLines.forEach((line) => {
+      ctx.fillText(line, leftX, y);
+      y += Math.round(titlePx * 1.18);
+    });
+
+    const cards = sanitizeDeckCardIds(deck?.cardIds || []).map((id) => getCardDef(id)).filter(Boolean);
+    y += 8;
+    ctx.font = `700 22px ${mono}`;
+    ctx.fillStyle = skin.accent;
+    ctx.fillText(`SIDE A · ${cards.length} ${cards.length === 1 ? 'CARD' : 'CARDS'}`, leftX, y);
+    y += 52;
+
+    // Hairline divider before Tracklist
+    ctx.fillStyle = skin.border;
+    ctx.fillRect(leftX, y, contentW, 2);
+    y += 38;
+
+    // Editorial Tracklist (1 column for <=6 cards, 2 balanced columns for >6 cards)
+    const twoCols = cards.length > 6;
+    const colGap = 42;
+    const colW = twoCols ? Math.floor((contentW - colGap) / 2) : contentW;
+    const rowsPerCol = twoCols ? Math.ceil(cards.length / 2) : cards.length;
+    const availH = (pad + cardH - 96) - y;
+    const rowH = Math.min(twoCols ? 74 : 84, Math.max(52, Math.floor(availH / Math.max(rowsPerCol, 1))));
+    const itemPx = twoCols ? 24 : 28;
+
+    cards.forEach((card, idx) => {
+      const col = twoCols ? (idx < rowsPerCol ? 0 : 1) : 0;
+      const row = twoCols ? (idx < rowsPerCol ? idx : idx - rowsPerCol) : idx;
+      const rx = leftX + col * (colW + colGap);
+      const ry = y + row * rowH;
+
+      // Track number
+      ctx.font = `700 20px ${mono}`;
+      ctx.fillStyle = skin.muted;
+      ctx.fillText(pad2(idx + 1), rx, ry + 5);
+
+      // Card signature pastel dot
+      ctx.fillStyle = card.themeColor;
+      ctx.beginPath();
+      ctx.arc(rx + 56, ry + 15, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = skin.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Card name
+      ctx.font = `700 ${itemPx}px ${mono}`;
+      ctx.fillStyle = skin.ink;
+      const label = getCardLabel(card.id) || card.label;
+      let clipped = label;
+      const maxLabelW = colW - 88;
+      while (clipped.length > 3 && ctx.measureText(clipped).width > maxLabelW) {
+        clipped = `${clipped.slice(0, -2)}…`;
+      }
+      ctx.fillText(clipped, rx + 82, ry + 2);
+    });
+
+    // Footer Signature
+    const footerY = pad + cardH - 64;
+    ctx.font = `700 20px ${mono}`;
+    ctx.fillStyle = skin.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('1:1 DECK EDITION', leftX, footerY);
+    ctx.textAlign = 'right';
+    ctx.fillText("Lam's Widgets", rightX, footerY);
+    ctx.textAlign = 'left';
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return { dataUrl, blob };
+  }
+
+  async function openDeckSharePopup(deck) {
+    if (!deck || !els.shareOverlay || !els.shareCard) return;
+    const skin = getDeckSkin(deck.skinId);
+    showToast('Đang tạo thẻ ảnh...');
+
+    try {
+      const { dataUrl, blob } = await generateDeckShareCard(deck);
+      const filename = buildPhotoFileName(deck.name || 'my-deck', 'png');
+      const shareUrl = buildShareDeckUrl(deck);
+
+      els.shareCard.style.background = '#FFFFFF';
+      els.shareCard.style.color = '#141416';
+      els.shareCard.innerHTML = `
+        <div class="share-preview-frame">
+          <img class="share-preview-img" src="${dataUrl}" alt="${escapeHtml(deck.name)}" />
+        </div>
+        <div class="share-deck-link-note">${escapeHtml(tr('Link chỉ chứa cấu trúc thẻ & bìa — không chứa dữ liệu cá nhân'))}</div>
+        <div class="share-deck-btns">
+          <button type="button" id="shareDeckImgBtn" class="share-btn" style="background:${skin.accent};color:#FFFFFF;">
+            ${ICON_PLANE}
+            <span>${escapeHtml(tr('Chia sẻ ảnh bìa 1:1'))}</span>
+          </button>
+          <button type="button" id="shareDeckLinkBtn" class="share-btn" style="background:#F3F3F5;color:#141416;">
+            ${ICON_COPY_MINI}
+            <span>${escapeHtml(tr('Sao chép link cài Deck'))}</span>
+          </button>
+          <button type="button" id="shareCloseBtn" class="share-btn is-subtle-close">đóng</button>
+        </div>
+      `;
+
+      document.getElementById('shareCloseBtn')?.addEventListener('click', closeSharePopup);
+      document.getElementById('shareDeckImgBtn')?.addEventListener('click', async () => {
+        if (blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file] });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Đã lưu ảnh thẻ');
+      });
+
+      document.getElementById('shareDeckLinkBtn')?.addEventListener('click', async () => {
+        let ok = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try { await navigator.clipboard.writeText(shareUrl); ok = true; } catch {}
+        }
+        if (!ok) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          } catch {}
+        }
+        if (navigator.vibrate) navigator.vibrate(10);
+        showDefineCopiedPopup();
+      });
+
+      openFixedLayer(els.shareOverlay);
+    } catch {
+      showToast('Không tạo được ảnh chia sẻ');
+    }
+  }
+
+  /* --- 4-Step Editorial Onboarding Sequence --- */
+  function openOnboardingSequence(isReplay = false) {
+    if (!els.onboardingOverlay || !els.onboardingInner) return;
+    state.isOnboardingOpen = true;
+    state.onboardingStep = 0;
+    state.onboardingPickedDeckId = isReplay ? state.activeDeckId : 'rec_qol';
+
+    function closeOnboarding(targetDeckId = null) {
+      markOnboardingSeen();
+      state.isOnboardingOpen = false;
+      closeFixedLayer(els.onboardingOverlay, 280);
+      if (targetDeckId) {
+        activateDeckAndOpenStage(targetDeckId);
+      } else {
+        if (!state.isOverviewOpen) {
+          state.isOverviewOpen = true;
+          renderDeckHub();
+          els.overviewScreen.style.backgroundColor = '#FFFFFF';
+          openFixedLayer(els.overviewScreen);
+        } else {
+          renderDeckHub();
+        }
+        setIosStatusBarColor('#FFFFFF', false);
+      }
+    }
+
+    function renderStep() {
+      const step = state.onboardingStep;
+      const isVi = state.lang === 'vi';
+      const origDeck = (state.userDecks || []).find((d) => d.isOriginal) || state.userDecks[0] || buildDefaultOriginalDeck();
+      const quickDecks = [...RECOMMEND_DECKS, origDeck];
+
+      const stepsMeta = [
+        {
+          kicker: '01 / 04',
+          title: isVi ? 'Mỗi nhu cầu,\nmột mảnh ghép riêng' : 'One calm space.\nEvery need, its own piece.',
+          body: isVi
+            ? 'Không nhồi nhét hàng trăm nút bấm trên một màn hình. Mỗi công cụ nhỏ trong Lam\'s Widgets là một thẻ tĩnh lặng, gọn gàng và đúng trọng tâm.'
+            : 'No bloated dashboards. Every daily habit or archive lives on its own quiet, tactile editorial card.'
+        },
+        {
+          kicker: '02 / 04',
+          title: isVi ? 'Deck 1:1 & Card 4:5' : 'Vinyl Deck 1:1\n& Cards 4:5',
+          body: isVi
+            ? 'Hãy nghĩ Deck như bìa đĩa than vuông 1:1, còn Card 4:5 là từng bản nhạc bên trong. Toàn bộ dữ liệu nằm ở Card — đổi Deck không bao giờ mất dữ liệu.'
+            : 'Think of a Deck as a 1:1 vinyl album holding 4:5 Cards. All your data lives inside each Card — switching Decks never loses or splits your data.'
+        },
+        {
+          kicker: '03 / 04',
+          title: isVi ? 'Tìm & lắp ráp\nDeck của riêng bạn' : 'Explore, search\n& build your Deck',
+          body: isVi
+            ? 'Dùng Search hoặc Explore để tìm đúng thẻ theo nhu cầu (ăn uống, ghi chú, chi tiêu...), dùng thử ngay và bấm Add to Deck để lắp thành bộ thẻ của riêng bạn.'
+            : 'Use Search or Explore to discover cards by need, try any card instantly, and add it to your personal Decks.'
+        },
+        {
+          kicker: '04 / 04',
+          title: isVi ? 'Chọn 1 Deck\nđể bắt đầu ngay' : 'Pick a Deck\nto begin',
+          body: isVi
+            ? 'Chọn nhanh một bộ gợi ý hoặc giữ Deck nguyên bản đủ 12 thẻ — bạn có thể đổi bất cứ lúc nào.'
+            : 'Choose a curated Recommend Deck or start with the full 12-card Original Deck — you can switch anytime.'
+        }
+      ];
+
+      const cur = stepsMeta[step] || stepsMeta[0];
+      let visualHtml = '';
+
+      if (step === 0) {
+        visualHtml = `
+          <div class="onb-art-stage is-step-1">
+            <div class="onb-float-card" style="background:#FBF6E2;color:#292316;--rot:-8deg;--tx:-46px;--ty:14px;">To-do</div>
+            <div class="onb-float-card" style="background:#F2F6EA;color:#22301C;--rot:7deg;--tx:48px;--ty:18px;">Water My Soul</div>
+            <div class="onb-float-card is-center" style="background:#F0EAD6;color:#231F1A;--rot:0deg;--tx:0px;--ty:-4px;">know your definition</div>
+          </div>
+        `;
+      } else if (step === 1) {
+        const sampleDeck = RECOMMEND_DECKS[0];
+        visualHtml = `
+          <div class="onb-art-stage is-step-2">
+            <div class="onb-pair-deck">
+              ${buildVinylCoverHtml(sampleDeck, { size: 'md', catalogTag: '1:1' })}
+              <span class="onb-pair-cap">Deck (1:1)</span>
+            </div>
+            <div class="onb-pair-arrow">→</div>
+            <div class="onb-pair-cards">
+              <div class="onb-mini-45" style="background:#FBF6E2;color:#292316;">To-do</div>
+              <div class="onb-mini-45" style="background:#FDF0EC;color:#2B1814;">Eat</div>
+              <span class="onb-pair-cap">Cards (4:5)</span>
+            </div>
+          </div>
+        `;
+      } else if (step === 2) {
+        visualHtml = `
+          <div class="onb-art-stage is-step-3">
+            <div class="onb-search-mock">
+              <span class="onb-search-pill">⌕ ${escapeHtml(isVi ? 'tìm: chi tiêu, phim, nhắc nhở...' : 'search: budget, movies, soul...')}</span>
+              <div class="onb-flow-chips">
+                <span style="background:#F3EFFC;color:#221836;">Watch</span>
+                <span class="onb-flow-plus">+</span>
+                <span class="onb-flow-deck-tag">Add to Deck ✓</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        visualHtml = `
+          <div class="onb-pick-grid">
+            ${quickDecks.map((d) => {
+              const sel = d.id === state.onboardingPickedDeckId;
+              return `
+                <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
+                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : 'REC' })}
+                  <span class="onb-pick-name">${escapeHtml(d.name)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      els.onboardingInner.innerHTML = `
+        <div class="onb-top-bar">
+          <span class="onb-kicker">${cur.kicker}</span>
+          <button type="button" id="btnOnbSkip" class="onb-skip-btn">${escapeHtml(tr('Bỏ qua'))}</button>
+        </div>
+
+        <div class="onb-stage-slide is-entering">
+          ${visualHtml}
+          <h2 class="onb-title">${escapeHtml(cur.title).replace(/\n/g, '<br/>')}</h2>
+          <p class="onb-body">${escapeHtml(cur.body)}</p>
+        </div>
+
+        <div class="onb-footer">
+          <div class="onb-dots">
+            ${[0, 1, 2, 3].map((i) => `<span class="onb-dot ${i === step ? 'is-active' : ''}"></span>`).join('')}
+          </div>
+          ${step < 3 ? `
+            <button type="button" id="btnOnbNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Tiếp theo'))}</button>
+          ` : `
+            <button type="button" id="btnOnbStart" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Use this Deck'))}</button>
+          `}
+        </div>
+      `;
+
+      document.getElementById('btnOnbSkip')?.addEventListener('click', () => closeOnboarding(null));
+      document.getElementById('btnOnbNext')?.addEventListener('click', () => {
+        state.onboardingStep = Math.min(3, state.onboardingStep + 1);
+        renderStep();
+      });
+      document.getElementById('btnOnbStart')?.addEventListener('click', () => {
+        closeOnboarding(state.onboardingPickedDeckId || origDeck.id);
+      });
+      els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.onboardingPickedDeckId = btn.dataset.onbPick;
+          renderStep();
+        });
+      });
+    }
+
+    renderStep();
+    openFixedLayer(els.onboardingOverlay);
+    setIosStatusBarColor('#FFFFFF', false);
+  }
+
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence(startInOverview = false) {
     // Always keep cold-boot loading screen pure white (#FFFFFF) with Lam's Widgets
@@ -16415,16 +18384,22 @@
       });
     });
 
-    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing Overview (or deep-linked card)
+    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing Deck Hub / Onboarding
     setTimeout(() => {
       isSplashActive = false;
+      const incomingShared = extractIncomingSharedDeck();
+      const shouldShowOnboarding = startInOverview && !incomingShared && !hasSeenOnboarding();
+
       if (startInOverview && els.overviewScreen) {
         clearOverviewStatusTimers();
         state.isOverviewOpen = true;
         resetOverviewSearch();
-        renderOverviewGrid();
+        renderDeckHub();
         els.overviewScreen.style.backgroundColor = '#FFFFFF';
         openFixedLayer(els.overviewScreen);
+        if (shouldShowOnboarding) {
+          openOnboardingSequence(false);
+        }
         setIosStatusBarColor('#FFFFFF', false);
       } else {
         const activeObj = CARDS[state.activeCard];
@@ -16442,7 +18417,9 @@
       setTimeout(() => {
         els.splash?.classList.add('is-gone');
         els.splash?.classList.remove('is-leaving', 'is-title-leaving');
-        if (startInOverview && state.isOverviewOpen) {
+        if (incomingShared) {
+          checkIncomingSharedDeckLink();
+        } else if (startInOverview && (state.isOverviewOpen || state.isOnboardingOpen)) {
           setIosStatusBarColor('#FFFFFF', false);
         } else {
           resyncActiveCardStatusBar(true);
@@ -16477,9 +18454,26 @@
       if (soulIdx !== -1) {
         if (state.isOverviewOpen) closeOverview(soulIdx);
         else if (soulIdx !== state.activeCard) switchCard(soulIdx, soulIdx > state.activeCard ? 1 : -1, true);
+      } else {
+        openTrialStageForCard('soul');
       }
     });
   }
+  if (els.btnBackToHub) {
+    els.btnBackToHub.addEventListener('click', () => openOverview());
+  }
+  if (els.btnTrialAddToDeck) {
+    els.btnTrialAddToDeck.addEventListener('click', () => {
+      const cid = state.trialCardId || CARDS[state.activeCard]?.id;
+      if (cid) openSheet('add-card-to-deck', cid);
+    });
+  }
+  if (els.btnDeckSubBack) {
+    els.btnDeckSubBack.addEventListener('click', () => popDeckSubView());
+  }
+  window.addEventListener('hashchange', () => {
+    checkIncomingSharedDeckLink();
+  });
   if (els.btnSoulRemindClose) {
     els.btnSoulRemindClose.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -16496,7 +18490,14 @@
   if (els.overviewScreen) {
     els.overviewScreen.addEventListener('click', (e) => {
       if (!state.isOverviewSearchOpen) return;
-      if (e.target.closest('#overviewSearchBar') || e.target.closest('.overview-footer-btns') || e.target.closest('.overview-tile')) {
+      if (
+        e.target.closest('#overviewSearchBar') ||
+        e.target.closest('.overview-footer-btns') ||
+        e.target.closest('.hub-deck-btn') ||
+        e.target.closest('.card-tile-45') ||
+        e.target.closest('#btnHubOpenCurrentDeck') ||
+        e.target.closest('#btnHubExplore')
+      ) {
         return;
       }
       if (!state.overviewSearchQuery) {
@@ -16523,8 +18524,8 @@
         if (!state.isOverviewOpen || !state.isOverviewSearchOpen) return;
         if (e.key === 'Enter') {
           e.preventDefault();
-          const matched = getFilteredOverviewCards();
-          if (matched.length > 0) closeOverview(matched[0].idx);
+          const matchedCards = getFilteredOverviewCards();
+          if (matchedCards.length > 0) openSheet('card-preview', matchedCards[0].card.id);
         } else if (e.key === 'Backspace' && !els.iosFocusProxy.value && els.overviewSearchInput.value) {
           e.preventDefault();
           els.overviewSearchInput.value = els.overviewSearchInput.value.slice(0, -1);
@@ -16575,8 +18576,8 @@
     els.overviewSearchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        const matched = getFilteredOverviewCards();
-        if (matched.length > 0) closeOverview(matched[0].idx);
+        const matchedCards = getFilteredOverviewCards();
+        if (matchedCards.length > 0) openSheet('card-preview', matchedCards[0].card.id);
       }
     });
   }
@@ -18483,6 +20484,10 @@
     });
   }
 
+  state.userDecks = loadUserDecks();
+  state.activeDeckId = loadActiveDeckId(state.userDecks);
+  rebuildActiveCards();
+
   initLanguageObserver();
   applyStaticDomLanguage();
   initGlobalMediaPickers();
@@ -18500,10 +20505,15 @@
   let hasExplicitStartCard = false;
   try {
     const startCardParam = new URLSearchParams(window.location.search).get('card');
-    if (startCardParam) {
+    if (startCardParam && CARD_REGISTRY.has(startCardParam)) {
       const foundIdx = CARDS.findIndex((c) => c.id === startCardParam);
       if (foundIdx !== -1) {
         initialCardIdx = foundIdx;
+        hasExplicitStartCard = true;
+      } else {
+        state.trialCardId = startCardParam;
+        rebuildActiveCards({ preferCardId: startCardParam });
+        initialCardIdx = 0;
         hasExplicitStartCard = true;
       }
     }

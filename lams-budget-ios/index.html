@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=86" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=86" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=86" />
+  <link rel="manifest" href="./manifest.json?v=87" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=87" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=87" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=86" />
+  <link rel="stylesheet" href="./styles.css?v=87" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -55,6 +55,17 @@
 
   <!-- Main Multi-Card App Shell -->
   <main id="app" class="app">
+    <div class="stage-top-nav">
+      <button id="btnBackToHub" type="button" class="stage-hub-btn" aria-label="Deck Hub" title="Deck Hub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
+        </svg>
+      </button>
+      <button id="btnTrialAddToDeck" type="button" class="stage-trial-pill is-hidden" aria-label="Thêm vào Deck">+ add to deck</button>
+    </div>
     <div id="cardDeck" class="card-deck">
 
       <!-- ==================== CARD 1: BUDGET ==================== -->
@@ -428,10 +439,11 @@
     </div>
   </div>
 
-  <!-- Pinch-In Widgets Overview Screen (3 cards per row) -->
+  <!-- Deck Hub Screen (Main Hub replacing legacy Overview) -->
   <section id="overviewScreen" class="overview-screen is-gone" aria-hidden="true">
-    <div class="overview-inner">
-      <div id="overviewGrid" class="overview-grid"></div>
+    <div id="overviewInner" class="overview-inner deck-hub-inner">
+      <div id="deckHubRoot" class="deck-hub-root"></div>
+      <div id="overviewGrid" class="overview-grid is-hidden" aria-hidden="true"></div>
     </div>
     <div id="overviewFooter" class="overview-footer">
       <div id="overviewSearchBar" class="overview-search-bar" aria-hidden="true">
@@ -440,19 +452,19 @@
             <circle cx="11" cy="11" r="6.8" />
             <path d="M20 20l-4.2-4.2" />
           </svg>
-          <input id="overviewSearchInput" class="col-search-input" type="search" placeholder="tìm kiếm thẻ..." autocomplete="off" />
+          <input id="overviewSearchInput" class="col-search-input" type="search" placeholder="tìm Deck hoặc Card theo tên, nhu cầu..." autocomplete="off" />
           <button type="button" id="overviewSearchClear" class="col-search-clear is-hidden" aria-label="Xóa từ khóa">×</button>
         </div>
       </div>
-      <div id="appVersionTag" class="overview-version">V71</div>
+      <div id="appVersionTag" class="overview-version">V87</div>
       <div class="overview-footer-btns">
-        <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm thẻ">
+        <button id="btnOverviewSearch" type="button" class="overview-settings-btn" aria-label="Tìm kiếm Deck & Card">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="6.8" />
             <path d="M20 20l-4.2-4.2" />
           </svg>
         </button>
-        <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Sao lưu & khôi phục dữ liệu">
+        <button id="btnOverviewSettings" type="button" class="overview-settings-btn" aria-label="Cài đặt & sao lưu dữ liệu" title="Cài đặt & sao lưu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3.2" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
@@ -460,6 +472,27 @@
         </button>
       </div>
     </div>
+  </section>
+
+  <!-- Deck Hub Sub-View (Deck Detail / Deck Editor / Explore All Cards) -->
+  <section id="deckSubView" class="deck-sub-view is-gone" aria-hidden="true">
+    <div class="deck-sub-inner">
+      <header class="deck-sub-header">
+        <button id="btnDeckSubBack" type="button" class="deck-sub-icon-btn" aria-label="Quay lại">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <h2 id="deckSubTitle" class="deck-sub-title">Deck</h2>
+        <div id="deckSubRightSlot" class="deck-sub-right-slot"></div>
+      </header>
+      <div id="deckSubBody" class="deck-sub-body"></div>
+    </div>
+  </section>
+
+  <!-- First-Launch Editorial Onboarding Sequence -->
+  <section id="onboardingOverlay" class="onboarding-overlay is-gone" aria-hidden="true">
+    <div id="onboardingInner" class="onboarding-inner"></div>
   </section>
 
   <!-- Hand-drawn Pencil Spotlight Guide Overlay -->
@@ -565,6 +598,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=86"></script>
+  <script src="./app.js?v=87"></script>
 </body>
 </html>
