@@ -7256,21 +7256,16 @@ textarea.field-note.is-autogrow {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding: 0 24px;
-  margin: 2px 0 3px;
-}
-.define-add-wrap.is-empty {
   justify-content: center;
-  margin: 14px 0 6px;
+  padding: 8px 0 6px;
 }
 .tactile-circle-btn.is-define-circle {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
 }
 .tactile-circle-btn.is-define-circle svg {
-  width: 21px;
-  height: 21px;
+  width: 23px;
+  height: 23px;
 }
 
 .define-empty {
@@ -7508,7 +7503,7 @@ textarea.field-note.is-autogrow {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 5px 22px 44px;
+  padding: 5px 22px 18px;
   display: flex;
   flex-direction: column;
   gap: 9px;
