@@ -7594,6 +7594,9 @@ textarea.field-note.is-autogrow {
   align-items: center;
   gap: 6px;
 }
+.define-card-act-right {
+  margin-left: auto;
+}
 
 .define-act-pill {
   border: 1px solid var(--def-border, rgba(35, 31, 26, 0.14));
@@ -7606,9 +7609,13 @@ textarea.field-note.is-autogrow {
   padding: 5px 9px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   cursor: pointer;
   transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.define-act-pill.is-icon-only {
+  padding: 5px 8px;
 }
 .define-act-pill:active {
   transform: scale(0.94);

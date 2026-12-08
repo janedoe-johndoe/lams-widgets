@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V71';
+  const APP_VERSION = 'V72';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15197,22 +15197,17 @@
         ${sourceLine ? `<div class="define-card-source">${escapeHtml(sourceLine)}</div>` : ''}
         ${isExp ? `
           <div class="define-card-actions">
-            <div class="define-card-act-left">
-              ${!isHl ? `
+            ${!isHl ? `
+              <div class="define-card-act-left">
                 <button type="button" class="define-act-pill" data-define-pin="${escapeHtml(item.id)}">
                   <span>✦</span>
                   <span>${escapeHtml(tr('đưa lên highlight'))}</span>
                 </button>
-              ` : ''}
-              <button type="button" class="define-act-pill" data-define-color="${escapeHtml(item.id)}">
-                ${ICON_SHUFFLE_MINI}
-                <span>${escapeHtml(tr('đổi màu'))}</span>
-              </button>
-            </div>
+              </div>
+            ` : ''}
             <div class="define-card-act-right">
-              <button type="button" class="define-act-pill" data-define-edit="${escapeHtml(item.id)}">
+              <button type="button" class="define-act-pill is-icon-only" data-define-edit="${escapeHtml(item.id)}" aria-label="${escapeHtml(tr('sửa'))}">
                 ${ICON_PENCIL}
-                <span>${escapeHtml(tr('sửa'))}</span>
               </button>
               <button type="button" class="define-act-pill is-danger" data-define-del="${escapeHtml(item.id)}">
                 ${ICON_TRASH}
@@ -15232,7 +15227,6 @@
       card.addEventListener('click', (e) => {
         if (
           e.target.closest('[data-define-pin]') ||
-          e.target.closest('[data-define-color]') ||
           e.target.closest('[data-define-edit]') ||
           e.target.closest('[data-define-del]')
         ) {
@@ -15260,18 +15254,6 @@
         renderDefines();
         if (isModal) renderDefinitionsModalResults();
         showToast('Đã đưa lên highlight');
-      });
-    });
-
-    rootEl.querySelectorAll('[data-define-color]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const item = state.defineItems.find((x) => x.id === btn.dataset.defineColor);
-        if (!item) return;
-        item.colorKey = pickRandomDefineColorKey([item.colorKey]);
-        saveDefineItems();
-        renderDefines();
-        if (isModal) renderDefinitionsModalResults();
       });
     });
 
@@ -15336,16 +15318,13 @@
         <div id="defineHlCard" class="define-hl-card ${shouldAnimateHl ? 'is-shuffling' : ''} ${isHlExpanded ? 'is-expanded' : ''}" style="${hlVars}">
           <div class="define-hl-top">
             <div class="define-hl-title">${escapeHtml(hlItem.title)}</div>
-            <div class="define-hl-actions">
-              ${all.length > 1 ? `
+            ${all.length > 1 ? `
+              <div class="define-hl-actions">
                 <button type="button" id="btnShuffleDefineHl" class="define-hl-icon-btn" aria-label="Randomize định nghĩa ngay" title="Randomize định nghĩa ngay">
                   ${ICON_SHUFFLE_MINI}
                 </button>
-              ` : ''}
-              <button type="button" id="btnEditDefineHl" class="define-hl-icon-btn" aria-label="Chỉnh sửa định nghĩa">
-                ${ICON_PENCIL}
-              </button>
-            </div>
+              </div>
+            ` : ''}
           </div>
           ${hlItem.note ? `
             <div class="define-hl-divider"></div>
@@ -15408,11 +15387,6 @@
         renderDefines();
         showToast('Đã đổi định nghĩa highlight');
       }
-    });
-
-    document.getElementById('btnEditDefineHl')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openSheet('define-form', hlItem);
     });
 
     document.getElementById('btnDefineSortToggle')?.addEventListener('click', () => {
