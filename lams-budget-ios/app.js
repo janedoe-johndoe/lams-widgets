@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V73';
+  const APP_VERSION = 'V74';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15286,8 +15286,8 @@
     const all = state.defineItems || [];
     ensureDefinitionHighlight(false);
 
-    const addBtnHtml = `
-      <div class="define-add-wrap">
+    const addBtnHtml = (isEmpty = false) => `
+      <div class="define-add-wrap ${isEmpty ? 'is-empty' : ''}">
         <button id="btnAddDefine" type="button" class="tactile-circle-btn is-define-circle" aria-label="Thêm định nghĩa">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
             <path d="M12 5v14M5 12h14" />
@@ -15298,7 +15298,7 @@
 
     if (all.length === 0) {
       els.defineStage.innerHTML = `
-        ${addBtnHtml}
+        ${addBtnHtml(true)}
         <div class="define-empty">
           <div class="define-empty-title">${escapeHtml(tr('chưa có định nghĩa nào'))}</div>
           <div class="define-empty-sub">${escapeHtml(tr('bấm dấu + để viết và lưu lại định nghĩa đầu tiên của bạn'))}</div>
@@ -15349,9 +15349,9 @@
         </div>
       </section>
 
-      ${addBtnHtml}
-
       <div class="define-section-sep" aria-hidden="true"></div>
+
+      ${addBtnHtml(false)}
 
       <div class="define-toolbar">
         <span class="define-count-lbl">${escapeHtml(tr(`${all.length} định nghĩa`))}</span>
