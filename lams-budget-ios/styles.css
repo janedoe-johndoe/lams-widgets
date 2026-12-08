@@ -12748,6 +12748,98 @@ textarea.field-note.is-autogrow {
   pointer-events: none;
 }
 
+/* ==================== V113: HUB RECOMMEND DECK — GIANT 2/3-CROP 3D VINYL CRATE WITH TOP TITLE ==================== */
+.hub-rec-crate-box {
+  position: relative;
+  width: 100%;
+  height: 252px;
+  padding: 0 !important;
+  border-radius: 22px;
+  border: 1px solid rgba(20, 20, 22, 0.08);
+  background: #FAF9F6;
+  overflow: hidden;
+  display: block;
+}
+.vinyl-crate-stage.is-hub-wide {
+  width: 100%;
+  height: 100%;
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot {
+  left: 14px;
+  top: 52px;
+  width: calc(100% - 28px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin-left: 0;
+  margin-top: 0;
+  transform-origin: 50% 42%;
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-exit {
+  transform: perspective(1100px) translate3d(0, 210px, 0) rotateX(-14deg) scale(1.03);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-1 {
+  transform: perspective(1100px) translate3d(0, -16px, 0) rotateX(1.2deg) scale(0.955);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-2 {
+  transform: perspective(1100px) translate3d(0, -30px, 0) rotateX(2.4deg) scale(0.91);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-3 {
+  transform: perspective(1100px) translate3d(0, -42px, 0) rotateX(3.6deg) scale(0.865);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-4 {
+  transform: perspective(1100px) translate3d(0, -52px, 0) rotateX(4.8deg) scale(0.82);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-slot.is-pos-back {
+  transform: perspective(1100px) translate3d(0, -60px, 0) rotateX(6deg) scale(0.775);
+}
+.vinyl-crate-stage.is-hub-wide .vinyl-crate-fade.is-top {
+  height: 44px;
+  background: linear-gradient(
+    to bottom,
+    #FAF9F6 0%,
+    rgba(250, 249, 246, 0.82) 38%,
+    rgba(250, 249, 246, 0) 100%
+  );
+}
+
+/* Move Deck Title + Dots to the TOP of the giant cover inside Hub Recommend area */
+.hub-rec-crate-box .vinyl-cover {
+  border-radius: 20px;
+  justify-content: flex-start;
+  padding: 16px 18px;
+}
+.hub-rec-crate-box .vinyl-cover.is-layout-obi {
+  padding-left: calc(24% + 14px);
+}
+.hub-rec-crate-box .vinyl-cover-top {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  left: auto;
+  width: auto;
+  justify-content: flex-end;
+  z-index: 3;
+}
+.hub-rec-crate-box .vinyl-cover-bottom {
+  position: relative;
+  z-index: 3;
+  align-items: flex-start;
+  text-align: left;
+  padding-right: 46px;
+  gap: 8px;
+}
+.hub-rec-crate-box .vinyl-cover.is-layout-kraft .vinyl-cover-bottom {
+  align-items: flex-start;
+  text-align: left;
+}
+.hub-rec-crate-box .vinyl-cover.is-layout-kraft .vinyl-dots-row {
+  justify-content: flex-start;
+}
+.hub-rec-crate-box .vinyl-cover-title {
+  font-size: 19px;
+  line-height: 1.22;
+}
+
 .rec-showcase-actions.is-col-dual {
   display: flex;
   align-items: center;
