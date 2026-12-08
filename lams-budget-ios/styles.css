@@ -7252,17 +7252,24 @@ textarea.field-note.is-autogrow {
   flex-direction: column;
 }
 
+.card-bottom-add-wrap,
 .define-add-wrap {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin: 0 !important;
   padding: 8px 0 6px;
 }
+.card-bottom-add-wrap.is-hidden {
+  display: none !important;
+}
+.card-bottom-add-wrap .tactile-circle-btn,
 .tactile-circle-btn.is-define-circle {
   width: 50px;
   height: 50px;
 }
+.card-bottom-add-wrap .tactile-circle-btn svg,
 .tactile-circle-btn.is-define-circle svg {
   width: 23px;
   height: 23px;
