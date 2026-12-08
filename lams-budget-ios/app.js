@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V114';
+  const APP_VERSION = 'V115';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18137,7 +18137,7 @@
             </svg>
           </button>
         </div>
-        <div id="hubRecShelfBox" class="hub-area-box hub-rec-crate-box" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+        <div id="hubRecShelfBox" class="hub-rec-crate-box" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
           <div id="hubRecCrateStage" class="vinyl-crate-stage is-hub-wide"></div>
         </div>
       </section>

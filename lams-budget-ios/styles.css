@@ -12763,10 +12763,14 @@ textarea.field-note.is-autogrow {
   transition: none !important;
 }
 .hub-rec-crate-box:active,
-.hub-rec-crate-box:hover {
+.hub-rec-crate-box:hover,
+.hub-rec-crate-box:focus,
+.hub-rec-crate-box:focus-within {
   transform: none !important;
   background: #FAF9F6 !important;
+  border-color: rgba(20, 20, 22, 0.08) !important;
   box-shadow: none !important;
+  outline: none !important;
 }
 .vinyl-crate-stage.is-hub-wide {
   width: 100%;
