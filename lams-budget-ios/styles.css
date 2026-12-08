@@ -12486,6 +12486,93 @@ textarea.field-note.is-autogrow {
   height: 44px;
 }
 
+/* ==================== V105: DECK HUB CIRCLE ARROW, UNIFIED HEADING & WALNUT/OAK VINYL RACK ==================== */
+
+.hub-sub-label.is-hub-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.68);
+  letter-spacing: 0.01em;
+}
+
+.hub-sec-circle-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  background: #FFFFFF;
+  color: #141416;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.hub-sec-circle-btn:active {
+  transform: scale(0.90);
+  background: #F2F2F4;
+  border-color: rgba(20, 20, 22, 0.24);
+}
+.hub-sec-circle-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Architectural Oak / Listening-Bar Vinyl Display Rack on Deck Hub */
+.hub-vinyl-shelf-box.is-oak-rack {
+  background: linear-gradient(180deg, #FBF9F4 0%, #F4EFE5 78%, #ECE5D8 100%);
+  border: 1px solid rgba(92, 68, 38, 0.14);
+  box-shadow:
+    inset 0 6px 14px rgba(40, 28, 14, 0.035),
+    0 6px 18px rgba(0, 0, 0, 0.035);
+  padding-bottom: 4px;
+}
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-track {
+  padding-top: 14px;
+  padding-bottom: 22px;
+  z-index: 2;
+}
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-sleeve-wrap {
+  filter: drop-shadow(0 8px 10px rgba(48, 32, 14, 0.18));
+}
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-ledge {
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  height: 14px;
+  border-radius: 4px 4px 6px 6px;
+  z-index: 1;
+  background: linear-gradient(180deg, #D5B88E 0%, #B99262 42%, #987145 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 232, 0.65),
+    inset 0 -2px 3px rgba(62, 40, 18, 0.28),
+    0 8px 16px rgba(45, 30, 12, 0.22);
+}
+/* Raised front wooden stopper lip overlapping bottom 4px of vinyl sleeves so sleeves visibly sit INSIDE the rack groove */
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-front-lip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 18px;
+  height: 7px;
+  border-radius: 3px 3px 2px 2px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, #DFC49C 0%, #C29B6B 58%, #A37B4E 100%);
+  border-top: 1px solid rgba(255, 248, 236, 0.68);
+  box-shadow:
+    0 -2px 5px rgba(45, 30, 12, 0.16),
+    0 2px 4px rgba(45, 30, 12, 0.20);
+}
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-fade.is-left {
+  background: linear-gradient(90deg, #F6F2E9 14%, rgba(246, 242, 233, 0.78) 54%, transparent 100%);
+}
+.hub-vinyl-shelf-box.is-oak-rack .vinyl-shelf-fade.is-right {
+  background: linear-gradient(270deg, #F6F2E9 14%, rgba(246, 242, 233, 0.78) 54%, transparent 100%);
+}
+
 .rec-showcase-actions.is-col-dual {
   display: flex;
   align-items: center;

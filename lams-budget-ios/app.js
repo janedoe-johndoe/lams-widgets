@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V104';
+  const APP_VERSION = 'V105';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1261,8 +1261,10 @@
 
     // Deck & Card Architecture (V87)
     'Your Deck': ['Deck của bạn', 'Your Deck', '我的卡组'],
+    'Deck In-Use': ['Deck đang dùng', 'Deck In-Use', '当前使用'],
     'Currently Using': ['Đang sử dụng', 'Currently Using', '正在使用'],
-    "Deck's Collection": ['Bộ sưu tập Deck', "Deck's Collection", '我的卡组库'],
+    'Your Collection': ['Your Collection', 'Your Collection', '我的收藏'],
+    "Deck's Collection": ['Your Collection', 'Your Collection', '我的收藏'],
     'Recommend Deck': ['Deck gợi ý', 'Recommend Deck', '推荐卡组'],
     'Explore': ['Khám phá', 'Explore', '探索全部卡片'],
     'Explore All Cards': ['Khám phá tất cả thẻ', 'Explore All Cards', '探索全部卡片'],
@@ -18100,14 +18102,11 @@
       </header>
 
       <section class="hub-sec">
-        <div class="hub-sec-head">
-          <span class="hub-sec-title">${escapeHtml(tr('Your Deck'))}</span>
-        </div>
         <div class="hub-your-deck-grid">
           <div class="hub-using-wrap">
-            <div class="hub-sub-label">
+            <div class="hub-sub-label is-hub-heading">
               <span class="hub-active-pulse" aria-hidden="true"></span>
-              <span>${escapeHtml(tr('Currently Using'))}</span>
+              <span>${escapeHtml(tr('Deck In-Use'))}</span>
             </div>
             <button type="button" id="btnHubOpenCurrentDeck" class="hub-using-btn" aria-label="${escapeHtml(activeDeck.name)}">
               ${buildVinylCoverHtml(activeDeck, { size: 'lg', isActive: true, catalogTag: 'NOW' })}
@@ -18116,9 +18115,9 @@
 
           <div class="hub-colbox-wrap">
             <div class="hub-sub-label is-spacer" aria-hidden="true">&nbsp;</div>
-            <button type="button" id="btnHubOpenCollection" class="hub-area-box is-collection-box" aria-label="${escapeHtml(tr("Deck's Collection"))}">
+            <button type="button" id="btnHubOpenCollection" class="hub-area-box is-collection-box" aria-label="${escapeHtml(tr('Your Collection'))}">
               <div class="hub-area-box-top">
-                <span class="hub-area-box-title">${escapeHtml(tr("Deck's Collection"))}</span>
+                <span class="hub-area-box-title">${escapeHtml(tr('Your Collection'))}</span>
                 <span class="hub-area-arrow">→</span>
               </div>
               <div class="hub-col-cover-preview is-cnt-${colPreviewDecks.length}" aria-hidden="true">
@@ -18141,12 +18140,13 @@
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Recommend Deck'))}</span>
-          <button type="button" id="btnHubOpenRecommend" class="hub-sec-link-btn" aria-label="${escapeHtml(tr('Recommend Deck'))}">
-            <span>${RECOMMEND_DECKS.length}</span>
-            <span>→</span>
+          <button type="button" id="btnHubOpenRecommend" class="hub-sec-circle-btn" aria-label="${escapeHtml(tr('Recommend Deck'))}" title="${escapeHtml(tr('Recommend Deck'))}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
+            </svg>
           </button>
         </div>
-        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-oak-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
           <div id="hubRecShelfTrack" class="vinyl-shelf-track">
             ${RECOMMEND_DECKS.map((d, i) => `
               <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
@@ -18157,6 +18157,7 @@
             `).join('')}
           </div>
           <div class="vinyl-shelf-ledge" aria-hidden="true"></div>
+          <div class="vinyl-shelf-front-lip" aria-hidden="true"></div>
           <div class="vinyl-shelf-fade is-left" aria-hidden="true"></div>
           <div class="vinyl-shelf-fade is-right" aria-hidden="true"></div>
         </div>
@@ -18507,42 +18508,33 @@
         let sc = 1;
         let rx = 0;
         let op = 1;
-        let blurPx = 0;
-        let bright = 1;
 
         if (d >= 0) {
-          // Stacked vinyls behind: front (d=0) is 100% razor-sharp; deeper layers rise, scale down & soften at top
+          // Pure GPU compositor-only transform & opacity (120fps silky smooth like Onboarding 01/04!)
           ty = -(d * stepY - d * d * 0.72);
           sc = Math.max(0.72, 1 - d * 0.052);
-          rx = Math.min(9, d * 1.45);
-          bright = d < 0.08 ? 1 : Math.max(0.84, 1 - d * 0.032);
+          rx = Math.min(8, d * 1.35);
           if (d > 1.25) {
-            blurPx = Math.min(5.2, (d - 1.25) * 1.3);
             const fadeT = Math.min(1, (d - 1.25) / 3.35);
             op = Math.max(0, 1 - Math.pow(fadeT, 1.45));
           } else {
             op = 1;
           }
         } else {
-          // Front vinyl flipping forward & downward out of crate: vanishes completely before rest so front title is NEVER covered
+          // Exiting front vinyl tilts smoothly forward & fades cleanly out with zero filter repaint jank
           const p = Math.min(1.25, -d);
           ty = p * exitDrop;
-          sc = 1 + p * 0.045;
-          rx = -p * 19;
-          const fadeT = Math.min(1, p / 0.76);
-          op = Math.max(0, 1 - Math.pow(fadeT, 1.48));
-          blurPx = p > 0.16 ? Math.min(5.5, (p - 0.16) * 4.8) : 0;
+          sc = 1 + p * 0.042;
+          rx = -p * 17;
+          const fadeT = Math.min(1, p / 0.74);
+          op = Math.max(0, 1 - Math.pow(fadeT, 1.42));
         }
 
         const zIdx = Math.round(120 - d * 14);
         slot.el.style.zIndex = String(zIdx);
         slot.el.style.opacity = op.toFixed(3);
         slot.el.style.visibility = op <= 0.01 ? 'hidden' : 'visible';
-        slot.el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-        const filters = [];
-        if (blurPx > 0.08) filters.push(`blur(${blurPx.toFixed(2)}px)`);
-        if (bright < 0.995) filters.push(`brightness(${bright.toFixed(3)})`);
-        slot.el.style.filter = filters.length ? filters.join(' ') : 'none';
+        slot.el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
         slot.el.style.pointerEvents = (op > 0.25 && d >= -0.30 && d <= 3.2) ? 'auto' : 'none';
         slot.el.classList.toggle('is-front', Math.abs(d) < 0.35);
       }
@@ -18556,27 +18548,38 @@
       isAnimating = false;
     };
 
-    const animateTo = (nextTarget) => {
+    const animateTo = (nextTarget, durationMs = 460) => {
+      stopAnim();
       targetPos = isSingle ? 0 : Math.round(nextTarget);
-      if (isAnimating) return;
+      const startPos = scrollPos;
+      const delta = targetPos - startPos;
+      if (Math.abs(delta) < 0.002) {
+        scrollPos = targetPos;
+        renderAll();
+        return;
+      }
       isAnimating = true;
-      const tick = () => {
+      const startTime = performance.now();
+      const dur = Math.max(260, Math.min(580, durationMs + Math.min(120, Math.abs(delta) * 40)));
+      const tick = (now) => {
         if (isDragging) {
           isAnimating = false;
           animRaf = 0;
           return;
         }
-        const diff = targetPos - scrollPos;
-        if (Math.abs(diff) < 0.0025) {
+        const t = Math.min(1, (now - startTime) / dur);
+        // Velvety easeOutQuintic matching Onboarding 01/04 cubic-bezier(0.22, 1, 0.36, 1)
+        const eased = 1 - Math.pow(1 - t, 3.8);
+        scrollPos = startPos + delta * eased;
+        renderAll();
+        if (t < 1) {
+          animRaf = requestAnimationFrame(tick);
+        } else {
           scrollPos = targetPos;
           renderAll();
           isAnimating = false;
           animRaf = 0;
-          return;
         }
-        scrollPos += diff * 0.19;
-        renderAll();
-        animRaf = requestAnimationFrame(tick);
       };
       animRaf = requestAnimationFrame(tick);
     };
@@ -18648,16 +18651,22 @@
       if (!ptr) return;
       const wasLocked = ptr.locked;
       const vel = ptr.velocity;
+      const startSlot = Math.round(ptr.startPos);
+      const totalDy = ptr.lastY - ptr.startY;
       ptr = null;
       isDragging = false;
       if (!wasLocked) return;
       lastDragEndAt = Date.now();
       if (isSingle) {
-        animateTo(0);
+        animateTo(0, 380);
         return;
       }
-      const boost = Math.max(-2.6, Math.min(2.6, vel * 0.22));
-      animateTo(Math.round(scrollPos + boost));
+      // Silky flick detection: a gentle quick flick steps cleanly by 1 Deck, fast flick carries 2
+      let nextSlot = Math.round(scrollPos + Math.max(-2.2, Math.min(2.2, vel * 0.24)));
+      if (nextSlot === startSlot && (Math.abs(vel) > 0.38 || Math.abs(totalDy) > 28)) {
+        nextSlot = startSlot + (totalDy > 0 ? 1 : -1);
+      }
+      animateTo(nextSlot, 460);
     };
 
     const onTouchStart = (e) => {
