@@ -9757,3 +9757,702 @@ textarea.field-note.is-autogrow {
 .onb-cta-btn {
   max-width: 320px;
 }
+
+/* ==================== V88 DECK HUB AREA BOXES, PINNED DETAIL & ENHANCED ONBOARDING ==================== */
+
+/* Deck Hub Main Menu (Wireframe 1: Compact Clickable Area Boxes) */
+.hub-your-deck-grid {
+  display: grid;
+  grid-template-columns: minmax(134px, 41%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hub-using-wrap,
+.hub-colbox-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.hub-area-box {
+  width: 100%;
+  border: 1px solid rgba(20, 20, 22, 0.10);
+  border-radius: 18px;
+  background: #FAF9F6;
+  color: #141416;
+  padding: 13px 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.hub-area-box:active {
+  transform: scale(0.975);
+  background: #F2F0EA;
+  border-color: rgba(20, 20, 22, 0.18);
+}
+.hub-area-box.is-collection-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hub-area-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hub-area-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(20, 20, 22, 0.48);
+}
+.hub-area-arrow {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.72);
+  flex-shrink: 0;
+}
+.hub-area-box-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hub-area-box-title {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.28;
+}
+.hub-area-box-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(20, 20, 22, 0.52);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hub-area-box.is-wide-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 88px;
+  padding: 16px 16px;
+}
+.hub-area-wide-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hub-area-wide-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.hub-mini-vinyl-row {
+  display: flex;
+  align-items: center;
+}
+.hub-mini-vinyl-sq {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+.hub-mini-vinyl-sq:first-child { margin-left: 0; }
+.hub-mini-vinyl-sq i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.hub-mini-vinyl-sq.is-md {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  margin-left: -8px;
+}
+.hub-mini-vinyl-sq.is-md:first-child { margin-left: 0; }
+.hub-mini-vinyl-sq.is-md i {
+  width: 9px;
+  height: 9px;
+}
+
+/* Sub-View: Deck's Collection Grid & Recommend Deck List */
+.deck-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 13px;
+}
+.deck-grid-item {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  transition: transform 0.14s ease;
+}
+.deck-grid-item:active { transform: scale(0.96); }
+.deck-grid-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+.deck-grid-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(20, 20, 22, 0.50);
+  line-height: 1.25;
+  margin-top: -3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+
+.rec-deck-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rec-deck-card {
+  width: 100%;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  border-radius: 18px;
+  background: #FAF9F6;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.rec-deck-card:active {
+  transform: scale(0.98);
+  background: #F2F0EA;
+}
+.rec-deck-cover {
+  flex: 0 0 92px;
+  width: 92px;
+}
+.rec-deck-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rec-deck-title {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.25;
+}
+.rec-deck-desc {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.44;
+  color: rgba(20, 20, 22, 0.62);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rec-deck-count {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.44);
+  margin-top: 2px;
+}
+
+/* Wireframe 2: Pinned Deck Detail & Card Detail Layout (Top Fixed, Bottom Cards Only Scroll + Overflow Fade) */
+.deck-sub-body.is-pinned-layout {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 20px 0;
+}
+.deck-detail-pinned {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(20, 20, 22, 0.07);
+}
+.detail-top-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.detail-top-cover {
+  flex: 0 0 122px;
+  width: 122px;
+}
+.detail-top-card-45 {
+  flex: 0 0 100px;
+  width: 100px;
+  aspect-ratio: 4 / 5;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 10px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+}
+.detail-top-desc-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.detail-top-name {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.24;
+  word-break: break-word;
+}
+.detail-top-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.48);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.detail-top-desc {
+  margin: 3px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(20, 20, 22, 0.72);
+}
+
+.detail-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.detail-cta-row.is-try-share {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.detail-try-btn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 18px;
+  letter-spacing: 0.04em;
+}
+.detail-save-btn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+}
+.detail-share-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(20, 20, 22, 0.13);
+  background: #F6F6F7;
+  color: #141416;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.13s ease, background-color 0.15s ease;
+}
+.detail-share-icon-btn:active {
+  transform: scale(0.93);
+  background: #EAEAEF;
+}
+.detail-share-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.deck-detail-cards-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 15px 0 calc(env(safe-area-inset-bottom) + 32px);
+  scrollbar-width: none;
+}
+.deck-detail-cards-scroll::-webkit-scrollbar { display: none; }
+.deck-detail-cards-scroll.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.25) 91%, transparent 100%);
+}
+.card-detail-scroll-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ==================== V88 ONBOARDING UPGRADES ==================== */
+
+/* Step 1/4: Continuous Smooth Ease-In-Out Blurred-Side Carousel & Minimal Blur-Pop Headline */
+.onb-carousel-stage {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.onb-car-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 118px;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 12px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  will-change: transform, opacity, filter;
+  transition: transform 0.68s cubic-bezier(0.42, 0, 0.58, 1),
+              opacity 0.68s cubic-bezier(0.42, 0, 0.58, 1),
+              filter 0.68s cubic-bezier(0.42, 0, 0.58, 1);
+}
+.onb-car-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+.onb-car-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.24;
+  word-break: break-word;
+}
+.onb-car-card.is-pos-center {
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  opacity: 1;
+  filter: blur(0px);
+  z-index: 4;
+}
+.onb-car-card.is-pos-left {
+  transform: translate3d(calc(-50% - 122px), -50%, 0) scale(0.82);
+  opacity: 0.44;
+  filter: blur(2.8px);
+  z-index: 2;
+}
+.onb-car-card.is-pos-right {
+  transform: translate3d(calc(-50% + 122px), -50%, 0) scale(0.82);
+  opacity: 0.44;
+  filter: blur(2.8px);
+  z-index: 2;
+}
+.onb-car-card.is-pos-far-left {
+  transform: translate3d(calc(-50% - 236px), -50%, 0) scale(0.68);
+  opacity: 0;
+  filter: blur(5px);
+  z-index: 1;
+  pointer-events: none;
+}
+.onb-car-card.is-pos-far-right {
+  transform: translate3d(calc(-50% + 236px), -50%, 0) scale(0.68);
+  opacity: 0;
+  filter: blur(5px);
+  z-index: 1;
+  pointer-events: none;
+}
+.onb-car-card.is-pos-hidden {
+  transform: translate3d(calc(-50% + 260px), -50%, 0) scale(0.64);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+.onb-step1-headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.onb-step1-line1 {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #141416;
+  opacity: 0;
+  animation: onbBlurPopUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.10s forwards;
+}
+.onb-step1-line2 {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(20, 20, 22, 0.56);
+  opacity: 0;
+  animation: onbBlurPopUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+}
+@keyframes onbBlurPopUp {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 16px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Step 2/4: Stationary Deck + Endless Loop of Floating Cards Merging into Deck */
+.onb-merge-stage {
+  position: relative;
+  width: 100%;
+  height: 248px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+  overflow: visible;
+}
+.onb-merge-cards-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.onb-merge-card {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  width: 68px;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  padding: 7px 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0;
+  filter: blur(6px);
+  will-change: transform, opacity, filter;
+  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.50s ease,
+              filter 0.50s ease;
+}
+.onb-merge-card.is-slot-0 {
+  transform: translate3d(calc(-50% - 86px), 24px, 0) scale(0.74) rotate(-9deg);
+  transition-delay: 0ms;
+}
+.onb-merge-card.is-slot-1 {
+  transform: translate3d(-50%, 20px, 0) scale(0.76) rotate(0deg);
+  transition-delay: 90ms;
+}
+.onb-merge-card.is-slot-2 {
+  transform: translate3d(calc(-50% + 86px), 24px, 0) scale(0.74) rotate(9deg);
+  transition-delay: 180ms;
+}
+.onb-merge-card.is-slot-0.is-floating {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(calc(-50% - 86px), 2px, 0) scale(1) rotate(-7deg);
+  animation: onbMergeHover0 1.45s ease-in-out 0.56s infinite alternate;
+}
+.onb-merge-card.is-slot-1.is-floating {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(-50%, -12px, 0) scale(1.04) rotate(0deg);
+  animation: onbMergeHover1 1.45s ease-in-out 0.64s infinite alternate;
+}
+.onb-merge-card.is-slot-2.is-floating {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(calc(-50% + 86px), 2px, 0) scale(1) rotate(7deg);
+  animation: onbMergeHover2 1.45s ease-in-out 0.72s infinite alternate;
+}
+.onb-merge-card.is-merging {
+  animation: none !important;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translate3d(-50%, 102px, 0) scale(0.26) rotate(0deg);
+  transition: transform 0.60s cubic-bezier(0.45, 0, 0.25, 1),
+              opacity 0.48s ease-in 0.10s,
+              filter 0.45s ease-in;
+}
+.onb-merge-card.is-slot-0.is-merging { transition-delay: 0ms; }
+.onb-merge-card.is-slot-1.is-merging { transition-delay: 75ms; }
+.onb-merge-card.is-slot-2.is-merging { transition-delay: 150ms; }
+
+@keyframes onbMergeHover0 {
+  0% { transform: translate3d(calc(-50% - 86px), 2px, 0) scale(1) rotate(-7deg); }
+  100% { transform: translate3d(calc(-50% - 86px), -6px, 0) scale(1) rotate(-5deg); }
+}
+@keyframes onbMergeHover1 {
+  0% { transform: translate3d(-50%, -12px, 0) scale(1.04) rotate(0deg); }
+  100% { transform: translate3d(-50%, -20px, 0) scale(1.04) rotate(1deg); }
+}
+@keyframes onbMergeHover2 {
+  0% { transform: translate3d(calc(-50% + 86px), 2px, 0) scale(1) rotate(7deg); }
+  100% { transform: translate3d(calc(-50% + 86px), -6px, 0) scale(1) rotate(5deg); }
+}
+
+.onb-merge-deck-target {
+  position: relative;
+  z-index: 4;
+  width: 112px;
+  will-change: transform;
+}
+.onb-merge-deck-target.is-absorbing {
+  animation: onbDeckAbsorb 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes onbDeckAbsorb {
+  0% { transform: scale(1); }
+  42% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+
+/* Step 4/4: Compact Zero-Flicker Deck Picker + Deck Purpose Description Box */
+.onb-pick-grid {
+  max-width: 268px;
+  gap: 10px;
+}
+.onb-pick-item.is-selected .onb-pick-name {
+  color: #141416;
+}
+.onb-pick-item:not(.is-selected) .onb-pick-name {
+  color: rgba(20, 20, 22, 0.56);
+}
+.onb-picked-desc-box {
+  width: 100%;
+  max-width: 312px;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: #FAF9F6;
+  padding: 11px 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.onb-picked-desc-title {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #141416;
+}
+.onb-picked-desc-cards {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.46);
+  line-height: 1.38;
+}
+.onb-picked-desc-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.48;
+  color: rgba(20, 20, 22, 0.74);
+  margin-top: 2px;
+}
+.onb-title.is-compact {
+  font-size: 16.5px;
+}
+
+/* Onboarding Footer Navigation Row with Prev/Next Arrows */
+.onb-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 332px;
+}
+.onb-nav-row .onb-cta-btn {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+}
+.onb-arrow-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  border: 1px solid rgba(20, 20, 22, 0.12);
+  background: #F6F6F7;
+  color: #141416;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 0 2px;
+  cursor: pointer;
+  transition: transform 0.13s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+.onb-arrow-btn:active:not(:disabled) {
+  transform: scale(0.93);
+  background: #EAEAEF;
+}
+.onb-arrow-btn:disabled {
+  opacity: 0.24;
+  cursor: default;
+}

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V87';
+  const APP_VERSION = 'V88';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -394,6 +394,12 @@
       id: 'rec_qol',
       name: 'Quality of Life Deck',
       subtitle: { bi: 'Nhịp sống cân bằng mỗi ngày', vi: 'Nhịp sống cân bằng mỗi ngày', en: 'Balanced daily essentials', zh: '日常品质生活' },
+      description: {
+        bi: 'Cân bằng nhịp sống hằng ngày với To-do, Budget, Water My Soul, All I Can Eat và little reminder — quản lý công việc, chi tiêu, bữa ăn, lời nhắc dịu dàng và nuôi dưỡng tâm hồn.',
+        vi: 'Cân bằng nhịp sống hằng ngày với Việc cần làm, Ngân sách, Tưới mát tâm hồn, Hôm nay ăn gì và nhắc nhở nhỏ — gom gọn công việc, chi tiêu, bữa ăn và sự bình an mỗi ngày.',
+        en: 'Balance your everyday rhythm with To-do, Budget, Water My Soul, All I Can Eat & little reminder — tasks, spending, meals, gentle alerts, and self-care.',
+        zh: '用待办、预算、滋养心灵、美食和小提醒，轻松平衡每一天的生活节奏。'
+      },
       skinId: 'sage-botanical',
       cardIds: ['todo', 'budget', 'soul', 'eat', 'garden'],
       isRecommend: true
@@ -402,6 +408,12 @@
       id: 'rec_collector',
       name: 'Collector Deck',
       subtitle: { bi: 'Ăn, uống, xem & nghe chọn lọc', vi: 'Ăn, uống, xem & nghe chọn lọc', en: 'Curated tastes & media', zh: '品味收藏家' },
+      description: {
+        bi: 'Tủ sưu tập cá nhân gồm All I Can Eat, Drink, Watch và Listen — lưu giữ mọi quán ngon, cà phê chill, phim hay và đĩa nhạc tâm đắc kèm vòng quay chọn nhanh.',
+        vi: 'Tủ sưu tập cá nhân cho những tín đồ thích lưu giữ quán ăn ngon, cà phê chill, phim hay và âm nhạc yêu thích kèm vòng quay quyết định nhanh.',
+        en: 'A curated archive uniting All I Can Eat, Drink, Watch & Listen — save favorite restaurants, cafes, films, and albums with instant randomizers.',
+        zh: '专为收藏爱好者打造：吃、喝、看、听四大清单齐聚一堂。'
+      },
       skinId: 'amber-sunset',
       cardIds: ['eat', 'drink', 'watch', 'listen'],
       isRecommend: true
@@ -410,6 +422,12 @@
       id: 'rec_dreamer',
       name: 'Dreamer Deck',
       subtitle: { bi: 'Tâm hồn, suy nghĩ & ký ức', vi: 'Tâm hồn, suy nghĩ & ký ức', en: 'Soul, thoughts & memories', zh: '造梦者清单' },
+      description: {
+        bi: 'Không gian tĩnh lặng cho người mộng mơ với Water My Soul, All I Can Think và All I Can Remember — nuôi cây cảm xúc, thả nhanh ý tưởng và lưu lại ảnh Polaroid kỷ niệm.',
+        vi: 'Không gian tĩnh lặng cho người mộng mơ — tưới mát tâm hồn, ghi nhanh mọi suy nghĩ bất chợt và cất giữ từng bức ảnh kỷ niệm.',
+        en: 'A quiet sanctuary uniting Water My Soul, All I Can Think & All I Can Remember — nurture happy moments, capture fleeting ideas, and keep Polaroid memories.',
+        zh: '给造梦者的安静空间：浇灌心灵、捕捉灵感并珍藏拍立得回忆。'
+      },
       skinId: 'lavender-mist',
       cardIds: ['soul', 'think', 'remember'],
       isRecommend: true
@@ -1085,6 +1103,7 @@
     'Khám phá toàn bộ thẻ lẻ': ['Khám phá toàn bộ thẻ lẻ', 'Browse every individual card', '浏览全部独立卡片'],
     'Tạo Deck mới': ['Tạo Deck mới', 'New Deck', '新建卡组'],
     'Use this Deck': ['Dùng Deck này', 'Use this Deck', '使用此卡组'],
+    'TRY THIS DECK': ['DÙNG DECK NÀY', 'TRY THIS DECK', '试用此卡组'],
     'Đang dùng · Mở ngay': ['Đang dùng · Mở ngay', 'Active · Open Now', '使用中 · 立即打开'],
     'Edit Deck': ['Chỉnh sửa Deck', 'Edit Deck', '编辑卡组'],
     'Lưu & Tùy chỉnh': ['Lưu & Tùy chỉnh', 'Save & Customize', '保存并自定义'],
@@ -16961,6 +16980,31 @@
     return formatDeckCountLabel((deck.cardIds || []).length);
   }
 
+  function getDeckDescriptionText(deck) {
+    if (!deck) return '';
+    const lang = state?.lang || 'bi';
+    if (deck.description && typeof deck.description === 'object') {
+      return deck.description[lang] || deck.description.bi || deck.description.en || '';
+    }
+    if (deck.isOriginal) {
+      if (lang === 'en') {
+        return "The complete original 12-card Lam's Widgets collection — everything for daily planning, budgeting, personal archives, and mindful moments in one place.";
+      }
+      if (lang === 'zh') {
+        return "包含 Lam's Widgets 全部 12 张原版卡片，覆盖日程、收支、美食影音收藏与心灵记录。";
+      }
+      return "Trọn bộ 12 thẻ nguyên bản của Lam's Widgets — đầy đủ từ quản lý việc làm, thu chi, bộ sưu tập cá nhân đến chăm sóc tâm hồn trong một không gian duy nhất.";
+    }
+    const labels = sanitizeDeckCardIds(deck.cardIds).map((cid) => getCardLabel(cid) || cid);
+    if (lang === 'en') {
+      return `Custom Deck curated with ${labels.join(', ')}. Switching Decks never affects your saved Card data.`;
+    }
+    if (lang === 'zh') {
+      return `自定义卡组，包含：${labels.join('、')}。切换卡组不会影响卡片中的任何数据。`;
+    }
+    return `Bộ thẻ cá nhân gồm ${labels.join(', ')} — được sắp xếp riêng theo nhịp sinh hoạt của bạn.`;
+  }
+
   function rebuildActiveCards({ preferCardId = null } = {}) {
     const prevCardId = preferCardId || CARDS[state.activeCard]?.id || null;
     if (state.trialCardId && CARD_REGISTRY.has(state.trialCardId)) {
@@ -17137,7 +17181,7 @@
         btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
       });
       els.deckHubRoot.querySelectorAll('[data-preview-card]').forEach((btn) => {
-        btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+        btn.addEventListener('click', () => openCardDetailView(btn.dataset.previewCard));
       });
       return;
     }
@@ -17145,46 +17189,46 @@
     const activeDeck = getCurrentActiveDeck();
     const userDecks = state.userDecks || [];
     const previewStripCards = ALL_CARDS.slice(0, 6);
+    const recPreviewNames = RECOMMEND_DECKS.map((d) => d.name.replace(/\s+Deck$/i, '')).join(' · ');
 
     els.deckHubRoot.innerHTML = `
       <header class="hub-header">
         <h1 class="hub-title">Lam's Widgets</h1>
-        <p class="hub-sub">${escapeHtml(state.lang === 'vi' ? 'bộ thẻ tối giản cá nhân' : 'deck & card · editorial suite')}</p>
       </header>
 
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Your Deck'))}</span>
         </div>
-        <div class="hub-your-deck-row">
-          <div class="hub-using-col">
+        <div class="hub-your-deck-grid">
+          <div class="hub-using-wrap">
             <div class="hub-sub-label">
               <span class="hub-active-pulse" aria-hidden="true"></span>
               <span>${escapeHtml(tr('Currently Using'))}</span>
             </div>
             <button type="button" id="btnHubOpenCurrentDeck" class="hub-using-btn" aria-label="${escapeHtml(activeDeck.name)}">
               ${buildVinylCoverHtml(activeDeck, { size: 'lg', isActive: true, catalogTag: 'NOW' })}
-              <span class="hub-using-meta">${escapeHtml(formatDeckCountLabel(activeDeck.cardIds.length))} · ${escapeHtml(state.lang === 'vi' ? 'chạm để mở' : 'tap to open')}</span>
             </button>
           </div>
 
-          <div class="hub-collection-col">
+          <div class="hub-colbox-wrap">
             <div class="hub-sub-label">${escapeHtml(tr("Deck's Collection"))}</div>
-            <div class="hub-hscroll is-collection">
-              ${userDecks.map((d, idx) => `
-                <button type="button" class="hub-deck-btn" data-open-deck="${escapeHtml(d.id)}">
-                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === activeDeck.id, catalogTag: `NO.${pad2(idx + 1)}` })}
-                  <span class="hub-deck-caption">${escapeHtml(d.name)}</span>
-                </button>
-              `).join('')}
-              <button type="button" id="btnHubCreateDeck" class="hub-deck-btn is-create">
-                <div class="vinyl-create-tile">
-                  ${ICON_PLUS}
-                  <span>${escapeHtml(tr('Tạo Deck mới'))}</span>
-                </div>
-                <span class="hub-deck-caption">&nbsp;</span>
-              </button>
-            </div>
+            <button type="button" id="btnHubOpenCollection" class="hub-area-box is-collection-box">
+              <div class="hub-area-box-top">
+                <span class="hub-area-kicker">${userDecks.length} ${escapeHtml(userDecks.length === 1 ? 'deck' : 'decks')}</span>
+                <span class="hub-area-arrow">→</span>
+              </div>
+              <div class="hub-area-box-body">
+                <div class="hub-area-box-title">${escapeHtml(tr("Deck's Collection"))}</div>
+                <div class="hub-area-box-sub">${escapeHtml(state.lang === 'vi' ? 'xem, chỉnh sửa & tạo Deck mới' : 'browse, organize & create decks')}</div>
+              </div>
+              <div class="hub-mini-vinyl-row" aria-hidden="true">
+                ${userDecks.slice(0, 4).map((d) => {
+                  const sk = getDeckSkin(d.skinId);
+                  return `<span class="hub-mini-vinyl-sq" style="background:${sk.bg};border-color:${sk.border};"><i style="background:${sk.accent};"></i></span>`;
+                }).join('')}
+              </div>
+            </button>
           </div>
         </div>
       </section>
@@ -17192,34 +17236,38 @@
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Recommend Deck'))}</span>
-          <span class="hub-sec-meta">${RECOMMEND_DECKS.length}</span>
         </div>
-        <div class="hub-hscroll is-recommend">
-          ${RECOMMEND_DECKS.map((d) => `
-            <button type="button" class="hub-deck-btn is-rec" data-open-deck="${escapeHtml(d.id)}">
-              ${buildVinylCoverHtml(d, { size: 'md', isActive: d.id === activeDeck.id, catalogTag: 'REC' })}
-              <span class="hub-deck-caption">${escapeHtml(d.name)}</span>
-              <span class="hub-deck-subcap">${escapeHtml(getDeckSubtitleText(d))}</span>
-            </button>
-          `).join('')}
-        </div>
+        <button type="button" id="btnHubOpenRecommend" class="hub-area-box is-wide-box">
+          <div class="hub-area-wide-left">
+            <div class="hub-area-box-title">${escapeHtml(tr('Recommend Deck'))}</div>
+            <div class="hub-area-box-sub">${escapeHtml(recPreviewNames)}</div>
+          </div>
+          <div class="hub-area-wide-right" aria-hidden="true">
+            <div class="hub-mini-vinyl-row">
+              ${RECOMMEND_DECKS.map((d) => {
+                const sk = getDeckSkin(d.skinId);
+                return `<span class="hub-mini-vinyl-sq is-md" style="background:${sk.bg};border-color:${sk.border};"><i style="background:${sk.accent};"></i></span>`;
+              }).join('')}
+            </div>
+            <span class="hub-area-arrow">→</span>
+          </div>
+        </button>
       </section>
 
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Explore'))}</span>
-          <span class="hub-sec-meta">${ALL_CARDS.length}</span>
         </div>
-        <button type="button" id="btnHubExplore" class="hub-explore-banner">
-          <div class="hub-explore-left">
-            <div class="hub-explore-title">${escapeHtml(tr('Explore All Cards'))}</div>
-            <div class="hub-explore-desc">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
+        <button type="button" id="btnHubExplore" class="hub-area-box is-wide-box">
+          <div class="hub-area-wide-left">
+            <div class="hub-area-box-title">${escapeHtml(tr('Explore All Cards'))}</div>
+            <div class="hub-area-box-sub">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
           </div>
           <div class="hub-explore-fan" aria-hidden="true">
             ${previewStripCards.map((c, i) => `
               <span class="hub-fan-card" style="background:${c.themeColor};color:${c.ink};--fan-i:${i};"></span>
             `).join('')}
-            <span class="hub-explore-arrow">→</span>
+            <span class="hub-area-arrow">→</span>
           </div>
         </button>
       </section>
@@ -17228,18 +17276,18 @@
     document.getElementById('btnHubOpenCurrentDeck')?.addEventListener('click', () => {
       activateDeckAndOpenStage(activeDeck.id);
     });
-    document.getElementById('btnHubCreateDeck')?.addEventListener('click', () => {
-      openDeckEditorView(null);
+    document.getElementById('btnHubOpenCollection')?.addEventListener('click', () => {
+      openDeckCollectionView();
+    });
+    document.getElementById('btnHubOpenRecommend')?.addEventListener('click', () => {
+      openRecommendDecksView();
     });
     document.getElementById('btnHubExplore')?.addEventListener('click', () => {
       openExploreCardsView();
     });
-    els.deckHubRoot.querySelectorAll('[data-open-deck]').forEach((btn) => {
-      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
-    });
   }
 
-  /* --- Deck Sub-View Navigation Stack (Explore / Deck Detail / Deck Editor) --- */
+  /* --- Deck Sub-View Navigation Stack (Collection / Recommend / Explore / Deck Detail / Card Detail / Editor) --- */
   function openDeckSubView(entry, { replace = false } = {}) {
     if (!els.deckSubView || !els.deckSubBody) return;
     if (replace && state.deckSubStack.length > 0) {
@@ -17284,15 +17332,30 @@
     const top = state.deckSubStack[state.deckSubStack.length - 1];
     if (!top || !els.deckSubBody) return;
     if (els.deckSubRightSlot) els.deckSubRightSlot.innerHTML = '';
+    els.deckSubBody.classList.remove('is-pinned-layout');
     els.deckSubBody.scrollTop = 0;
 
-    if (top.type === 'explore') {
+    if (top.type === 'collection') {
+      renderDeckCollectionSubBody();
+    } else if (top.type === 'recommend') {
+      renderRecommendDecksSubBody();
+    } else if (top.type === 'explore') {
       renderExploreCardsSubBody();
     } else if (top.type === 'deck-detail') {
       renderDeckDetailSubBody(top.deckId, top.sharedDeck || null);
+    } else if (top.type === 'card-detail') {
+      renderCardDetailSubBody(top.cardId);
     } else if (top.type === 'deck-editor') {
       renderDeckEditorSubBody(top.deckId || null, top.seedCardId || null);
     }
+  }
+
+  function openDeckCollectionView() {
+    openDeckSubView({ type: 'collection' });
+  }
+
+  function openRecommendDecksView() {
+    openDeckSubView({ type: 'recommend' });
   }
 
   function openExploreCardsView() {
@@ -17303,8 +17366,64 @@
     openDeckSubView({ type: 'deck-detail', deckId, sharedDeck }, { replace });
   }
 
+  function openCardDetailView(cardId, { replace = false } = {}) {
+    openDeckSubView({ type: 'card-detail', cardId }, { replace });
+  }
+
   function openDeckEditorView(deckId = null, seedCardId = null, { replace = false } = {}) {
     openDeckSubView({ type: 'deck-editor', deckId, seedCardId }, { replace });
+  }
+
+  function renderDeckCollectionSubBody() {
+    if (els.deckSubTitle) els.deckSubTitle.textContent = tr("Deck's Collection");
+    const decks = state.userDecks || [];
+    els.deckSubBody.innerHTML = `
+      <div class="explore-sub-lead">${decks.length} ${escapeHtml(decks.length === 1 ? 'deck' : 'decks')} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
+      <div class="deck-collection-grid">
+        ${decks.map((d, idx) => `
+          <button type="button" class="deck-grid-item" data-open-deck="${escapeHtml(d.id)}">
+            ${buildVinylCoverHtml(d, { size: 'md', isActive: d.id === state.activeDeckId, catalogTag: d.isOriginal ? 'ORIG' : `NO.${pad2(idx + 1)}` })}
+            <div class="deck-grid-name">${escapeHtml(d.name)}</div>
+            <div class="deck-grid-sub">${escapeHtml(formatDeckCountLabel(d.cardIds.length))}${d.id === state.activeDeckId ? ` · ${escapeHtml(tr('Currently Using'))}` : ''}</div>
+          </button>
+        `).join('')}
+        <button type="button" id="btnSubCreateDeck" class="deck-grid-item is-create">
+          <div class="vinyl-create-tile">
+            ${ICON_PLUS}
+            <span>${escapeHtml(tr('Tạo Deck mới'))}</span>
+          </div>
+          <div class="deck-grid-name">&nbsp;</div>
+        </button>
+      </div>
+    `;
+    document.getElementById('btnSubCreateDeck')?.addEventListener('click', () => openDeckEditorView(null));
+    els.deckSubBody.querySelectorAll('[data-open-deck]').forEach((btn) => {
+      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+    });
+  }
+
+  function renderRecommendDecksSubBody() {
+    if (els.deckSubTitle) els.deckSubTitle.textContent = tr('Recommend Deck');
+    els.deckSubBody.innerHTML = `
+      <div class="explore-sub-lead">${RECOMMEND_DECKS.length} ${escapeHtml(state.lang === 'vi' ? 'bộ thẻ gợi ý chọn lọc' : 'curated starter decks')}</div>
+      <div class="rec-deck-list">
+        ${RECOMMEND_DECKS.map((d) => `
+          <button type="button" class="rec-deck-card" data-open-deck="${escapeHtml(d.id)}">
+            <div class="rec-deck-cover">
+              ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: 'REC' })}
+            </div>
+            <div class="rec-deck-info">
+              <div class="rec-deck-title">${escapeHtml(d.name)}</div>
+              <div class="rec-deck-desc">${escapeHtml(getDeckDescriptionText(d))}</div>
+              <div class="rec-deck-count">${escapeHtml(formatDeckCountLabel(d.cardIds.length))}</div>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    els.deckSubBody.querySelectorAll('[data-open-deck]').forEach((btn) => {
+      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+    });
   }
 
   function renderExploreCardsSubBody() {
@@ -17316,8 +17435,19 @@
       </div>
     `;
     els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
-      btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+      btn.addEventListener('click', () => openCardDetailView(btn.dataset.previewCard));
     });
+  }
+
+  function bindPinnedOverflowMask(scrollEl) {
+    if (!scrollEl) return;
+    const syncMask = () => {
+      const overflows = scrollEl.scrollHeight > scrollEl.clientHeight + 8;
+      const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 10;
+      scrollEl.classList.toggle('has-overflow', overflows && !atBottom);
+    };
+    scrollEl.addEventListener('scroll', syncMask, { passive: true });
+    requestAnimationFrame(syncMask);
   }
 
   function renderDeckDetailSubBody(deckId, sharedDeck = null) {
@@ -17331,13 +17461,22 @@
     const isActive = !isSharedImport && deck.id === state.activeDeckId;
     const isRec = Boolean(deck.isRecommend);
     const cardsInDeck = sanitizeDeckCardIds(deck.cardIds).map((cid) => getCardDef(cid)).filter(Boolean);
+    const descText = getDeckDescriptionText(deck);
 
     if (els.deckSubTitle) {
       els.deckSubTitle.textContent = isSharedImport ? tr('Deck được chia sẻ') : deck.name;
     }
+    if (els.deckSubRightSlot && !isSharedImport && !isRec) {
+      els.deckSubRightSlot.innerHTML = `
+        <button type="button" id="btnDeckHeaderEdit" class="deck-sub-icon-btn" aria-label="${escapeHtml(tr('Edit Deck'))}" title="${escapeHtml(tr('Edit Deck'))}">
+          ${ICON_PENCIL}
+        </button>
+      `;
+    }
 
+    els.deckSubBody.classList.add('is-pinned-layout');
     els.deckSubBody.innerHTML = `
-      <div class="deck-detail-wrap">
+      <div class="deck-detail-pinned">
         ${isSharedImport ? `
           <div class="deck-import-banner">
             <strong>${escapeHtml(tr('Deck được chia sẻ'))}</strong>
@@ -17345,51 +17484,45 @@
           </div>
         ` : ''}
 
-        <div class="deck-detail-hero">
-          <div class="deck-detail-cover-box">
-            ${buildVinylCoverHtml(deck, { size: 'hero', isActive, catalogTag: isSharedImport ? 'SHARE' : (isRec ? 'REC' : (deck.isOriginal ? 'ORIG' : 'DECK')) })}
+        <div class="detail-top-split">
+          <div class="detail-top-cover">
+            ${buildVinylCoverHtml(deck, { size: 'md', isActive, catalogTag: isSharedImport ? 'SHARE' : (isRec ? 'REC' : (deck.isOriginal ? 'ORIG' : 'DECK')) })}
           </div>
-          <div class="deck-detail-name">${escapeHtml(deck.name)}</div>
-          <div class="deck-detail-meta">
-            ${escapeHtml(formatDeckCountLabel(cardsInDeck.length))}
-            ${isActive ? ` · <span class="deck-detail-active-txt">${escapeHtml(tr('Currently Using'))}</span>` : ''}
+          <div class="detail-top-desc-col">
+            <div class="detail-top-name">${escapeHtml(deck.name)}</div>
+            <div class="detail-top-meta">
+              ${escapeHtml(formatDeckCountLabel(cardsInDeck.length))}
+              ${isActive ? ` · <span class="deck-detail-active-txt">${escapeHtml(tr('Currently Using'))}</span>` : ''}
+            </div>
+            <p class="detail-top-desc">${escapeHtml(descText)}</p>
           </div>
         </div>
 
         ${isSharedImport ? `
-          <div class="deck-detail-cta-group">
-            <button type="button" id="btnImportSaveAndUse" class="deck-primary-btn">${escapeHtml(tr('Lưu & Dùng ngay'))}</button>
-            <button type="button" id="btnImportSaveOnly" class="deck-sec-btn">${escapeHtml(tr('Lưu Deck về máy'))}</button>
+          <div class="detail-cta-row">
+            <button type="button" id="btnImportSaveAndUse" class="deck-primary-btn detail-try-btn">${escapeHtml(tr('Lưu & Dùng ngay'))}</button>
+            <button type="button" id="btnImportSaveOnly" class="deck-sec-btn detail-save-btn">${escapeHtml(tr('Lưu Deck về máy'))}</button>
           </div>
         ` : `
-          <div class="deck-detail-cta-group">
-            <button type="button" id="btnDeckUseNow" class="deck-primary-btn">
-              ${escapeHtml(isActive ? tr('Đang dùng · Mở ngay') : tr('Use this Deck'))}
+          <div class="detail-cta-row is-try-share">
+            <button type="button" id="btnDeckUseNow" class="deck-primary-btn detail-try-btn">
+              ${escapeHtml(isActive ? tr('Đang dùng · Mở ngay') : tr('TRY THIS DECK'))}
             </button>
-            <div class="deck-detail-sec-row">
-              <button type="button" id="btnDeckEdit" class="deck-sec-btn">
-                ${ICON_PENCIL}
-                <span>${escapeHtml(isRec ? tr('Lưu & Tùy chỉnh') : tr('Edit Deck'))}</span>
-              </button>
-              <button type="button" id="btnDeckShare" class="deck-sec-btn">
-                ${ICON_SHARE_MINI}
-                <span>${escapeHtml(tr('Share My Deck'))}</span>
-              </button>
-            </div>
+            <button type="button" id="btnDeckShare" class="detail-share-icon-btn" aria-label="${escapeHtml(tr('Share My Deck'))}" title="${escapeHtml(tr('Share My Deck'))}">
+              ${ICON_SHARE_MINI}
+            </button>
           </div>
         `}
+      </div>
 
-        <div class="deck-detail-section">
-          <div class="hub-sec-head">
-            <span class="hub-sec-title">Tracklist · Cards</span>
-            <span class="hub-sec-meta">${cardsInDeck.length}</span>
-          </div>
-          <div class="cards-grid-45">
-            ${cardsInDeck.map((c, i) => buildCardTile4x5Html(c, { trackNum: i + 1 })).join('')}
-          </div>
+      <div id="deckDetailCardsScroll" class="deck-detail-cards-scroll">
+        <div class="cards-grid-45">
+          ${cardsInDeck.map((c, i) => buildCardTile4x5Html(c, { trackNum: i + 1 })).join('')}
         </div>
       </div>
     `;
+
+    bindPinnedOverflowMask(document.getElementById('deckDetailCardsScroll'));
 
     if (isSharedImport) {
       const saveImported = (activateNow) => {
@@ -17419,25 +17552,8 @@
         if (!isActive) showToast('Đã chuyển sang Deck mới');
         activateDeckAndOpenStage(deck.id);
       });
-      document.getElementById('btnDeckEdit')?.addEventListener('click', () => {
-        if (isRec) {
-          // Clone Recommend Deck into User's Deck Collection so they can freely customize it
-          const cloned = {
-            id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            name: deck.name,
-            skinId: deck.skinId,
-            cardIds: [...deck.cardIds],
-            isOriginal: false,
-            createdAt: new Date().toISOString()
-          };
-          state.userDecks.push(cloned);
-          saveUserDecks();
-          renderDeckHub();
-          showToast('Đã lưu vào Bộ sưu tập Deck');
-          openDeckEditorView(cloned.id, null, { replace: true });
-        } else {
-          openDeckEditorView(deck.id);
-        }
+      document.getElementById('btnDeckHeaderEdit')?.addEventListener('click', () => {
+        openDeckEditorView(deck.id);
       });
       document.getElementById('btnDeckShare')?.addEventListener('click', () => {
         openDeckSharePopup(deck);
@@ -17445,8 +17561,72 @@
     }
 
     els.deckSubBody.querySelectorAll('[data-preview-card]').forEach((btn) => {
-      btn.addEventListener('click', () => openSheet('card-preview', btn.dataset.previewCard));
+      btn.addEventListener('click', () => openCardDetailView(btn.dataset.previewCard));
     });
+  }
+
+  function renderCardDetailSubBody(cardId) {
+    const card = getCardDef(cardId);
+    if (!card) {
+      popDeckSubView();
+      return;
+    }
+    const engineObj = CARD_ENGINES[card.engine];
+    const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+    const lang = state?.lang || 'bi';
+    const feats = (card.features && (card.features[lang] || card.features.bi || card.features.en)) || [];
+    const containingDecks = (state.userDecks || []).filter((d) => (d.cardIds || []).includes(card.id));
+
+    if (els.deckSubTitle) {
+      els.deckSubTitle.textContent = getCardLabel(card.id);
+    }
+
+    els.deckSubBody.classList.add('is-pinned-layout');
+    els.deckSubBody.innerHTML = `
+      <div class="deck-detail-pinned">
+        <div class="detail-top-split">
+          <div class="detail-top-card-45" style="background:${card.themeColor};color:${card.ink};">
+            <span class="card-preview-swatch-eng">${escapeHtml(engineLbl)}</span>
+            <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
+          </div>
+          <div class="detail-top-desc-col">
+            <div class="detail-top-name">${escapeHtml(getCardLabel(card.id))}</div>
+            <div class="detail-top-meta">${escapeHtml(engineLbl)}</div>
+            <p class="detail-top-desc">${escapeHtml(getCardLocalizedField(card, 'purpose'))}</p>
+          </div>
+        </div>
+
+        <div class="detail-cta-row is-try-share">
+          <button type="button" id="btnCardDetailUse" class="deck-primary-btn detail-try-btn">${escapeHtml(tr('Use This Card'))}</button>
+          <button type="button" id="btnCardDetailAdd" class="detail-share-icon-btn" aria-label="${escapeHtml(tr('Add to Deck'))}" title="${escapeHtml(tr('Add to Deck'))}">
+            ${ICON_PLUS}
+          </button>
+        </div>
+      </div>
+
+      <div id="cardDetailInfoScroll" class="deck-detail-cards-scroll">
+        <div class="card-detail-scroll-stack">
+          <div class="card-preview-feats">
+            <div class="card-preview-feats-lbl">${escapeHtml(tr('Tính năng chính'))}</div>
+            <ul class="card-preview-feats-list">
+              ${feats.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+            </ul>
+          </div>
+          ${containingDecks.length > 0 ? `
+            <div class="card-preview-feats">
+              <div class="card-preview-feats-lbl">${escapeHtml(tr('Your Deck'))}</div>
+              <div class="card-preview-in-decks" style="margin-top:0;">
+                ${containingDecks.map((d) => `<span class="card-preview-deck-pill">${escapeHtml(d.name)}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    bindPinnedOverflowMask(document.getElementById('cardDetailInfoScroll'));
+    document.getElementById('btnCardDetailUse')?.addEventListener('click', () => openTrialStageForCard(card.id));
+    document.getElementById('btnCardDetailAdd')?.addEventListener('click', () => openSheet('add-card-to-deck', card.id));
   }
 
   /* --- Deck Editor (Create / Edit Name, Skin Preset, Add/Remove/Drag Reorder Cards) --- */
@@ -18207,14 +18387,36 @@
     }
   }
 
-  /* --- 4-Step Editorial Onboarding Sequence --- */
+  /* --- 4-Step Editorial Onboarding Sequence (V88: Live Carousels, Merge Loop, Zero-Flicker Picker, Swipe & Arrows) --- */
+  let activeOnbTimers = [];
+  let activeOnbSwipeCleanup = null;
+
+  function clearOnboardingTimers() {
+    activeOnbTimers.forEach((t) => {
+      clearTimeout(t);
+      clearInterval(t);
+    });
+    activeOnbTimers = [];
+  }
+
   function openOnboardingSequence(isReplay = false) {
     if (!els.onboardingOverlay || !els.onboardingInner) return;
+    clearOnboardingTimers();
+    if (typeof activeOnbSwipeCleanup === 'function') {
+      activeOnbSwipeCleanup();
+      activeOnbSwipeCleanup = null;
+    }
+
     state.isOnboardingOpen = true;
     state.onboardingStep = 0;
     state.onboardingPickedDeckId = isReplay ? state.activeDeckId : 'rec_qol';
 
     function closeOnboarding(targetDeckId = null) {
+      clearOnboardingTimers();
+      if (typeof activeOnbSwipeCleanup === 'function') {
+        activeOnbSwipeCleanup();
+        activeOnbSwipeCleanup = null;
+      }
       markOnboardingSeen();
       state.isOnboardingOpen = false;
       closeFixedLayer(els.onboardingOverlay, 280);
@@ -18233,69 +18435,213 @@
       }
     }
 
+    function goStep(delta) {
+      const next = Math.max(0, Math.min(3, state.onboardingStep + delta));
+      if (next === state.onboardingStep) return;
+      state.onboardingStep = next;
+      renderStep();
+    }
+
+    // Full-screen swipe left/right between onboarding steps (ignoring swipe inside Step 1 interactive card carousel)
+    let onbSwipeStart = null;
+    const onTouchStartOnb = (e) => {
+      if (e.touches.length !== 1) { onbSwipeStart = null; return; }
+      if (e.target.closest('.onb-carousel-stage')) { onbSwipeStart = null; return; }
+      onbSwipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const onTouchEndOnb = (e) => {
+      if (!onbSwipeStart || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - onbSwipeStart.x;
+      const dy = e.changedTouches[0].clientY - onbSwipeStart.y;
+      onbSwipeStart = null;
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        goStep(dx < 0 ? 1 : -1);
+      }
+    };
+    els.onboardingOverlay.addEventListener('touchstart', onTouchStartOnb, { passive: true });
+    els.onboardingOverlay.addEventListener('touchend', onTouchEndOnb, { passive: true });
+    activeOnbSwipeCleanup = () => {
+      els.onboardingOverlay.removeEventListener('touchstart', onTouchStartOnb);
+      els.onboardingOverlay.removeEventListener('touchend', onTouchEndOnb);
+    };
+
+    function mountStep1Carousel() {
+      const stage = document.getElementById('onbStep1Carousel');
+      if (!stage) return;
+      const items = ALL_CARDS;
+      let idx = 0;
+      const count = items.length;
+
+      const buildSlots = () => {
+        stage.innerHTML = items.map((c, i) => `
+          <div class="onb-car-card" data-car-idx="${i}" style="background:${c.themeColor};color:${c.ink};">
+            <span class="onb-car-dot"></span>
+            <span class="onb-car-name">${escapeHtml(getCardLabel(c.id))}</span>
+          </div>
+        `).join('');
+      };
+
+      const applyPositions = () => {
+        const elsList = stage.querySelectorAll('.onb-car-card');
+        elsList.forEach((el, i) => {
+          let rel = (i - idx + count) % count;
+          if (rel > count / 2) rel -= count;
+          el.classList.remove('is-pos-center', 'is-pos-left', 'is-pos-right', 'is-pos-far-left', 'is-pos-far-right', 'is-pos-hidden');
+          if (rel === 0) el.classList.add('is-pos-center');
+          else if (rel === -1) el.classList.add('is-pos-left');
+          else if (rel === 1) el.classList.add('is-pos-right');
+          else if (rel === -2) el.classList.add('is-pos-far-left');
+          else if (rel === 2) el.classList.add('is-pos-far-right');
+          else el.classList.add('is-pos-hidden');
+        });
+      };
+
+      buildSlots();
+      applyPositions();
+
+      let autoId = 0;
+      const restartAuto = () => {
+        clearInterval(autoId);
+        autoId = setInterval(() => {
+          if (!document.body.contains(stage)) { clearInterval(autoId); return; }
+          idx = (idx + 1) % count;
+          applyPositions();
+        }, 1500);
+        activeOnbTimers.push(autoId);
+      };
+      restartAuto();
+
+      // Interactive manual swipe or tap left/right card on carousel
+      let dragStart = null;
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        clearInterval(autoId);
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (!dragStart || e.changedTouches.length !== 1) { restartAuto(); return; }
+        const dx = e.changedTouches[0].clientX - dragStart.x;
+        const dy = e.changedTouches[0].clientY - dragStart.y;
+        dragStart = null;
+        if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) {
+          idx = (idx + (dx < 0 ? 1 : -1) + count) % count;
+          applyPositions();
+        }
+        restartAuto();
+      }, { passive: true });
+      stage.addEventListener('click', (e) => {
+        const cardEl = e.target.closest('.onb-car-card');
+        if (!cardEl) return;
+        if (cardEl.classList.contains('is-pos-right')) {
+          idx = (idx + 1) % count;
+          applyPositions();
+          restartAuto();
+        } else if (cardEl.classList.contains('is-pos-left')) {
+          idx = (idx - 1 + count) % count;
+          applyPositions();
+          restartAuto();
+        }
+      });
+    }
+
+    function mountStep2MergeLoop() {
+      const cardsLayer = document.getElementById('onbMergeCardsLayer');
+      const deckEl = document.getElementById('onbMergeDeckTarget');
+      if (!cardsLayer || !deckEl) return;
+
+      const waves = [
+        ['todo', 'budget', 'soul'],
+        ['eat', 'drink', 'watch'],
+        ['listen', 'think', 'remember'],
+        ['read', 'garden', 'define']
+      ];
+      let waveIdx = 0;
+
+      const runWave = () => {
+        if (!document.body.contains(cardsLayer)) return;
+        const ids = waves[waveIdx % waves.length];
+        waveIdx += 1;
+
+        cardsLayer.innerHTML = ids.map((cid, i) => {
+          const c = getCardDef(cid);
+          if (!c) return '';
+          return `
+            <div class="onb-merge-card is-slot-${i}" style="background:${c.themeColor};color:${c.ink};">
+              <span>${escapeHtml(getCardLabel(c.id))}</span>
+            </div>
+          `;
+        }).join('');
+
+        // 1) Pop-up float-up fade-in
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!document.body.contains(cardsLayer)) return;
+            cardsLayer.querySelectorAll('.onb-merge-card').forEach((el) => el.classList.add('is-floating'));
+          });
+        });
+
+        // 2) Hover 1.5s, then fly & merge cleanly into the stationary Deck
+        const tMerge = setTimeout(() => {
+          if (!document.body.contains(cardsLayer)) return;
+          cardsLayer.querySelectorAll('.onb-merge-card').forEach((el) => {
+            el.classList.remove('is-floating');
+            el.classList.add('is-merging');
+          });
+          const tPulse = setTimeout(() => {
+            if (!document.body.contains(deckEl)) return;
+            deckEl.classList.remove('is-absorbing');
+            void deckEl.offsetWidth;
+            deckEl.classList.add('is-absorbing');
+          }, 340);
+          activeOnbTimers.push(tPulse);
+        }, 1750);
+
+        // 3) Launch next fresh wave after merge completes
+        const tNext = setTimeout(() => {
+          runWave();
+        }, 2850);
+
+        activeOnbTimers.push(tMerge, tNext);
+      };
+
+      runWave();
+    }
+
     function renderStep() {
+      clearOnboardingTimers();
       const step = state.onboardingStep;
       const isVi = state.lang === 'vi';
+      const isEn = state.lang === 'en';
       const origDeck = (state.userDecks || []).find((d) => d.isOriginal) || state.userDecks[0] || buildDefaultOriginalDeck();
       const quickDecks = [...RECOMMEND_DECKS, origDeck];
 
-      const stepsMeta = [
-        {
-          kicker: '01 / 04',
-          title: isVi ? 'Mỗi nhu cầu,\nmột mảnh ghép riêng' : 'One calm space.\nEvery need, its own piece.',
-          body: isVi
-            ? 'Không nhồi nhét hàng trăm nút bấm trên một màn hình. Mỗi công cụ nhỏ trong Lam\'s Widgets là một thẻ tĩnh lặng, gọn gàng và đúng trọng tâm.'
-            : 'No bloated dashboards. Every daily habit or archive lives on its own quiet, tactile editorial card.'
-        },
-        {
-          kicker: '02 / 04',
-          title: isVi ? 'Deck 1:1 & Card 4:5' : 'Vinyl Deck 1:1\n& Cards 4:5',
-          body: isVi
-            ? 'Hãy nghĩ Deck như bìa đĩa than vuông 1:1, còn Card 4:5 là từng bản nhạc bên trong. Toàn bộ dữ liệu nằm ở Card — đổi Deck không bao giờ mất dữ liệu.'
-            : 'Think of a Deck as a 1:1 vinyl album holding 4:5 Cards. All your data lives inside each Card — switching Decks never loses or splits your data.'
-        },
-        {
-          kicker: '03 / 04',
-          title: isVi ? 'Tìm & lắp ráp\nDeck của riêng bạn' : 'Explore, search\n& build your Deck',
-          body: isVi
-            ? 'Dùng Search hoặc Explore để tìm đúng thẻ theo nhu cầu (ăn uống, ghi chú, chi tiêu...), dùng thử ngay và bấm Add to Deck để lắp thành bộ thẻ của riêng bạn.'
-            : 'Use Search or Explore to discover cards by need, try any card instantly, and add it to your personal Decks.'
-        },
-        {
-          kicker: '04 / 04',
-          title: isVi ? 'Chọn 1 Deck\nđể bắt đầu ngay' : 'Pick a Deck\nto begin',
-          body: isVi
-            ? 'Chọn nhanh một bộ gợi ý hoặc giữ Deck nguyên bản đủ 12 thẻ — bạn có thể đổi bất cứ lúc nào.'
-            : 'Choose a curated Recommend Deck or start with the full 12-card Original Deck — you can switch anytime.'
-        }
-      ];
-
-      const cur = stepsMeta[step] || stepsMeta[0];
       let visualHtml = '';
+      let copyHtml = '';
 
       if (step === 0) {
-        visualHtml = `
-          <div class="onb-art-stage is-step-1">
-            <div class="onb-float-card" style="background:#FBF6E2;color:#292316;--rot:-8deg;--tx:-46px;--ty:14px;">To-do</div>
-            <div class="onb-float-card" style="background:#F2F6EA;color:#22301C;--rot:7deg;--tx:48px;--ty:18px;">Water My Soul</div>
-            <div class="onb-float-card is-center" style="background:#F0EAD6;color:#231F1A;--rot:0deg;--tx:0px;--ty:-4px;">know your definition</div>
+        visualHtml = `<div id="onbStep1Carousel" class="onb-carousel-stage" aria-label="Cards showcase"></div>`;
+        copyHtml = `
+          <div class="onb-step1-headline">
+            <div class="onb-step1-line1">${escapeHtml(isVi ? 'Mọi nhu cầu của bạn' : 'All of your needs')}</div>
+            <div class="onb-step1-line2">${escapeHtml(isVi ? 'Trong một không gian duy nhất' : 'In one single space')}</div>
           </div>
         `;
       } else if (step === 1) {
         const sampleDeck = RECOMMEND_DECKS[0];
         visualHtml = `
-          <div class="onb-art-stage is-step-2">
-            <div class="onb-pair-deck">
-              ${buildVinylCoverHtml(sampleDeck, { size: 'md', catalogTag: '1:1' })}
-              <span class="onb-pair-cap">Deck (1:1)</span>
-            </div>
-            <div class="onb-pair-arrow">→</div>
-            <div class="onb-pair-cards">
-              <div class="onb-mini-45" style="background:#FBF6E2;color:#292316;">To-do</div>
-              <div class="onb-mini-45" style="background:#FDF0EC;color:#2B1814;">Eat</div>
-              <span class="onb-pair-cap">Cards (4:5)</span>
+          <div class="onb-merge-stage">
+            <div id="onbMergeCardsLayer" class="onb-merge-cards-layer"></div>
+            <div id="onbMergeDeckTarget" class="onb-merge-deck-target">
+              ${buildVinylCoverHtml(sampleDeck, { size: 'md', catalogTag: 'DECK' })}
             </div>
           </div>
+        `;
+        copyHtml = `
+          <h2 class="onb-title">Deck and Card</h2>
+          <p class="onb-body">${escapeHtml(isEn
+            ? 'Each Card represents one need in your daily life. A Deck is where you curate and choose the Cards you use. Switching between Decks never loses or changes your Card data.'
+            : 'Mỗi thẻ bài đại diện cho 1 nhu cầu của bạn trong cuộc sống. Và Deck là nơi bạn tự sắp xếp và lựa chọn các thẻ bài mình sẽ sử dụng. Việc chuyển giữa các Deck sẽ không làm mất hay thay đổi thông tin thẻ bài của bạn.'
+          )}</p>
         `;
       } else if (step === 2) {
         visualHtml = `
@@ -18310,11 +18656,22 @@
             </div>
           </div>
         `;
+        copyHtml = `
+          <h2 class="onb-title">${escapeHtml(isVi ? 'Tìm & lắp ráp\nDeck của riêng bạn' : 'Explore, search\n& build your Deck').replace(/\n/g, '<br/>')}</h2>
+          <p class="onb-body">${escapeHtml(isVi
+            ? 'Dùng Search hoặc Explore để tìm đúng thẻ theo nhu cầu (ăn uống, ghi chú, chi tiêu...), dùng thử ngay và bấm Add to Deck để lắp thành bộ thẻ của riêng bạn.'
+            : 'Use Search or Explore to discover cards by need, try any card instantly, and add it to your personal Decks.'
+          )}</p>
+        `;
       } else {
+        const pickedDeck = quickDecks.find((d) => d.id === state.onboardingPickedDeckId) || quickDecks[0];
+        state.onboardingPickedDeckId = pickedDeck.id;
+        const pickedCardNames = sanitizeDeckCardIds(pickedDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
+
         visualHtml = `
-          <div class="onb-pick-grid">
+          <div class="onb-pick-grid" id="onbPickGrid">
             ${quickDecks.map((d) => {
-              const sel = d.id === state.onboardingPickedDeckId;
+              const sel = d.id === pickedDeck.id;
               return `
                 <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
                   ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : 'REC' })}
@@ -18323,47 +18680,80 @@
               `;
             }).join('')}
           </div>
+          <div id="onbPickedDescBox" class="onb-picked-desc-box">
+            <div id="onbPickedDescTitle" class="onb-picked-desc-title">${escapeHtml(pickedDeck.name)}</div>
+            <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
+            <div id="onbPickedDescText" class="onb-picked-desc-text">${escapeHtml(getDeckDescriptionText(pickedDeck))}</div>
+          </div>
+        `;
+        copyHtml = `
+          <h2 class="onb-title is-compact">${escapeHtml(isVi ? 'Chọn 1 Deck để bắt đầu' : 'Pick a Deck to begin')}</h2>
         `;
       }
 
       els.onboardingInner.innerHTML = `
         <div class="onb-top-bar">
-          <span class="onb-kicker">${cur.kicker}</span>
+          <span class="onb-kicker">${pad2(step + 1)} / 04</span>
           <button type="button" id="btnOnbSkip" class="onb-skip-btn">${escapeHtml(tr('Bỏ qua'))}</button>
         </div>
 
         <div class="onb-stage-slide is-entering">
           ${visualHtml}
-          <h2 class="onb-title">${escapeHtml(cur.title).replace(/\n/g, '<br/>')}</h2>
-          <p class="onb-body">${escapeHtml(cur.body)}</p>
+          ${copyHtml}
         </div>
 
         <div class="onb-footer">
           <div class="onb-dots">
             ${[0, 1, 2, 3].map((i) => `<span class="onb-dot ${i === step ? 'is-active' : ''}"></span>`).join('')}
           </div>
-          ${step < 3 ? `
-            <button type="button" id="btnOnbNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Tiếp theo'))}</button>
-          ` : `
-            <button type="button" id="btnOnbStart" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Use this Deck'))}</button>
-          `}
+          <div class="onb-nav-row">
+            <button type="button" id="btnOnbPrev" class="onb-arrow-btn" ${step === 0 ? 'disabled' : ''} aria-label="Bước trước">‹</button>
+            ${step < 3 ? `
+              <button type="button" id="btnOnbNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Tiếp theo'))}</button>
+            ` : `
+              <button type="button" id="btnOnbStart" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Use this Deck'))}</button>
+            `}
+            <button type="button" id="btnOnbNextArrow" class="onb-arrow-btn" ${step === 3 ? 'disabled' : ''} aria-label="Bước tiếp theo">›</button>
+          </div>
         </div>
       `;
 
       document.getElementById('btnOnbSkip')?.addEventListener('click', () => closeOnboarding(null));
-      document.getElementById('btnOnbNext')?.addEventListener('click', () => {
-        state.onboardingStep = Math.min(3, state.onboardingStep + 1);
-        renderStep();
-      });
+      document.getElementById('btnOnbPrev')?.addEventListener('click', () => goStep(-1));
+      document.getElementById('btnOnbNext')?.addEventListener('click', () => goStep(1));
+      document.getElementById('btnOnbNextArrow')?.addEventListener('click', () => goStep(1));
       document.getElementById('btnOnbStart')?.addEventListener('click', () => {
         closeOnboarding(state.onboardingPickedDeckId || origDeck.id);
       });
-      els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.onboardingPickedDeckId = btn.dataset.onbPick;
-          renderStep();
+
+      if (step === 0) {
+        mountStep1Carousel();
+      } else if (step === 1) {
+        mountStep2MergeLoop();
+      } else if (step === 3) {
+        // Zero-flicker in-place selection update (NEVER re-renders the whole slide!)
+        els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pickedId = btn.dataset.onbPick;
+            if (pickedId === state.onboardingPickedDeckId) return;
+            state.onboardingPickedDeckId = pickedId;
+            els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((b) => {
+              const isSel = b.dataset.onbPick === pickedId;
+              b.classList.toggle('is-selected', isSel);
+              b.querySelector('.vinyl-cover')?.classList.toggle('is-active-cover', isSel);
+            });
+            const nextDeck = quickDecks.find((d) => d.id === pickedId);
+            if (nextDeck) {
+              const tEl = document.getElementById('onbPickedDescTitle');
+              const cEl = document.getElementById('onbPickedDescCards');
+              const dEl = document.getElementById('onbPickedDescText');
+              if (tEl) tEl.textContent = nextDeck.name;
+              if (cEl) cEl.textContent = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
+              if (dEl) dEl.textContent = getDeckDescriptionText(nextDeck);
+            }
+          });
         });
-      });
+      }
     }
 
     renderStep();
@@ -18496,7 +18886,8 @@
         e.target.closest('.hub-deck-btn') ||
         e.target.closest('.card-tile-45') ||
         e.target.closest('#btnHubOpenCurrentDeck') ||
-        e.target.closest('#btnHubExplore')
+        e.target.closest('#btnHubExplore') ||
+        e.target.closest('.hub-area-box')
       ) {
         return;
       }
@@ -18525,7 +18916,7 @@
         if (e.key === 'Enter') {
           e.preventDefault();
           const matchedCards = getFilteredOverviewCards();
-          if (matchedCards.length > 0) openSheet('card-preview', matchedCards[0].card.id);
+          if (matchedCards.length > 0) openCardDetailView(matchedCards[0].card.id);
         } else if (e.key === 'Backspace' && !els.iosFocusProxy.value && els.overviewSearchInput.value) {
           e.preventDefault();
           els.overviewSearchInput.value = els.overviewSearchInput.value.slice(0, -1);
@@ -18577,7 +18968,7 @@
       if (e.key === 'Enter') {
         e.preventDefault();
         const matchedCards = getFilteredOverviewCards();
-        if (matchedCards.length > 0) openSheet('card-preview', matchedCards[0].card.id);
+        if (matchedCards.length > 0) openCardDetailView(matchedCards[0].card.id);
       }
     });
   }
