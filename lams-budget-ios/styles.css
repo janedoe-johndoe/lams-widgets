@@ -10821,3 +10821,264 @@ textarea.field-note.is-autogrow {
   font-size: 12px;
   color: rgba(20, 20, 22, 0.48);
 }
+
+/* ==================== V90 LANGUAGE PICKER, PINNED STEP 4 & HUB VINYL COVER PREVIEWS ==================== */
+
+/* Pre-Onboarding Language Picker ("What's your language?") */
+.onb-lang-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding-bottom: 20px;
+}
+.onb-lang-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #141416;
+  text-align: center;
+  opacity: 0;
+  animation: onbBlurPopUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards;
+}
+.onb-lang-btns {
+  width: 100%;
+  max-width: 286px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.onb-lang-btn {
+  width: 100%;
+  height: 58px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(20, 20, 22, 0.12);
+  background: #FAF9F6;
+  color: #141416;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(0.96);
+  filter: blur(7px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.onb-lang-btn.is-delay-1 {
+  animation: onbLangFloatUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.20s forwards;
+}
+.onb-lang-btn.is-delay-2 {
+  animation: onbLangFloatUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+}
+.onb-lang-btn.is-current {
+  border-color: #141416;
+  background: #FFFFFF;
+}
+.onb-lang-btn:active {
+  transform: scale(0.96) !important;
+  background: #F0EFEA;
+}
+.onb-lang-btn-arrow {
+  font-size: 16px;
+  opacity: 0.48;
+}
+.onb-lang-foot-spacer {
+  height: 24px;
+  flex-shrink: 0;
+}
+@keyframes onbLangFloatUp {
+  0% {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translate3d(0, 26px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Onboarding Step 4/4: Pinned Picker Area + Fixed-Height Scrollable Description Box with Bottom Overflow Fade */
+.onb-stage-slide.is-step-4-pinned {
+  justify-content: flex-start;
+  overflow: hidden;
+  padding-top: 8px;
+  gap: 14px;
+}
+.onb-step4-pinned-top {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.onb-stage-slide.is-step-4-pinned .onb-pick-grid {
+  max-width: 256px;
+  gap: 10px;
+}
+.onb-stage-slide.is-step-4-pinned .onb-picked-desc-box {
+  flex: 1;
+  min-height: 112px;
+  max-height: 148px;
+  width: 100%;
+  max-width: 312px;
+  overflow: hidden;
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.onb-stage-slide.is-step-4-pinned .onb-picked-desc-title {
+  flex-shrink: 0;
+}
+.onb-picked-desc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.onb-picked-desc-scroll::-webkit-scrollbar { display: none; }
+.onb-picked-desc-scroll.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.24) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, rgba(0, 0, 0, 0.24) 86%, transparent 100%);
+}
+
+/* Deck Hub Main Menu V90: Real Vinyl Cover Previews & Clean Titles */
+.hub-sub-label.is-spacer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.vinyl-cover.is-size-thumb {
+  border-radius: 12px;
+  padding: 7px 7px 7px 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.vinyl-cover.is-size-thumb .vinyl-spine {
+  left: 4px;
+}
+.vinyl-cover.is-size-thumb .vinyl-inner-frame {
+  inset: 4px;
+  border-radius: 8px;
+}
+.vinyl-cover.is-size-thumb .vinyl-cat-tag {
+  font-size: 6.5px;
+  letter-spacing: 0.05em;
+}
+.vinyl-cover.is-size-thumb .vinyl-count-pill {
+  font-size: 6.5px;
+  padding: 1px 4px;
+}
+.vinyl-cover.is-size-thumb .vinyl-cover-bottom {
+  gap: 3.5px;
+}
+.vinyl-cover.is-size-thumb .vinyl-cover-title {
+  font-size: 8.5px;
+  line-height: 1.18;
+  -webkit-line-clamp: 2;
+}
+.vinyl-cover.is-size-thumb .vinyl-dots-row {
+  gap: 2px;
+}
+.vinyl-cover.is-size-thumb .vinyl-card-dot {
+  width: 4.5px;
+  height: 4.5px;
+}
+.vinyl-cover.is-size-thumb .vinyl-card-dot-more {
+  font-size: 6.5px;
+}
+
+/* Deck's Collection Box (Real Vinyl Cover Previews inside right box) */
+.hub-area-box.is-collection-box {
+  padding: 11px 12px 12px;
+  gap: 10px;
+}
+.hub-area-box.is-collection-box .hub-area-box-title {
+  font-size: 12px;
+}
+.hub-col-cover-preview {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+.hub-col-cover-preview.is-cnt-1,
+.hub-col-cover-preview.is-cnt-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hub-col-cover-preview.is-cnt-3 .hub-col-preview-slot {
+  width: 48%;
+  flex: 0 0 48%;
+  margin-left: -22%;
+  position: relative;
+  z-index: calc(3 - var(--slot-i, 0));
+}
+.hub-col-cover-preview.is-cnt-3 .hub-col-preview-slot:first-child {
+  margin-left: 0;
+}
+.hub-mini-plus-sleeve {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(20, 20, 22, 0.18);
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(20, 20, 22, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* Recommend Deck Box (3 Crisp Real Vinyl Covers Preview Row) */
+.hub-area-box.is-rec-preview-box {
+  padding: 12px;
+  display: block;
+}
+.hub-rec-cover-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.hub-rec-preview-slot {
+  min-width: 0;
+}
+.hub-rec-preview-slot .vinyl-cover.is-size-thumb .vinyl-cover-title {
+  font-size: 9.5px;
+  line-height: 1.2;
+}
+.hub-rec-preview-slot .vinyl-cover.is-size-thumb .vinyl-cat-tag,
+.hub-rec-preview-slot .vinyl-cover.is-size-thumb .vinyl-count-pill {
+  font-size: 7px;
+}
+
+/* Explore Box (Clean Single Title + 4:5 Card Fan) */
+.hub-area-box.is-explore-box {
+  min-height: 70px;
+  padding: 15px 16px;
+}

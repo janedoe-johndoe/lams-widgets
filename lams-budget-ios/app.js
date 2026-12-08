@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V89';
+  const APP_VERSION = 'V90';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -7438,7 +7438,7 @@
     setTimeout(() => document.getElementById('tmdbKeyInput')?.focus(), 80);
   }
 
-  function applyLanguageChange(nextLang) {
+  function applyLanguageChange(nextLang, { silent = false } = {}) {
     if (nextLang !== 'vi' && nextLang !== 'en' && nextLang !== 'zh' && nextLang !== 'bi') return;
     state.lang = nextLang;
     saveLanguage(nextLang);
@@ -7448,16 +7448,20 @@
     renderSoulCard(false);
     renderThinks();
     renderGarden();
+    renderDefines();
     PLACE_KINDS.forEach((k) => renderPlaces(k));
     renderOverviewGrid();
+    if (state.isDeckCardsOpen) renderDeckCardsOverview();
     if (els.deckSubView?.classList.contains('is-open')) renderTopDeckSubView();
     if (els.btnTrialAddToDeck) els.btnTrialAddToDeck.textContent = tr('+ add to deck');
     updateBottomStamp();
-    renderLanguageSheet();
-    const toastMsg = nextLang === 'bi'
-      ? 'Bilingual'
-      : (nextLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : (nextLang === 'zh' ? '已切换为中文' : 'Switched to English'));
-    showToast(toastMsg);
+    if (!silent) {
+      renderLanguageSheet();
+      const toastMsg = nextLang === 'bi'
+        ? 'Bilingual'
+        : (nextLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : (nextLang === 'zh' ? '已切换为中文' : 'Switched to English'));
+      showToast(toastMsg);
+    }
   }
 
   function renderLanguageSheet() {
@@ -17812,7 +17816,7 @@
     const activeDeck = getCurrentActiveDeck();
     const userDecks = state.userDecks || [];
     const previewStripCards = ALL_CARDS.slice(0, 6);
-    const recPreviewNames = RECOMMEND_DECKS.map((d) => d.name.replace(/\s+Deck$/i, '')).join(' · ');
+    const colPreviewDecks = userDecks.slice(0, 3);
 
     els.deckHubRoot.innerHTML = `
       <header class="hub-header">
@@ -17835,21 +17839,23 @@
           </div>
 
           <div class="hub-colbox-wrap">
-            <div class="hub-sub-label">${escapeHtml(tr("Deck's Collection"))}</div>
-            <button type="button" id="btnHubOpenCollection" class="hub-area-box is-collection-box">
+            <div class="hub-sub-label is-spacer" aria-hidden="true">&nbsp;</div>
+            <button type="button" id="btnHubOpenCollection" class="hub-area-box is-collection-box" aria-label="${escapeHtml(tr("Deck's Collection"))}">
               <div class="hub-area-box-top">
-                <span class="hub-area-kicker">${userDecks.length} ${escapeHtml(userDecks.length === 1 ? 'deck' : 'decks')}</span>
+                <span class="hub-area-box-title">${escapeHtml(tr("Deck's Collection"))}</span>
                 <span class="hub-area-arrow">→</span>
               </div>
-              <div class="hub-area-box-body">
-                <div class="hub-area-box-title">${escapeHtml(tr("Deck's Collection"))}</div>
-                <div class="hub-area-box-sub">${escapeHtml(state.lang === 'vi' ? 'xem, chỉnh sửa & tạo Deck mới' : 'browse, organize & create decks')}</div>
-              </div>
-              <div class="hub-mini-vinyl-row" aria-hidden="true">
-                ${userDecks.slice(0, 4).map((d) => {
-                  const sk = getDeckSkin(d.skinId);
-                  return `<span class="hub-mini-vinyl-sq" style="background:${sk.bg};border-color:${sk.border};"><i style="background:${sk.accent};"></i></span>`;
-                }).join('')}
+              <div class="hub-col-cover-preview is-cnt-${colPreviewDecks.length}" aria-hidden="true">
+                ${colPreviewDecks.map((d, i) => `
+                  <div class="hub-col-preview-slot" style="--slot-i:${i};">
+                    ${buildVinylCoverHtml(d, { size: 'thumb', catalogTag: d.isOriginal ? 'ORIG' : `0${i + 1}` })}
+                  </div>
+                `).join('')}
+                ${colPreviewDecks.length === 1 ? `
+                  <div class="hub-col-preview-slot is-ghost-plus" style="--slot-i:1;">
+                    <div class="hub-mini-plus-sleeve">+</div>
+                  </div>
+                ` : ''}
               </div>
             </button>
           </div>
@@ -17859,20 +17865,15 @@
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Recommend Deck'))}</span>
+          <span class="hub-sec-meta">→</span>
         </div>
-        <button type="button" id="btnHubOpenRecommend" class="hub-area-box is-wide-box">
-          <div class="hub-area-wide-left">
-            <div class="hub-area-box-title">${escapeHtml(tr('Recommend Deck'))}</div>
-            <div class="hub-area-box-sub">${escapeHtml(recPreviewNames)}</div>
-          </div>
-          <div class="hub-area-wide-right" aria-hidden="true">
-            <div class="hub-mini-vinyl-row">
-              ${RECOMMEND_DECKS.map((d) => {
-                const sk = getDeckSkin(d.skinId);
-                return `<span class="hub-mini-vinyl-sq is-md" style="background:${sk.bg};border-color:${sk.border};"><i style="background:${sk.accent};"></i></span>`;
-              }).join('')}
-            </div>
-            <span class="hub-area-arrow">→</span>
+        <button type="button" id="btnHubOpenRecommend" class="hub-area-box is-rec-preview-box" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+          <div class="hub-rec-cover-row" aria-hidden="true">
+            ${RECOMMEND_DECKS.map((d) => `
+              <div class="hub-rec-preview-slot">
+                ${buildVinylCoverHtml(d, { size: 'thumb', catalogTag: 'REC' })}
+              </div>
+            `).join('')}
           </div>
         </button>
       </section>
@@ -17881,10 +17882,9 @@
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Explore'))}</span>
         </div>
-        <button type="button" id="btnHubExplore" class="hub-area-box is-wide-box">
+        <button type="button" id="btnHubExplore" class="hub-area-box is-wide-box is-explore-box">
           <div class="hub-area-wide-left">
             <div class="hub-area-box-title">${escapeHtml(tr('Explore All Cards'))}</div>
-            <div class="hub-area-box-sub">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
           </div>
           <div class="hub-explore-fan" aria-hidden="true">
             ${previewStripCards.map((c, i) => `
@@ -19031,7 +19031,7 @@
     }
 
     state.isOnboardingOpen = true;
-    state.onboardingStep = 0;
+    state.onboardingStep = -1; // Stage -1: "What's your language?" before 01/04..04/04
     state.onboardingPickedDeckId = isReplay ? state.activeDeckId : 'rec_qol';
 
     function closeOnboarding(targetDeckId = null) {
@@ -19059,21 +19059,21 @@
     }
 
     function goStep(delta) {
-      const next = Math.max(0, Math.min(3, state.onboardingStep + delta));
+      const next = Math.max(-1, Math.min(3, state.onboardingStep + delta));
       if (next === state.onboardingStep) return;
       state.onboardingStep = next;
       renderStep();
     }
 
-    // Full-screen swipe left/right between onboarding steps (ignoring swipe inside Step 1 interactive card carousel)
+    // Full-screen swipe left/right between onboarding steps (ignoring swipe inside Step 1 carousel or Language Picker)
     let onbSwipeStart = null;
     const onTouchStartOnb = (e) => {
-      if (e.touches.length !== 1) { onbSwipeStart = null; return; }
+      if (state.onboardingStep < 0 || e.touches.length !== 1) { onbSwipeStart = null; return; }
       if (e.target.closest('.onb-carousel-stage')) { onbSwipeStart = null; return; }
       onbSwipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     };
     const onTouchEndOnb = (e) => {
-      if (!onbSwipeStart || e.changedTouches.length !== 1) return;
+      if (!onbSwipeStart || state.onboardingStep < 0 || e.changedTouches.length !== 1) return;
       const dx = e.changedTouches[0].clientX - onbSwipeStart.x;
       const dy = e.changedTouches[0].clientY - onbSwipeStart.y;
       onbSwipeStart = null;
@@ -19233,7 +19233,45 @@
     function renderStep() {
       clearOnboardingTimers();
       const step = state.onboardingStep;
-      const isVi = state.lang === 'vi';
+
+      // Pre-Onboarding Stage (-1): "What's your language?" (Tiếng Việt / English with smooth float-up fade-in)
+      if (step === -1) {
+        const curLang = state.lang === 'en' ? 'en' : 'vi';
+        els.onboardingInner.innerHTML = `
+          <div class="onb-top-bar">
+            <span class="onb-kicker">Lam's Widgets</span>
+            <span></span>
+          </div>
+
+          <div class="onb-lang-stage">
+            <h2 class="onb-lang-title">What's your language?</h2>
+            <div class="onb-lang-btns">
+              <button type="button" class="onb-lang-btn is-delay-1 ${curLang === 'vi' ? 'is-current' : ''}" data-onb-lang="vi">
+                <span class="onb-lang-btn-name">Tiếng Việt</span>
+                <span class="onb-lang-btn-arrow">→</span>
+              </button>
+              <button type="button" class="onb-lang-btn is-delay-2 ${curLang === 'en' ? 'is-current' : ''}" data-onb-lang="en">
+                <span class="onb-lang-btn-name">English</span>
+                <span class="onb-lang-btn-arrow">→</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="onb-lang-foot-spacer" aria-hidden="true"></div>
+        `;
+
+        els.onboardingInner.querySelectorAll('[data-onb-lang]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = btn.dataset.onbLang === 'en' ? 'en' : 'vi';
+            applyLanguageChange(chosen, { silent: true });
+            if (navigator.vibrate) navigator.vibrate(10);
+            state.onboardingStep = 0;
+            renderStep();
+          });
+        });
+        return;
+      }
+
       const isEn = state.lang === 'en';
       const origDeck = (state.userDecks || []).find((d) => d.isOriginal) || state.userDecks[0] || buildDefaultOriginalDeck();
       const quickDecks = [...RECOMMEND_DECKS, origDeck];
@@ -19245,8 +19283,8 @@
         visualHtml = `<div id="onbStep1Carousel" class="onb-carousel-stage" aria-label="Cards showcase"></div>`;
         copyHtml = `
           <div class="onb-step1-headline">
-            <div class="onb-step1-line1">${escapeHtml(isVi ? 'Mọi nhu cầu của bạn' : 'All of your needs')}</div>
-            <div class="onb-step1-line2">${escapeHtml(isVi ? 'Trong một không gian duy nhất' : 'In one single space')}</div>
+            <div class="onb-step1-line1">${escapeHtml(isEn ? 'All of your needs' : 'Mọi nhu cầu của bạn')}</div>
+            <div class="onb-step1-line2">${escapeHtml(isEn ? 'In one single space' : 'Trong một không gian duy nhất')}</div>
           </div>
         `;
       } else if (step === 1) {
@@ -19270,20 +19308,20 @@
         visualHtml = `
           <div class="onb-art-stage is-step-3">
             <div class="onb-search-mock">
-              <span class="onb-search-pill">⌕ ${escapeHtml(isVi ? 'tìm: chi tiêu, phim, nhắc nhở...' : 'search: budget, movies, soul...')}</span>
+              <span class="onb-search-pill">⌕ ${escapeHtml(isEn ? 'search: budget, movies, soul...' : 'tìm: chi tiêu, phim, nhắc nhở...')}</span>
               <div class="onb-flow-chips">
-                <span style="background:#F3EFFC;color:#221836;">Watch</span>
+                <span style="background:#F3EFFC;color:#221836;">${escapeHtml(getCardLabel('watch'))}</span>
                 <span class="onb-flow-plus">+</span>
-                <span class="onb-flow-deck-tag">Add to Deck ✓</span>
+                <span class="onb-flow-deck-tag">${escapeHtml(isEn ? 'Add to Deck ✓' : 'Thêm vào Deck ✓')}</span>
               </div>
             </div>
           </div>
         `;
         copyHtml = `
-          <h2 class="onb-title">${escapeHtml(isVi ? 'Tìm & lắp ráp\nDeck của riêng bạn' : 'Explore, search\n& build your Deck').replace(/\n/g, '<br/>')}</h2>
-          <p class="onb-body">${escapeHtml(isVi
-            ? 'Dùng Search hoặc Explore để tìm đúng thẻ theo nhu cầu (ăn uống, ghi chú, chi tiêu...), dùng thử ngay và bấm Add to Deck để lắp thành bộ thẻ của riêng bạn.'
-            : 'Use Search or Explore to discover cards by need, try any card instantly, and add it to your personal Decks.'
+          <h2 class="onb-title">${escapeHtml(isEn ? 'Explore, search\n& build your Deck' : 'Tìm & lắp ráp\nDeck của riêng bạn').replace(/\n/g, '<br/>')}</h2>
+          <p class="onb-body">${escapeHtml(isEn
+            ? 'Use Search or Explore to discover cards by need, try any card instantly, and add it to your personal Decks.'
+            : 'Dùng Search hoặc Explore để tìm đúng thẻ theo nhu cầu (ăn uống, ghi chú, chi tiêu...), dùng thử ngay và bấm Thêm vào Deck để lắp thành bộ thẻ của riêng bạn.'
           )}</p>
         `;
       } else {
@@ -19291,36 +19329,38 @@
         state.onboardingPickedDeckId = pickedDeck.id;
         const pickedCardNames = sanitizeDeckCardIds(pickedDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
 
-        visualHtml = `
-          <div class="onb-pick-grid" id="onbPickGrid">
-            ${quickDecks.map((d) => {
-              const sel = d.id === pickedDeck.id;
-              return `
-                <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
-                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : 'REC' })}
-                  <span class="onb-pick-name">${escapeHtml(d.name)}</span>
-                </button>
-              `;
-            }).join('')}
+        copyHtml = `
+          <div class="onb-step4-pinned-top">
+            <h2 class="onb-title is-compact">${escapeHtml(isEn ? 'Pick a Deck to begin' : 'Chọn 1 Deck để bắt đầu')}</h2>
+            <div class="onb-pick-grid" id="onbPickGrid">
+              ${quickDecks.map((d) => {
+                const sel = d.id === pickedDeck.id;
+                return `
+                  <button type="button" class="onb-pick-item ${sel ? 'is-selected' : ''}" data-onb-pick="${escapeHtml(d.id)}">
+                    ${buildVinylCoverHtml(d, { size: 'sm', isActive: sel, catalogTag: d.isOriginal ? 'ALL 12' : 'REC' })}
+                    <span class="onb-pick-name">${escapeHtml(d.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
           </div>
           <div id="onbPickedDescBox" class="onb-picked-desc-box">
             <div id="onbPickedDescTitle" class="onb-picked-desc-title">${escapeHtml(pickedDeck.name)}</div>
-            <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
-            <div id="onbPickedDescText" class="onb-picked-desc-text">${escapeHtml(getDeckDescriptionText(pickedDeck))}</div>
+            <div id="onbPickedDescScroll" class="onb-picked-desc-scroll">
+              <div id="onbPickedDescCards" class="onb-picked-desc-cards">${escapeHtml(pickedCardNames)}</div>
+              <div id="onbPickedDescText" class="onb-picked-desc-text">${escapeHtml(getDeckDescriptionText(pickedDeck))}</div>
+            </div>
           </div>
-        `;
-        copyHtml = `
-          <h2 class="onb-title is-compact">${escapeHtml(isVi ? 'Chọn 1 Deck để bắt đầu' : 'Pick a Deck to begin')}</h2>
         `;
       }
 
       els.onboardingInner.innerHTML = `
         <div class="onb-top-bar">
           <span class="onb-kicker">${pad2(step + 1)} / 04</span>
-          <button type="button" id="btnOnbSkip" class="onb-skip-btn">${escapeHtml(tr('Bỏ qua'))}</button>
+          <button type="button" id="btnOnbSkip" class="onb-skip-btn">${escapeHtml(isEn ? 'Skip' : 'Bỏ qua')}</button>
         </div>
 
-        <div class="onb-stage-slide is-entering">
+        <div class="onb-stage-slide is-entering ${step === 3 ? 'is-step-4-pinned' : ''}">
           ${visualHtml}
           ${copyHtml}
         </div>
@@ -19330,13 +19370,13 @@
             ${[0, 1, 2, 3].map((i) => `<span class="onb-dot ${i === step ? 'is-active' : ''}"></span>`).join('')}
           </div>
           <div class="onb-nav-row">
-            <button type="button" id="btnOnbPrev" class="onb-arrow-btn" ${step === 0 ? 'disabled' : ''} aria-label="Bước trước">‹</button>
+            <button type="button" id="btnOnbPrev" class="onb-arrow-btn" aria-label="${escapeHtml(isEn ? 'Previous' : 'Bước trước')}">‹</button>
             ${step < 3 ? `
-              <button type="button" id="btnOnbNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Tiếp theo'))}</button>
+              <button type="button" id="btnOnbNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(isEn ? 'Next' : 'Tiếp theo')}</button>
             ` : `
-              <button type="button" id="btnOnbStart" class="deck-primary-btn onb-cta-btn">${escapeHtml(tr('Use this Deck'))}</button>
+              <button type="button" id="btnOnbStart" class="deck-primary-btn onb-cta-btn">${escapeHtml(isEn ? 'Use this Deck' : 'Dùng Deck này')}</button>
             `}
-            <button type="button" id="btnOnbNextArrow" class="onb-arrow-btn" ${step === 3 ? 'disabled' : ''} aria-label="Bước tiếp theo">›</button>
+            <button type="button" id="btnOnbNextArrow" class="onb-arrow-btn" ${step === 3 ? 'disabled' : ''} aria-label="${escapeHtml(isEn ? 'Next' : 'Bước tiếp theo')}">›</button>
           </div>
         </div>
       `;
@@ -19354,7 +19394,19 @@
       } else if (step === 1) {
         mountStep2MergeLoop();
       } else if (step === 3) {
-        // Zero-flicker in-place selection update (NEVER re-renders the whole slide!)
+        const descScrollEl = document.getElementById('onbPickedDescScroll');
+        const syncDescOverflow = () => {
+          if (!descScrollEl) return;
+          const overflows = descScrollEl.scrollHeight > descScrollEl.clientHeight + 4;
+          const atBottom = descScrollEl.scrollTop + descScrollEl.clientHeight >= descScrollEl.scrollHeight - 6;
+          descScrollEl.classList.toggle('has-overflow', overflows && !atBottom);
+        };
+        if (descScrollEl) {
+          descScrollEl.addEventListener('scroll', syncDescOverflow, { passive: true });
+          requestAnimationFrame(syncDescOverflow);
+        }
+
+        // Zero-flicker & zero-jump in-place selection update (pinned grid + fixed-height scrollable desc box!)
         els.onboardingInner.querySelectorAll('[data-onb-pick]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const pickedId = btn.dataset.onbPick;
@@ -19373,6 +19425,10 @@
               if (tEl) tEl.textContent = nextDeck.name;
               if (cEl) cEl.textContent = sanitizeDeckCardIds(nextDeck.cardIds).map((cid) => getCardLabel(cid)).join(' · ');
               if (dEl) dEl.textContent = getDeckDescriptionText(nextDeck);
+              if (descScrollEl) {
+                descScrollEl.scrollTop = 0;
+                requestAnimationFrame(syncDescOverflow);
+              }
             }
           });
         });
