@@ -11091,3 +11091,285 @@ textarea.field-note.is-autogrow {
   min-height: 70px;
   padding: 15px 16px;
 }
+
+/* ==================== V93 VINYL DISPLAY SHELF (RECOMMEND DECK GALLERY & DUAL-SIDE BLUR) ==================== */
+.hub-sec-link-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.56);
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.14s ease;
+}
+.hub-sec-link-btn:active {
+  color: #141416;
+  transform: scale(0.94);
+}
+
+.hub-vinyl-shelf-box {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: linear-gradient(180deg, #FCFBF8 0%, #F7F4ED 78%, #EFECE3 100%);
+  overflow: hidden;
+  cursor: default;
+}
+.hub-vinyl-shelf-box:active {
+  transform: none;
+  background: linear-gradient(180deg, #FCFBF8 0%, #F7F4ED 78%, #EFECE3 100%);
+}
+.hub-vinyl-shelf-box.is-gallery-hero {
+  border-radius: 24px;
+  flex-shrink: 0;
+}
+
+.vinyl-shelf-track {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 16px calc(50% - 69px) 22px;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vinyl-shelf-track::-webkit-scrollbar { display: none; }
+.vinyl-shelf-track.is-gallery-hero {
+  gap: 26px;
+  padding: 24px calc(50% - 94px) 28px;
+}
+
+.vinyl-shelf-item {
+  flex: 0 0 138px;
+  width: 138px;
+  scroll-snap-align: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vinyl-shelf-item.is-gallery-hero {
+  flex: 0 0 188px;
+  width: 188px;
+}
+
+.vinyl-shelf-sleeve-wrap {
+  position: relative;
+  width: 100%;
+  will-change: transform, opacity, filter;
+  transform-origin: center bottom;
+}
+.vinyl-shelf-sleeve-wrap .vinyl-cover {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 10px 18px -6px rgba(20, 20, 22, 0.24), 0 3px 8px rgba(0, 0, 0, 0.08);
+}
+.vinyl-shelf-item:active .vinyl-shelf-sleeve-wrap .vinyl-cover {
+  transform: scale(0.97);
+  transition: transform 0.12s ease;
+}
+
+/* Peeking Black Grooved Vinyl Disc behind focused album sleeve */
+.vinyl-shelf-disc-peek {
+  position: absolute;
+  top: 7%;
+  right: 5%;
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  z-index: 1;
+  background:
+    radial-gradient(circle at center, #F5F2EA 0 6%, var(--peek-label, #C85A45) 6.5% 24%, #111113 24.5% 27%, transparent 27.5%),
+    repeating-radial-gradient(circle at center, #141416 0px, #141416 2px, #26262B 2.6px, #161619 4.2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24);
+  transform: translate3d(0, 0, 0) rotate(0deg);
+  opacity: 0.72;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+  pointer-events: none;
+}
+.vinyl-shelf-item.is-focused .vinyl-shelf-disc-peek {
+  transform: translate3d(14px, 0, 0) rotate(24deg);
+  opacity: 0.96;
+}
+.vinyl-shelf-item.is-focused .vinyl-shelf-disc-peek.is-hero-peek {
+  transform: translate3d(20px, 0, 0) rotate(28deg);
+}
+
+/* Architectural Vinyl Display Shelf Ledge */
+.vinyl-shelf-ledge {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 10px;
+  border-radius: 5px;
+  z-index: 1;
+  background: linear-gradient(180deg, #E8E1D5 0%, #D7CEBE 56%, #C6BBA7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 5px 12px rgba(20, 20, 22, 0.12);
+  pointer-events: none;
+}
+.vinyl-shelf-ledge.is-gallery-hero {
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  height: 12px;
+}
+
+/* Dynamic Dual-Side Frosted Blur + Gradient Fade when more Vinyls exist off-screen */
+.vinyl-shelf-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.vinyl-shelf-fade.is-left {
+  left: 0;
+  background: linear-gradient(90deg, #FAF8F3 12%, rgba(250, 248, 243, 0.76) 54%, transparent 100%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(90deg, #000 38%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 38%, transparent 100%);
+}
+.vinyl-shelf-fade.is-right {
+  right: 0;
+  background: linear-gradient(270deg, #FAF8F3 12%, rgba(250, 248, 243, 0.76) 54%, transparent 100%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(270deg, #000 38%, transparent 100%);
+  mask-image: linear-gradient(270deg, #000 38%, transparent 100%);
+}
+.hub-vinyl-shelf-box.has-left-blur .vinyl-shelf-fade.is-left,
+.hub-vinyl-shelf-box.has-right-blur .vinyl-shelf-fade.is-right {
+  opacity: 1;
+}
+
+/* Full-Screen Recommend Deck Vinyl Listening-Bar Gallery Sub-View */
+.rec-gallery-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
+  overflow: hidden;
+}
+.rec-gallery-dots {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.rec-gallery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: rgba(20, 20, 22, 0.18);
+  cursor: pointer;
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+.rec-gallery-dot.is-active {
+  width: 20px;
+  border-radius: 999px;
+  background: #141416;
+}
+
+.rec-showcase-card {
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: #FAF9F6;
+  padding: 15px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.rec-showcase-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rec-showcase-name {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: #141416;
+}
+.rec-showcase-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.46);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.rec-showcase-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.rec-showcase-scroll::-webkit-scrollbar { display: none; }
+.rec-showcase-scroll.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.25) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.25) 88%, transparent 100%);
+}
+.rec-showcase-desc {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.54;
+  color: rgba(20, 20, 22, 0.76);
+}
+.rec-showcase-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.rec-showcase-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+.rec-showcase-actions {
+  flex-shrink: 0;
+  display: flex;
+}

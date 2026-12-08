@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V92';
+  const APP_VERSION = 'V93';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -3592,7 +3592,7 @@
       els.deckCardsTitle.textContent = deck?.name || "Lam's Widgets";
     }
     if (els.deckCardsMeta) {
-      els.deckCardsMeta.textContent = `${formatDeckCountLabel(activeCards.length)} · ${tr('giữ kéo để xếp hoặc thả × để bỏ')}`;
+      els.deckCardsMeta.textContent = formatDeckCountLabel(activeCards.length);
     }
     if (els.deckCardsHubBtnLabel) {
       els.deckCardsHubBtnLabel.textContent = tr('Màn hình tổng Deck');
@@ -17857,17 +17857,26 @@
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Recommend Deck'))}</span>
-          <span class="hub-sec-meta">→</span>
+          <button type="button" id="btnHubOpenRecommend" class="hub-sec-link-btn" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+            <span>${RECOMMEND_DECKS.length}</span>
+            <span>→</span>
+          </button>
         </div>
-        <button type="button" id="btnHubOpenRecommend" class="hub-area-box is-rec-preview-box" aria-label="${escapeHtml(tr('Recommend Deck'))}">
-          <div class="hub-rec-cover-row" aria-hidden="true">
-            ${RECOMMEND_DECKS.map((d) => `
-              <div class="hub-rec-preview-slot">
-                ${buildVinylCoverHtml(d, { size: 'thumb', catalogTag: 'REC' })}
-              </div>
+        <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
+          <div id="hubRecShelfTrack" class="vinyl-shelf-track">
+            ${RECOMMEND_DECKS.map((d, i) => `
+              <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
+                <div class="vinyl-shelf-sleeve-wrap">
+                  <div class="vinyl-shelf-disc-peek" style="--peek-label:${getDeckSkin(d.skinId).discInner};" aria-hidden="true"></div>
+                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: 'REC' })}
+                </div>
+              </button>
             `).join('')}
           </div>
-        </button>
+          <div class="vinyl-shelf-ledge" aria-hidden="true"></div>
+          <div class="vinyl-shelf-fade is-left" aria-hidden="true"></div>
+          <div class="vinyl-shelf-fade is-right" aria-hidden="true"></div>
+        </div>
       </section>
 
       <section class="hub-sec">
@@ -17900,6 +17909,133 @@
     document.getElementById('btnHubExplore')?.addEventListener('click', () => {
       openExploreCardsView();
     });
+
+    const hubShelfBox = document.getElementById('hubRecShelfBox');
+    const hubShelfTrack = document.getElementById('hubRecShelfTrack');
+    if (hubShelfBox && hubShelfTrack) {
+      const shelfCtrl = mountVinylShelfGallery(hubShelfBox, hubShelfTrack, {
+        initialIndex: RECOMMEND_DECKS.length >= 3 ? 1 : 0
+      });
+      hubShelfTrack.querySelectorAll('[data-open-deck]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (shelfCtrl.wasRecentlyDragged()) return;
+          openDeckDetailView(btn.dataset.openDeck);
+        });
+      });
+    }
+  }
+
+  function mountVinylShelfGallery(boxEl, trackEl, { initialIndex = 0, onActiveChange = null } = {}) {
+    const items = Array.from(trackEl.querySelectorAll('.vinyl-shelf-item'));
+    let rafId = 0;
+    let lastActiveIdx = -1;
+    let lastDragEndAt = 0;
+
+    const updateShelfOptics = () => {
+      rafId = 0;
+      const trackRect = trackEl.getBoundingClientRect();
+      if (trackRect.width <= 0) return;
+      const trackCenter = trackRect.left + trackRect.width / 2;
+
+      const hasLeft = trackEl.scrollLeft > 10;
+      const hasRight = (trackEl.scrollLeft + trackEl.clientWidth) < (trackEl.scrollWidth - 10);
+      boxEl.classList.toggle('has-left-blur', hasLeft);
+      boxEl.classList.toggle('has-right-blur', hasRight);
+
+      let closestIdx = 0;
+      let closestDist = Infinity;
+
+      items.forEach((item, idx) => {
+        const r = item.getBoundingClientRect();
+        const itemCenter = r.left + r.width / 2;
+        const rawDist = Math.abs(itemCenter - trackCenter);
+        if (rawDist < closestDist) {
+          closestDist = rawDist;
+          closestIdx = idx;
+        }
+        const normDist = Math.min(1.35, rawDist / Math.max(r.width * 0.92, 1));
+        const focus = Math.max(0, 1 - normDist);
+        const scale = 0.87 + 0.13 * focus;
+        const blurPx = (1 - focus) * 2.5;
+        const opacity = 0.56 + 0.44 * focus;
+        const liftY = (1 - focus) * 7;
+
+        const sleeveWrap = item.querySelector('.vinyl-shelf-sleeve-wrap');
+        if (sleeveWrap) {
+          sleeveWrap.style.transform = `translate3d(0, ${liftY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          sleeveWrap.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+          sleeveWrap.style.opacity = opacity.toFixed(3);
+        }
+      });
+
+      items.forEach((item, idx) => {
+        item.classList.toggle('is-focused', idx === closestIdx);
+      });
+
+      if (closestIdx !== lastActiveIdx) {
+        lastActiveIdx = closestIdx;
+        if (typeof onActiveChange === 'function') onActiveChange(closestIdx);
+      }
+    };
+
+    const scheduleOptics = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateShelfOptics);
+    };
+
+    const scrollToIndex = (targetIdx, smooth = true) => {
+      const target = items[targetIdx];
+      if (!target) return;
+      const leftPos = target.offsetLeft - (trackEl.clientWidth - target.offsetWidth) / 2;
+      trackEl.scrollTo({ left: Math.max(0, leftPos), behavior: smooth ? 'smooth' : 'auto' });
+      scheduleOptics();
+    };
+
+    trackEl.addEventListener('scroll', scheduleOptics, { passive: true });
+    window.addEventListener('resize', scheduleOptics, { passive: true });
+
+    // Desktop mouse horizontal drag support alongside native iOS touch swipe
+    let mouseDrag = null;
+    trackEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      mouseDrag = { startX: e.clientX, startScroll: trackEl.scrollLeft, moved: false };
+    });
+    const onWinMouseMove = (e) => {
+      if (!mouseDrag) return;
+      const dx = e.clientX - mouseDrag.startX;
+      if (Math.abs(dx) > 6) mouseDrag.moved = true;
+      if (mouseDrag.moved) {
+        e.preventDefault();
+        trackEl.scrollLeft = mouseDrag.startScroll - dx;
+      }
+    };
+    const onWinMouseUp = () => {
+      if (!mouseDrag) return;
+      if (mouseDrag.moved) lastDragEndAt = Date.now();
+      mouseDrag = null;
+    };
+    window.addEventListener('mousemove', onWinMouseMove);
+    window.addEventListener('mouseup', onWinMouseUp);
+
+    const obs = new MutationObserver(() => {
+      if (!document.body.contains(trackEl)) {
+        window.removeEventListener('mousemove', onWinMouseMove);
+        window.removeEventListener('mouseup', onWinMouseUp);
+        window.removeEventListener('resize', scheduleOptics);
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    requestAnimationFrame(() => {
+      scrollToIndex(Math.max(0, Math.min(items.length - 1, initialIndex)), false);
+      requestAnimationFrame(updateShelfOptics);
+    });
+
+    return {
+      scrollToIndex,
+      getActiveIndex: () => Math.max(0, lastActiveIdx),
+      wasRecentlyDragged: () => (Date.now() - lastDragEndAt) < 260
+    };
   }
 
   /* --- Deck Sub-View Navigation Stack (Collection / Recommend / Explore / Deck Detail / Card Detail / Editor) --- */
@@ -18019,25 +18155,122 @@
 
   function renderRecommendDecksSubBody() {
     if (els.deckSubTitle) els.deckSubTitle.textContent = tr('Recommend Deck');
+    const initIdx = RECOMMEND_DECKS.length >= 3 ? 1 : 0;
+    const initDeck = RECOMMEND_DECKS[initIdx] || RECOMMEND_DECKS[0];
+    const isEn = state.lang === 'en';
+
+    els.deckSubBody.classList.add('is-pinned-layout');
     els.deckSubBody.innerHTML = `
-      <div class="explore-sub-lead">${RECOMMEND_DECKS.length} ${escapeHtml(state.lang === 'vi' ? 'bộ thẻ gợi ý chọn lọc' : 'curated starter decks')}</div>
-      <div class="rec-deck-list">
-        ${RECOMMEND_DECKS.map((d) => `
-          <button type="button" class="rec-deck-card" data-open-deck="${escapeHtml(d.id)}">
-            <div class="rec-deck-cover">
-              ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: 'REC' })}
+      <div class="rec-gallery-stage">
+        <div id="recGalleryShelfBox" class="hub-vinyl-shelf-box is-gallery-hero">
+          <div id="recGalleryShelfTrack" class="vinyl-shelf-track is-gallery-hero">
+            ${RECOMMEND_DECKS.map((d, i) => `
+              <button type="button" class="vinyl-shelf-item is-gallery-hero" data-shelf-idx="${i}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
+                <div class="vinyl-shelf-sleeve-wrap">
+                  <div class="vinyl-shelf-disc-peek is-hero-peek" style="--peek-label:${getDeckSkin(d.skinId).discInner};" aria-hidden="true"></div>
+                  ${buildVinylCoverHtml(d, { size: 'lg', isActive: d.id === state.activeDeckId, catalogTag: `NO.${pad2(i + 1)}` })}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+          <div class="vinyl-shelf-ledge is-gallery-hero" aria-hidden="true"></div>
+          <div class="vinyl-shelf-fade is-left" aria-hidden="true"></div>
+          <div class="vinyl-shelf-fade is-right" aria-hidden="true"></div>
+        </div>
+
+        <div id="recGalleryDots" class="rec-gallery-dots">
+          ${RECOMMEND_DECKS.map((d, i) => `<button type="button" class="rec-gallery-dot ${i === initIdx ? 'is-active' : ''}" data-rec-dot="${i}" aria-label="${escapeHtml(d.name)}"></button>`).join('')}
+        </div>
+
+        <div id="recShowcaseCard" class="rec-showcase-card">
+          <div class="rec-showcase-head">
+            <div id="recShowcaseName" class="rec-showcase-name">${escapeHtml(initDeck.name)}</div>
+            <div id="recShowcaseCount" class="rec-showcase-count">${escapeHtml(formatDeckCountLabel(initDeck.cardIds.length))}</div>
+          </div>
+          <div id="recShowcaseScroll" class="rec-showcase-scroll">
+            <p id="recShowcaseDesc" class="rec-showcase-desc">${escapeHtml(getDeckDescriptionText(initDeck))}</p>
+            <div class="onb-picked-cards-heading">${escapeHtml(isEn ? 'Cards inside this deck' : 'Các thẻ trong Deck này')}</div>
+            <div id="recShowcaseCards" class="rec-showcase-cards">
+              ${sanitizeDeckCardIds(initDeck.cardIds).map((cid) => {
+                const c = getCardDef(cid);
+                return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+              }).join('')}
             </div>
-            <div class="rec-deck-info">
-              <div class="rec-deck-title">${escapeHtml(d.name)}</div>
-              <div class="rec-deck-desc">${escapeHtml(getDeckDescriptionText(d))}</div>
-              <div class="rec-deck-count">${escapeHtml(formatDeckCountLabel(d.cardIds.length))}</div>
-            </div>
-          </button>
-        `).join('')}
+          </div>
+          <div class="rec-showcase-actions">
+            <button type="button" id="btnRecShowcaseDetail" class="deck-primary-btn detail-try-btn">${escapeHtml(tr('TRY THIS DECK'))}</button>
+          </div>
+        </div>
       </div>
     `;
-    els.deckSubBody.querySelectorAll('[data-open-deck]').forEach((btn) => {
-      btn.addEventListener('click', () => openDeckDetailView(btn.dataset.openDeck));
+
+    let focusedIdx = initIdx;
+    const scrollEl = document.getElementById('recShowcaseScroll');
+    const syncShowcaseOverflow = () => {
+      if (!scrollEl) return;
+      const overflows = scrollEl.scrollHeight > scrollEl.clientHeight + 4;
+      const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
+      scrollEl.classList.toggle('has-overflow', overflows && !atBottom);
+    };
+    if (scrollEl) {
+      scrollEl.addEventListener('scroll', syncShowcaseOverflow, { passive: true });
+      requestAnimationFrame(syncShowcaseOverflow);
+    }
+
+    const updateLinerNotes = (idx) => {
+      focusedIdx = idx;
+      const d = RECOMMEND_DECKS[idx];
+      if (!d) return;
+      const nameEl = document.getElementById('recShowcaseName');
+      const cntEl = document.getElementById('recShowcaseCount');
+      const descEl = document.getElementById('recShowcaseDesc');
+      const cardsEl = document.getElementById('recShowcaseCards');
+      if (nameEl) nameEl.textContent = d.name;
+      if (cntEl) cntEl.textContent = formatDeckCountLabel(d.cardIds.length);
+      if (descEl) descEl.textContent = getDeckDescriptionText(d);
+      if (cardsEl) {
+        cardsEl.innerHTML = sanitizeDeckCardIds(d.cardIds).map((cid) => {
+          const c = getCardDef(cid);
+          return c ? `<span class="rec-showcase-pill" style="background:${c.themeColor};color:${c.ink};">${escapeHtml(getCardLabel(c.id))}</span>` : '';
+        }).join('');
+      }
+      document.querySelectorAll('#recGalleryDots [data-rec-dot]').forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === idx);
+      });
+      if (scrollEl) {
+        scrollEl.scrollTop = 0;
+        requestAnimationFrame(syncShowcaseOverflow);
+      }
+    };
+
+    const gBox = document.getElementById('recGalleryShelfBox');
+    const gTrack = document.getElementById('recGalleryShelfTrack');
+    const ctrl = (gBox && gTrack)
+      ? mountVinylShelfGallery(gBox, gTrack, { initialIndex: initIdx, onActiveChange: updateLinerNotes })
+      : null;
+
+    gTrack?.querySelectorAll('.vinyl-shelf-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (ctrl && ctrl.wasRecentlyDragged()) return;
+        const idx = parseInt(btn.dataset.shelfIdx, 10);
+        if (!Number.isNaN(idx) && idx !== focusedIdx && ctrl) {
+          ctrl.scrollToIndex(idx, true);
+        } else {
+          openDeckDetailView(btn.dataset.openDeck);
+        }
+      });
+    });
+
+    document.querySelectorAll('#recGalleryDots [data-rec-dot]').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = parseInt(dot.dataset.recDot, 10);
+        if (!Number.isNaN(idx) && ctrl) ctrl.scrollToIndex(idx, true);
+      });
+    });
+
+    document.getElementById('btnRecShowcaseDetail')?.addEventListener('click', () => {
+      const target = RECOMMEND_DECKS[focusedIdx] || initDeck;
+      if (target) openDeckDetailView(target.id);
     });
   }
 
@@ -19566,7 +19799,9 @@
         e.target.closest('.card-tile-45') ||
         e.target.closest('#btnHubOpenCurrentDeck') ||
         e.target.closest('#btnHubExplore') ||
-        e.target.closest('.hub-area-box')
+        e.target.closest('.hub-area-box') ||
+        e.target.closest('.hub-vinyl-shelf-box') ||
+        e.target.closest('.vinyl-shelf-item')
       ) {
         return;
       }
