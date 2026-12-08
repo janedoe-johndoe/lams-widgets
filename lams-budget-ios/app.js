@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V80';
+  const APP_VERSION = 'V81';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15723,10 +15723,6 @@
             <span>⇅</span>
             <span>${escapeHtml(sortLabel)}</span>
           </button>
-          <button type="button" id="btnOpenDefineSynthesis" class="define-tool-pill is-primary">
-            ${ICON_BOOK_MINI}
-            <span>${escapeHtml(tr('tổng hợp'))}</span>
-          </button>
         </div>
       </div>
 
@@ -15788,10 +15784,6 @@
     document.getElementById('btnDefineSortToggle')?.addEventListener('click', () => {
       state.defineSortBy = state.defineSortBy === 'az' ? 'recent' : 'az';
       renderDefines();
-    });
-
-    document.getElementById('btnOpenDefineSynthesis')?.addEventListener('click', () => {
-      openDefinitionsModal();
     });
 
     if (CARDS[state.activeCard]?.id === 'define') updateBottomStamp();
@@ -16250,7 +16242,7 @@
   }
 
   /* ==================== SPLASH & INIT ==================== */
-  function runSplashSequence() {
+  function runSplashSequence(startInOverview = false) {
     // Always keep cold-boot loading screen pure white (#FFFFFF) with Lam's Widgets
     document.documentElement.style.setProperty('--splash-bg', '#FFFFFF');
     setIosStatusBarColor('#FFFFFF', false);
@@ -16262,12 +16254,22 @@
       });
     });
 
-    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing card UI
+    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing Overview (or deep-linked card)
     setTimeout(() => {
       isSplashActive = false;
-      const activeObj = CARDS[state.activeCard];
-      if (activeObj) applyCardThemeClass(activeObj);
-      resyncActiveCardStatusBar(true);
+      if (startInOverview && els.overviewScreen) {
+        clearOverviewStatusTimers();
+        state.isOverviewOpen = true;
+        resetOverviewSearch();
+        renderOverviewGrid();
+        els.overviewScreen.style.backgroundColor = '#FFFFFF';
+        openFixedLayer(els.overviewScreen);
+        setIosStatusBarColor('#FFFFFF', false);
+      } else {
+        const activeObj = CARDS[state.activeCard];
+        if (activeObj) applyCardThemeClass(activeObj);
+        resyncActiveCardStatusBar(true);
+      }
       els.splash?.classList.remove('is-shown');
       els.splash?.classList.add('is-title-leaving');
 
@@ -16279,7 +16281,11 @@
       setTimeout(() => {
         els.splash?.classList.add('is-gone');
         els.splash?.classList.remove('is-leaving', 'is-title-leaving');
-        resyncActiveCardStatusBar(true);
+        if (startInOverview && state.isOverviewOpen) {
+          setIosStatusBarColor('#FFFFFF', false);
+        } else {
+          resyncActiveCardStatusBar(true);
+        }
         checkSoulWateringReminder();
       }, 780);
     }, 2150);
@@ -18330,11 +18336,15 @@
   initGardenDragEngine();
   initPlacesAndOverviewDrag();
   let initialCardIdx = 0;
+  let hasExplicitStartCard = false;
   try {
     const startCardParam = new URLSearchParams(window.location.search).get('card');
     if (startCardParam) {
       const foundIdx = CARDS.findIndex((c) => c.id === startCardParam);
-      if (foundIdx !== -1) initialCardIdx = foundIdx;
+      if (foundIdx !== -1) {
+        initialCardIdx = foundIdx;
+        hasExplicitStartCard = true;
+      }
     }
   } catch {}
   switchCard(initialCardIdx, 1);
@@ -18349,5 +18359,5 @@
   initSoulStorage();
   updateBottomStamp();
   resyncActiveCardStatusBar(true);
-  runSplashSequence();
+  runSplashSequence(!hasExplicitStartCard);
 })();
