@@ -12443,8 +12443,14 @@ textarea.field-note.is-autogrow {
   padding: 0;
   cursor: pointer;
   transform-origin: 50% 62%;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vinyl-crate-slot.is-no-trans {
+  transition: none !important;
 }
 .vinyl-crate-stage.is-compact .vinyl-crate-slot {
   top: 61%;
@@ -12452,6 +12458,69 @@ textarea.field-note.is-autogrow {
   height: 212px;
   margin-left: -106px;
   margin-top: -106px;
+}
+
+/* Pure CSS GPU Keyframe Positions matching Onboarding 01/04 velvety glide */
+.vinyl-crate-slot.is-pos-exit {
+  transform: perspective(1100px) translate3d(0, 155px, 0) rotateX(-16deg) scale(1.04);
+  opacity: 0;
+  z-index: 135;
+  pointer-events: none;
+}
+.vinyl-crate-slot.is-pos-front {
+  transform: perspective(1100px) translate3d(0, 0px, 0) rotateX(0deg) scale(1);
+  opacity: 1;
+  z-index: 120;
+  pointer-events: auto;
+}
+.vinyl-crate-slot.is-pos-1 {
+  transform: perspective(1100px) translate3d(0, -19px, 0) rotateX(1.4deg) scale(0.948);
+  opacity: 1;
+  z-index: 106;
+  pointer-events: auto;
+}
+.vinyl-crate-slot.is-pos-2 {
+  transform: perspective(1100px) translate3d(0, -36px, 0) rotateX(2.8deg) scale(0.896);
+  opacity: 0.78;
+  z-index: 92;
+  pointer-events: auto;
+}
+.vinyl-crate-slot.is-pos-3 {
+  transform: perspective(1100px) translate3d(0, -51px, 0) rotateX(4.2deg) scale(0.844);
+  opacity: 0.44;
+  z-index: 78;
+  pointer-events: auto;
+}
+.vinyl-crate-slot.is-pos-4 {
+  transform: perspective(1100px) translate3d(0, -64px, 0) rotateX(5.6deg) scale(0.792);
+  opacity: 0.14;
+  z-index: 64;
+  pointer-events: none;
+}
+.vinyl-crate-slot.is-pos-back {
+  transform: perspective(1100px) translate3d(0, -74px, 0) rotateX(7deg) scale(0.74);
+  opacity: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-exit {
+  transform: perspective(1100px) translate3d(0, 140px, 0) rotateX(-16deg) scale(1.04);
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-1 {
+  transform: perspective(1100px) translate3d(0, -17px, 0) rotateX(1.4deg) scale(0.948);
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-2 {
+  transform: perspective(1100px) translate3d(0, -32px, 0) rotateX(2.8deg) scale(0.896);
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-3 {
+  transform: perspective(1100px) translate3d(0, -45px, 0) rotateX(4.2deg) scale(0.844);
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-4 {
+  transform: perspective(1100px) translate3d(0, -56px, 0) rotateX(5.6deg) scale(0.792);
+}
+.vinyl-crate-stage.is-compact .vinyl-crate-slot.is-pos-back {
+  transform: perspective(1100px) translate3d(0, -65px, 0) rotateX(7deg) scale(0.74);
 }
 .vinyl-crate-slot .vinyl-cover {
   width: 100%;

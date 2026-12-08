@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V107';
+  const APP_VERSION = 'V108';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18439,7 +18439,7 @@
     openDeckSubView({ type: 'deck-editor', deckId, seedCardId }, { replace });
   }
 
-  /* --- 3D Vertical Vinyl Crate Flip Engine (V103: Infinite Modular Loop + Top/Bottom Blur-Fade + 60fps Spring Physics) --- */
+  /* --- 3D Vertical Vinyl Crate Flip Engine (V108: Pure CSS CoreAnimation Transitions like Onboarding 01/04 — Zero Stuck, Silky Infinite Loop) --- */
   function mountVinylCrateStack(stageEl, decks, {
     initialIndex = 0,
     size = 'lg',
@@ -18453,13 +18453,18 @@
     const N = list.length;
     if (!stageEl || N === 0) return null;
 
-    const SLOT_MIN = -1;
-    const SLOT_MAX = 5;
     const isSingle = N === 1;
-    const stepY = compact ? 17 : 19;
-    const exitDrop = compact ? 165 : 182;
-    const dragUnit = compact ? 124 : 138;
     const modIndex = (i) => ((i % N) + N) % N;
+    const POS_CLASSES = ['is-pos-exit', 'is-pos-front', 'is-pos-1', 'is-pos-2', 'is-pos-3', 'is-pos-4', 'is-pos-back'];
+    const relToPosClass = (rel) => {
+      if (rel <= -1) return 'is-pos-exit';
+      if (rel === 0) return 'is-pos-front';
+      if (rel === 1) return 'is-pos-1';
+      if (rel === 2) return 'is-pos-2';
+      if (rel === 3) return 'is-pos-3';
+      if (rel === 4) return 'is-pos-4';
+      return 'is-pos-back';
+    };
 
     stageEl.innerHTML = `
       <div class="vinyl-crate-viewport"></div>
@@ -18467,295 +18472,204 @@
     `;
     const viewport = stageEl.querySelector('.vinyl-crate-viewport');
 
-    const slots = [];
-    const relRange = isSingle ? [0] : Array.from({ length: SLOT_MAX - SLOT_MIN + 1 }, (_, k) => SLOT_MIN + k);
-    relRange.forEach(() => {
+    let activeSlot = Math.max(0, Math.min(N - 1, initialIndex));
+    let lastSwipeAt = 0;
+
+    const renderSlotCover = (slot, slotIdx) => {
+      const deckIdx = modIndex(slotIdx);
+      const deck = list[deckIdx];
+      const tag = typeof catalogTagFn === 'function' ? catalogTagFn(deck, deckIdx) : '';
+      const isAct = typeof isActiveFn === 'function' ? Boolean(isActiveFn(deck, deckIdx)) : false;
+      const key = `${deck.id}|${tag}|${isAct ? 1 : 0}|${deck.cardIds?.length || 0}`;
+      slot.slotIdx = slotIdx;
+      slot.deckIdx = deckIdx;
+      if (slot.renderedKey !== key) {
+        slot.renderedKey = key;
+        slot.el.innerHTML = buildVinylCoverHtml(deck, { size, isActive: isAct, catalogTag: tag });
+        slot.el.setAttribute('aria-label', deck.name || 'Deck');
+      }
+    };
+
+    const applySlotPos = (slot, rel, instant = false) => {
+      const nextCls = relToPosClass(rel);
+      if (instant) slot.el.classList.add('is-no-trans');
+      slot.el.classList.remove(...POS_CLASSES, 'is-front');
+      slot.el.classList.add(nextCls);
+      if (rel === 0) slot.el.classList.add('is-front');
+      if (instant) {
+        void slot.el.offsetWidth;
+        slot.el.classList.remove('is-no-trans');
+      }
+    };
+
+    // Persistent pool of 7 DOM nodes (rel = -1 .. +5) so every visible Deck animates natively on GPU without DOM replacement
+    const initRels = isSingle ? [0] : [-1, 0, 1, 2, 3, 4, 5];
+    const pool = initRels.map((rel) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'vinyl-crate-slot';
       viewport.appendChild(btn);
-      slots.push({ el: btn, renderedKey: null, deckIdx: -1, rel: 0, slotIdx: 0 });
+      const slot = { el: btn, slotIdx: activeSlot + rel, deckIdx: 0, renderedKey: null };
+      renderSlotCover(slot, activeSlot + rel);
+      applySlotPos(slot, rel, true);
+      return slot;
     });
 
-    let scrollPos = Math.max(0, Math.min(N - 1, initialIndex));
-    let targetPos = scrollPos;
-    let isDragging = false;
-    let isAnimating = false;
-    let animRaf = 0;
-    let lastActiveDeckIdx = modIndex(Math.round(scrollPos));
-    let lastDragEndAt = 0;
+    const syncWindowTo = (nextActiveSlot) => {
+      if (isSingle || nextActiveSlot === activeSlot) return;
+      const delta = nextActiveSlot - activeSlot;
+      activeSlot = nextActiveSlot;
 
-    const renderAll = () => {
-      const baseIdx = Math.floor(scrollPos);
-      const nearestSlot = Math.round(scrollPos);
-      const curDeckIdx = modIndex(nearestSlot);
+      // Desired integer slot indices in the active window: [activeSlot - 1 .. activeSlot + 5]
+      const desired = [-1, 0, 1, 2, 3, 4, 5].map((r) => activeSlot + r);
+      const desiredSet = new Set(desired);
 
-      if (curDeckIdx !== lastActiveDeckIdx) {
-        lastActiveDeckIdx = curDeckIdx;
-        try { navigator.vibrate?.(6); } catch {}
-        if (typeof onActiveChange === 'function') onActiveChange(curDeckIdx, list[curDeckIdx]);
-      }
-
-      for (let s = 0; s < slots.length; s++) {
-        const slot = slots[s];
-        const rel = isSingle ? 0 : (SLOT_MIN + s);
-        const slotIdx = isSingle ? 0 : (baseIdx + rel);
-        const deckIdx = modIndex(slotIdx);
-        const deck = list[deckIdx];
-        const d = slotIdx - scrollPos; // 0 = front, >0 = behind stack, <0 = flipping out bottom
-
-        const tag = typeof catalogTagFn === 'function' ? catalogTagFn(deck, deckIdx) : '';
-        const isAct = typeof isActiveFn === 'function' ? Boolean(isActiveFn(deck, deckIdx)) : false;
-        const key = `${deck.id}|${tag}|${isAct ? 1 : 0}|${deck.cardIds?.length || 0}`;
-        if (slot.renderedKey !== key) {
-          slot.renderedKey = key;
-          slot.el.innerHTML = buildVinylCoverHtml(deck, { size, isActive: isAct, catalogTag: tag });
-          slot.el.setAttribute('aria-label', deck.name || 'Deck');
-        }
-        slot.deckIdx = deckIdx;
-        slot.slotIdx = slotIdx;
-        slot.rel = rel;
-
-        let ty = 0;
-        let sc = 1;
-        let rx = 0;
-        let op = 1;
-
-        if (d >= 0) {
-          // Pure GPU compositor-only transform & opacity (120fps silky smooth like Onboarding 01/04!)
-          ty = -(d * stepY - d * d * 0.72);
-          sc = Math.max(0.72, 1 - d * 0.052);
-          rx = Math.min(8, d * 1.35);
-          if (d > 1.25) {
-            const fadeT = Math.min(1, (d - 1.25) / 3.35);
-            op = Math.max(0, 1 - Math.pow(fadeT, 1.45));
-          } else {
-            op = 1;
-          }
+      // Keep any DOM node already holding one of the desired slotIdx values -> pure smooth CSS transition!
+      const kept = new Map();
+      const freeNodes = [];
+      pool.forEach((slot) => {
+        if (desiredSet.has(slot.slotIdx) && !kept.has(slot.slotIdx)) {
+          kept.set(slot.slotIdx, slot);
         } else {
-          // Exiting front vinyl tilts smoothly forward & fades cleanly out with zero filter repaint jank
-          const p = Math.min(1.25, -d);
-          ty = p * exitDrop;
-          sc = 1 + p * 0.042;
-          rx = -p * 17;
-          const fadeT = Math.min(1, p / 0.74);
-          op = Math.max(0, 1 - Math.pow(fadeT, 1.42));
+          freeNodes.push(slot);
         }
+      });
 
-        const zIdx = Math.round(120 - d * 14);
-        slot.el.style.zIndex = String(zIdx);
-        slot.el.style.opacity = op.toFixed(3);
-        slot.el.style.visibility = op <= 0.01 ? 'hidden' : 'visible';
-        slot.el.style.transform = `perspective(1100px) translate3d(0, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-        slot.el.style.pointerEvents = (op > 0.25 && d >= -0.30 && d <= 3.2) ? 'auto' : 'none';
-        slot.el.classList.toggle('is-front', Math.abs(d) < 0.35);
+      // Stage recycled nodes off-screen at the incoming edge (instant teleport), then glide all into target positions
+      const newlyStaged = [];
+      desired.forEach((sIdx) => {
+        if (kept.has(sIdx)) return;
+        const slot = freeNodes.pop();
+        if (!slot) return;
+        renderSlotCover(slot, sIdx);
+        const rel = sIdx - activeSlot;
+        // Teleport incoming node to the edge it enters from (deep back when moving forward, exit bottom when moving backward)
+        const stageRel = delta > 0 ? Math.max(rel, 5) : Math.min(rel, -1);
+        applySlotPos(slot, stageRel, true);
+        newlyStaged.push({ slot, rel });
+        kept.set(sIdx, slot);
+      });
+
+      // Apply target positions to all kept nodes immediately so CSS transitions glide simultaneously
+      kept.forEach((slot, sIdx) => {
+        const rel = sIdx - activeSlot;
+        const isFresh = newlyStaged.some((n) => n.slot === slot);
+        if (!isFresh) applySlotPos(slot, rel, false);
+      });
+
+      if (newlyStaged.length > 0) {
+        requestAnimationFrame(() => {
+          newlyStaged.forEach(({ slot, rel }) => applySlotPos(slot, rel, false));
+        });
       }
+
+      const curDeckIdx = modIndex(activeSlot);
+      try { navigator.vibrate?.(6); } catch {}
+      if (typeof onActiveChange === 'function') onActiveChange(curDeckIdx, list[curDeckIdx]);
     };
 
-    const stopAnim = () => {
-      if (animRaf) {
-        cancelAnimationFrame(animRaf);
-        animRaf = 0;
-      }
-      isAnimating = false;
-    };
-
-    const animateTo = (nextTarget, durationMs = 460) => {
-      stopAnim();
-      targetPos = isSingle ? 0 : Math.round(nextTarget);
-      const startPos = scrollPos;
-      const delta = targetPos - startPos;
-      if (Math.abs(delta) < 0.002) {
-        scrollPos = targetPos;
-        renderAll();
-        return;
-      }
-      isAnimating = true;
-      const startTime = performance.now();
-      const dur = Math.max(260, Math.min(580, durationMs + Math.min(120, Math.abs(delta) * 40)));
-      const tick = (now) => {
-        if (isDragging) {
-          isAnimating = false;
-          animRaf = 0;
-          return;
-        }
-        const t = Math.min(1, (now - startTime) / dur);
-        // Velvety easeOutQuintic matching Onboarding 01/04 cubic-bezier(0.22, 1, 0.36, 1)
-        const eased = 1 - Math.pow(1 - t, 3.8);
-        scrollPos = startPos + delta * eased;
-        renderAll();
-        if (t < 1) {
-          animRaf = requestAnimationFrame(tick);
-        } else {
-          scrollPos = targetPos;
-          renderAll();
-          isAnimating = false;
-          animRaf = 0;
-        }
-      };
-      animRaf = requestAnimationFrame(tick);
+    const stepBy = (steps) => {
+      if (isSingle || !steps) return;
+      syncWindowTo(activeSlot + steps);
     };
 
     const goToDeckIndex = (destIdx) => {
-      if (isSingle) {
-        animateTo(0);
-        return;
-      }
-      const curSlot = Math.round(scrollPos);
-      const curMod = modIndex(curSlot);
+      if (isSingle) return;
+      const curMod = modIndex(activeSlot);
       let delta = modIndex(destIdx) - curMod;
       if (delta > N / 2) delta -= N;
       if (delta < -N / 2) delta += N;
-      animateTo(curSlot + delta);
+      if (delta !== 0) syncWindowTo(activeSlot + delta);
     };
 
-    // Touch & Mouse vertical crate flip physics
-    let ptr = null;
-    const beginPtr = (x, y, type) => {
-      stopAnim();
-      ptr = {
-        type,
-        startX: x,
-        startY: y,
-        lastY: y,
-        lastTime: performance.now(),
-        velocity: 0,
-        locked: false,
-        aborted: false,
-        moved: false,
-        startPos: scrollPos
-      };
+    // Clean, ultra-reliable swipe detection (exact same gesture philosophy as Onboarding 01/04!)
+    let touchStart = null;
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) { touchStart = null; return; }
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, locked: false };
     };
-
-    const movePtr = (x, y, evt) => {
-      if (!ptr || ptr.aborted) return;
-      const dx = x - ptr.startX;
-      const dy = y - ptr.startY;
-      if (!ptr.locked) {
-        if (Math.hypot(dx, dy) < 6) return;
-        if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
-          ptr.locked = true;
-          ptr.moved = true;
-          isDragging = true;
+    const onTouchMove = (e) => {
+      if (!touchStart || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStart.x;
+      const dy = e.touches[0].clientY - touchStart.y;
+      if (!touchStart.locked && Math.hypot(dx, dy) > 8) {
+        if (Math.abs(dy) >= Math.abs(dx) * 0.75) {
+          touchStart.locked = true;
         } else {
-          ptr.aborted = true;
+          touchStart = null;
           return;
         }
       }
-      if (evt && evt.cancelable) evt.preventDefault();
-      const now = performance.now();
-      const dt = Math.max(8, now - ptr.lastTime);
-      const stepDelta = (y - ptr.lastY) / dragUnit;
-      const instVel = (stepDelta / dt) * 1000;
-      ptr.velocity = ptr.velocity * 0.55 + instVel * 0.45;
-      ptr.lastY = y;
-      ptr.lastTime = now;
-
-      if (isSingle) {
-        scrollPos = Math.max(-0.28, Math.min(0.28, (dy / dragUnit) * 0.24));
-      } else {
-        scrollPos = ptr.startPos + (dy / dragUnit);
+      if (touchStart.locked && e.cancelable) e.preventDefault();
+    };
+    const onTouchEnd = (e) => {
+      if (!touchStart || e.changedTouches.length !== 1) { touchStart = null; return; }
+      const dx = e.changedTouches[0].clientX - touchStart.x;
+      const dy = e.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dy) > 20 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
+        lastSwipeAt = Date.now();
+        stepBy(dy > 0 ? 1 : -1);
       }
-      renderAll();
     };
 
-    const endPtr = () => {
-      if (!ptr) return;
-      const wasLocked = ptr.locked;
-      const vel = ptr.velocity;
-      const startSlot = Math.round(ptr.startPos);
-      const totalDy = ptr.lastY - ptr.startY;
-      ptr = null;
-      isDragging = false;
-      if (!wasLocked) return;
-      lastDragEndAt = Date.now();
-      if (isSingle) {
-        animateTo(0, 380);
-        return;
-      }
-      // Silky flick detection: a gentle quick flick steps cleanly by 1 Deck, fast flick carries 2
-      let nextSlot = Math.round(scrollPos + Math.max(-2.2, Math.min(2.2, vel * 0.24)));
-      if (nextSlot === startSlot && (Math.abs(vel) > 0.38 || Math.abs(totalDy) > 28)) {
-        nextSlot = startSlot + (totalDy > 0 ? 1 : -1);
-      }
-      animateTo(nextSlot, 460);
-    };
-
-    const onTouchStart = (e) => {
-      if (e.touches.length !== 1) return;
-      beginPtr(e.touches[0].clientX, e.touches[0].clientY, 'touch');
-    };
-    const onTouchMove = (e) => {
-      if (!ptr || ptr.type !== 'touch' || e.touches.length !== 1) return;
-      movePtr(e.touches[0].clientX, e.touches[0].clientY, e);
-    };
-    const onTouchEnd = () => {
-      if (ptr && ptr.type === 'touch') endPtr();
-    };
-
+    let mouseStart = null;
     const onMouseDown = (e) => {
       if (e.button !== 0) return;
-      beginPtr(e.clientX, e.clientY, 'mouse');
+      mouseStart = { x: e.clientX, y: e.clientY };
     };
-    const onMouseMove = (e) => {
-      if (!ptr || ptr.type !== 'mouse') return;
-      movePtr(e.clientX, e.clientY, e);
-    };
-    const onMouseUp = () => {
-      if (ptr && ptr.type === 'mouse') endPtr();
+    const onMouseUp = (e) => {
+      if (!mouseStart) return;
+      const dx = e.clientX - mouseStart.x;
+      const dy = e.clientY - mouseStart.y;
+      mouseStart = null;
+      if (Math.abs(dy) > 22 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
+        lastSwipeAt = Date.now();
+        stepBy(dy > 0 ? 1 : -1);
+      }
     };
 
     let wheelLock = 0;
     const onWheel = (e) => {
-      if (isSingle) return;
-      if (Math.abs(e.deltaY) < 6) return;
+      if (isSingle || Math.abs(e.deltaY) < 6) return;
       e.preventDefault();
       const now = Date.now();
-      if (now - wheelLock < 140) return;
+      if (now - wheelLock < 200) return;
       wheelLock = now;
-      const dir = e.deltaY > 0 ? 1 : -1;
-      animateTo(Math.round(targetPos) + dir);
+      stepBy(e.deltaY > 0 ? 1 : -1);
     };
 
     stageEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    stageEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    stageEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    stageEl.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
     stageEl.addEventListener('mousedown', onMouseDown);
     stageEl.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
-    window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
 
-    slots.forEach((slot) => {
+    pool.forEach((slot) => {
       slot.el.addEventListener('click', () => {
-        if (Date.now() - lastDragEndAt < 260) return;
-        const d = slot.slotIdx - scrollPos;
-        if (Math.abs(d) < 0.35) {
+        if (Date.now() - lastSwipeAt < 280) return;
+        const rel = slot.slotIdx - activeSlot;
+        if (rel === 0) {
           if (typeof onTapFront === 'function') onTapFront(list[slot.deckIdx], slot.deckIdx);
-        } else if (!isSingle) {
-          animateTo(slot.slotIdx);
+        } else if (!isSingle && rel > 0) {
+          stepBy(rel);
         }
       });
     });
 
     const obs = new MutationObserver(() => {
       if (!document.body.contains(stageEl)) {
-        stopAnim();
-        window.removeEventListener('touchmove', onTouchMove);
-        window.removeEventListener('touchend', onTouchEnd);
-        window.removeEventListener('touchcancel', onTouchEnd);
-        window.removeEventListener('mousemove', onMouseMove);
         window.removeEventListener('mouseup', onMouseUp);
         obs.disconnect();
       }
     });
     obs.observe(document.body, { childList: true, subtree: true });
 
-    renderAll();
-
     return {
       goToDeckIndex,
-      getActiveIndex: () => lastActiveDeckIdx
+      getActiveIndex: () => modIndex(activeSlot)
     };
   }
 
