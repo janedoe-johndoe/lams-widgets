@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V84';
+  const APP_VERSION = 'V85';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -3877,8 +3877,8 @@
 
       return `
         <div class="todo-card ${item.done ? 'is-done' : ''} ${isStarred ? 'is-starred' : ''}" data-todo-id="${item.id}" data-todo-group="${dragGroup}">
+          <button type="button" class="todo-star-btn ${isStarred ? 'is-starred' : ''} ${poppingStarId === item.id ? 'is-popping' : ''}" data-star-todo="${item.id}" aria-label="Ưu tiên">${ICON_TODO_STAR}</button>
           <div class="todo-card-main">
-            <button type="button" class="todo-star-btn ${isStarred ? 'is-starred' : ''} ${poppingStarId === item.id ? 'is-popping' : ''}" data-star-todo="${item.id}" aria-label="Ưu tiên">${ICON_TODO_STAR}</button>
             <div class="todo-card-content" data-toggle-detail="${item.id}">
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
               ${hasMeta ? `
