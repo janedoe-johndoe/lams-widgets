@@ -12662,9 +12662,90 @@ textarea.field-note.is-autogrow {
   bottom: 4px;
   width: calc(100% - 12px);
   height: 34px;
-  z-index: 3;
+  z-index: 5;
   pointer-events: none;
   overflow: visible;
+}
+
+/* V112: Pure CSS CoreAnimation Horizontal Vinyl Shelf Carousel (Zero Stuck, Infinite Loop) */
+.vinyl-shelf-carousel {
+  position: relative;
+  width: 100%;
+  height: 152px;
+  z-index: 2;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.vinyl-shelf-carousel:active {
+  cursor: grabbing;
+}
+.vinyl-shelf-card {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 118px;
+  height: 118px;
+  margin-left: -59px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  will-change: transform, opacity, filter;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.44s ease;
+}
+.vinyl-shelf-card.is-no-trans {
+  transition: none !important;
+}
+.vinyl-shelf-card .vinyl-shelf-sleeve-wrap {
+  width: 100%;
+  height: 100%;
+}
+.vinyl-shelf-card .vinyl-cover {
+  width: 100%;
+  height: 100%;
+}
+.vinyl-shelf-card.is-shelf-far-left {
+  transform: translate3d(-196px, 9px, 0) scale(0.76);
+  opacity: 0;
+  filter: blur(4px);
+  z-index: 1;
+  pointer-events: none;
+}
+.vinyl-shelf-card.is-shelf-left {
+  transform: translate3d(-118px, 6px, 0) scale(0.86);
+  opacity: 0.54;
+  filter: blur(2.4px);
+  z-index: 2;
+  pointer-events: auto;
+}
+.vinyl-shelf-card.is-shelf-center {
+  transform: translate3d(0px, 0px, 0) scale(1);
+  opacity: 1;
+  filter: blur(0px);
+  z-index: 4;
+  pointer-events: auto;
+}
+.vinyl-shelf-card.is-shelf-right {
+  transform: translate3d(118px, 6px, 0) scale(0.86);
+  opacity: 0.54;
+  filter: blur(2.4px);
+  z-index: 2;
+  pointer-events: auto;
+}
+.vinyl-shelf-card.is-shelf-far-right {
+  transform: translate3d(196px, 9px, 0) scale(0.76);
+  opacity: 0;
+  filter: blur(4px);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .rec-showcase-actions.is-col-dual {

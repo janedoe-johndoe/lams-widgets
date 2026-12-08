@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V111';
+  const APP_VERSION = 'V112';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18138,15 +18138,7 @@
           </button>
         </div>
         <div id="hubRecShelfBox" class="hub-area-box hub-vinyl-shelf-box is-illust-rack" role="region" aria-label="${escapeHtml(tr('Recommend Deck'))}">
-          <div id="hubRecShelfTrack" class="vinyl-shelf-track">
-            ${(RECOMMEND_DECKS.length >= 2 ? [...RECOMMEND_DECKS, ...RECOMMEND_DECKS, ...RECOMMEND_DECKS] : RECOMMEND_DECKS).map((d, i) => `
-              <button type="button" class="vinyl-shelf-item" data-shelf-idx="${i % RECOMMEND_DECKS.length}" data-open-deck="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)}">
-                <div class="vinyl-shelf-sleeve-wrap">
-                  ${buildVinylCoverHtml(d, { size: 'sm', isActive: d.id === state.activeDeckId, catalogTag: '' })}
-                </div>
-              </button>
-            `).join('')}
-          </div>
+          <div id="hubRecShelfTrack" class="vinyl-shelf-carousel"></div>
           <svg class="vinyl-illust-shelf-svg" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true">
             <!-- Subtle flat ground shadow -->
             <rect x="20" y="21" width="320" height="3.5" rx="1.75" fill="rgba(43, 20, 16, 0.08)" />
@@ -18199,21 +18191,206 @@
     if (hubShelfBox && hubShelfTrack) {
       const recN = RECOMMEND_DECKS.length;
       const savedIdx = Math.max(0, Math.min(recN - 1, state.hubRecShelfIndex ?? (recN >= 3 ? 1 : 0)));
-      const useLoop = recN >= 2;
-      const shelfCtrl = mountVinylShelfGallery(hubShelfBox, hubShelfTrack, {
-        initialIndex: useLoop ? (recN + savedIdx) : savedIdx,
-        loopBaseCount: useLoop ? recN : 0,
-        onActiveChange: (idx) => { state.hubRecShelfIndex = useLoop ? (idx % recN) : idx; }
-      });
-      hubShelfTrack.querySelectorAll('[data-open-deck]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (shelfCtrl.wasRecentlyDragged()) return;
-          const idx = parseInt(btn.dataset.shelfIdx, 10);
-          if (!Number.isNaN(idx)) state.hubRecShelfIndex = idx % recN;
-          openDeckDetailView(btn.dataset.openDeck);
-        });
+      mountVinylShelfCarousel(hubShelfTrack, RECOMMEND_DECKS, {
+        initialIndex: savedIdx,
+        onActiveChange: (idx) => { state.hubRecShelfIndex = idx; },
+        onTapCenter: (deck) => { if (deck) openDeckDetailView(deck.id); }
       });
     }
+  }
+
+  /* --- Pure CSS CoreAnimation Horizontal Vinyl Shelf Carousel (V112: Zero Stuck, Infinite Loop, Velvety 01/04 Glide) --- */
+  function mountVinylShelfCarousel(stageEl, decks, {
+    initialIndex = 0,
+    onActiveChange = null,
+    onTapCenter = null
+  } = {}) {
+    const list = Array.isArray(decks) ? decks : [];
+    const N = list.length;
+    if (!stageEl || N === 0) return null;
+
+    const isSingle = N === 1;
+    const modIndex = (i) => ((i % N) + N) % N;
+    const POS_CLASSES = ['is-shelf-far-left', 'is-shelf-left', 'is-shelf-center', 'is-shelf-right', 'is-shelf-far-right'];
+    const relToPosClass = (rel) => {
+      if (rel <= -2) return 'is-shelf-far-left';
+      if (rel === -1) return 'is-shelf-left';
+      if (rel === 0) return 'is-shelf-center';
+      if (rel === 1) return 'is-shelf-right';
+      return 'is-shelf-far-right';
+    };
+
+    stageEl.innerHTML = '';
+    let activeSlot = Math.max(0, Math.min(N - 1, initialIndex));
+    let lastSwipeAt = 0;
+
+    const renderSlotCover = (slot, slotIdx) => {
+      const deckIdx = modIndex(slotIdx);
+      const deck = list[deckIdx];
+      const isAct = deck.id === state.activeDeckId;
+      const key = `${deck.id}|${isAct ? 1 : 0}|${deck.cardIds?.length || 0}`;
+      slot.slotIdx = slotIdx;
+      slot.deckIdx = deckIdx;
+      if (slot.renderedKey !== key) {
+        slot.renderedKey = key;
+        slot.el.innerHTML = `<div class="vinyl-shelf-sleeve-wrap">${buildVinylCoverHtml(deck, { size: 'sm', isActive: isAct, catalogTag: '' })}</div>`;
+        slot.el.setAttribute('aria-label', deck.name || 'Deck');
+      }
+    };
+
+    const applySlotPos = (slot, rel, instant = false) => {
+      const nextCls = relToPosClass(rel);
+      if (instant) slot.el.classList.add('is-no-trans');
+      slot.el.classList.remove(...POS_CLASSES, 'is-focused');
+      slot.el.classList.add(nextCls);
+      if (rel === 0) slot.el.classList.add('is-focused');
+      if (instant) {
+        void slot.el.offsetWidth;
+        slot.el.classList.remove('is-no-trans');
+      }
+    };
+
+    const initRels = isSingle ? [0] : [-2, -1, 0, 1, 2];
+    const pool = initRels.map((rel) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vinyl-shelf-card';
+      stageEl.appendChild(btn);
+      const slot = { el: btn, slotIdx: activeSlot + rel, deckIdx: 0, renderedKey: null };
+      renderSlotCover(slot, activeSlot + rel);
+      applySlotPos(slot, rel, true);
+      return slot;
+    });
+
+    const syncWindowTo = (nextActiveSlot) => {
+      if (isSingle || nextActiveSlot === activeSlot) return;
+      const delta = nextActiveSlot - activeSlot;
+      activeSlot = nextActiveSlot;
+
+      const desired = [-2, -1, 0, 1, 2].map((r) => activeSlot + r);
+      const desiredSet = new Set(desired);
+      const kept = new Map();
+      const freeNodes = [];
+      pool.forEach((slot) => {
+        if (desiredSet.has(slot.slotIdx) && !kept.has(slot.slotIdx)) {
+          kept.set(slot.slotIdx, slot);
+        } else {
+          freeNodes.push(slot);
+        }
+      });
+
+      const newlyStaged = [];
+      desired.forEach((sIdx) => {
+        if (kept.has(sIdx)) return;
+        const slot = freeNodes.pop();
+        if (!slot) return;
+        renderSlotCover(slot, sIdx);
+        const rel = sIdx - activeSlot;
+        const stageRel = delta > 0 ? Math.max(rel, 2) : Math.min(rel, -2);
+        applySlotPos(slot, stageRel, true);
+        newlyStaged.push({ slot, rel });
+        kept.set(sIdx, slot);
+      });
+
+      kept.forEach((slot, sIdx) => {
+        const rel = sIdx - activeSlot;
+        const isFresh = newlyStaged.some((n) => n.slot === slot);
+        if (!isFresh) applySlotPos(slot, rel, false);
+      });
+
+      if (newlyStaged.length > 0) {
+        requestAnimationFrame(() => {
+          newlyStaged.forEach(({ slot, rel }) => applySlotPos(slot, rel, false));
+        });
+      }
+
+      const curDeckIdx = modIndex(activeSlot);
+      try { navigator.vibrate?.(6); } catch {}
+      if (typeof onActiveChange === 'function') onActiveChange(curDeckIdx, list[curDeckIdx]);
+    };
+
+    const stepBy = (steps) => {
+      if (isSingle || !steps) return;
+      syncWindowTo(activeSlot + steps);
+    };
+
+    let touchStart = null;
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) { touchStart = null; return; }
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, locked: false };
+    };
+    const onTouchMove = (e) => {
+      if (!touchStart || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStart.x;
+      const dy = e.touches[0].clientY - touchStart.y;
+      if (!touchStart.locked && Math.hypot(dx, dy) > 8) {
+        if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
+          touchStart.locked = true;
+        } else {
+          touchStart = null;
+          return;
+        }
+      }
+      if (touchStart.locked && e.cancelable) e.preventDefault();
+    };
+    const onTouchEnd = (e) => {
+      if (!touchStart || e.changedTouches.length !== 1) { touchStart = null; return; }
+      const dx = e.changedTouches[0].clientX - touchStart.x;
+      const dy = e.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) > 20 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
+        lastSwipeAt = Date.now();
+        stepBy(dx < 0 ? 1 : -1);
+      }
+    };
+
+    let mouseStart = null;
+    const onMouseDown = (e) => {
+      if (e.button !== 0) return;
+      mouseStart = { x: e.clientX, y: e.clientY };
+    };
+    const onMouseUp = (e) => {
+      if (!mouseStart) return;
+      const dx = e.clientX - mouseStart.x;
+      const dy = e.clientY - mouseStart.y;
+      mouseStart = null;
+      if (Math.abs(dx) > 22 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
+        lastSwipeAt = Date.now();
+        stepBy(dx < 0 ? 1 : -1);
+      }
+    };
+
+    stageEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    stageEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    stageEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    stageEl.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+    stageEl.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+
+    pool.forEach((slot) => {
+      slot.el.addEventListener('click', () => {
+        if (Date.now() - lastSwipeAt < 280) return;
+        const rel = slot.slotIdx - activeSlot;
+        if (rel === 0) {
+          if (typeof onTapCenter === 'function') onTapCenter(list[slot.deckIdx], slot.deckIdx);
+        } else if (!isSingle) {
+          stepBy(rel > 0 ? 1 : -1);
+        }
+      });
+    });
+
+    const obs = new MutationObserver(() => {
+      if (!document.body.contains(stageEl)) {
+        window.removeEventListener('mouseup', onMouseUp);
+        obs.disconnect();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    return {
+      stepBy,
+      getActiveIndex: () => modIndex(activeSlot)
+    };
   }
 
   function mountVinylShelfGallery(boxEl, trackEl, { initialIndex = 0, loopBaseCount = 0, onActiveChange = null } = {}) {
