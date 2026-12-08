@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V68';
+  const APP_VERSION = 'V69';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -16,6 +16,7 @@
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
   const DEFINE_STORAGE_KEY = 'lams_define_v1';
   const DEFINE_META_KEY = 'lams_define_meta_v1';
+  const DEFINE_SEED_KEY = 'lams_define_seed_v1';
   const DEFINE_ROTATE_MS = 3600000;
   const LOVE_RANK_STORAGE_KEY = 'lams_love_rank_v1';
   const CARD_ORDER_KEY = 'lams_card_order_v1';
@@ -15018,14 +15019,52 @@
     return out;
   }
 
+  const DEFAULT_DEFINE_ITEMS = [
+    {
+      id: 'df_default_love',
+      title: 'Love',
+      note: "The will to extend one's self for the purpose of nurturing one's own or another's spiritual growth.",
+      colorKey: 'rose'
+    }
+  ];
+
   function loadDefineItems() {
+    let list = [];
     try {
       const raw = localStorage.getItem(DEFINE_STORAGE_KEY);
-      if (!raw) return [];
-      return normalizeDefineItems(JSON.parse(raw));
+      if (raw) list = normalizeDefineItems(JSON.parse(raw));
     } catch {
-      return [];
+      list = [];
     }
+    let seeded = false;
+    try {
+      seeded = localStorage.getItem(DEFINE_SEED_KEY) === '1';
+    } catch {}
+    if (!seeded) {
+      let added = false;
+      const nowIso = new Date().toISOString();
+      DEFAULT_DEFINE_ITEMS.forEach((def) => {
+        const exists = list.some(
+          (x) => x.id === def.id || normalizeSearchText(x.title) === normalizeSearchText(def.title)
+        );
+        if (!exists) {
+          list.push({
+            id: def.id,
+            title: def.title,
+            note: def.note,
+            colorKey: def.colorKey,
+            createdAt: nowIso,
+            updatedAt: nowIso
+          });
+          added = true;
+        }
+      });
+      try {
+        localStorage.setItem(DEFINE_SEED_KEY, '1');
+        if (added) localStorage.setItem(DEFINE_STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+    return list;
   }
 
   function saveDefineItems() {
