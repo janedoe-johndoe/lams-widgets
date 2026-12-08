@@ -7348,9 +7348,8 @@ textarea.field-note.is-autogrow {
   position: relative;
   border-radius: 20px;
   background: var(--def-bg, #FDF6E4);
-  border: 1.5px solid var(--def-border, rgba(168, 118, 28, 0.22));
-  box-shadow: 0 10px 26px rgba(35, 31, 26, 0.075),
-              inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--def-border, rgba(168, 118, 28, 0.22));
+  box-shadow: none;
   padding: 14px 16px 14px;
   display: flex;
   flex-direction: column;
@@ -7549,16 +7548,14 @@ textarea.field-note.is-autogrow {
   border-radius: 16px;
   background: var(--def-bg, #FFFFFF);
   border: 1px solid var(--def-border, rgba(35, 31, 26, 0.12));
-  box-shadow: inset 3.5px 0 0 var(--def-accent, #4A5878),
-              0 3px 10px rgba(35, 31, 26, 0.045),
-              inset 0 1px 0 rgba(255, 255, 255, 0.84);
-  padding: 11px 13px 11px 15px;
+  box-shadow: none;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 5px;
   color: var(--def-ink, #231F1A);
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.16s ease, background-color 0.2s ease;
+  transition: transform 0.14s ease, background-color 0.2s ease;
 }
 .define-card:active {
   transform: scale(0.99);
@@ -7855,8 +7852,11 @@ textarea.field-note.is-autogrow {
 .field-define-note,
 .field-define-source {
   width: 100%;
-  border: 1.5px solid var(--def-border, rgba(35, 31, 26, 0.12));
+  border: 1px solid var(--def-border, rgba(35, 31, 26, 0.12));
   outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
   border-radius: 16px;
   background: var(--def-bg, #F1ECE1);
   color: var(--def-ink, var(--ink-define));

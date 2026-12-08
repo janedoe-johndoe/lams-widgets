@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V79';
+  const APP_VERSION = 'V80';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -15317,28 +15317,15 @@
     ctx.fillStyle = '#FAF8F3';
     ctx.fillRect(0, 0, W, H);
 
-    // Main tinted card surface
-    ctx.save();
-    ctx.shadowColor = 'rgba(35, 31, 26, 0.085)';
-    ctx.shadowBlur = 46;
-    ctx.shadowOffsetY = 18;
+    // Main tinted card surface (flat matte editorial)
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 56);
     ctx.fillStyle = sw.bg;
     ctx.fill();
-    ctx.restore();
 
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 56);
     ctx.strokeStyle = sw.border;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
-
-    // Subtle inner highlight line along top edge
-    ctx.save();
-    drawRoundedRectPath(ctx, cardX + 2, cardY + 2, cardW - 4, cardH - 4, 54);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
 
     const leftX = cardX + innerPadX;
     const rightX = cardX + cardW - innerPadX;
