@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V115';
+  const APP_VERSION = 'V116';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1276,7 +1276,11 @@
     'Edit Deck': ['Chỉnh sửa Deck', 'Edit Deck', '编辑卡组'],
     'Lưu & Tùy chỉnh': ['Lưu & Tùy chỉnh', 'Save & Customize', '保存并自定义'],
     'Share My Deck': ['Chia sẻ Deck', 'Share My Deck', '分享卡组'],
-    'Use This Card': ['Dùng thử thẻ này', 'Use This Card', '立即试用卡片'],
+    'Use This Card': ['Dùng thử thẻ này', 'Try This Card', '立即试用卡片'],
+    'Try This Card': ['Dùng thử thẻ này', 'Try This Card', '立即试用卡片'],
+    'What this do?': ['Xem hướng dẫn', 'What this do?', '查看指南'],
+    'Bắt đầu': ['Bắt đầu', 'Start', '开始'],
+    'Giới thiệu ngắn & hướng dẫn từng nút chức năng': ['Giới thiệu ngắn & hướng dẫn từng nút chức năng', 'Quick overview & interactive feature tour', '简介与交互式功能引导'],
     'Add to Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
     'Chọn Deck muốn thêm': ['Chọn Deck muốn thêm', 'Choose Decks', '选择要加入的卡组'],
     'Tên Deck': ['Tên Deck', 'Deck Name', '卡组名称'],
@@ -3825,6 +3829,7 @@
       els.modalView.classList.contains('is-open') ||
       els.orbitView.classList.contains('is-open') ||
       els.pencilGuideOverlay?.classList.contains('is-open') ||
+      document.getElementById('cardGuideIntroOverlay') ||
       els.cropOverlay?.classList.contains('is-open') ||
       els.photoFullOverlay?.classList.contains('is-open')
     )) {
@@ -4352,7 +4357,7 @@
 
   function openOverview() {
     if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope || state.isOnboardingOpen) return;
-    if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
+    if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || document.getElementById('cardGuideIntroOverlay') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
     const wasDeckCardsOpen = Boolean(state.isDeckCardsOpen);
@@ -4475,7 +4480,7 @@
         return;
       }
 
-      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || state.isOnboardingOpen || state.isDraggingOverview) return;
+      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || document.getElementById('cardGuideIntroOverlay') || state.isOnboardingOpen || state.isDraggingOverview) return;
 
       // Pinch-IN ONLY (kéo 2 ngón từ ngoài rìa vào giữa): zooms out to broader menu level
       // Level 3 (Single Card) -> Level 2 (Deck Cards Overview) -> Level 1 (Deck Hub)
@@ -6417,21 +6422,22 @@
     );
 
     const activeId = CARDS[state.activeCard].id;
+    const themeCardId = mode === 'card-guide-confirm' ? (payload || activeId) : activeId;
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
-    if (mode === 'add-todo' || mode === 'edit-todo' || mode === 'pick-todo-date' || (mode === 'menu' && activeId === 'todo')) {
+    if (mode === 'add-todo' || mode === 'edit-todo' || mode === 'pick-todo-date' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
-    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || (mode === 'menu' && activeId === 'soul')) {
+    } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
-    } else if (mode === 'think-form' || (mode === 'menu' && activeId === 'think')) {
+    } else if (mode === 'think-form' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'think')) {
       els.sheetPanel.classList.add('is-think-sheet');
-    } else if (mode === 'garden-form' || (mode === 'menu' && activeId === 'garden')) {
+    } else if (mode === 'garden-form' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'garden')) {
       els.sheetPanel.classList.add('is-garden-sheet');
-    } else if (mode === 'define-form' || (mode === 'menu' && activeId === 'define')) {
+    } else if (mode === 'define-form' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'define')) {
       els.sheetPanel.classList.add('is-define-sheet');
     } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
       els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
-    } else if (mode === 'menu' && PLACE_THEMES[activeId]) {
-      els.sheetPanel.classList.add(PLACE_THEMES[activeId].sheetClass);
+    } else if ((mode === 'menu' || mode === 'card-guide-confirm') && PLACE_THEMES[themeCardId]) {
+      els.sheetPanel.classList.add(PLACE_THEMES[themeCardId].sheetClass);
     }
 
     if (mode === 'income') {
@@ -6540,7 +6546,9 @@
     } else if (mode === 'soul-rename-plant' && payload) {
       renderSoulRenamePlantSheet(payload);
     } else if (mode === 'soul-guide-confirm') {
-      renderSoulGuideConfirmSheet();
+      renderCardGuideConfirmSheet('soul');
+    } else if (mode === 'card-guide-confirm') {
+      renderCardGuideConfirmSheet(payload || activeId);
     } else if (mode === 'think-form') {
       renderThinkFormSheet(payload);
     } else if (mode === 'garden-form') {
@@ -6565,6 +6573,7 @@
       else if (activeId === 'garden') renderGardenMenuSheet();
       else if (activeId === 'define') renderDefineMenuSheet();
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
+      appendCardGuideMenuItem(activeId);
     }
 
     if (els.sheetPanel) els.sheetPanel.scrollTop = 0;
@@ -13616,14 +13625,14 @@
     }
 
     const targetEl = typeof step.getTarget === 'function' ? step.getTarget() : document.querySelector(step.selector);
-    if (!targetEl) {
+    const rect = targetEl ? targetEl.getBoundingClientRect() : null;
+    if (!targetEl || !rect || (rect.width < 2 && rect.height < 2)) {
       advancePencilGuide();
       return;
     }
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const rect = targetEl.getBoundingClientRect();
     const pad = step.pad ?? 11;
 
     if (typeof step.getTargetOverlayHtml === 'function' && els.pencilGuideTargetOverlay) {
@@ -13667,7 +13676,11 @@
 
     // Measure note box height & width first
     const noteEl = els.pencilGuideNote;
-    noteEl.textContent = tr(step.text);
+    const guideLang = state?.lang === 'en' ? 'en' : 'vi';
+    const rawText = (step.text && typeof step.text === 'object')
+      ? (step.text[guideLang] || step.text.vi || step.text.en || '')
+      : tr(step.text || '');
+    noteEl.textContent = rawText;
     noteEl.style.left = '22px';
     noteEl.style.top = '0px';
     noteEl.style.opacity = '0';
@@ -13797,7 +13810,14 @@
 
   function startPencilGuide(steps) {
     if (!Array.isArray(steps) || steps.length === 0 || !els.pencilGuideOverlay) return;
-    activePencilGuide = { steps, index: 0 };
+    const visibleSteps = steps.filter((step) => {
+      const el = typeof step.getTarget === 'function' ? step.getTarget() : document.querySelector(step.selector);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width >= 2 || r.height >= 2;
+    });
+    if (visibleSteps.length === 0) return;
+    activePencilGuide = { steps: visibleSteps, index: 0 };
     openFixedLayer(els.pencilGuideOverlay);
     requestAnimationFrame(() => renderCurrentPencilGuideStep());
   }
@@ -13829,91 +13849,382 @@
     `;
   }
 
-  function getSoulGuideSteps() {
-    return [
-      {
-        selector: '#btnSoulAddMoment',
-        shape: 'circle',
-        pad: 11,
-        placement: 'top',
-        arrowSpan: 76,
-        offsetX: -18,
-        text: 'Bấm để lưu lại khoảnh khắc của bạn, và chuyển hóa nó thành sự sống cho cây hoa.'
-      },
-      {
-        selector: '#soulCanBtn',
-        shape: 'circle',
-        pad: 10,
-        placement: 'bottom',
-        arrowSpan: 68,
-        offsetX: 34,
-        text: 'Nhấn giữ và kéo bình nghiêng về phía chậu để tưới những giọt niềm vui bạn vừa tích góp.'
-      },
-      {
-        selector: '#soulPlantWrap',
-        shape: 'rect',
-        pad: 8,
-        radius: 26,
-        placement: 'top',
-        arrowSpan: 56,
-        offsetX: 14,
-        getTargetOverlayHtml: buildSoulGrowthOverlayHtml,
-        text: 'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa'
-      },
-      {
-        selector: '#btnMenu',
-        shape: 'circle',
-        pad: 10,
-        placement: 'top',
-        arrowSpan: 76,
-        offsetX: 16,
-        text: 'Mở My Garden để xem những cây hoa bạn đã nuôi dưỡng'
-      }
-    ];
+  function getCardGuideMenuClass(cardId) {
+    if (cardId === 'todo') return 'is-todo-menu';
+    if (cardId === 'soul') return 'is-soul-menu';
+    if (cardId === 'think') return 'is-think-menu';
+    if (cardId === 'garden') return 'is-garden-menu';
+    if (cardId === 'define') return 'is-define-menu';
+    if (PLACE_THEMES[cardId]) return PLACE_THEMES[cardId].menuClass || '';
+    return '';
   }
 
-  function openSoulCareGuideModal() {
-    state.activeModalType = 'soul-care-guide';
-    els.modalBody.innerHTML = `
-      <div class="soul-guide-wrap">
-        <div class="soul-guide-card">
-          <h3 class="soul-guide-title"><span>Hướng dẫn chăm sóc</span><br /><span>Cây hoa Tâm hồn</span></h3>
-          <div class="soul-guide-essay">
-            <p>Mỗi ngày đi qua đều có những khoảnh khắc nhỏ bé khiến bạn mỉm cười, thấy biết ơn hoặc nhẹ lòng hơn một chút — dù chỉ là một ly cà phê ngon, một lời khen bất ngờ, hay vài phút bình yên cuối ngày.</p>
-            <p>Ở đây, mỗi niềm vui nhỏ bạn ghi lại sẽ hóa thành một giọt nước để tưới cho chậu cây của riêng mình. Chăm sóc cây hoa cũng chính là cách bạn dừng lại, lắng nghe và nuôi dưỡng tâm hồn mỗi ngày.</p>
-            <p>Khi đủ đầy khoảnh khắc, cây sẽ nở thành một dáng hoa độc nhất và lưu lại trong khu vườn của bạn — như một cuốn nhật ký dịu dàng về những điều tử tế đã từng ghé qua.</p>
-          </div>
-        </div>
-        <button type="button" id="btnSoulToolGuide" class="soul-guide-cta-btn">Hướng dẫn về từng công cụ</button>
-      </div>
-    `;
-    document.getElementById('btnSoulToolGuide')?.addEventListener('click', () => {
-      openSheet('soul-guide-confirm');
+  function appendCardGuideMenuItem(cardId) {
+    const listEl = els.sheetBody?.querySelector('.menu-list');
+    if (!listEl || !CARD_REGISTRY.has(cardId)) return;
+    const menuCls = getCardGuideMenuClass(cardId);
+    const label = tr('What this do?');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnCardMenuGuide';
+    btn.className = `menu-item ${menuCls}`.trim();
+    btn.innerHTML = `<span class="menu-item-name">${escapeHtml(label)}</span>`;
+    btn.addEventListener('click', () => {
+      openSheet('card-guide-confirm', cardId);
     });
-    showModal('Water My Soul', 'soul');
+    listEl.appendChild(btn);
   }
 
-  function renderSoulGuideConfirmSheet() {
+  function getCardGuideConfig(cardId) {
+    const placeGuide = (kind, addSel, countSel, viIntro, enIntro, viCount, enCount, viAdd, enAdd, viMenu, enMenu) => ({
+      intro: { vi: viIntro, en: enIntro },
+      steps: [
+        { selector: countSel, shape: 'circle', pad: 12, placement: 'bottom', arrowSpan: 68, text: { vi: viCount, en: enCount } },
+        { selector: addSel, shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: viAdd, en: enAdd } },
+        { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: viMenu, en: enMenu } }
+      ]
+    });
+
+    const configs = {
+      budget: {
+        intro: {
+          vi: [
+            'Quản lý thu chi hàng tháng trong một không gian tối giản tuyệt đối.',
+            'Mọi khoản vào ra đều được ghi lại trong hai chạm — rõ ràng, nhẹ nhàng, không rườm rà.'
+          ],
+          en: [
+            'Track your monthly income and spending in one ultra-clean space.',
+            'Log every transaction in two taps — clear, calm, and clutter-free.'
+          ]
+        },
+        steps: [
+          { selector: '#budgetAmount', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Số dư thực tế còn lại trong tháng hiện tại, tự động cập nhật ngay khi bạn ghi thu chi.', en: 'Your live remaining monthly balance, updated automatically as you log entries.' } },
+          { selector: '#btnPlus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu + để nạp thêm ngân sách hoặc ghi lại một khoản thu mới.', en: 'Tap + to add income or top up your monthly budget.' } },
+          { selector: '#btnMinus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu − để ghi khoản chi tiêu kèm ghi chú và phân loại hạng mục.', en: 'Tap − to log an expense with a quick note and spending category.' } },
+          { selector: '.budget-history-bar', shape: 'rect', pad: 8, radius: 16, placement: 'bottom', arrowSpan: 60, text: { vi: 'Hoàn tác hoặc làm lại nhanh nếu bạn vừa nhập nhầm thao tác.', en: 'Undo or redo recent entries anytime in one tap.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Thống kê thu chi theo tháng, Reset số dư hoặc xóa dữ liệu tháng.', en: 'Open Menu for monthly charts & stats, Reset balance, or Oblivion.' } }
+        ]
+      },
+      todo: {
+        intro: {
+          vi: [
+            'Quản lý công việc mỗi ngày thật gọn gàng, tách bạch giữa công việc và cá nhân.',
+            'Lên lịch trước theo ngày, ghim việc ưu tiên và nhìn lại thành quả của chính bạn.'
+          ],
+          en: [
+            'Organize daily tasks effortlessly, separated cleanly by Work and Personal.',
+            'Plan ahead by date, star priorities, and track your real progress.'
+          ]
+        },
+        steps: [
+          { selector: '#btnTodoScope', shape: 'rect', pad: 9, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Chạm để đổi chế độ xem, hoặc nhấn giữ kéo để chọn nhanh all / work / personal / overview.', en: 'Tap to switch scopes, or hold & drag to pick all, work, personal, or overview.' } },
+          { selector: '#todoDateNav', shape: 'rect', pad: 8, radius: 18, placement: 'top', arrowSpan: 66, text: { vi: 'Chuyển nhanh giữa các ngày, hoặc chạm vào ngày ở giữa để mở lịch chọn ngày.', en: 'Move between days, or tap the center date to open the calendar picker.' } },
+          { selector: '#btnAddTodo', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để thêm công việc mới, hẹn giờ hoặc ghim làm việc ưu tiên.', en: 'Tap + to add a new task, optional start time, or starred priority.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem lịch tháng to-plan, thống kê to-done và tổng thành tích Your Achievement.', en: 'Open Menu for to-plan calendar, to-done stats, and Your Achievement.' } }
+        ]
+      },
+      soul: {
+        intro: {
+          vi: [
+            'Mỗi ngày đi qua đều có những niềm vui nhỏ bé xứng đáng được giữ lại.',
+            'Mỗi khoảnh khắc bạn ghi vào đây sẽ hóa thành giọt nước để tưới cho chậu cây tâm hồn.',
+            'Khi đủ đầy, cây sẽ nở thành một dáng hoa độc nhất trong khu vườn của riêng bạn.'
+          ],
+          en: [
+            'Every day holds tiny happy moments worth keeping.',
+            'Each moment you record turns into water drops to nurture your soul plant.',
+            'When full of joy, your plant blooms into a one-of-a-kind flower in your garden.'
+          ]
+        },
+        steps: [
+          { selector: '#btnSoulAddMoment', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 76, offsetX: -18, text: { vi: 'Bấm để lưu lại khoảnh khắc của bạn, và chuyển hóa nó thành sự sống cho cây hoa.', en: 'Tap to record a happy moment and turn it into water drops for your plant.' } },
+          { selector: '#soulCanBtn', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, offsetX: 34, text: { vi: 'Nhấn giữ và kéo bình nghiêng về phía chậu để tưới những giọt niềm vui bạn vừa tích góp.', en: 'Hold and drag the watering can over your pot to pour your collected drops.' } },
+          { selector: '#soulPlantWrap', shape: 'rect', pad: 8, radius: 26, placement: 'top', arrowSpan: 56, offsetX: 14, getTargetOverlayHtml: buildSoulGrowthOverlayHtml, text: { vi: 'Mỗi lần tưới, cây sẽ lớn thêm một chút. Khi niềm vui đủ đầy, cây tâm hồn sẽ trưởng thành và nở hoa.', en: 'Each watering helps your plant grow. Once nourished, it reaches full unique bloom.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, offsetX: 16, text: { vi: 'Mở Menu để vào My Garden và ngắm những chậu hoa bạn đã nuôi dưỡng.', en: 'Open Menu to visit My Garden and revisit every plant you have grown.' } }
+        ]
+      },
+      eat: placeGuide(
+        'eat', '#btnAddEat', '#eatCount',
+        ['Tủ sưu tập riêng cho mọi quán ăn ngon và món tủ bạn yêu thích.', 'Không còn phân vân hôm nay ăn gì — chỉ cần mở vòng quay chọn nhanh hoặc đấu hạng tìm quán chân ái.'],
+        ['Your personal vault of favorite restaurants and go-to meals.', 'Never hesitate on what to eat — spin the wheel or run a Love Ranking tournament.'],
+        'Tổng số quán ăn bạn đã lưu trong bộ sưu tập.',
+        'Total saved restaurants in your food collection.',
+        'Bấm + để lưu quán ăn mới kèm ảnh, mức giá, địa chỉ và phân loại.',
+        'Tap + to save a new spot with photos, price range, address, and categories.',
+        'Mở Menu để vào My Collections, quay chọn ngẫu nhiên hoặc đấu hạng What I Love The Most.',
+        'Open Menu for My Collections, random decision wheel, and What I Love The Most.'
+      ),
+      drink: placeGuide(
+        'drink', '#btnAddDrink', '#drinkCount',
+        ['Bản đồ cá nhân cho mọi quán cà phê, trà sữa và góc chill quen thuộc.', 'Lưu lại không gian bạn thích và để vòng quay giúp chọn điểm hẹn trong tích tắc.'],
+        ['Your personal map of coffee shops, tea spots, and cozy hangouts.', 'Save every favorite vibe and let the wheel pick your next drink in seconds.'],
+        'Tổng số quán đồ uống bạn đã lưu lại.',
+        'Total saved cafes and drink spots.',
+        'Bấm + để thêm quán đồ uống mới kèm ảnh, ghi chú và phân loại.',
+        'Tap + to add a new drink spot with photos, notes, and tags.',
+        'Mở Menu để xem My Collections, vòng quay chọn quán và đấu hạng What I Love The Most.',
+        'Open Menu for My Collections, random wheel, and What I Love The Most.'
+      ),
+      watch: placeGuide(
+        'watch', '#btnAddWatch', '#watchCount',
+        ['Kho lưu trữ mọi bộ phim lẻ, series và anime bạn muốn xem hoặc đã mê mẩn.', 'Hỗ trợ tìm kiếm trực tuyến tự động lấy poster và quay chọn phim cho tối cuối tuần.'],
+        ['Your curated vault of movies, series, and anime to watch or cherish.', 'Search online for automatic posters and spin a random pick for movie night.'],
+        'Tổng số bộ phim đã có trong tủ phim của bạn.',
+        'Total titles stored in your watch vault.',
+        'Bấm + để tìm phim trực tuyến tự động lấy poster hoặc tự thêm thủ công.',
+        'Tap + to search movies online with auto posters or add one manually.',
+        'Mở Menu để vào My Collections, vòng quay chọn phim và đấu hạng phim yêu thích nhất.',
+        'Open Menu for My Collections, random movie wheel, and What I Love The Most.'
+      ),
+      listen: placeGuide(
+        'listen', '#btnAddListen', '#listenCount',
+        ['Tủ đĩa nhạc cá nhân lưu giữ từng bài hát, album và nghệ sĩ đồng điệu.', 'Tự động tải bìa album trực tuyến và đấu hạng tìm ra bản nhạc bạn yêu nhất.'],
+        ['Your personal record crate of songs, albums, and resonant artists.', 'Auto-fetch album artwork online and rank your all-time favorites.'],
+        'Tổng số bài hát và album bạn đã lưu.',
+        'Total tracks and albums in your music crate.',
+        'Bấm + để tìm bài hát/album trực tuyến tự động điền nghệ sĩ và ảnh bìa.',
+        'Tap + to search songs or albums online with auto artwork & artist.',
+        'Mở Menu để mở tủ nhạc My Collections, vòng quay phát ngẫu nhiên và đấu hạng nhạc.',
+        'Open Menu for My Collections, random shuffle wheel, and What I Love The Most.'
+      ),
+      read: placeGuide(
+        'read', '#btnAddRead', '#readCount',
+        ['Nơi lưu giữ những cuốn sách hay, đoạn thơ và câu trích dẫn chạm tới bạn.', 'Mở ngẫu nhiên một câu chữ cũ bất cứ lúc nào để tìm lại cảm hứng.'],
+        ['A quiet shelf for beloved books, poems, and quotes that stay with you.', 'Open a random saved quote anytime whenever you need a spark.'],
+        'Tổng số cuốn sách và trích dẫn đã lưu.',
+        'Total saved books and quotes.',
+        'Bấm + để lưu tựa sách, tác giả và đoạn trích dẫn bạn tâm đắc.',
+        'Tap + to save a book title, author, and favorite quote.',
+        'Mở Menu để vào thư viện sách, mở câu trích dẫn ngẫu nhiên và đấu hạng sách yêu thích.',
+        'Open Menu for My Collections, random quote pop-up, and What I Love The Most.'
+      ),
+      remember: placeGuide(
+        'remember', '#btnAddRemember', '#rememberCount',
+        ['Chiếc hộp thời gian kiểu ảnh Polaroid cất giữ những kỷ niệm đáng nhớ.', 'Mỗi lần mở ngẫu nhiên là một lần chạm lại một khoảnh khắc đẹp đã qua.'],
+        ['A Polaroid time capsule preserving your favorite memories.', 'Open a random memory anytime to revisit a cherished moment.'],
+        'Tổng số kỷ niệm đã lưu trong hộp thời gian.',
+        'Total memories stored in your time capsule.',
+        'Bấm + để lưu ảnh Polaroid kèm ngày tháng và câu chuyện kỷ niệm.',
+        'Tap + to save Polaroid photos with date and story.',
+        'Mở Menu để xem toàn bộ kho kỷ niệm hoặc mở hộp thời gian ngẫu nhiên.',
+        'Open Menu for My Collections or open a random Time Capsule memory.'
+      ),
+      think: {
+        intro: {
+          vi: [
+            'Không gian chữ tối giản để ghi nhanh mọi ý tưởng và dòng suy nghĩ chợt lóe.',
+            'Không định dạng cầu kỳ — chỉ có bạn và những suy tư được gom gọn theo từng tháng.'
+          ],
+          en: [
+            'A quiet text-only space to capture fleeting ideas and midnight thoughts.',
+            'Zero formatting friction — everything organized cleanly month by month.'
+          ]
+        },
+        steps: [
+          { selector: '#cardThink .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Mọi ghi chú gần nhất sẽ hiển thị ngay bên dưới; chạm vào từng thẻ để mở sửa hoặc xóa.', en: 'Recent thoughts appear right below; tap any note to expand, edit, or delete.' } },
+          { selector: '#btnAddThink', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để viết suy nghĩ mới nhanh hoặc chạm biểu tượng micro để đọc thành chữ.', en: 'Tap + to jot down a thought or use the mic button for instant voice dictation.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để vào All My Thoughts — xem toàn bộ ghi chú gom theo tháng và tìm kiếm nhanh.', en: 'Open Menu for All My Thoughts — browse monthly archives and search notes.' } }
+        ]
+      },
+      garden: {
+        intro: {
+          vi: [
+            'Những lời nhắc dịu dàng giúp bạn giữ nhịp sinh hoạt, uống nước và chăm sóc bản thân.',
+            'Hỗ trợ lặp linh hoạt theo giờ, ngày, tuần, năm và gửi thông báo trực tiếp về điện thoại.'
+          ],
+          en: [
+            'Gentle recurring self-reminders for hydration, rest, and everyday rituals.',
+            'Flexible hourly, daily, weekly, or yearly cycles with phone notifications.'
+          ]
+        },
+        steps: [
+          { selector: '#cardGarden .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Các lời nhắc được xếp gọn theo nhóm lặp; bạn có thể bật/tắt 1 chạm hoặc nhấn giữ kéo sắp xếp.', en: 'Reminders group cleanly by repeat cycle — one-tap toggle or hold & drag to reorder.' } },
+          { selector: '#btnAddGarden', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để tạo lời nhắc mới, chọn chu kỳ lặp và thêm các mốc nhắc trước.', en: 'Tap + to create a reminder with repeat schedule and advance notice alerts.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Toàn bộ lời nhắc, cấp quyền thông báo điện thoại hoặc gửi thông báo thử.', en: 'Open Menu to view All Reminders, enable phone notifications, or send a test alert.' } }
+        ]
+      },
+      define: {
+        intro: {
+          vi: [
+            'Cuốn từ điển sống ghi lại cách riêng bạn định nghĩa về cuộc sống, tình yêu và giá trị cốt lõi.',
+            'Mỗi giờ hệ thống tự xoay vòng gợi nhắc một định nghĩa nổi bật để bạn luôn nhớ điều mình trân quý.'
+          ],
+          en: [
+            'A personal lexicon for how you define life, love, and the values that matter.',
+            'Every hour, a highlighted definition rotates at the top to gently remind you.'
+          ]
+        },
+        steps: [
+          { selector: '#cardDefine .hero-title', shape: 'rect', pad: 10, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Định nghĩa nổi bật nằm ngay đầu thẻ và tự động xoay vòng mỗi 1 giờ; bạn có thể xuất ảnh 4:5 để chia sẻ.', en: 'Your highlighted definition rotates hourly right below — tap to copy or export a 4:5 image.' } },
+          { selector: '#btnAddDefine', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để viết định nghĩa mới; nhấn giữ nút đổi màu để chọn đúng sắc pastel bạn thích.', en: 'Tap + to write a new definition; hold & drag the color button to pick your pastel tone.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Tổng hợp định nghĩa A → Z hoặc đổi ngẫu nhiên định nghĩa nổi bật ngay.', en: 'Open Menu for your A → Z lexicon archive or shuffle the highlight immediately.' } }
+        ]
+      }
+    };
+
+    return configs[cardId] || configs.budget;
+  }
+
+  function renderCardGuideConfirmSheet(cardId) {
+    const card = getCardDef(cardId) || CARDS[state.activeCard] || ALL_CARDS[0];
+    if (!card) { closeSheet(); return; }
+    const isEn = state.lang === 'en';
+    const cardTitle = getCardLabel(card.id);
+    const titleStr = isEn ? `See how ${cardTitle} works?` : `Xem hướng dẫn ${cardTitle}?`;
+    const subStr = tr('Giới thiệu ngắn & hướng dẫn từng nút chức năng');
+
     els.sheetBody.innerHTML = `
       <div class="confirm-box">
-        <p class="confirm-text" style="color:var(--ink-soul);">Bắt đầu hướng dẫn?</p>
+        <p class="confirm-text" style="color:${card.ink};">
+          ${escapeHtml(titleStr)}
+          <span class="confirm-sub">${escapeHtml(subStr)}</span>
+        </p>
         <div class="sheet-actions">
-          <button type="button" id="soulGuideNo" class="btn-icon-cancel is-soul-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
-          <button type="button" id="soulGuideYes" class="btn-icon-save is-soul-save" aria-label="Bắt đầu">${ICON_CHECK}</button>
+          <button type="button" id="cardGuideConfirmNo" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="cardGuideConfirmYes" class="btn-icon-save is-deck-confirm" aria-label="Bắt đầu">${ICON_CHECK}</button>
         </div>
       </div>
     `;
-    document.getElementById('soulGuideNo')?.addEventListener('click', closeSheet);
-    document.getElementById('soulGuideYes')?.addEventListener('click', () => {
+
+    document.getElementById('cardGuideConfirmNo')?.addEventListener('click', closeSheet);
+    document.getElementById('cardGuideConfirmYes')?.addEventListener('click', () => {
       closeSheet();
-      closeModal();
+      if (els.modalView?.classList.contains('is-open')) closeModal();
       setTimeout(() => {
-        const soulIdx = CARDS.findIndex((c) => c.id === 'soul');
-        if (soulIdx !== -1 && state.activeCard !== soulIdx) {
-          switchCard(soulIdx, 1, true);
+        const idx = CARDS.findIndex((c) => c.id === card.id);
+        if (idx !== -1 && state.activeCard !== idx) {
+          switchCard(idx, 1, true);
         }
-        startPencilGuide(getSoulGuideSteps());
-      }, 280);
+        openCardGuideIntroSequence(card.id);
+      }, 240);
+    });
+  }
+
+  function openCardGuideIntroSequence(cardId) {
+    const card = getCardDef(cardId);
+    const cfg = getCardGuideConfig(cardId);
+    if (!card || !cfg) return;
+
+    const existing = document.getElementById('cardGuideIntroOverlay');
+    if (existing) existing.remove();
+
+    const isEn = state.lang === 'en';
+    const sentences = (cfg.intro && (cfg.intro[isEn ? 'en' : 'vi'] || cfg.intro.vi)) || [];
+    if (sentences.length === 0) {
+      startPencilGuide(cfg.steps);
+      return;
+    }
+
+    let curIdx = 0;
+    const total = sentences.length;
+
+    const overlay = document.createElement('section');
+    overlay.id = 'cardGuideIntroOverlay';
+    overlay.className = 'card-guide-intro-overlay';
+    overlay.style.backgroundColor = card.themeColor || '#FFFFFF';
+    overlay.style.color = card.ink || '#141416';
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('role', 'dialog');
+
+    let closed = false;
+    const closeIntro = (launchTools = false) => {
+      if (closed) return;
+      closed = true;
+      overlay.classList.remove('is-open');
+      overlay.classList.add('is-leaving');
+      setTimeout(() => {
+        overlay.remove();
+        if (launchTools && Array.isArray(cfg.steps) && cfg.steps.length > 0) {
+          startPencilGuide(cfg.steps);
+        }
+      }, 260);
+    };
+
+    overlay.innerHTML = `
+      <div class="cgi-inner">
+        <div class="onb-top-bar">
+          <span id="cgiKickerStep" class="onb-kicker">${pad2(1)} / ${pad2(total)}</span>
+          <button type="button" id="btnCgiSkip" class="onb-skip-btn" style="color:${card.ink};">${escapeHtml(isEn ? 'Skip' : 'Bỏ qua')}</button>
+        </div>
+
+        <div class="cgi-stage">
+          <div class="cgi-card-kicker">${escapeHtml(getCardLabel(card.id))}</div>
+          <div id="cgiSentenceSlot" class="cgi-sentence-slot"></div>
+        </div>
+
+        <div class="onb-footer">
+          <div id="cgiDots" class="onb-dots">
+            ${sentences.map((_, i) => `<span class="onb-dot ${i === 0 ? 'is-active' : ''}"></span>`).join('')}
+          </div>
+          <div class="onb-nav-row">
+            <button type="button" id="btnCgiPrev" class="onb-arrow-btn" disabled aria-label="${escapeHtml(isEn ? 'Previous' : 'Trước')}">‹</button>
+            <button type="button" id="btnCgiNext" class="deck-primary-btn onb-cta-btn">${escapeHtml(total === 1 ? (isEn ? 'Start' : 'Bắt đầu') : (isEn ? 'Next' : 'Tiếp theo'))}</button>
+            <button type="button" id="btnCgiNextArrow" class="onb-arrow-btn" aria-label="${escapeHtml(isEn ? 'Next' : 'Tiếp theo')}">›</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const kickerStepEl = overlay.querySelector('#cgiKickerStep');
+    const sentenceSlotEl = overlay.querySelector('#cgiSentenceSlot');
+    const dotsEls = Array.from(overlay.querySelectorAll('#cgiDots .onb-dot'));
+    const prevBtn = overlay.querySelector('#btnCgiPrev');
+    const nextBtn = overlay.querySelector('#btnCgiNext');
+    const nextArrowBtn = overlay.querySelector('#btnCgiNextArrow');
+    const skipBtn = overlay.querySelector('#btnCgiSkip');
+
+    const drawSlide = () => {
+      const isLast = curIdx === total - 1;
+      if (kickerStepEl) kickerStepEl.textContent = `${pad2(curIdx + 1)} / ${pad2(total)}`;
+      if (sentenceSlotEl) {
+        sentenceSlotEl.innerHTML = `<div class="cgi-sentence">${escapeHtml(sentences[curIdx])}</div>`;
+      }
+      dotsEls.forEach((d, i) => d.classList.toggle('is-active', i === curIdx));
+      if (prevBtn) prevBtn.disabled = curIdx === 0;
+      if (nextBtn) nextBtn.textContent = isLast ? (isEn ? 'Start' : 'Bắt đầu') : (isEn ? 'Next' : 'Tiếp theo');
+    };
+
+    skipBtn?.addEventListener('click', () => closeIntro(false));
+    prevBtn?.addEventListener('click', () => {
+      if (curIdx > 0) { curIdx -= 1; drawSlide(); }
+    });
+    const goForward = () => {
+      if (curIdx < total - 1) {
+        curIdx += 1;
+        drawSlide();
+      } else {
+        closeIntro(true);
+      }
+    };
+    nextBtn?.addEventListener('click', goForward);
+    nextArrowBtn?.addEventListener('click', goForward);
+
+    // Swipe Left / Right support matching Onboarding 01/04
+    let swipePt = null;
+    overlay.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { swipePt = null; return; }
+      swipePt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+    overlay.addEventListener('touchend', (e) => {
+      if (!swipePt || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - swipePt.x;
+      const dy = e.changedTouches[0].clientY - swipePt.y;
+      swipePt = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) {
+          if (curIdx < total - 1) { curIdx += 1; drawSlide(); }
+          else closeIntro(true);
+        } else if (curIdx > 0) {
+          curIdx -= 1;
+          drawSlide();
+        }
+      }
+    }, { passive: true });
+
+    drawSlide();
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => overlay.classList.add('is-open'));
     });
   }
 
@@ -13927,14 +14238,10 @@
           <span class="menu-item-name">Check on My Plant</span>
           <span class="menu-item-desc">${state.soul.currentPlant.moments.length} khoảnh khắc</span>
         </button>
-        <button type="button" id="soulMenuGuide" class="menu-item is-soul-menu">
-          <span class="menu-item-name">Hướng dẫn chăm sóc</span>
-        </button>
       </div>
     `;
     document.getElementById('soulMenuGallery').addEventListener('click', () => { closeSheet(); openSoulGalleryModal(); });
     document.getElementById('soulMenuCurrent').addEventListener('click', () => { closeSheet(); openSoulPlantDetail(state.soul.currentPlant.id, false); });
-    document.getElementById('soulMenuGuide').addEventListener('click', () => { closeSheet(); openSoulCareGuideModal(); });
   }
 
   let kygGifTimer = null;
@@ -17987,7 +18294,7 @@
         ${artHtml}
         ${isSwatch ? '' : `
           <div class="vinyl-cover-top">
-            <span class="vinyl-cat-tag">${escapeHtml(topTag)}</span>
+            <span class="vinyl-cat-tag" aria-hidden="true"></span>
             <span class="vinyl-count-pill">${ids.length}</span>
           </div>
           <div class="vinyl-cover-bottom">
@@ -19600,7 +19907,7 @@
         </div>
 
         <div class="detail-cta-row is-card-detail-dual">
-          <button type="button" id="btnCardDetailUse" class="deck-sec-btn detail-save-btn">${escapeHtml(tr('Use This Card'))}</button>
+          <button type="button" id="btnCardDetailUse" class="deck-sec-btn detail-save-btn">${escapeHtml(tr('Try This Card'))}</button>
           <button type="button" id="btnCardDetailAdd" class="deck-primary-btn detail-try-btn is-add-to-deck-btn">
             <span>${escapeHtml(tr('Add to Deck'))}</span>
           </button>
@@ -20172,7 +20479,7 @@
         </div>
 
         <div class="card-preview-actions">
-          <button type="button" id="btnPreviewUseCard" class="deck-primary-btn">${escapeHtml(tr('Use This Card'))}</button>
+          <button type="button" id="btnPreviewUseCard" class="deck-primary-btn">${escapeHtml(tr('Try This Card'))}</button>
           <button type="button" id="btnPreviewAddToDeck" class="deck-sec-btn">${escapeHtml(tr('Add to Deck'))}</button>
         </div>
       </div>
@@ -20491,16 +20798,11 @@
     const rightX = pad + cardW - 76;
     const contentW = rightX - leftX;
 
-    // Top Catalog Tag
+    // Accent bar + Deck Name (clean top-left without catalog text)
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.font = `700 22px ${mono}`;
-    ctx.fillStyle = skin.muted;
-    ctx.fillText("LAM'S WIDGETS · VINYL DECK", leftX, pad + 64);
-
-    // Accent bar + Deck Name
     ctx.fillStyle = skin.accent;
-    ctx.fillRect(leftX, pad + 114, 72, 6);
+    ctx.fillRect(leftX, pad + 88, 72, 6);
 
     const deckTitle = String(deck?.name || 'My Deck').trim();
     const titlePx = deckTitle.length > 22 ? 52 : 64;
