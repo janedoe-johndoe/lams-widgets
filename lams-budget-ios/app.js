@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V88';
+  const APP_VERSION = 'V89';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -1136,7 +1136,15 @@
     'Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)': ['Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)', 'Deck removed (Card data untouched)', '已删除卡组（卡片数据完好无损）'],
     'Đã lưu vào Bộ sưu tập Deck': ['Đã lưu vào Bộ sưu tập Deck', 'Saved to Deck Collection', '已保存到我的卡组库'],
     'Cần ít nhất 1 thẻ trong Deck': ['Cần ít nhất 1 thẻ trong Deck', 'A Deck needs at least 1 Card', '卡组中至少需要保留 1 张卡片'],
-    '+ add to deck': ['+ thêm vào Deck', '+ add to deck', '+ 加入卡组']
+    '+ add to deck': ['+ thêm vào Deck', '+ add to deck', '+ 加入卡组'],
+    'thêm thẻ': ['thêm thẻ', 'add card', '添加卡片'],
+    'bỏ khỏi Deck': ['bỏ khỏi Deck', 'remove from Deck', '移出卡组'],
+    'Màn hình tổng Deck': ['Màn hình tổng Deck', 'Deck Hub', '卡组主页'],
+    'Thêm thẻ vào Deck': ['Thêm thẻ vào Deck', 'Add Cards to Deck', '添加卡片到卡组'],
+    'Deck này đã có đủ toàn bộ thẻ': ['Deck này đã có đủ toàn bộ thẻ', 'This Deck already includes all cards', '此卡组已包含全部卡片'],
+    'Đã thêm thẻ vào Deck': ['Đã thêm thẻ vào Deck', 'Card added to Deck', '已将卡片加入卡组'],
+    'Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)': ['Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)', 'Removed from Deck (Card data kept)', '已移出卡组（卡片数据保留）'],
+    'giữ kéo để xếp hoặc thả × để bỏ': ['giữ kéo để xếp hoặc thả × để bỏ', 'hold & drag to reorder or drop on ×', '长按排序，拖至 × 移出']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -2369,6 +2377,7 @@
     lastPlaceDragEnd: 0,
     isDraggingOverview: false,
     lastOverviewDragEnd: 0,
+    isDeckCardsOpen: false,
     isOverviewOpen: false,
     isOverviewSearchOpen: false,
     overviewSearchQuery: '',
@@ -2488,6 +2497,17 @@
     confirmPopupCard: document.getElementById('confirmPopupCard'),
     shareOverlay: document.getElementById('shareOverlay'),
     shareCard: document.getElementById('shareCard'),
+    deckCardsScreen: document.getElementById('deckCardsScreen'),
+    deckCardsInner: document.getElementById('deckCardsInner'),
+    deckCardsSwatch: document.getElementById('deckCardsSwatch'),
+    deckCardsTitle: document.getElementById('deckCardsTitle'),
+    deckCardsMeta: document.getElementById('deckCardsMeta'),
+    deckCardsGrid: document.getElementById('deckCardsGrid'),
+    deckCardsFooter: document.getElementById('deckCardsFooter'),
+    btnDeckCardsToHub: document.getElementById('btnDeckCardsToHub'),
+    deckCardsHubBtnLabel: document.getElementById('deckCardsHubBtnLabel'),
+    deckCardsTrashZone: document.getElementById('deckCardsTrashZone'),
+    deckCardsTrashLabel: document.getElementById('deckCardsTrashLabel'),
     overviewScreen: document.getElementById('overviewScreen'),
     overviewInner: document.getElementById('overviewInner'),
     deckHubRoot: document.getElementById('deckHubRoot'),
@@ -3174,7 +3194,7 @@
     if (els.orbitView && els.orbitView.classList.contains('is-open')) {
       return PLACE_THEMES[state.orbitKind]?.bg || '#FDF0EC';
     }
-    if (state.isOverviewOpen) return '#FFFFFF';
+    if (state.isOverviewOpen || state.isDeckCardsOpen) return '#FFFFFF';
     return CARDS[state.activeCard]?.themeColor || '#FFFFFF';
   }
 
@@ -3438,18 +3458,22 @@
     isCardSplashActive = true;
     isCardSplashHoldingWhite = false;
 
-    // 1) Immediately unmount Overview & clear any open keyboard state on frame 0 so focusout never fires mid-transition
+    // 1) Immediately unmount Overview & Deck Cards Overview on frame 0 so focusout never fires mid-transition
     state.isOverviewOpen = false;
+    state.isDeckCardsOpen = false;
     resetOverviewSearch();
     resetKeyboardViewportState();
-    const prevTimer = fixedLayerHideTimers.get(els.overviewScreen);
-    if (prevTimer) {
-      clearTimeout(prevTimer);
-      fixedLayerHideTimers.delete(els.overviewScreen);
-    }
-    els.overviewScreen.classList.remove('is-open');
-    els.overviewScreen.classList.add('is-gone');
-    els.overviewScreen.setAttribute('aria-hidden', 'true');
+    [els.overviewScreen, els.deckCardsScreen].forEach((layerEl) => {
+      if (!layerEl) return;
+      const prevTimer = fixedLayerHideTimers.get(layerEl);
+      if (prevTimer) {
+        clearTimeout(prevTimer);
+        fixedLayerHideTimers.delete(layerEl);
+      }
+      layerEl.classList.remove('is-open', 'is-dragging-card');
+      layerEl.classList.add('is-gone');
+      layerEl.setAttribute('aria-hidden', 'true');
+    });
 
     // 2) Start cardSplash from #FFFFFF on frame 0 (matching Overview seamlessly) and cross-fade GPU tint layer
     //    over the exact same 0.28s cubic-bezier(0.42, 0, 0.58, 1) curve as iOS UIKit's native status bar!
@@ -3524,11 +3548,578 @@
     return true;
   }
 
+  function ensureEditableActiveDeck() {
+    const active = getCurrentActiveDeck();
+    const existingUser = (state.userDecks || []).find((d) => d.id === active.id);
+    if (existingUser) return existingUser;
+
+    // Auto-clone a Recommend Deck into User Decks on first customization (reorder / add / remove card)
+    const alreadyCloned = (state.userDecks || []).find((d) => d.sourceRecommendId === active.id);
+    if (alreadyCloned) {
+      state.activeDeckId = alreadyCloned.id;
+      saveActiveDeckId();
+      return alreadyCloned;
+    }
+
+    const cloned = {
+      id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: active.name,
+      skinId: active.skinId,
+      cardIds: [...sanitizeDeckCardIds(active.cardIds)],
+      isOriginal: false,
+      sourceRecommendId: active.id,
+      createdAt: new Date().toISOString()
+    };
+    state.userDecks.push(cloned);
+    state.activeDeckId = cloned.id;
+    saveUserDecks();
+    saveActiveDeckId();
+    return cloned;
+  }
+
+  function renderDeckCardsOverview() {
+    if (!els.deckCardsGrid) return;
+    const deck = getCurrentActiveDeck();
+    const skin = getDeckSkin(deck?.skinId);
+    const activeCards = CARDS || [];
+
+    if (els.deckCardsSwatch) {
+      els.deckCardsSwatch.style.background = skin.bg;
+      els.deckCardsSwatch.style.borderColor = skin.border;
+      els.deckCardsSwatch.innerHTML = `<span class="deck-cards-swatch-dot" style="background:${skin.accent};"></span>`;
+    }
+    if (els.deckCardsTitle) {
+      els.deckCardsTitle.textContent = deck?.name || "Lam's Widgets";
+    }
+    if (els.deckCardsMeta) {
+      els.deckCardsMeta.textContent = `${formatDeckCountLabel(activeCards.length)} · ${tr('giữ kéo để xếp hoặc thả × để bỏ')}`;
+    }
+    if (els.deckCardsHubBtnLabel) {
+      els.deckCardsHubBtnLabel.textContent = tr('Màn hình tổng Deck');
+    }
+    if (els.deckCardsTrashLabel) {
+      els.deckCardsTrashLabel.textContent = tr('bỏ khỏi Deck');
+    }
+
+    const cardsHtml = activeCards.map((card, idx) => {
+      const engineObj = CARD_ENGINES[card.engine];
+      const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+      return `
+        <button type="button" class="deck-ov-card ${idx === state.activeCard ? 'is-current' : ''}" data-deck-ov-card="${escapeHtml(card.id)}" data-deck-ov-idx="${idx}" style="background:${card.themeColor};color:${card.ink};">
+          <div class="deck-ov-card-top">
+            <span class="deck-ov-card-num">${pad2(idx + 1)}</span>
+            <span class="deck-ov-card-eng">${escapeHtml(engineLbl)}</span>
+          </div>
+          <div class="deck-ov-card-title">${escapeHtml(getCardLabel(card.id))}</div>
+        </button>
+      `;
+    }).join('');
+
+    const addTileHtml = `
+      <button type="button" id="btnDeckCardsAdd" class="deck-ov-add-tile" aria-label="${escapeHtml(tr('Thêm thẻ vào Deck'))}">
+        <span class="deck-ov-add-plus">${ICON_PLUS}</span>
+        <span class="deck-ov-add-lbl">${escapeHtml(tr('thêm thẻ'))}</span>
+      </button>
+    `;
+
+    els.deckCardsGrid.innerHTML = cardsHtml + addTileHtml;
+
+    els.deckCardsGrid.querySelectorAll('.deck-ov-card').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        if (state.isDraggingOverview || (Date.now() - state.lastOverviewDragEnd < 320)) return;
+        const targetIdx = parseInt(tile.dataset.deckOvIdx, 10);
+        if (!Number.isNaN(targetIdx)) closeDeckCardsOverview(targetIdx);
+      });
+    });
+
+    document.getElementById('btnDeckCardsAdd')?.addEventListener('click', () => {
+      if (state.isDraggingOverview || (Date.now() - state.lastOverviewDragEnd < 320)) return;
+      openSheet('deck-add-cards');
+    });
+  }
+
+  function openDeckCardsOverview({ fromHub = false } = {}) {
+    if (!els.deckCardsScreen) {
+      openOverview();
+      return;
+    }
+    if (state.isDeckCardsOpen || isCardSplashActive || state.isHoldingTodoScope || state.isOnboardingOpen) return;
+    if (!fromHub && (
+      els.overlay.classList.contains('is-open') ||
+      els.confirmPopupOverlay?.classList.contains('is-open') ||
+      els.photoSaveMenuOverlay?.classList.contains('is-open') ||
+      els.modalView.classList.contains('is-open') ||
+      els.orbitView.classList.contains('is-open') ||
+      els.pencilGuideOverlay?.classList.contains('is-open') ||
+      els.cropOverlay?.classList.contains('is-open') ||
+      els.photoFullOverlay?.classList.contains('is-open')
+    )) {
+      return;
+    }
+    if (!fromHub && state.trialCardId) {
+      openOverview();
+      return;
+    }
+
+    clearOverviewStatusTimers();
+    state.isDeckCardsOpen = true;
+    renderDeckCardsOverview();
+    if (els.deckCardsInner) els.deckCardsInner.scrollTop = 0;
+    els.deckCardsScreen.style.backgroundColor = '#FFFFFF';
+    openFixedLayer(els.deckCardsScreen);
+    setIosStatusBarColor('#FFFFFF', false);
+
+    if (fromHub && state.isOverviewOpen) {
+      state.isOverviewOpen = false;
+      resetOverviewSearch();
+      resetKeyboardViewportState();
+      closeFixedLayer(els.overviewScreen, 280);
+    }
+  }
+
+  function closeDeckCardsOverview(targetIdx = null) {
+    stopActiveVoiceDictation();
+    if (!state.isDeckCardsOpen && targetIdx === null) return;
+    if (typeof targetIdx === 'number' && !Number.isNaN(targetIdx)) {
+      if (playCardTransitionSplash(targetIdx)) return;
+    }
+    clearOverviewStatusTimers();
+    state.isDeckCardsOpen = false;
+    resetKeyboardViewportState();
+
+    els.deckCardsScreen.style.backgroundColor = '#FFFFFF';
+    const activeObj = CARDS[state.activeCard];
+    if (activeObj) applyCardThemeClass(activeObj);
+    resyncActiveCardStatusBar(false);
+
+    closeFixedLayer(els.deckCardsScreen, 290, () => {
+      if (!state.isDeckCardsOpen && !state.isOverviewOpen && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+        resyncActiveCardStatusBar(false);
+      }
+    });
+  }
+
+  function initDeckCardsDragEngine() {
+    const gridEl = els.deckCardsGrid;
+    const screenEl = els.deckCardsScreen;
+    const scrollEl = els.deckCardsInner;
+    const trashEl = els.deckCardsTrashZone;
+    if (!gridEl || !screenEl) return;
+
+    let holdTimer = null;
+    let pending = null;
+    let drag = null;
+    let autoScrollRaf = null;
+
+    const clearPending = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      pending = null;
+    };
+    const stopAutoScroll = () => {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = null;
+      }
+    };
+
+    const applySiblingShifts = () => {
+      if (!drag) return;
+      const { items, slots, originIdx, targetIdx, isOverTrash } = drag;
+      const effectiveTarget = isOverTrash ? originIdx : targetIdx;
+      for (let i = 0; i < items.length; i++) {
+        if (i === originIdx) continue;
+        let visualSlotIdx = i;
+        if (originIdx < effectiveTarget && i > originIdx && i <= effectiveTarget) {
+          visualSlotIdx = i - 1;
+        } else if (originIdx > effectiveTarget && i >= effectiveTarget && i < originIdx) {
+          visualSlotIdx = i + 1;
+        }
+        const dx = slots[visualSlotIdx].left - slots[i].left;
+        const dy = slots[visualSlotIdx].top - slots[i].top;
+        items[i].el.style.transform = (dx === 0 && dy === 0)
+          ? 'translate3d(0, 0, 0)'
+          : `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+    };
+
+    const isPointOverTrash = (x, y) => {
+      if (!trashEl) return false;
+      const r = trashEl.getBoundingClientRect();
+      const pad = 28;
+      return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    };
+
+    const updateFromPointer = (x, y) => {
+      if (!drag || drag.finishing) return;
+      drag.lastX = x;
+      drag.lastY = y;
+
+      const dx = x - drag.startX;
+      const dy = y - drag.startY;
+      drag.wrap.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+
+      const overTrash = isPointOverTrash(x, y);
+      if (overTrash !== drag.isOverTrash) {
+        drag.isOverTrash = overTrash;
+        if (trashEl) trashEl.classList.toggle('is-over-trash', overTrash);
+        drag.inner.classList.toggle('is-over-trash', overTrash);
+        if (overTrash && navigator.vibrate) navigator.vibrate(12);
+        applySiblingShifts();
+      }
+
+      if (overTrash) return;
+
+      const scrollDelta = scrollEl ? (scrollEl.scrollTop - drag.initialScrollTop) : 0;
+      const cx = drag.originRect.left + dx + drag.originRect.width / 2;
+      const cy = drag.originRect.top + dy + drag.originRect.height / 2 + scrollDelta;
+
+      let bestIdx = drag.targetIdx;
+      let bestDist = Infinity;
+      for (let k = 0; k < drag.slots.length; k++) {
+        const s = drag.slots[k];
+        const sx = s.left + s.width / 2;
+        const sy = s.top + s.height / 2;
+        const dist = Math.hypot(cx - sx, cy - sy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = k;
+        }
+      }
+
+      if (bestIdx !== drag.targetIdx && bestDist < Math.max(drag.originRect.width, drag.originRect.height) * 0.92) {
+        drag.targetIdx = bestIdx;
+        applySiblingShifts();
+        if (navigator.vibrate) navigator.vibrate(6);
+      }
+    };
+
+    const runAutoScroll = () => {
+      if (!drag || !scrollEl) { stopAutoScroll(); return; }
+      const br = scrollEl.getBoundingClientRect();
+      const edgeZone = 56;
+      let step = 0;
+      if (!drag.isOverTrash && scrollEl.scrollHeight > scrollEl.clientHeight + 4) {
+        if (drag.lastY < br.top + edgeZone && scrollEl.scrollTop > 0) {
+          step = -Math.ceil(Math.min(1, (br.top + edgeZone - drag.lastY) / edgeZone) * 7);
+        } else if (drag.lastY > br.bottom - edgeZone - 64 && scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight) {
+          step = Math.ceil(Math.min(1, (drag.lastY - (br.bottom - edgeZone - 64)) / edgeZone) * 7);
+        }
+      }
+      if (step !== 0) {
+        scrollEl.scrollTop += step;
+        updateFromPointer(drag.lastX, drag.lastY);
+      }
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    };
+
+    const activate = (tileEl, startX, startY) => {
+      if (drag || !state.isDeckCardsOpen) return;
+      clearPending();
+      const itemEls = Array.from(gridEl.querySelectorAll('.deck-ov-card'));
+      const originIdx = itemEls.indexOf(tileEl);
+      if (originIdx === -1) return;
+
+      const items = itemEls.map((el) => ({ el, rect: el.getBoundingClientRect() }));
+      const slots = items.map((it) => ({
+        left: it.rect.left,
+        top: it.rect.top,
+        width: it.rect.width,
+        height: it.rect.height
+      }));
+      const originRect = items[originIdx].rect;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'deck-ov-drag-wrap';
+      wrap.style.left = `${originRect.left}px`;
+      wrap.style.top = `${originRect.top}px`;
+      wrap.style.width = `${originRect.width}px`;
+      wrap.style.height = `${originRect.height}px`;
+      wrap.style.transform = 'translate3d(0, 0, 0)';
+
+      const inner = tileEl.cloneNode(true);
+      inner.classList.add('deck-ov-drag-inner');
+      inner.style.width = '100%';
+      inner.style.height = '100%';
+      inner.style.margin = '0';
+      wrap.appendChild(inner);
+      document.body.appendChild(wrap);
+
+      tileEl.classList.add('is-drag-placeholder');
+      items.forEach((it, idx) => {
+        if (idx !== originIdx) {
+          it.el.classList.add('is-drag-sibling');
+          it.el.style.transform = 'translate3d(0, 0, 0)';
+        }
+      });
+
+      state.isDraggingOverview = true;
+      screenEl.classList.add('is-dragging-card');
+      if (trashEl) {
+        trashEl.classList.remove('is-over-trash');
+        trashEl.setAttribute('aria-hidden', 'false');
+      }
+
+      drag = {
+        items,
+        slots,
+        originIdx,
+        targetIdx: originIdx,
+        cardId: tileEl.dataset.deckOvCard,
+        originRect,
+        initialScrollTop: scrollEl ? scrollEl.scrollTop : 0,
+        startX,
+        startY,
+        lastX: startX,
+        lastY: startY,
+        isOverTrash: false,
+        wrap,
+        inner,
+        finishing: false
+      };
+
+      void inner.offsetWidth;
+      requestAnimationFrame(() => {
+        if (drag && drag.inner) drag.inner.classList.add('is-lifted');
+      });
+
+      if (navigator.vibrate) navigator.vibrate(14);
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    };
+
+    const finish = (cancelled = false) => {
+      clearPending();
+      if (!drag || drag.finishing) return;
+      drag.finishing = true;
+      stopAutoScroll();
+
+      const d = drag;
+      const wantsDelete = !cancelled && d.isOverTrash;
+      const canDelete = wantsDelete && CARDS.length > 1;
+      const blockedLastCard = wantsDelete && CARDS.length <= 1;
+
+      if (trashEl) {
+        trashEl.classList.remove('is-over-trash');
+        trashEl.setAttribute('aria-hidden', 'true');
+      }
+      screenEl.classList.remove('is-dragging-card');
+
+      if (canDelete && trashEl) {
+        const trRect = trashEl.getBoundingClientRect();
+        const tx = (trRect.left + trRect.width / 2) - (d.originRect.left + d.originRect.width / 2);
+        const ty = (trRect.top + trRect.height / 2) - (d.originRect.top + d.originRect.height / 2);
+        d.wrap.classList.add('is-landing');
+        d.inner.classList.add('is-deleting');
+        d.wrap.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+
+        setTimeout(() => {
+          d.wrap.remove();
+          d.items.forEach((it) => {
+            it.el.classList.remove('is-drag-placeholder', 'is-drag-sibling');
+            it.el.style.transform = '';
+          });
+          drag = null;
+          state.isDraggingOverview = false;
+          state.lastOverviewDragEnd = Date.now();
+
+          const editable = ensureEditableActiveDeck();
+          const prevActiveId = CARDS[state.activeCard]?.id;
+          const nextIds = sanitizeDeckCardIds(editable.cardIds).filter((id) => id !== d.cardId);
+          if (nextIds.length > 0) {
+            editable.cardIds = nextIds;
+            saveUserDecks();
+            const preferId = (prevActiveId === d.cardId) ? nextIds[0] : prevActiveId;
+            rebuildActiveCards({ preferCardId: preferId });
+            switchCard(state.activeCard, 1, false, true);
+            renderDeckCardsOverview();
+            if (navigator.vibrate) navigator.vibrate(18);
+            showToast('Đã bỏ khỏi Deck (dữ liệu thẻ vẫn giữ nguyên)');
+          }
+        }, 230);
+        return;
+      }
+
+      const scrollDelta = scrollEl ? (scrollEl.scrollTop - d.initialScrollTop) : 0;
+      const finalIdx = (cancelled || blockedLastCard) ? d.originIdx : d.targetIdx;
+      if (cancelled || blockedLastCard) {
+        d.targetIdx = d.originIdx;
+        d.isOverTrash = false;
+        applySiblingShifts();
+      }
+      const targetSlot = d.slots[finalIdx];
+      const landDx = targetSlot.left - d.originRect.left;
+      const landDy = (targetSlot.top - scrollDelta) - d.originRect.top;
+
+      d.wrap.classList.add('is-landing');
+      d.inner.classList.remove('is-lifted', 'is-over-trash');
+      d.wrap.style.transform = `translate3d(${landDx}px, ${landDy}px, 0)`;
+
+      setTimeout(() => {
+        d.wrap.remove();
+        d.items.forEach((it) => {
+          it.el.classList.remove('is-drag-placeholder', 'is-drag-sibling');
+          it.el.style.transform = '';
+        });
+
+        const shouldReorder = !cancelled && !blockedLastCard && finalIdx !== d.originIdx;
+        drag = null;
+        state.isDraggingOverview = false;
+        state.lastOverviewDragEnd = Date.now();
+
+        if (blockedLastCard) {
+          showToast('Cần ít nhất 1 thẻ trong Deck');
+        } else if (shouldReorder) {
+          const editable = ensureEditableActiveDeck();
+          const prevActiveId = CARDS[state.activeCard]?.id;
+          const nextIds = [...sanitizeDeckCardIds(editable.cardIds)];
+          if (d.originIdx >= 0 && d.originIdx < nextIds.length && finalIdx >= 0 && finalIdx < nextIds.length) {
+            const [moved] = nextIds.splice(d.originIdx, 1);
+            nextIds.splice(finalIdx, 0, moved);
+            editable.cardIds = nextIds;
+            saveUserDecks();
+            rebuildActiveCards({ preferCardId: prevActiveId });
+            renderDeckCardsOverview();
+          }
+        }
+      }, 260);
+    };
+
+    const beginHold = (tileEl, x, y, delayMs) => {
+      clearPending();
+      pending = { tileEl, x, y };
+      holdTimer = setTimeout(() => {
+        if (!pending) return;
+        activate(pending.tileEl, pending.x, pending.y);
+      }, delayMs);
+    };
+
+    gridEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || !state.isDeckCardsOpen) { clearPending(); return; }
+      const tile = e.target.closest('.deck-ov-card');
+      if (!tile) return;
+      beginHold(tile, e.touches[0].clientX, e.touches[0].clientY, 260);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!pending && !drag) return;
+      if (e.touches.length !== 1) {
+        if (pending) clearPending();
+        if (drag) finish(true);
+        return;
+      }
+      const t = e.touches[0];
+      if (pending && !drag) {
+        if (Math.hypot(t.clientX - pending.x, t.clientY - pending.y) > 9) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (drag) finish(false);
+      else clearPending();
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      if (drag) finish(true);
+      else clearPending();
+    }, { passive: true });
+
+    gridEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || !state.isDeckCardsOpen) return;
+      const tile = e.target.closest('.deck-ov-card');
+      if (!tile) return;
+      beginHold(tile, e.clientX, e.clientY, 220);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (pending && !drag) {
+        if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 9) clearPending();
+        return;
+      }
+      if (drag && !drag.finishing) {
+        e.preventDefault();
+        updateFromPointer(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (drag) finish(false);
+      else clearPending();
+    });
+
+    gridEl.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.deck-ov-card')) e.preventDefault();
+    });
+  }
+
+  function renderDeckAddCardsSheet() {
+    const deck = getCurrentActiveDeck();
+    const curIds = new Set(sanitizeDeckCardIds(deck?.cardIds || []));
+    const available = ALL_CARDS.filter((c) => !curIds.has(c.id));
+
+    els.sheetBody.innerHTML = `
+      <div class="add-to-deck-sheet">
+        <div class="cat-mgr-head" style="color:var(--ink);">
+          <h3 class="cat-mgr-title">${escapeHtml(tr('Thêm thẻ vào Deck'))}</h3>
+          <div class="cat-mgr-sub">${escapeHtml(deck?.name || 'Deck')} · ${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
+        </div>
+        ${available.length === 0 ? `
+          <div class="deck-add-empty">${escapeHtml(tr('Deck này đã có đủ toàn bộ thẻ'))}</div>
+        ` : `
+          <div class="deck-add-cards-grid">
+            ${available.map((card) => {
+              const engineObj = CARD_ENGINES[card.engine];
+              const engineLbl = engineObj ? (engineObj.label[state?.lang || 'bi'] || engineObj.label.bi) : '';
+              return `
+                <button type="button" class="card-tile-45 is-pick-add" data-add-card-to-active="${escapeHtml(card.id)}" style="background:${card.themeColor};color:${card.ink};">
+                  <div class="card-tile-45-top">
+                    <span class="card-tile-45-num">+</span>
+                    <span class="card-tile-45-engine">${escapeHtml(engineLbl)}</span>
+                  </div>
+                  <div class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</div>
+                  <div class="card-tile-45-tag">${escapeHtml(getCardLocalizedField(card, 'tagline'))}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `}
+        <div class="sheet-actions" style="grid-template-columns:1fr;margin-top:14px;">
+          <button type="button" id="btnDeckAddCardsDone" class="btn-icon-cancel" aria-label="Đóng">${ICON_CLOSE}</button>
+        </div>
+      </div>
+    `;
+
+    els.sheetBody.querySelectorAll('[data-add-card-to-active]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.addCardToActive;
+        if (!CARD_REGISTRY.has(cid)) return;
+        const editable = ensureEditableActiveDeck();
+        if (!editable.cardIds.includes(cid)) {
+          const prevActiveId = CARDS[state.activeCard]?.id;
+          editable.cardIds.push(cid);
+          saveUserDecks();
+          rebuildActiveCards({ preferCardId: prevActiveId });
+          if (state.isDeckCardsOpen) renderDeckCardsOverview();
+          if (navigator.vibrate) navigator.vibrate(10);
+          showToast('Đã thêm thẻ vào Deck');
+          renderDeckAddCardsSheet();
+        }
+      });
+    });
+
+    document.getElementById('btnDeckAddCardsDone')?.addEventListener('click', closeSheet);
+  }
+
   function openOverview() {
     if (state.isOverviewOpen || isCardSplashActive || state.isHoldingTodoScope || state.isOnboardingOpen) return;
     if (els.overlay.classList.contains('is-open') || els.confirmPopupOverlay?.classList.contains('is-open') || els.photoSaveMenuOverlay?.classList.contains('is-open') || els.modalView.classList.contains('is-open') || els.orbitView.classList.contains('is-open') || els.pencilGuideOverlay?.classList.contains('is-open') || els.cropOverlay?.classList.contains('is-open') || els.photoFullOverlay?.classList.contains('is-open')) {
       return;
     }
+    const wasDeckCardsOpen = Boolean(state.isDeckCardsOpen);
     if (state.trialCardId) {
       state.trialCardId = null;
       rebuildActiveCards();
@@ -3540,6 +4131,18 @@
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
     openFixedLayer(els.overviewScreen);
     setIosStatusBarColor('#FFFFFF', false);
+
+    // Keep #deckCardsScreen visible underneath while #overviewScreen fades in on top -> zero colored-card flash!
+    if (wasDeckCardsOpen && els.deckCardsScreen) {
+      state.isDeckCardsOpen = false;
+      setTimeout(() => {
+        if (!state.isDeckCardsOpen && els.deckCardsScreen) {
+          els.deckCardsScreen.classList.remove('is-open', 'is-dragging-card');
+          els.deckCardsScreen.classList.add('is-gone');
+          els.deckCardsScreen.setAttribute('aria-hidden', 'true');
+        }
+      }, 300);
+    }
   }
 
   function closeOverview(targetIdx = null) {
@@ -3636,14 +4239,28 @@
         return;
       }
 
-      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || state.isOnboardingOpen) return;
+      if (els.overlay.classList.contains('is-open') || els.deckSubView?.classList.contains('is-open') || state.isOnboardingOpen || state.isDraggingOverview) return;
 
-      if (!state.isOverviewOpen && (delta < -46 || ratio < 0.78)) {
-        pinchHandled = true;
-        openOverview();
-      } else if (state.isOverviewOpen && (delta > 46 || ratio > 1.24)) {
-        pinchHandled = true;
-        closeOverview();
+      // 3-Level Spatial Pinch Navigation:
+      // Pinch-IN:  Level 3 (Single Card) -> Level 2 (Deck Cards Overview) -> Level 1 (Deck Hub)
+      // Pinch-OUT: Level 1 (Deck Hub)    -> Level 2 (Deck Cards Overview) -> Level 3 (Single Card)
+      if (delta < -46 || ratio < 0.78) {
+        if (!state.isOverviewOpen && !state.isDeckCardsOpen) {
+          pinchHandled = true;
+          if (state.trialCardId) openOverview();
+          else openDeckCardsOverview();
+        } else if (state.isDeckCardsOpen && !state.isOverviewOpen) {
+          pinchHandled = true;
+          openOverview();
+        }
+      } else if (delta > 46 || ratio > 1.24) {
+        if (state.isOverviewOpen) {
+          pinchHandled = true;
+          openDeckCardsOverview({ fromHub: true });
+        } else if (state.isDeckCardsOpen) {
+          pinchHandled = true;
+          closeDeckCardsOverview();
+        }
       }
     }, { passive: false });
 
@@ -3654,13 +4271,17 @@
       }
     }, { passive: true });
 
-    // Desktop shortcut: Escape steps back through Deck Sub-View or closes Deck Hub
+    // Desktop shortcut: Escape steps through Sub-View -> Sheet -> Deck Hub -> Deck Cards Overview -> Single Card
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (els.deckSubView?.classList.contains('is-open')) {
         popDeckSubView();
+      } else if (els.overlay.classList.contains('is-open')) {
+        closeSheet();
       } else if (state.isOverviewOpen && !state.isOnboardingOpen) {
-        closeOverview();
+        openDeckCardsOverview({ fromHub: true });
+      } else if (state.isDeckCardsOpen) {
+        closeDeckCardsOverview();
       }
     });
   }
@@ -3676,13 +4297,13 @@
     );
 
     const onStart = (x, y) => {
-      if (isAnyDragBlocking() || state.isOverviewOpen) return;
+      if (isAnyDragBlocking() || state.isOverviewOpen || state.isDeckCardsOpen) return;
       startX = x;
       startY = y;
     };
 
     const onEnd = (x, y) => {
-      if (startX === null || isAnyDragBlocking() || state.isOverviewOpen) {
+      if (startX === null || isAnyDragBlocking() || state.isOverviewOpen || state.isDeckCardsOpen) {
         startX = null;
         startY = null;
         return;
@@ -5705,6 +6326,8 @@
       renderCardPreviewSheet(payload);
     } else if (mode === 'add-card-to-deck' && payload) {
       renderAddCardToDeckSheet(payload);
+    } else if (mode === 'deck-add-cards') {
+      renderDeckAddCardsSheet();
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -8167,7 +8790,7 @@
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
     closeSharePopup();
     closeFixedLayer(els.modalView, 400, () => {
-      if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !els.orbitView.classList.contains('is-open')) {
+      if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !state.isDeckCardsOpen && !els.orbitView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
     });
@@ -9552,7 +10175,7 @@
     if (els.orbitCatBar) els.orbitCatBar.classList.remove('is-open');
     closeWinnerPopup();
     closeFixedLayer(els.orbitView, 400, () => {
-      if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !els.modalView.classList.contains('is-open')) {
+      if (!els.orbitView.classList.contains('is-open') && !state.isOverviewOpen && !state.isDeckCardsOpen && !els.modalView.classList.contains('is-open')) {
         resyncActiveCardStatusBar(true);
       }
     });
@@ -18843,6 +19466,7 @@
       const soulIdx = CARDS.findIndex((c) => c.id === 'soul');
       if (soulIdx !== -1) {
         if (state.isOverviewOpen) closeOverview(soulIdx);
+        else if (state.isDeckCardsOpen) closeDeckCardsOverview(soulIdx);
         else if (soulIdx !== state.activeCard) switchCard(soulIdx, soulIdx > state.activeCard ? 1 : -1, true);
       } else {
         openTrialStageForCard('soul');
@@ -18850,7 +19474,13 @@
     });
   }
   if (els.btnBackToHub) {
-    els.btnBackToHub.addEventListener('click', () => openOverview());
+    els.btnBackToHub.addEventListener('click', () => {
+      if (state.trialCardId) openOverview();
+      else openDeckCardsOverview();
+    });
+  }
+  if (els.btnDeckCardsToHub) {
+    els.btnDeckCardsToHub.addEventListener('click', () => openOverview());
   }
   if (els.btnTrialAddToDeck) {
     els.btnTrialAddToDeck.addEventListener('click', () => {
@@ -19557,6 +20187,7 @@
         const idx = CARDS.findIndex((c) => c.id === event.data.cardId);
         if (idx !== -1) {
           if (state.isOverviewOpen) closeOverview(idx);
+          else if (state.isDeckCardsOpen) closeDeckCardsOverview(idx);
           else switchCard(idx, idx >= state.activeCard ? 1 : -1, true);
         }
       }
@@ -20888,6 +21519,7 @@
   initUniversalPhotoLongPressSave();
   bindCardSwipe();
   bindGlobalPinchGesture();
+  initDeckCardsDragEngine();
   initTodoScopeSwitcher();
   initTodoDragEngine();
   initGardenDragEngine();
