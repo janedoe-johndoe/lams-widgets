@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V120';
+  const APP_VERSION = 'V121';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -672,6 +672,7 @@
         out.push({
           id,
           name: String(d.name || 'My Deck').trim() || 'My Deck',
+          note: typeof d.note === 'string' ? d.note.trim().slice(0, 240) : '',
           skinId: DECK_SKINS.some((s) => s.id === d.skinId) ? d.skinId : 'ivory-edition',
           colorId: DECK_COLOR_PALETTES.some((c) => c.id === d.colorId) ? d.colorId : undefined,
           patternId: DECK_PATTERNS.some((p) => p.id === d.patternId) ? d.patternId : undefined,
@@ -1352,7 +1353,10 @@
     'Xóa Deck này': ['Xóa Deck này', 'Delete this Deck', '删除此卡组'],
     'Dữ liệu của các Card vẫn được giữ nguyên 100%': ['Dữ liệu của các Card vẫn được giữ nguyên 100%', 'All Card data remains 100% safe & untouched', '卡片中的所有数据将 100% 保留'],
     'Sao chép link cài Deck': ['Sao chép link cài Deck', 'Copy Deck Link', '复制卡组安装链接'],
-    'Chia sẻ ảnh bìa 1:1': ['Chia sẻ ảnh bìa 1:1', 'Share 1:1 Vinyl Cover', '分享 1:1 黑胶封面图'],
+    'Chia sẻ ảnh bìa 1:1': ['Chia sẻ Deck của bạn', 'Share Your Deck', '分享你的卡组'],
+    'Share Your Deck': ['Chia sẻ Deck của bạn', 'Share Your Deck', '分享你的卡组'],
+    'Mô tả Deck': ['Mô tả Deck', 'Deck Note', '卡组描述'],
+    'Ghi chú ngắn mô tả Deck của bạn (tùy chọn)...': ['Ghi chú ngắn mô tả Deck của bạn (tùy chọn)...', 'Write a short note describing your Deck (optional)...', '写一段简短的卡组说明（可选）...'],
     'Lưu Deck về máy': ['Lưu Deck về máy', 'Save to My Collection', '保存到我的卡组'],
     'Lưu & Dùng ngay': ['Lưu & Dùng ngay', 'Save & Use Now', '保存并立即使用'],
     'Deck được chia sẻ': ['Deck được chia sẻ', 'Shared Deck', '好友分享的卡组'],
@@ -18747,6 +18751,9 @@
 
   function getDeckDescriptionText(deck) {
     if (!deck) return '';
+    if (typeof deck.note === 'string' && deck.note.trim()) {
+      return deck.note.trim();
+    }
     const lang = state?.lang || 'bi';
     if (deck.description && typeof deck.description === 'object') {
       return deck.description[lang] || deck.description.bi || deck.description.en || '';
@@ -20483,6 +20490,7 @@
         const created = {
           id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           name: deck.name,
+          note: typeof deck.note === 'string' ? deck.note.trim().slice(0, 240) : '',
           skinId: deck.skinId,
           colorId: deck.colorId,
           patternId: deck.patternId,
@@ -20613,6 +20621,7 @@
         };
 
     let draftName = existing ? existing.name : '';
+    let draftNote = existing ? (existing.note || '') : '';
     let draftColorId = initResolved.colorId;
     let draftPatternId = initResolved.patternId;
     let draftFontId = initResolved.fontId;
@@ -20738,6 +20747,11 @@
           <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
         </div>
 
+        <div class="deck-editor-block">
+          <label class="deck-editor-lbl" for="deckEditNoteInput">${escapeHtml(tr('Mô tả Deck'))}</label>
+          <textarea id="deckEditNoteInput" class="deck-editor-input deck-editor-textarea" rows="3" maxlength="240" placeholder="${escapeHtml(tr('Ghi chú ngắn mô tả Deck của bạn (tùy chọn)...'))}">${escapeHtml(draftNote)}</textarea>
+        </div>
+
         ${isEditing ? styleControlsHtml : `
           <div class="deck-style-toggle-wrap">
             <button type="button" id="btnToggleDeckStyle" class="deck-style-toggle-btn" aria-expanded="false">
@@ -20801,6 +20815,11 @@
       if (previewHost) {
         previewHost.innerHTML = buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
       }
+    });
+
+    const noteInp = document.getElementById('deckEditNoteInput');
+    noteInp?.addEventListener('input', () => {
+      draftNote = noteInp.value;
     });
 
     const toggleStyleBtn = document.getElementById('btnToggleDeckStyle');
@@ -21055,6 +21074,7 @@
       }
       if (existing) {
         existing.name = finalName;
+        existing.note = draftNote.trim().slice(0, 240);
         existing.colorId = draftColorId;
         existing.patternId = draftPatternId;
         existing.fontId = draftFontId;
@@ -21066,6 +21086,7 @@
         const created = {
           id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           name: finalName,
+          note: draftNote.trim().slice(0, 240),
           skinId: 'ivory-edition',
           colorId: draftColorId,
           patternId: draftPatternId,
@@ -21274,6 +21295,9 @@
         fn: style.fontId,
         c: sanitizeDeckCardIds(deck?.cardIds || [])
       };
+      if (typeof deck?.note === 'string' && deck.note.trim()) {
+        payload.d = deck.note.trim().slice(0, 200);
+      }
       const utf8 = unescape(encodeURIComponent(JSON.stringify(payload)));
       return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     } catch {
@@ -21293,6 +21317,7 @@
       return {
         id: `shared_${Date.now()}`,
         name: String(parsed?.n || 'Shared Deck').trim().slice(0, 40) || 'Shared Deck',
+        note: typeof parsed?.d === 'string' ? parsed.d.trim().slice(0, 240) : '',
         skinId: DECK_SKINS.some((sk) => sk.id === parsed?.s) ? parsed.s : 'ivory-edition',
         colorId: DECK_COLOR_PALETTES.some((c) => c.id === parsed?.co) ? parsed.co : undefined,
         patternId: DECK_PATTERNS.some((p) => p.id === parsed?.pt) ? parsed.pt : undefined,
@@ -21561,11 +21586,10 @@
         <div class="share-preview-frame">
           <img class="share-preview-img" src="${dataUrl}" alt="${escapeHtml(deck.name)}" />
         </div>
-        <div class="share-deck-link-note">${escapeHtml(tr('Link chỉ chứa cấu trúc thẻ & bìa — không chứa dữ liệu cá nhân'))}</div>
         <div class="share-deck-btns">
           <button type="button" id="shareDeckImgBtn" class="share-btn" style="background:${skin.accent};color:#FFFFFF;">
             ${ICON_PLANE}
-            <span>${escapeHtml(tr('Chia sẻ ảnh bìa 1:1'))}</span>
+            <span>${escapeHtml(tr('Share Your Deck'))}</span>
           </button>
           <button type="button" id="shareDeckLinkBtn" class="share-btn" style="background:#F3F3F5;color:#141416;">
             ${ICON_COPY_MINI}
