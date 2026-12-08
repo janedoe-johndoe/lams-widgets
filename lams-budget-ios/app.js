@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V77';
+  const APP_VERSION = 'V78';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
@@ -14,6 +14,7 @@
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
+  const GARDEN_SEED_KEY = 'lams_garden_seed_v1';
   const DEFINE_STORAGE_KEY = 'lams_define_v1';
   const DEFINE_META_KEY = 'lams_define_meta_v1';
   const DEFINE_SEED_KEY = 'lams_define_seed_v1';
@@ -634,7 +635,8 @@
     'Ghi chú': ['Ghi chú', 'Botanical note', '植物小记'],
     'Tượng trưng cho': ['Tượng trưng cho', 'Symbolizes', '象征寓意'],
     'Fun fact': ['Fun fact', 'Fun fact', '趣味冷知识'],
-    'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次']
+    'maybe u’ll need to hear this again': ['có lẽ bạn cần được gợi nhắc rằng', 'maybe u’ll need to hear this again', '也许你需要再听一次'],
+    'remember to drink your water': ['nhớ uống nước bạn nha', 'remember to drink your water', '记得喝水呀']
   };
 
   const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1859,6 +1861,8 @@
     todoStatsRange: 'day',
     isDraggingTodo: false,
     lastTodoDragEnd: 0,
+    isDraggingGarden: false,
+    lastGardenDragEnd: 0,
     isDraggingPlace: false,
     lastPlaceDragEnd: 0,
     isDraggingOverview: false,
@@ -14003,12 +14007,53 @@
       });
   }
 
+  const DEFAULT_GARDEN_ITEMS = [
+    {
+      id: 'gd_default_water',
+      text: 'remember to drink your water',
+      repeat: 'daily',
+      time: '08:00',
+      intervalDays: 1,
+      enabled: true
+    }
+  ];
+
   function loadGardenItems() {
+    let list = [];
     try {
       const raw = localStorage.getItem(GARDEN_STORAGE_KEY);
-      if (!raw) return [];
-      return normalizeGardenItems(JSON.parse(raw));
-    } catch { return []; }
+      if (raw) list = normalizeGardenItems(JSON.parse(raw));
+    } catch {
+      list = [];
+    }
+    let seeded = false;
+    try {
+      seeded = localStorage.getItem(GARDEN_SEED_KEY) === '1';
+    } catch {}
+    if (!seeded) {
+      let changed = false;
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      DEFAULT_GARDEN_ITEMS.forEach((def) => {
+        const exists = list.some(
+          (x) => x.id === def.id ||
+            normalizeSearchText(x.text) === normalizeSearchText(def.text) ||
+            normalizeSearchText(x.text) === normalizeSearchText('nhớ uống nước bạn nha')
+        );
+        if (!exists) {
+          const seededItem = normalizeGardenItems([{ ...def, createdAt: nowIso }])[0];
+          if (seededItem) {
+            list.push(seededItem);
+            changed = true;
+          }
+        }
+      });
+      try { localStorage.setItem(GARDEN_SEED_KEY, '1'); } catch {}
+      if (changed) {
+        try { localStorage.setItem(GARDEN_STORAGE_KEY, JSON.stringify(list)); } catch {}
+      }
+    }
+    return list;
   }
 
   function saveGardenItems() {
@@ -14056,9 +14101,10 @@
     const advPrefix = (!isTest && advanceOffsetMin > 0)
       ? `[Nhắc trước ${formatAdvanceOffsetLabel(advanceOffsetMin)}] `
       : '';
+    const remDisplayText = rem && rem.text === 'remember to drink your water' ? tr(rem.text) : (rem?.text || '');
     const body = isTest
       ? tr('Hít thở thật sâu nhé — lời nhắc đã hoạt động!')
-      : `${advPrefix}${rem.text}`;
+      : `${advPrefix}${remDisplayText}`;
     const perm = getNotifPermissionState();
     if (perm === 'granted') {
       const opts = {
@@ -14233,20 +14279,19 @@
     const rep = getGardenRepeatKey(rem);
     const isExp = expandedId === rem.id;
     const schedLabel = formatGardenScheduleSummary(rem);
-    const nextLabel = formatGardenNextLabel(rem);
+    const displayText = rem.text === 'remember to drink your water' ? tr(rem.text) : rem.text;
     const advList = normalizeGardenAdvanceOffsets(rem.advanceOffsets);
     const advSummary = advList.length > 0
       ? `<span class="garden-adv-tag">trước: ${escapeHtml(advList.map(formatAdvanceOffsetLabel).join(', '))}</span>`
       : '';
     return `
-      <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}">
+      <div class="garden-card ${rem.enabled ? '' : 'is-off'}" data-garden-id="${rem.id}" data-garden-cat="${rep}">
         <div class="garden-card-top">
           <div class="garden-card-info">
-            <div class="garden-text">${escapeHtml(rem.text)}</div>
+            <div class="garden-text">${escapeHtml(displayText)}</div>
             <div class="garden-meta">
               <span class="garden-badge is-rep-${rep}">${escapeHtml(schedLabel)}</span>
               ${advSummary}
-              <span>${escapeHtml(nextLabel)}</span>
             </div>
           </div>
           <button type="button" class="garden-switch ${rem.enabled ? 'is-on' : ''}" data-garden-toggle="${rem.id}" aria-label="Bật tắt lời nhắc">
@@ -14275,6 +14320,7 @@
 
     containerEl.querySelectorAll('.garden-card').forEach((card) => {
       card.addEventListener('click', (e) => {
+        if (state.isDraggingGarden || (Date.now() - (state.lastGardenDragEnd || 0) < 320)) return;
         if (e.target.closest('[data-garden-toggle]') || e.target.closest('[data-garden-edit]') || e.target.closest('[data-garden-del]')) return;
         const id = card.dataset.gardenId;
         if (isModal) {
@@ -14367,7 +14413,7 @@
               </div>
               <div class="garden-sec-line" style="background:${meta.line};"></div>
             </div>
-            <div class="garden-sec-cards">
+            <div class="garden-sec-cards" data-garden-cat="${k}">
               ${list.map((rem) => buildGardenCardHtml(rem, state.expandedGardenId)).join('')}
             </div>
           </section>
@@ -14462,7 +14508,7 @@
 
     if (state.gardenSortBy === 'category') {
       const sectionsHtml = GARDEN_REPEAT_ORDER.map((k) => {
-        const list = filtered.filter((r) => getGardenRepeatKey(r) === k).sort(sortByNext);
+        const list = filtered.filter((r) => getGardenRepeatKey(r) === k);
         if (list.length === 0) return '';
         const meta = GARDEN_REPEAT_META[k];
         return `
@@ -17696,6 +17742,252 @@
     }, true);
   }
 
+  function initGardenDragEngine() {
+    const listEl = els.gardenList;
+    if (!listEl) return;
+
+    let holdTimer = 0;
+    let pending = null;
+    let active = null;
+    let scrollRaf = 0;
+
+    function clearPending() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      pending = null;
+    }
+
+    function stopAutoScroll() {
+      if (scrollRaf) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = 0;
+      }
+    }
+
+    function animateSiblingsFlip(secEl, beforeRects, excludeEl) {
+      const cards = Array.from(secEl.querySelectorAll('.garden-card'));
+      cards.forEach((el) => {
+        if (el === excludeEl) return;
+        const prev = beforeRects.get(el);
+        if (!prev) return;
+        const next = el.getBoundingClientRect();
+        const dy = prev.top - next.top;
+        if (Math.abs(dy) < 0.5) return;
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(0, ${dy}px, 0)`;
+        el.getBoundingClientRect();
+        el.classList.add('is-drag-sibling');
+        el.style.transition = '';
+        el.style.transform = '';
+      });
+    }
+
+    function updateOrderForPointer(clientY) {
+      if (!active) return;
+      const dy = clientY - active.startY;
+      active.ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.03)`;
+
+      const ghostMidY = active.origRect.top + dy + active.origRect.height / 2;
+      const secEl = active.secEl;
+      const cards = Array.from(secEl.querySelectorAll('.garden-card'));
+      const curIdx = cards.indexOf(active.cardEl);
+      if (curIdx === -1) return;
+
+      let targetIdx = curIdx;
+      for (let i = 0; i < cards.length; i++) {
+        if (i === curIdx) continue;
+        const r = cards[i].getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        if (i < curIdx && ghostMidY < mid) {
+          targetIdx = i;
+          break;
+        }
+        if (i > curIdx && ghostMidY > mid) {
+          targetIdx = i;
+        }
+      }
+
+      if (targetIdx !== curIdx) {
+        const beforeRects = new Map();
+        cards.forEach((c) => beforeRects.set(c, c.getBoundingClientRect()));
+        const refNode = targetIdx > curIdx ? cards[targetIdx].nextSibling : cards[targetIdx];
+        secEl.insertBefore(active.cardEl, refNode);
+        animateSiblingsFlip(secEl, beforeRects, active.cardEl);
+        if (navigator.vibrate) navigator.vibrate(6);
+      }
+    }
+
+    function runAutoScroll() {
+      if (!active) { stopAutoScroll(); return; }
+      const rect = listEl.getBoundingClientRect();
+      const edge = 56;
+      let speed = 0;
+      if (active.lastY < rect.top + edge) {
+        speed = -Math.ceil(((rect.top + edge - active.lastY) / edge) * 9);
+      } else if (active.lastY > rect.bottom - edge) {
+        speed = Math.ceil(((active.lastY - (rect.bottom - edge)) / edge) * 9);
+      }
+      if (speed !== 0) {
+        listEl.scrollTop += speed;
+        updateOrderForPointer(active.lastY);
+      }
+      scrollRaf = requestAnimationFrame(runAutoScroll);
+    }
+
+    function startDrag(p) {
+      const secEl = p.cardEl.closest('.garden-sec-cards');
+      if (!secEl) return;
+      const catCards = Array.from(secEl.querySelectorAll('.garden-card'));
+      if (catCards.length < 2) return;
+
+      const origRect = p.cardEl.getBoundingClientRect();
+      const ghost = p.cardEl.cloneNode(true);
+      ghost.classList.remove('is-drag-placeholder');
+      ghost.classList.add('garden-drag-ghost');
+      ghost.style.position = 'fixed';
+      ghost.style.left = `${origRect.left}px`;
+      ghost.style.top = `${origRect.top}px`;
+      ghost.style.width = `${origRect.width}px`;
+      ghost.style.height = `${origRect.height}px`;
+      ghost.style.margin = '0';
+      ghost.style.transform = 'translate3d(0, 0, 0) scale(1.03)';
+      document.body.appendChild(ghost);
+
+      p.cardEl.classList.add('is-drag-placeholder');
+      state.isDraggingGarden = true;
+      if (navigator.vibrate) navigator.vibrate(14);
+
+      active = {
+        cardEl: p.cardEl,
+        secEl,
+        catKey: secEl.dataset.gardenCat || getGardenRepeatKey(state.gardenItems.find((x) => x.id === p.cardEl.dataset.gardenId)),
+        ghost,
+        origRect,
+        startY: p.startY,
+        lastY: p.startY,
+        pointerType: p.pointerType
+      };
+      scrollRaf = requestAnimationFrame(runAutoScroll);
+    }
+
+    function finishDrag() {
+      clearPending();
+      if (!active) return;
+      stopAutoScroll();
+
+      const { cardEl, secEl, catKey, ghost } = active;
+      active = null;
+      state.isDraggingGarden = false;
+      state.lastGardenDragEnd = Date.now();
+
+      const newCatIds = Array.from(secEl.querySelectorAll('.garden-card'))
+        .map((c) => c.dataset.gardenId)
+        .filter(Boolean);
+
+      ghost.remove();
+      cardEl.classList.remove('is-drag-placeholder');
+      secEl.querySelectorAll('.is-drag-sibling').forEach((el) => el.classList.remove('is-drag-sibling'));
+
+      if (newCatIds.length >= 2) {
+        const byId = new Map(state.gardenItems.map((it) => [it.id, it]));
+        const reorderedCatItems = newCatIds.map((id) => byId.get(id)).filter(Boolean);
+        let cursor = 0;
+        let changed = false;
+        const nextItems = state.gardenItems.map((it) => {
+          if (getGardenRepeatKey(it) === catKey && cursor < reorderedCatItems.length) {
+            const repItem = reorderedCatItems[cursor++];
+            if (repItem.id !== it.id) changed = true;
+            return repItem;
+          }
+          return it;
+        });
+        if (changed) {
+          state.gardenItems = nextItems;
+          saveGardenItems();
+          renderGarden();
+        }
+      }
+    }
+
+    function beginHold(cardEl, x, y, pointerType) {
+      clearPending();
+      const secEl = cardEl.closest('.garden-sec-cards');
+      if (!secEl || secEl.querySelectorAll('.garden-card').length < 2) return;
+      pending = { cardEl, startX: x, startY: y, pointerType };
+      holdTimer = setTimeout(() => {
+        if (!pending) return;
+        const p = pending;
+        clearPending();
+        startDrag(p);
+      }, 260);
+    }
+
+    listEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { clearPending(); return; }
+      if (e.target.closest('[data-garden-toggle], [data-garden-edit], [data-garden-del]')) return;
+      const cardEl = e.target.closest('.garden-card');
+      if (!cardEl) return;
+      const t = e.touches[0];
+      beginHold(cardEl, t.clientX, t.clientY, 'touch');
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (pending && pending.pointerType === 'touch') {
+        if (e.touches.length !== 1) { clearPending(); return; }
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - pending.startX, t.clientY - pending.startY) > 10) {
+          clearPending();
+        }
+        return;
+      }
+      if (!active || active.pointerType !== 'touch') return;
+      if (e.touches.length !== 1) { finishDrag(); return; }
+      e.preventDefault();
+      e.stopPropagation();
+      const t = e.touches[0];
+      active.lastY = t.clientY;
+      updateOrderForPointer(t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (pending && pending.pointerType === 'touch') clearPending();
+      if (active && active.pointerType === 'touch') finishDrag();
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      if (pending && pending.pointerType === 'touch') clearPending();
+      if (active && active.pointerType === 'touch') finishDrag();
+    }, { passive: true });
+
+    listEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('[data-garden-toggle], [data-garden-edit], [data-garden-del]')) return;
+      const cardEl = e.target.closest('.garden-card');
+      if (!cardEl) return;
+      beginHold(cardEl, e.clientX, e.clientY, 'mouse');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (pending && pending.pointerType === 'mouse') {
+        if (Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) > 8) {
+          clearPending();
+        }
+        return;
+      }
+      if (!active || active.pointerType !== 'mouse') return;
+      e.preventDefault();
+      active.lastY = e.clientY;
+      updateOrderForPointer(e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (pending && pending.pointerType === 'mouse') clearPending();
+      if (active && active.pointerType === 'mouse') finishDrag();
+    });
+  }
+
   initLanguageObserver();
   applyStaticDomLanguage();
   initGlobalMediaPickers();
@@ -17707,6 +17999,7 @@
   bindGlobalPinchGesture();
   initTodoScopeSwitcher();
   initTodoDragEngine();
+  initGardenDragEngine();
   initPlacesAndOverviewDrag();
   let initialCardIdx = 0;
   try {
