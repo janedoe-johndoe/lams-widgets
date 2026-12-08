@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V96';
+  const APP_VERSION = 'V97';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -464,6 +464,92 @@
     return DECK_SKINS.find((s) => s.id === skinId) || DECK_SKINS[0];
   }
 
+  /* ==================== MODULAR 3-AXIS DECK STYLE STUDIO (COLOR × PATTERN × TITLE FONT) ==================== */
+  const DECK_COLOR_PALETTES = [
+    { id: 'ivory',     name: { bi: 'Giấy Ngà',    vi: 'Giấy Ngà',    en: 'Ivory',      zh: '象牙白' }, bg: '#F4EFE4', surface: '#EAE2D2', ink: '#231F1A', muted: 'rgba(35, 31, 26, 0.52)',   accent: '#C85A45', accent2: '#D99A2E', border: 'rgba(35, 31, 26, 0.13)',   disc: '#231F1A', discInner: '#C85A45' },
+    { id: 'obsidian',  name: { bi: 'Đen Mực',     vi: 'Đen Mực',     en: 'Obsidian',   zh: '曜石黑' }, bg: '#18181B', surface: '#25252A', ink: '#F7F4EC', muted: 'rgba(247, 244, 236, 0.56)', accent: '#E2B354', accent2: '#C85A45', border: 'rgba(255, 255, 255, 0.13)', disc: '#0C0C0E', discInner: '#E2B354' },
+    { id: 'sand',      name: { bi: 'Cát Ấm',      vi: 'Cát Ấm',      en: 'Warm Sand',  zh: '暖砂色' }, bg: '#F3E8D4', surface: '#E6D6BC', ink: '#171C1B', muted: 'rgba(23, 28, 27, 0.54)',    accent: '#1C5B52', accent2: '#D99A2E', border: 'rgba(23, 28, 27, 0.14)',    disc: '#171C1B', discInner: '#D99A2E' },
+    { id: 'sage',      name: { bi: 'Thảo Mộc',    vi: 'Thảo Mộc',    en: 'Sage',       zh: '草木绿' }, bg: '#E8F0E2', surface: '#DAE6D1', ink: '#1E2F1C', muted: 'rgba(30, 47, 28, 0.52)',    accent: '#4A8849', accent2: '#89B57A', border: 'rgba(30, 47, 28, 0.13)',    disc: '#22331F', discInner: '#70A868' },
+    { id: 'vermilion', name: { bi: 'Đỏ Son',      vi: 'Đỏ Son',      en: 'Vermilion',  zh: '朱砂红' }, bg: '#F5F1E8', surface: '#EAE3D4', ink: '#1E1A17', muted: 'rgba(30, 26, 23, 0.54)',    accent: '#B83B2A', accent2: '#FAF6EE', border: 'rgba(30, 26, 23, 0.14)',    disc: '#1B1917', discInner: '#B83B2A' },
+    { id: 'cobalt',    name: { bi: 'Cô-ban',      vi: 'Cô-ban',      en: 'Cobalt',     zh: '钴蓝色' }, bg: '#1D3152', surface: '#284068', ink: '#F4F7FC', muted: 'rgba(244, 247, 252, 0.56)', accent: '#75BAF2', accent2: '#E2B354', border: 'rgba(255, 255, 255, 0.14)', disc: '#101C30', discInner: '#75BAF2' },
+    { id: 'gallery',   name: { bi: 'Trắng Sứ',    vi: 'Trắng Sứ',    en: 'Gallery',    zh: '画廊白' }, bg: '#F7F7F4', surface: '#EBEBE4', ink: '#121214', muted: 'rgba(18, 18, 20, 0.50)',    accent: '#2353D0', accent2: '#121214', border: 'rgba(18, 18, 20, 0.15)',    disc: '#121214', discInner: '#2353D0' },
+    { id: 'amber',     name: { bi: 'Hổ Phách',    vi: 'Hổ Phách',    en: 'Amber',      zh: '琥珀金' }, bg: '#F7E9C8', surface: '#EFE0B6', ink: '#2B200E', muted: 'rgba(43, 32, 14, 0.52)',    accent: '#BE6C28', accent2: '#E09A42', border: 'rgba(43, 32, 14, 0.14)',    disc: '#2D2110', discInner: '#DF8B3B' },
+    { id: 'lavender',  name: { bi: 'Oải Hương',   vi: 'Oải Hương',   en: 'Lavender',   zh: '薰衣草' }, bg: '#EFEAFA', surface: '#E3DBF6', ink: '#231938', muted: 'rgba(35, 25, 56, 0.52)',    accent: '#7A59DF', accent2: '#B59CF0', border: 'rgba(35, 25, 56, 0.12)',    disc: '#271C40', discInner: '#9D82F0' },
+    { id: 'blush',     name: { bi: 'Hồng Phấn',   vi: 'Hồng Phấn',   en: 'Blush',      zh: '柔雾粉' }, bg: '#FAEBF1', surface: '#F3DCE5', ink: '#311824', muted: 'rgba(49, 24, 36, 0.52)',    accent: '#C45584', accent2: '#E594B4', border: 'rgba(49, 24, 36, 0.12)',    disc: '#331A26', discInner: '#DC75A0' },
+    { id: 'kraft',     name: { bi: 'Kraft',       vi: 'Kraft',       en: 'Kraft',      zh: '牛皮纸' }, bg: '#CBB392', surface: '#BDA27E', ink: '#2C2014', muted: 'rgba(44, 32, 20, 0.58)',    accent: '#FFF2CE', accent2: '#9E7843', border: 'rgba(44, 32, 20, 0.22)',    disc: '#2C2014', discInner: '#E5C67E' },
+    { id: 'slate',     name: { bi: 'Xám Đá',      vi: 'Xám Đá',      en: 'Slate',      zh: '岩灰色' }, bg: '#E8EDF4', surface: '#DCE3EE', ink: '#1A2230', muted: 'rgba(26, 34, 48, 0.52)',    accent: '#4C6287', accent2: '#89A1C7', border: 'rgba(26, 34, 48, 0.13)',    disc: '#1B2332', discInner: '#6D85AD' }
+  ];
+
+  const DECK_PATTERNS = [
+    { id: 'minimal',  name: { bi: 'Trơn',          vi: 'Trơn',          en: 'Plain',       zh: '纯色' } },
+    { id: 'bauhaus',  name: { bi: 'Bauhaus',       vi: 'Bauhaus',       en: 'Bauhaus',     zh: '包豪斯' } },
+    { id: 'obi',      name: { bi: 'Dải Obi',       vi: 'Dải Obi',       en: 'Obi Strip',   zh: '日系腰封' } },
+    { id: 'swiss',    name: { bi: 'Lưới Thụy Sĩ',  vi: 'Lưới Thụy Sĩ',  en: 'Swiss Grid',  zh: '瑞士网格' } },
+    { id: 'stripe',   name: { bi: 'Dải Ngang',     vi: 'Dải Ngang',     en: 'Horizon',     zh: '横纹' } },
+    { id: 'kraft',    name: { bi: 'Khung Kép',     vi: 'Khung Kép',     en: 'Double Seal', zh: '双框印记' } },
+    { id: 'diagonal', name: { bi: 'Cắt Chéo',      vi: 'Cắt Chéo',      en: 'Diagonal',    zh: '斜切面' } },
+    { id: 'framed',   name: { bi: 'Viền Mảnh',     vi: 'Viền Mảnh',     en: 'Hairline',    zh: '细框' } }
+  ];
+
+  const DECK_FONTS = [
+    { id: 'mono',    name: { bi: 'Mono',      vi: 'Mono',      en: 'Mono',      zh: '等宽体' }, css: 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace', canvas: 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace', weight: '700' },
+    { id: 'serif',   name: { bi: 'Editorial', vi: 'Editorial', en: 'Editorial', zh: '杂志衬线' }, css: '"Playfair Display", Georgia, "Times New Roman", serif',       canvas: '"Playfair Display", Georgia, serif',                         weight: '700' },
+    { id: 'sans',    name: { bi: 'Modern',    vi: 'Modern',    en: 'Modern',    zh: '现代无衬' }, css: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif', canvas: '-apple-system, "Helvetica Neue", Arial, sans-serif', weight: '700' },
+    { id: 'display', name: { bi: 'Poster',    vi: 'Poster',    en: 'Poster',    zh: '海报粗体' }, css: '"Anton", Impact, "Arial Narrow", sans-serif',                 canvas: '"Anton", Impact, sans-serif',                                weight: '400' },
+    { id: 'book',    name: { bi: 'Classic',   vi: 'Classic',   en: 'Classic',   zh: '典雅书体' }, css: '"Cormorant Garamond", "Iowan Old Style", Palatino, Georgia, serif', canvas: '"Cormorant Garamond", Georgia, serif',                 weight: '700' }
+  ];
+
+  const LEGACY_SKIN_COLOR_MAP = {
+    'ivory-edition': 'ivory',
+    'obsidian-press': 'obsidian',
+    'sage-botanical': 'sage',
+    'amber-sunset': 'amber',
+    'lavender-mist': 'lavender',
+    'cobalt-mono': 'cobalt',
+    'blush-velvet': 'blush',
+    'slate-archive': 'slate',
+    'tokyo-obi': 'vermilion',
+    'diecut-center': 'obsidian',
+    'swiss-grid': 'gallery',
+    'bauhaus-duo': 'sand',
+    'kraft-foil': 'kraft'
+  };
+
+  function getDeckColorPalette(colorId, fallbackSkinId = 'ivory-edition') {
+    if (colorId) {
+      const hit = DECK_COLOR_PALETTES.find((p) => p.id === colorId);
+      if (hit) return hit;
+    }
+    const mappedId = LEGACY_SKIN_COLOR_MAP[fallbackSkinId] || 'ivory';
+    return DECK_COLOR_PALETTES.find((p) => p.id === mappedId) || DECK_COLOR_PALETTES[0];
+  }
+
+  function getDeckPatternId(patternId, fallbackSkinId = 'ivory-edition') {
+    if (patternId && DECK_PATTERNS.some((p) => p.id === patternId)) return patternId;
+    const sk = getDeckSkin(fallbackSkinId);
+    const l = sk?.layout || 'minimal';
+    if (DECK_PATTERNS.some((p) => p.id === l)) return l;
+    return 'minimal';
+  }
+
+  function getDeckFontDef(fontId) {
+    return DECK_FONTS.find((f) => f.id === fontId) || DECK_FONTS[0];
+  }
+
+  function resolveDeckStyle(deck) {
+    const pal = getDeckColorPalette(deck?.colorId, deck?.skinId);
+    const patternId = getDeckPatternId(deck?.patternId, deck?.skinId);
+    const fontDef = getDeckFontDef(deck?.fontId);
+    return {
+      ...pal,
+      colorId: pal.id,
+      patternId,
+      layout: patternId,
+      fontId: fontDef.id,
+      fontDef
+    };
+  }
+
   /* ==================== RECOMMEND DECKS ==================== */
   const RECOMMEND_DECKS = [
     {
@@ -564,6 +650,10 @@
           id,
           name: String(d.name || 'My Deck').trim() || 'My Deck',
           skinId: DECK_SKINS.some((s) => s.id === d.skinId) ? d.skinId : 'ivory-edition',
+          colorId: DECK_COLOR_PALETTES.some((c) => c.id === d.colorId) ? d.colorId : undefined,
+          patternId: DECK_PATTERNS.some((p) => p.id === d.patternId) ? d.patternId : undefined,
+          fontId: DECK_FONTS.some((f) => f.id === d.fontId) ? d.fontId : undefined,
+          sourceRecommendId: typeof d.sourceRecommendId === 'string' ? d.sourceRecommendId : undefined,
           cardIds,
           isOriginal: Boolean(d.isOriginal || id === 'deck_original'),
           createdAt: d.createdAt || new Date().toISOString()
@@ -1188,6 +1278,10 @@
     'Add to Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
     'Chọn Deck muốn thêm': ['Chọn Deck muốn thêm', 'Choose Decks', '选择要加入的卡组'],
     'Tên Deck': ['Tên Deck', 'Deck Name', '卡组名称'],
+    'Màu sắc': ['Màu sắc', 'Color', '颜色'],
+    'Họa tiết trên Deck': ['Họa tiết trên Deck', 'Deck Pattern', '封面图案'],
+    'Font tiêu đề': ['Font tiêu đề', 'Title Font', '标题字体'],
+    'Chọn thẻ bắt đầu': ['Chọn thẻ bắt đầu', 'Starter Cards', '初始卡片'],
     'Chọn bìa Vinyl (Skin Preset)': ['Chọn bìa Vinyl (Skin Preset)', 'Vinyl Cover Skin Preset', '选择黑胶封面皮肤'],
     'Thẻ trong Deck (giữ kéo để xếp thứ tự)': ['Thẻ trong Deck (giữ kéo để xếp thứ tự)', 'Cards in Deck (drag to reorder)', '卡组内的卡片（长按拖动排序）'],
     'Thêm thẻ khác vào Deck': ['Thêm thẻ khác vào Deck', 'Add more cards', '添加更多卡片'],
@@ -3657,7 +3751,7 @@
   function renderDeckCardsOverview() {
     if (!els.deckCardsGrid) return;
     const deck = getCurrentActiveDeck();
-    const skin = getDeckSkin(deck?.skinId);
+    const skin = resolveDeckStyle(deck);
     const activeCards = CARDS || [];
 
     if (els.deckCardsSwatch) {
@@ -17759,7 +17853,7 @@
   }
 
   function buildVinylCoverHtml(deck, { size = 'md', isActive = false, catalogTag = '' } = {}) {
-    const skin = getDeckSkin(deck?.skinId);
+    const skin = resolveDeckStyle(deck);
     const ids = sanitizeDeckCardIds(deck?.cardIds || []);
     const dotsHtml = ids.slice(0, 7).map((cid) => {
       const c = getCardDef(cid);
@@ -17768,7 +17862,7 @@
     }).join('') + (ids.length > 7 ? `<span class="vinyl-card-dot-more" style="color:${skin.muted};">+${ids.length - 7}</span>` : '');
 
     const topTag = catalogTag || (deck?.isRecommend ? 'REC' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
-    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};`;
+    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
     const isSwatch = size === 'swatch';
 
     let artHtml = '';
@@ -17779,15 +17873,6 @@
           <span class="vinyl-obi-num">${pad2(ids.length)}</span>
         </div>
         <div class="vinyl-obi-rule" aria-hidden="true"></div>
-      `;
-    } else if (skin.layout === 'diecut') {
-      artHtml = `
-        <div class="vinyl-diecut-window" aria-hidden="true">
-          <div class="vinyl-diecut-grooves"></div>
-          <div class="vinyl-diecut-label">
-            <span class="vinyl-diecut-hole"></span>
-          </div>
-        </div>
       `;
     } else if (skin.layout === 'swiss') {
       artHtml = `
@@ -17812,6 +17897,13 @@
         <div class="vinyl-kraft-frame-inner" aria-hidden="true"></div>
         <div class="vinyl-kraft-seal" aria-hidden="true">✦</div>
       `;
+    } else if (skin.layout === 'diagonal') {
+      artHtml = `
+        <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="44,0 120,0 120,120 90,120" fill="${skin.accent}" opacity="0.18"/>
+          <line x1="44" y1="0" x2="90" y2="120" stroke="${skin.accent}" stroke-width="1.6" opacity="0.62"/>
+        </svg>
+      `;
     } else {
       artHtml = `
         <div class="vinyl-spine" aria-hidden="true"></div>
@@ -17821,7 +17913,7 @@
     }
 
     return `
-      <div class="vinyl-cover is-size-${size} is-layout-${skin.layout} ${isActive ? 'is-active-cover' : ''}" style="${styleVars}">
+      <div class="vinyl-cover is-size-${size} is-layout-${skin.layout} is-font-${skin.fontId} ${isActive ? 'is-active-cover' : ''}" style="${styleVars}">
         ${artHtml}
         ${isSwatch ? '' : `
           <div class="vinyl-cover-top">
@@ -18847,6 +18939,9 @@
           id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           name: deck.name,
           skinId: deck.skinId,
+          colorId: deck.colorId,
+          patternId: deck.patternId,
+          fontId: deck.fontId,
           cardIds: [...deck.cardIds],
           isOriginal: false,
           createdAt: new Date().toISOString()
@@ -18948,7 +19043,7 @@
     document.getElementById('btnCardDetailAdd')?.addEventListener('click', () => openSheet('add-card-to-deck', card.id));
   }
 
-  /* --- Deck Editor (Create / Edit Name, Skin Preset, Add/Remove/Drag Reorder Cards) --- */
+  /* --- Deck Editor (V97: Clean 3-Axis Style Studio — Name, Color, Pattern, Title Font) --- */
   function renderDeckEditorSubBody(deckId = null, seedCardId = null) {
     const existing = deckId ? (state.userDecks || []).find((d) => d.id === deckId) : null;
     const isEditing = Boolean(existing);
@@ -18956,322 +19051,237 @@
       els.deckSubTitle.textContent = isEditing ? tr('Edit Deck') : tr('Tạo Deck mới');
     }
 
+    const initResolved = existing
+      ? resolveDeckStyle(existing)
+      : {
+          colorId: DECK_COLOR_PALETTES[(state.userDecks.length) % DECK_COLOR_PALETTES.length].id,
+          patternId: 'bauhaus',
+          fontId: 'mono'
+        };
+
     let draftName = existing ? existing.name : '';
-    let draftSkinId = existing ? existing.skinId : DECK_SKINS[(state.userDecks.length) % DECK_SKINS.length].id;
+    let draftColorId = initResolved.colorId;
+    let draftPatternId = initResolved.patternId;
+    let draftFontId = initResolved.fontId;
     let draftCardIds = existing
       ? [...sanitizeDeckCardIds(existing.cardIds)]
       : (seedCardId && CARD_REGISTRY.has(seedCardId) ? [seedCardId] : ['todo', 'budget', 'soul']);
 
-    function bindEditorCardDrag(listEl) {
-      if (!listEl) return;
-      let holdTimer = 0;
-      let pending = null;
-      let active = null;
+    const buildDraftDeck = () => ({
+      id: existing?.id || 'draft',
+      name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck'),
+      skinId: existing?.skinId || 'ivory-edition',
+      colorId: draftColorId,
+      patternId: draftPatternId,
+      fontId: draftFontId,
+      cardIds: draftCardIds,
+      isOriginal: Boolean(existing?.isOriginal)
+    });
 
-      const clearPending = () => { clearTimeout(holdTimer); holdTimer = 0; pending = null; };
-      const updateDrag = (clientY) => {
-        if (!active) return;
-        const dy = clientY - active.startY;
-        active.ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
-        const ghostMid = active.origRect.top + dy + active.origRect.height / 2;
-        const rows = Array.from(listEl.querySelectorAll('.deck-edit-card-row'));
-        const curIdx = rows.indexOf(active.rowEl);
-        if (curIdx === -1) return;
-        let targetIdx = curIdx;
-        for (let i = 0; i < rows.length; i++) {
-          if (i === curIdx) continue;
-          const r = rows[i].getBoundingClientRect();
-          const mid = r.top + r.height / 2;
-          if (i < curIdx && ghostMid < mid) { targetIdx = i; break; }
-          if (i > curIdx && ghostMid > mid) targetIdx = i;
-        }
-        if (targetIdx !== curIdx) {
-          const ref = targetIdx > curIdx ? rows[targetIdx].nextSibling : rows[targetIdx];
-          listEl.insertBefore(active.rowEl, ref);
-          if (navigator.vibrate) navigator.vibrate(6);
-        }
-      };
-
-      const startDrag = (p) => {
-        const origRect = p.rowEl.getBoundingClientRect();
-        const ghost = p.rowEl.cloneNode(true);
-        ghost.classList.add('deck-edit-drag-ghost');
-        ghost.style.position = 'fixed';
-        ghost.style.left = `${origRect.left}px`;
-        ghost.style.top = `${origRect.top}px`;
-        ghost.style.width = `${origRect.width}px`;
-        ghost.style.height = `${origRect.height}px`;
-        ghost.style.margin = '0';
-        ghost.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
-        document.body.appendChild(ghost);
-        p.rowEl.classList.add('is-drag-placeholder');
-        if (navigator.vibrate) navigator.vibrate(12);
-        active = { rowEl: p.rowEl, ghost, origRect, startY: p.startY, pointerType: p.pointerType };
-      };
-
-      const finishDrag = () => {
-        clearPending();
-        if (!active) return;
-        const { rowEl, ghost } = active;
-        active = null;
-        const nextIds = Array.from(listEl.querySelectorAll('.deck-edit-card-row'))
-          .map((r) => r.dataset.edCardId)
-          .filter((id) => CARD_REGISTRY.has(id));
-        ghost.remove();
-        rowEl.classList.remove('is-drag-placeholder');
-        if (nextIds.length > 0) {
-          draftCardIds = nextIds;
-          drawEditor();
-        }
-      };
-
-      const onTouchMove = (e) => {
-        if (pending && pending.pointerType === 'touch') {
-          if (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - pending.startX, e.touches[0].clientY - pending.startY) > 10) clearPending();
-          return;
-        }
-        if (!active || active.pointerType !== 'touch') return;
-        e.preventDefault();
-        updateDrag(e.touches[0].clientY);
-      };
-      const onTouchEnd = () => { clearPending(); if (active && active.pointerType === 'touch') finishDrag(); };
-      const onMouseMove = (e) => {
-        if (pending && pending.pointerType === 'mouse') {
-          if (Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY) > 8) clearPending();
-          return;
-        }
-        if (!active || active.pointerType !== 'mouse') return;
-        e.preventDefault();
-        updateDrag(e.clientY);
-      };
-      const onMouseUp = () => { clearPending(); if (active && active.pointerType === 'mouse') finishDrag(); };
-
-      listEl.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1 || e.target.closest('button')) return;
-        const rowEl = e.target.closest('.deck-edit-card-row');
-        if (!rowEl || draftCardIds.length < 2) return;
-        const t = e.touches[0];
-        clearPending();
-        pending = { rowEl, startX: t.clientX, startY: t.clientY, pointerType: 'touch' };
-        holdTimer = setTimeout(() => { if (pending) { const p = pending; clearPending(); startDrag(p); } }, 240);
-      }, { passive: true });
-      listEl.addEventListener('mousedown', (e) => {
-        if (e.button !== 0 || e.target.closest('button')) return;
-        const rowEl = e.target.closest('.deck-edit-card-row');
-        if (!rowEl || draftCardIds.length < 2) return;
-        clearPending();
-        pending = { rowEl, startX: e.clientX, startY: e.clientY, pointerType: 'mouse' };
-        holdTimer = setTimeout(() => { if (pending) { const p = pending; clearPending(); startDrag(p); } }, 200);
-      });
-
-      window.addEventListener('touchmove', onTouchMove, { passive: false });
-      window.addEventListener('touchend', onTouchEnd, { passive: true });
-      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
-
-      // Clean up global listeners once listEl is detached
-      const cleanObs = new MutationObserver(() => {
-        if (!document.body.contains(listEl)) {
-          window.removeEventListener('touchmove', onTouchMove);
-          window.removeEventListener('touchend', onTouchEnd);
-          window.removeEventListener('touchcancel', onTouchEnd);
-          window.removeEventListener('mousemove', onMouseMove);
-          window.removeEventListener('mouseup', onMouseUp);
-          cleanObs.disconnect();
+    const syncLivePreviewAndPatternSwatches = () => {
+      const previewHost = document.getElementById('deckEditorLivePreview');
+      if (previewHost) {
+        previewHost.innerHTML = buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
+      }
+      // Keep pattern preview thumbnails tinted with the currently chosen color palette!
+      els.deckSubBody.querySelectorAll('[data-pick-pattern]').forEach((btn) => {
+        const pid = btn.dataset.pickPattern;
+        btn.classList.toggle('is-selected', pid === draftPatternId);
+        const mini = btn.querySelector('.deck-skin-mini-cover');
+        if (mini) {
+          mini.innerHTML = buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pid, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' });
         }
       });
-      cleanObs.observe(els.deckSubBody, { childList: true });
-    }
+      els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
+        btn.classList.toggle('is-selected', btn.dataset.pickColor === draftColorId);
+      });
+      els.deckSubBody.querySelectorAll('[data-pick-font]').forEach((btn) => {
+        btn.classList.toggle('is-selected', btn.dataset.pickFont === draftFontId);
+      });
+    };
 
-    function drawEditor() {
-      const previewDeck = {
-        id: existing?.id || 'draft',
-        name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck'),
-        skinId: draftSkinId,
-        cardIds: draftCardIds,
-        isOriginal: Boolean(existing?.isOriginal)
-      };
-      const remainingCards = ALL_CARDS.filter((c) => !draftCardIds.includes(c.id));
+    const lang = state.lang || 'bi';
+    els.deckSubBody.innerHTML = `
+      <div class="deck-editor-wrap">
+        <div class="deck-editor-preview" id="deckEditorLivePreview">
+          ${buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' })}
+        </div>
 
-      els.deckSubBody.innerHTML = `
-        <div class="deck-editor-wrap">
-          <div class="deck-editor-preview" id="deckEditorLivePreview">
-            ${buildVinylCoverHtml(previewDeck, { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' })}
+        <div class="deck-editor-block">
+          <label class="deck-editor-lbl" for="deckEditNameInput">${escapeHtml(tr('Tên Deck'))}</label>
+          <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
+        </div>
+
+        <div class="deck-editor-block">
+          <div class="deck-editor-lbl">${escapeHtml(tr('Màu sắc'))}</div>
+          <div class="deck-skin-strip">
+            ${DECK_COLOR_PALETTES.map((pal) => `
+              <button type="button" class="deck-color-opt ${pal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${pal.id}">
+                <span class="deck-color-orb" style="background:${pal.bg};border-color:${pal.border};">
+                  <span class="deck-color-orb-accent" style="background:${pal.accent};"></span>
+                </span>
+                <span class="deck-skin-name">${escapeHtml(pal.name[lang] || pal.name.bi)}</span>
+              </button>
+            `).join('')}
           </div>
+        </div>
 
-          <div class="deck-editor-block">
-            <label class="deck-editor-lbl" for="deckEditNameInput">${escapeHtml(tr('Tên Deck'))}</label>
-            <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
+        <div class="deck-editor-block">
+          <div class="deck-editor-lbl">${escapeHtml(tr('Họa tiết trên Deck'))}</div>
+          <div class="deck-skin-strip">
+            ${DECK_PATTERNS.map((pat) => `
+              <button type="button" class="deck-skin-opt ${pat.id === draftPatternId ? 'is-selected' : ''}" data-pick-pattern="${pat.id}">
+                <div class="deck-skin-mini-cover">
+                  ${buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pat.id, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' })}
+                </div>
+                <span class="deck-skin-name">${escapeHtml(pat.name[lang] || pat.name.bi)}</span>
+              </button>
+            `).join('')}
           </div>
+        </div>
 
-          <div class="deck-editor-block">
-            <div class="deck-editor-lbl">${escapeHtml(tr('Chọn bìa Vinyl (Skin Preset)'))}</div>
-            <div class="deck-skin-strip">
-              ${[...DECK_SKINS.filter((s) => s.isDesigner), ...DECK_SKINS.filter((s) => !s.isDesigner)].map((sk) => `
-                <button type="button" class="deck-skin-opt ${sk.id === draftSkinId ? 'is-selected' : ''} ${sk.isDesigner ? 'is-designer' : ''}" data-pick-skin="${sk.id}">
-                  <div class="deck-skin-mini-cover">
-                    ${buildVinylCoverHtml({ name: '', skinId: sk.id, cardIds: draftCardIds }, { size: 'swatch' })}
-                  </div>
-                  <span class="deck-skin-name">${escapeHtml(sk.name[state.lang || 'bi'] || sk.name.bi)}</span>
-                </button>
-              `).join('')}
-            </div>
+        <div class="deck-editor-block">
+          <div class="deck-editor-lbl">${escapeHtml(tr('Font tiêu đề'))}</div>
+          <div class="deck-skin-strip">
+            ${DECK_FONTS.map((fn) => `
+              <button type="button" class="deck-font-opt ${fn.id === draftFontId ? 'is-selected' : ''}" data-pick-font="${fn.id}">
+                <span class="deck-font-sample is-font-${fn.id}" style="font-family:${fn.css};font-weight:${fn.weight};">Aa</span>
+                <span class="deck-skin-name">${escapeHtml(fn.name[lang] || fn.name.bi)}</span>
+              </button>
+            `).join('')}
           </div>
+        </div>
 
+        ${!isEditing ? `
           <div class="deck-editor-block">
-            <div class="deck-editor-lbl">${escapeHtml(tr('Thẻ trong Deck (giữ kéo để xếp thứ tự)'))} (${draftCardIds.length})</div>
-            <div id="deckEditCardList" class="deck-edit-card-list">
-              ${draftCardIds.map((cid, idx) => {
-                const c = getCardDef(cid);
-                if (!c) return '';
+            <div class="deck-editor-lbl">${escapeHtml(tr('Chọn thẻ bắt đầu'))} (<span id="deckNewCardsCnt">${draftCardIds.length}</span>)</div>
+            <div id="deckNewCardsChips" class="deck-add-chips-grid">
+              ${ALL_CARDS.map((c) => {
+                const picked = draftCardIds.includes(c.id);
                 return `
-                  <div class="deck-edit-card-row" data-ed-card-id="${cid}">
-                    <span class="deck-edit-grip" aria-hidden="true">≡</span>
-                    <span class="deck-edit-color-dot" style="background:${c.themeColor};border-color:rgba(0,0,0,0.14);"></span>
-                    <span class="deck-edit-card-name">${escapeHtml(getCardLabel(cid))}</span>
-                    <div class="deck-edit-row-btns">
-                      <button type="button" class="deck-edit-mini-btn" data-ed-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Lên">↑</button>
-                      <button type="button" class="deck-edit-mini-btn" data-ed-dn="${idx}" ${idx === draftCardIds.length - 1 ? 'disabled' : ''} aria-label="Xuống">↓</button>
-                      <button type="button" class="deck-edit-mini-btn is-rm" data-ed-rm="${cid}" aria-label="Bỏ khỏi Deck">×</button>
-                    </div>
-                  </div>
+                  <button type="button" class="deck-add-card-chip is-toggle-chip ${picked ? 'is-picked' : ''}" data-new-deck-card="${c.id}" style="background:${c.themeColor};color:${c.ink};">
+                    <span>${picked ? '✓' : '+'}</span>
+                    <span>${escapeHtml(getCardLabel(c.id))}</span>
+                  </button>
                 `;
               }).join('')}
             </div>
           </div>
+        ` : ''}
 
-          ${remainingCards.length > 0 ? `
-            <div class="deck-editor-block">
-              <div class="deck-editor-lbl">${escapeHtml(tr('Thêm thẻ khác vào Deck'))}</div>
-              <div class="deck-add-chips-grid">
-                ${remainingCards.map((c) => `
-                  <button type="button" class="deck-add-card-chip" data-ed-add="${c.id}" style="background:${c.themeColor};color:${c.ink};">
-                    <span>+</span>
-                    <span>${escapeHtml(getCardLabel(c.id))}</span>
-                  </button>
-                `).join('')}
-              </div>
-            </div>
+        <div class="deck-editor-footer">
+          <button type="button" id="btnDeckSaveFinal" class="deck-primary-btn">${escapeHtml(tr('Lưu Deck'))}</button>
+          ${isEditing && !existing.isOriginal ? `
+            <button type="button" id="btnDeckDeleteFinal" class="deck-danger-btn">${escapeHtml(tr('Xóa Deck này'))}</button>
+            <div class="deck-safe-note">${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
           ` : ''}
-
-          <div class="deck-editor-footer">
-            <button type="button" id="btnDeckSaveFinal" class="deck-primary-btn">${escapeHtml(tr('Lưu Deck'))}</button>
-            ${isEditing && !existing.isOriginal ? `
-              <button type="button" id="btnDeckDeleteFinal" class="deck-danger-btn">${escapeHtml(tr('Xóa Deck này'))}</button>
-              <div class="deck-safe-note">${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
-            ` : ''}
-          </div>
         </div>
-      `;
+      </div>
+    `;
 
-      const nameInp = document.getElementById('deckEditNameInput');
-      nameInp?.addEventListener('input', () => {
-        draftName = nameInp.value;
-        const previewHost = document.getElementById('deckEditorLivePreview');
-        if (previewHost) {
-          const liveDeck = { ...previewDeck, name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck') };
-          previewHost.innerHTML = buildVinylCoverHtml(liveDeck, { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
-        }
-      });
+    const nameInp = document.getElementById('deckEditNameInput');
+    nameInp?.addEventListener('input', () => {
+      draftName = nameInp.value;
+      const previewHost = document.getElementById('deckEditorLivePreview');
+      if (previewHost) {
+        previewHost.innerHTML = buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
+      }
+    });
 
-      els.deckSubBody.querySelectorAll('[data-pick-skin]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draftSkinId = btn.dataset.pickSkin;
-          drawEditor();
-        });
+    els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftColorId = btn.dataset.pickColor;
+        syncLivePreviewAndPatternSwatches();
       });
+    });
 
-      els.deckSubBody.querySelectorAll('[data-ed-up]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const i = parseInt(btn.dataset.edUp, 10);
-          if (i > 0) {
-            [draftCardIds[i - 1], draftCardIds[i]] = [draftCardIds[i], draftCardIds[i - 1]];
-            drawEditor();
-          }
-        });
+    els.deckSubBody.querySelectorAll('[data-pick-pattern]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftPatternId = btn.dataset.pickPattern;
+        syncLivePreviewAndPatternSwatches();
       });
-      els.deckSubBody.querySelectorAll('[data-ed-dn]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const i = parseInt(btn.dataset.edDn, 10);
-          if (i >= 0 && i < draftCardIds.length - 1) {
-            [draftCardIds[i + 1], draftCardIds[i]] = [draftCardIds[i], draftCardIds[i + 1]];
-            drawEditor();
-          }
-        });
+    });
+
+    els.deckSubBody.querySelectorAll('[data-pick-font]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftFontId = btn.dataset.pickFont;
+        syncLivePreviewAndPatternSwatches();
       });
-      els.deckSubBody.querySelectorAll('[data-ed-rm]').forEach((btn) => {
+    });
+
+    if (!isEditing) {
+      els.deckSubBody.querySelectorAll('[data-new-deck-card]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (draftCardIds.length <= 1) {
-            showToast('Cần ít nhất 1 thẻ trong Deck');
-            return;
-          }
-          draftCardIds = draftCardIds.filter((id) => id !== btn.dataset.edRm);
-          drawEditor();
-        });
-      });
-      els.deckSubBody.querySelectorAll('[data-ed-add]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const cid = btn.dataset.edAdd;
-          if (CARD_REGISTRY.has(cid) && !draftCardIds.includes(cid)) {
+          const cid = btn.dataset.newDeckCard;
+          if (!CARD_REGISTRY.has(cid)) return;
+          if (draftCardIds.includes(cid)) {
+            if (draftCardIds.length <= 1) {
+              showToast('Cần ít nhất 1 thẻ trong Deck');
+              return;
+            }
+            draftCardIds = draftCardIds.filter((id) => id !== cid);
+          } else {
             draftCardIds.push(cid);
-            drawEditor();
           }
+          const isPicked = draftCardIds.includes(cid);
+          btn.classList.toggle('is-picked', isPicked);
+          const mark = btn.querySelector('span:first-child');
+          if (mark) mark.textContent = isPicked ? '✓' : '+';
+          const cntEl = document.getElementById('deckNewCardsCnt');
+          if (cntEl) cntEl.textContent = String(draftCardIds.length);
+          syncLivePreviewAndPatternSwatches();
         });
-      });
-
-      bindEditorCardDrag(document.getElementById('deckEditCardList'));
-
-      document.getElementById('btnDeckSaveFinal')?.addEventListener('click', () => {
-        const finalName = draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck');
-        if (draftCardIds.length === 0) {
-          showToast('Cần ít nhất 1 thẻ trong Deck');
-          return;
-        }
-        if (existing) {
-          existing.name = finalName;
-          existing.skinId = draftSkinId;
-          existing.cardIds = [...draftCardIds];
-          saveUserDecks();
-          if (state.activeDeckId === existing.id) {
-            rebuildActiveCards();
-          }
-          renderDeckHub();
-          showToast('Đã lưu Deck');
-          openDeckDetailView(existing.id, null, { replace: true });
-        } else {
-          const created = {
-            id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            name: finalName,
-            skinId: draftSkinId,
-            cardIds: [...draftCardIds],
-            isOriginal: false,
-            createdAt: new Date().toISOString()
-          };
-          state.userDecks.push(created);
-          saveUserDecks();
-          renderDeckHub();
-          showToast('Đã lưu Deck');
-          openDeckDetailView(created.id, null, { replace: true });
-        }
-      });
-
-      document.getElementById('btnDeckDeleteFinal')?.addEventListener('click', () => {
-        if (!existing || existing.isOriginal) return;
-        state.userDecks = state.userDecks.filter((d) => d.id !== existing.id);
-        if (state.activeDeckId === existing.id) {
-          state.activeDeckId = state.userDecks[0]?.id || 'deck_original';
-          saveActiveDeckId();
-          rebuildActiveCards();
-        }
-        saveUserDecks();
-        renderDeckHub();
-        showToast('Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)');
-        closeDeckSubViewAll(false);
       });
     }
 
-    drawEditor();
+    document.getElementById('btnDeckSaveFinal')?.addEventListener('click', () => {
+      const finalName = draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck');
+      if (draftCardIds.length === 0) {
+        showToast('Cần ít nhất 1 thẻ trong Deck');
+        return;
+      }
+      if (existing) {
+        existing.name = finalName;
+        existing.colorId = draftColorId;
+        existing.patternId = draftPatternId;
+        existing.fontId = draftFontId;
+        saveUserDecks();
+        renderDeckHub();
+        showToast('Đã lưu Deck');
+        openDeckDetailView(existing.id, null, { replace: true });
+      } else {
+        const created = {
+          id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: finalName,
+          skinId: 'ivory-edition',
+          colorId: draftColorId,
+          patternId: draftPatternId,
+          fontId: draftFontId,
+          cardIds: [...draftCardIds],
+          isOriginal: false,
+          createdAt: new Date().toISOString()
+        };
+        state.userDecks.push(created);
+        saveUserDecks();
+        renderDeckHub();
+        showToast('Đã lưu Deck');
+        openDeckDetailView(created.id, null, { replace: true });
+      }
+    });
+
+    document.getElementById('btnDeckDeleteFinal')?.addEventListener('click', () => {
+      if (!existing || existing.isOriginal) return;
+      state.userDecks = state.userDecks.filter((d) => d.id !== existing.id);
+      if (state.activeDeckId === existing.id) {
+        state.activeDeckId = state.userDecks[0]?.id || 'deck_original';
+        saveActiveDeckId();
+        rebuildActiveCards();
+      }
+      saveUserDecks();
+      renderDeckHub();
+      showToast('Đã xóa Deck (dữ liệu thẻ vẫn nguyên vẹn)');
+      closeDeckSubViewAll(false);
+    });
   }
 
   /* --- Card Preview & Add-to-Deck Bottom Sheets --- */
@@ -19339,7 +19349,7 @@
         </div>
         <div class="menu-list">
           ${decks.map((d) => {
-            const skin = getDeckSkin(d.skinId);
+            const skin = resolveDeckStyle(d);
             const hasCard = (d.cardIds || []).includes(card.id);
             return `
               <button type="button" class="menu-item add-deck-row ${hasCard ? 'is-included' : ''}" data-toggle-deck-card="${escapeHtml(d.id)}">
@@ -19399,9 +19409,13 @@
   /* --- Share My Deck (1:1 Editorial Vinyl PNG + Privacy-Safe Deck Link Import) --- */
   function encodeSharedDeckParam(deck) {
     try {
+      const style = resolveDeckStyle(deck);
       const payload = {
         n: String(deck?.name || 'Shared Deck').trim().slice(0, 40),
         s: getDeckSkin(deck?.skinId).id,
+        co: style.colorId,
+        pt: style.patternId,
+        fn: style.fontId,
         c: sanitizeDeckCardIds(deck?.cardIds || [])
       };
       const utf8 = unescape(encodeURIComponent(JSON.stringify(payload)));
@@ -19424,6 +19438,9 @@
         id: `shared_${Date.now()}`,
         name: String(parsed?.n || 'Shared Deck').trim().slice(0, 40) || 'Shared Deck',
         skinId: DECK_SKINS.some((sk) => sk.id === parsed?.s) ? parsed.s : 'ivory-edition',
+        colorId: DECK_COLOR_PALETTES.some((c) => c.id === parsed?.co) ? parsed.co : undefined,
+        patternId: DECK_PATTERNS.some((p) => p.id === parsed?.pt) ? parsed.pt : undefined,
+        fontId: DECK_FONTS.some((f) => f.id === parsed?.fn) ? parsed.fn : undefined,
         cardIds,
         isShared: true
       };
@@ -19467,7 +19484,7 @@
   }
 
   async function generateDeckShareCard(deck) {
-    const skin = getDeckSkin(deck?.skinId);
+    const skin = resolveDeckStyle(deck);
     const W = 1080;
     const H = 1080; // Strict 1:1 Vinyl Album Cover ratio
     const pad = 48;
@@ -19561,6 +19578,17 @@
       ctx.globalAlpha = 0.72;
       ctx.stroke();
       ctx.globalAlpha = 1;
+    } else if (skin.layout === 'diagonal') {
+      ctx.fillStyle = skin.accent;
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      ctx.moveTo(pad + cardW * 0.38, pad);
+      ctx.lineTo(pad + cardW, pad);
+      ctx.lineTo(pad + cardW, pad + cardH);
+      ctx.lineTo(pad + cardW * 0.76, pad + cardH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
     } else {
       // Classic clean left sleeve spine crease (no vinyl disc illustration)
       ctx.fillStyle = skin.ink;
@@ -19587,7 +19615,9 @@
 
     const deckTitle = String(deck?.name || 'My Deck').trim();
     const titlePx = deckTitle.length > 22 ? 52 : 64;
-    ctx.font = `700 ${titlePx}px ${mono}`;
+    const titleFontFace = skin.fontDef ? skin.fontDef.canvas : mono;
+    const titleFontWeight = skin.fontDef ? skin.fontDef.weight : '700';
+    ctx.font = `${titleFontWeight} ${titlePx}px ${titleFontFace}`;
     ctx.fillStyle = skin.ink;
     const titleLines = wrapCanvasText(ctx, deckTitle, contentW - 140).slice(0, 2);
     let y = pad + 140;
@@ -19666,7 +19696,7 @@
 
   async function openDeckSharePopup(deck) {
     if (!deck || !els.shareOverlay || !els.shareCard) return;
-    const skin = getDeckSkin(deck.skinId);
+    const skin = resolveDeckStyle(deck);
     showToast('Đang tạo thẻ ảnh...');
 
     try {

@@ -11600,9 +11600,9 @@ textarea.field-note.is-autogrow {
   color: #171C1B;
 }
 
-/* 5. ATELIER KRAFT & GOLD FOIL */
+/* 5. DOUBLE SEAL FRAME (adapts cleanly to any chosen Color Palette!) */
 .vinyl-cover.is-layout-kraft {
-  background: linear-gradient(148deg, #D5BE9E 0%, #C9B08D 54%, #BB9E77 100%);
+  background: var(--vk-bg);
   padding: 13px 13px;
 }
 .vinyl-cover.is-layout-kraft.is-size-thumb {
@@ -11704,6 +11704,150 @@ textarea.field-note.is-autogrow {
 }
 .card-tile-45-item.deck-ov-drag-inner.is-lifted .card-tile-45-face {
   box-shadow: 0 22px 44px rgba(0, 0, 0, 0.18), 0 0 0 1.5px rgba(20, 20, 22, 0.18);
+}
+
+/* ==================== V97: 3-AXIS DECK STYLE STUDIO (COLOR × PATTERN × TITLE FONT) ==================== */
+
+/* Dynamic Title Typography on Deck Covers */
+.vinyl-cover .vinyl-cover-title {
+  font-family: var(--vk-title-font, var(--font-mono));
+  font-weight: var(--vk-title-weight, 700);
+}
+.vinyl-cover.is-font-serif .vinyl-cover-title {
+  letter-spacing: -0.01em;
+  font-size: 13px;
+}
+.vinyl-cover.is-font-serif.is-size-lg .vinyl-cover-title { font-size: 15px; }
+.vinyl-cover.is-font-serif.is-size-hero .vinyl-cover-title { font-size: 19px; }
+.vinyl-cover.is-font-sans .vinyl-cover-title {
+  letter-spacing: -0.025em;
+  font-size: 12.5px;
+}
+.vinyl-cover.is-font-sans.is-size-lg .vinyl-cover-title { font-size: 14.5px; }
+.vinyl-cover.is-font-sans.is-size-hero .vinyl-cover-title { font-size: 18.5px; }
+.vinyl-cover.is-font-display .vinyl-cover-title {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 13.5px;
+  line-height: 1.15;
+}
+.vinyl-cover.is-font-display.is-size-lg .vinyl-cover-title { font-size: 16px; }
+.vinyl-cover.is-font-display.is-size-hero .vinyl-cover-title { font-size: 21px; }
+.vinyl-cover.is-font-book .vinyl-cover-title {
+  font-size: 14px;
+  letter-spacing: 0.005em;
+  line-height: 1.18;
+}
+.vinyl-cover.is-font-book.is-size-lg .vinyl-cover-title { font-size: 16.5px; }
+.vinyl-cover.is-font-book.is-size-hero .vinyl-cover-title { font-size: 21px; }
+
+/* Adaptive Double-Seal Frame Color Compatibility */
+.vinyl-cover.is-layout-kraft .vinyl-kraft-frame-outer {
+  border-color: var(--vk-accent);
+  opacity: 0.65;
+}
+.vinyl-cover.is-layout-kraft .vinyl-kraft-frame-inner {
+  border-color: var(--vk-ink);
+  opacity: 0.16;
+}
+.vinyl-cover.is-layout-kraft .vinyl-cat-tag {
+  color: var(--vk-accent);
+  text-shadow: none;
+}
+
+/* Diagonal Split Pattern */
+.vinyl-cover.is-layout-diagonal {
+  padding: 11px 12px;
+}
+.vinyl-cover.is-layout-diagonal.is-size-thumb { padding: 6px 7px; }
+.vinyl-cover.is-layout-diagonal.is-size-swatch { padding: 0; }
+.vinyl-diagonal-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Color Picker Orbs in Deck Editor */
+.deck-color-opt {
+  flex: 0 0 auto;
+  width: 68px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: #F6F6F7;
+  padding: 7px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.13s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.deck-color-opt:active { transform: scale(0.95); }
+.deck-color-opt.is-selected {
+  border-color: #141416;
+  background: #FFFFFF;
+}
+.deck-color-orb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+.deck-color-orb-accent {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* Font Picker Cards in Deck Editor */
+.deck-font-opt {
+  flex: 0 0 auto;
+  width: 76px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: #F6F6F7;
+  padding: 9px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.13s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.deck-font-opt:active { transform: scale(0.95); }
+.deck-font-opt.is-selected {
+  border-color: #141416;
+  background: #FFFFFF;
+}
+.deck-font-sample {
+  font-size: 21px;
+  line-height: 1.15;
+  color: #141416;
+}
+.deck-font-sample.is-font-display {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.deck-font-sample.is-font-book {
+  font-size: 24px;
+}
+
+/* Toggle Starter Card Chips (Create New Deck only) */
+.deck-add-card-chip.is-toggle-chip {
+  opacity: 0.56;
+  transition: opacity 0.15s ease, transform 0.13s ease, box-shadow 0.15s ease;
+}
+.deck-add-card-chip.is-toggle-chip.is-picked {
+  opacity: 1;
+  box-shadow: 0 0 0 1.5px #141416;
 }
 .card-tile-45-face {
   width: 100%;
