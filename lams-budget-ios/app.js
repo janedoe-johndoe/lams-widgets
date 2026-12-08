@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V103';
+  const APP_VERSION = 'V104';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -18443,15 +18443,14 @@
     const SLOT_MIN = -1;
     const SLOT_MAX = 5;
     const isSingle = N === 1;
-    const stepY = compact ? 15 : 18;
-    const exitDrop = compact ? 136 : 168;
-    const dragUnit = compact ? 112 : 132;
+    const stepY = compact ? 17 : 19;
+    const exitDrop = compact ? 165 : 182;
+    const dragUnit = compact ? 124 : 138;
     const modIndex = (i) => ((i % N) + N) % N;
 
     stageEl.innerHTML = `
       <div class="vinyl-crate-viewport"></div>
       <div class="vinyl-crate-fade is-top" aria-hidden="true"></div>
-      <div class="vinyl-crate-fade is-bottom" aria-hidden="true"></div>
     `;
     const viewport = stageEl.querySelector('.vinyl-crate-viewport');
 
@@ -18512,38 +18511,39 @@
         let bright = 1;
 
         if (d >= 0) {
-          // Stacked vinyls behind: rising top edges, perspective scale-down, top-end blur & fade
+          // Stacked vinyls behind: front (d=0) is 100% razor-sharp; deeper layers rise, scale down & soften at top
           ty = -(d * stepY - d * d * 0.72);
           sc = Math.max(0.72, 1 - d * 0.052);
           rx = Math.min(9, d * 1.45);
-          bright = Math.max(0.84, 1 - d * 0.032);
-          if (d > 1.15) {
-            blurPx = Math.min(5.2, (d - 1.15) * 1.25);
-            const fadeT = Math.min(1, (d - 1.15) / 3.55);
+          bright = d < 0.08 ? 1 : Math.max(0.84, 1 - d * 0.032);
+          if (d > 1.25) {
+            blurPx = Math.min(5.2, (d - 1.25) * 1.3);
+            const fadeT = Math.min(1, (d - 1.25) / 3.35);
             op = Math.max(0, 1 - Math.pow(fadeT, 1.45));
           } else {
-            op = 1 - d * 0.03;
+            op = 1;
           }
         } else {
-          // Front vinyl flipping forward & downward out of crate: bottom-end blur & fade
+          // Front vinyl flipping forward & downward out of crate: vanishes completely before rest so front title is NEVER covered
           const p = Math.min(1.25, -d);
           ty = p * exitDrop;
           sc = 1 + p * 0.045;
           rx = -p * 19;
-          const fadeT = Math.min(1, p / 0.86);
-          op = Math.max(0, 1 - Math.pow(fadeT, 1.42));
-          blurPx = p > 0.14 ? Math.min(6, (p - 0.14) * 4.4) : 0;
+          const fadeT = Math.min(1, p / 0.76);
+          op = Math.max(0, 1 - Math.pow(fadeT, 1.48));
+          blurPx = p > 0.16 ? Math.min(5.5, (p - 0.16) * 4.8) : 0;
         }
 
         const zIdx = Math.round(120 - d * 14);
         slot.el.style.zIndex = String(zIdx);
         slot.el.style.opacity = op.toFixed(3);
+        slot.el.style.visibility = op <= 0.01 ? 'hidden' : 'visible';
         slot.el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
         const filters = [];
         if (blurPx > 0.08) filters.push(`blur(${blurPx.toFixed(2)}px)`);
         if (bright < 0.995) filters.push(`brightness(${bright.toFixed(3)})`);
         slot.el.style.filter = filters.length ? filters.join(' ') : 'none';
-        slot.el.style.pointerEvents = (op > 0.25 && d >= -0.35 && d <= 3.2) ? 'auto' : 'none';
+        slot.el.style.pointerEvents = (op > 0.25 && d >= -0.30 && d <= 3.2) ? 'auto' : 'none';
         slot.el.classList.toggle('is-front', Math.abs(d) < 0.35);
       }
     };
@@ -20830,11 +20830,11 @@
           </div>
         `;
         copyHtml = `
-          <h2 class="onb-title">Deck and Card</h2>
-          <p class="onb-body">${escapeHtml(isEn
-            ? 'Each Card represents one need in your daily life. A Deck is where you curate and choose the Cards you use. Switching between Decks never loses or changes your Card data.'
-            : 'Mỗi thẻ bài đại diện cho 1 nhu cầu của bạn trong cuộc sống. Và Deck là nơi bạn tự sắp xếp và lựa chọn các thẻ bài mình sẽ sử dụng. Việc chuyển giữa các Deck sẽ không làm mất hay thay đổi thông tin thẻ bài của bạn.'
-          )}</p>
+          <h2 class="onb-title">${escapeHtml(isEn ? 'Deck and Card' : 'Deck và Card')}</h2>
+          <p class="onb-body">${isEn
+            ? 'Each Card represents one need in your daily life.<br/>A Deck is where you arrange and choose the Cards you use.'
+            : 'Mỗi thẻ bài đại diện cho 1 nhu cầu của bạn trong cuộc sống.<br/>Deck là nơi bạn sắp xếp và lựa chọn những thẻ bài mình sẽ sử dụng.'
+          }</p>
         `;
       } else if (step === 2) {
         visualHtml = `
@@ -20955,7 +20955,7 @@
         const initOnbIdx = Math.max(0, quickDecks.findIndex((d) => d.id === state.onboardingPickedDeckId));
         const onbCrateCtrl = mountVinylCrateStack(document.getElementById('onbCrateStage'), quickDecks, {
           initialIndex: initOnbIdx,
-          size: 'md',
+          size: 'lg',
           compact: true,
           catalogTagFn: (d) => (d.isOriginal ? 'ALL 12' : ''),
           isActiveFn: () => false,

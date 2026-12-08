@@ -12408,7 +12408,7 @@ textarea.field-note.is-autogrow {
 .vinyl-crate-stage {
   position: relative;
   width: 100%;
-  height: 292px;
+  height: 320px;
   flex-shrink: 0;
   overflow: hidden;
   touch-action: pan-x;
@@ -12421,7 +12421,7 @@ textarea.field-note.is-autogrow {
   cursor: grabbing;
 }
 .vinyl-crate-stage.is-compact {
-  height: 238px;
+  height: 294px;
 }
 
 .vinyl-crate-viewport {
@@ -12435,11 +12435,11 @@ textarea.field-note.is-autogrow {
 .vinyl-crate-slot {
   position: absolute;
   left: 50%;
-  top: 61%;
-  width: 204px;
-  height: 204px;
-  margin-left: -102px;
-  margin-top: -102px;
+  top: 60%;
+  width: 228px;
+  height: 228px;
+  margin-left: -114px;
+  margin-top: -114px;
   border: none;
   background: transparent;
   padding: 0;
@@ -12449,11 +12449,11 @@ textarea.field-note.is-autogrow {
   -webkit-tap-highlight-color: transparent;
 }
 .vinyl-crate-stage.is-compact .vinyl-crate-slot {
-  top: 62%;
-  width: 168px;
-  height: 168px;
-  margin-left: -84px;
-  margin-top: -84px;
+  top: 61%;
+  width: 212px;
+  height: 212px;
+  margin-left: -106px;
+  margin-top: -106px;
 }
 .vinyl-crate-slot .vinyl-cover {
   width: 100%;
@@ -12464,38 +12464,25 @@ textarea.field-note.is-autogrow {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-/* Soft Top & Bottom Blur-Fade Veils (mờ ở phần đầu & cuối dãy Deck) */
+/* Soft Top Fade Veil ONLY for deepest stacked records (z-index below front cover so front Deck is 100% crisp!) */
 .vinyl-crate-fade {
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 200;
+  z-index: 95;
   pointer-events: none;
 }
 .vinyl-crate-fade.is-top {
   top: 0;
-  height: 54px;
+  height: 52px;
   background: linear-gradient(
     to bottom,
     #FFFFFF 0%,
-    rgba(255, 255, 255, 0.82) 34%,
-    rgba(255, 255, 255, 0) 100%
-  );
-}
-.vinyl-crate-fade.is-bottom {
-  bottom: 0;
-  height: 56px;
-  background: linear-gradient(
-    to top,
-    #FFFFFF 0%,
-    rgba(255, 255, 255, 0.86) 36%,
+    rgba(255, 255, 255, 0.80) 36%,
     rgba(255, 255, 255, 0) 100%
   );
 }
 .vinyl-crate-stage.is-compact .vinyl-crate-fade.is-top {
-  height: 44px;
-}
-.vinyl-crate-stage.is-compact .vinyl-crate-fade.is-bottom {
   height: 44px;
 }
 
