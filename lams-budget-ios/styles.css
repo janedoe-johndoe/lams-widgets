@@ -11,7 +11,7 @@
   --bg-remember: #FAF0F4;
   --bg-think: #F2F4F8;
   --bg-garden: #EAF3F0;
-  --bg-define: #F0EAD6;
+  --bg-define: #FCE9D8;
 
   --ink: #141416;
   --ink-todo: #292316;
@@ -24,7 +24,7 @@
   --ink-remember: #2F1A24;
   --ink-think: #1E2430;
   --ink-garden: #182B27;
-  --ink-define: #231F1A;
+  --ink-define: #382012;
 
   --muted: rgba(20, 20, 22, 0.44);
   --muted-todo: rgba(41, 35, 22, 0.48);
@@ -37,7 +37,7 @@
   --muted-remember: rgba(47, 26, 36, 0.48);
   --muted-think: rgba(30, 36, 48, 0.48);
   --muted-garden: rgba(24, 43, 39, 0.48);
-  --muted-define: rgba(35, 31, 26, 0.48);
+  --muted-define: rgba(56, 32, 18, 0.48);
 
   --accent-eat: #E25B64;
   --accent-drink: #2D8FD8;
@@ -2904,7 +2904,7 @@ body.theme-remember .bottom-stamp { display: none; }
 body.theme-soul .bottom-stamp { color: rgba(34, 48, 28, 0.38); }
 body.theme-think .bottom-stamp { color: rgba(30, 36, 48, 0.36); }
 body.theme-garden .bottom-stamp { color: rgba(24, 43, 39, 0.38); }
-body.theme-define .bottom-stamp { color: rgba(35, 31, 26, 0.36); }
+body.theme-define .bottom-stamp { color: rgba(56, 32, 18, 0.38); }
 
 .menu-trigger {
   width: 48px;
@@ -3023,7 +3023,7 @@ body.theme-define .page-dot.is-active { background: var(--ink-define); }
 .sheet.is-remember-sheet { background: #FFF9FB; }
 .sheet.is-think-sheet { background: #FAFBFD; }
 .sheet.is-garden-sheet { background: #F5FBF8; }
-.sheet.is-define-sheet { background: #FAF8F3; }
+.sheet.is-define-sheet { background: #FFF6EE; }
 
 .overlay.is-open .sheet {
   transform: translate3d(0, calc(-1 * var(--kb-offset, 0px)), 0);
@@ -15112,4 +15112,127 @@ button.hub-mini-plus-sleeve:active {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+/* ==================== V130: COMPOUND-WORD TILE LINES, SOUL PLANT SWAY & HUB LIVE PLANT WIDGET ==================== */
+.card-tile-line {
+  display: block;
+  white-space: nowrap;
+}
+.deck-ov-card-title,
+.card-tile-45-title,
+.card-preview-swatch-name {
+  text-wrap: balance;
+}
+
+/* Gentle Organic Sway Animation for Plant Foliage in Water My Soul (Pot stays planted) */
+.soul-plant-foliage {
+  transform-box: view-box;
+  transform-origin: 100px 152px;
+  animation: soulPlantBreeze 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes soulPlantBreeze {
+  0%, 100% { transform: rotate(-1.9deg); }
+  50%      { transform: rotate(2.1deg); }
+}
+
+/* Deck Hub Living Water My Soul Plant Widget */
+.hub-soul-sec {
+  margin-top: -4px;
+}
+.hub-soul-card {
+  width: 100%;
+  border: 1px solid rgba(34, 48, 28, 0.11);
+  border-radius: 18px;
+  background: #F2F6EA;
+  color: #22301C;
+  padding: 10px 14px 10px 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(34, 48, 28, 0.045);
+  transition: transform 0.14s ease, background-color 0.16s ease;
+}
+.hub-soul-card:active {
+  transform: scale(0.985);
+  background: #E9F0DC;
+}
+.hub-soul-pot-thumb {
+  width: 60px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(34, 48, 28, 0.07);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 3px 2px 2px;
+  overflow: visible;
+}
+.hub-soul-pot-thumb .soul-plant-svg {
+  width: 54px;
+  height: 58px;
+}
+.hub-soul-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hub-soul-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(34, 48, 28, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-soul-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #22301C;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-soul-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hub-soul-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(34, 48, 28, 0.58);
+  font-variant-numeric: tabular-nums;
+}
+.hub-soul-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6.5px;
+  border-radius: 999px;
+  background: rgba(74, 140, 98, 0.14);
+  color: #2B6240;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.hub-soul-pill.is-due {
+  background: rgba(45, 143, 216, 0.14);
+  color: #1B649B;
+}
+.hub-soul-arrow {
+  color: rgba(34, 48, 28, 0.45);
+  flex-shrink: 0;
 }

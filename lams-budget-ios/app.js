@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V129';
+  const APP_VERSION = 'V130';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
@@ -265,7 +265,7 @@
       keywords: ['nhắc', 'nhắc nhở', 'báo thức', 'lịch hẹn', 'uống nước', 'reminder', 'alert', 'habit', 'routine', 'notify']
     },
     {
-      id: 'define', label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define', themeColor: '#F0EAD6', nudgeColor: '#F0EAD5', ink: '#231F1A',
+      id: 'define', label: 'know your definition', elId: 'cardDefine', themeClass: 'theme-define', themeColor: '#FCE9D8', nudgeColor: '#FCE9D7', ink: '#382012',
       engine: 'lexicon',
       tagline: { bi: 'Từ điển sống lưu những định nghĩa của riêng bạn', vi: 'Từ điển sống lưu những định nghĩa của riêng bạn', en: 'Personal lexicon & hourly wisdom reminder', zh: '个人定义词典' },
       purpose: {
@@ -555,9 +555,13 @@
   }
 
   function resolveDeckStyle(deck) {
-    const pal = getDeckColorPalette(deck?.colorId, deck?.skinId);
-    const patternId = getDeckPatternId(deck?.patternId, deck?.skinId);
-    const fontDef = getDeckFontDef(deck?.fontId);
+    const isOrig = Boolean(deck && (deck.isOriginal || deck.id === 'deck_original'));
+    const fallbackColorId = deck?.colorId || (isOrig ? 'ivory' : undefined);
+    const fallbackPatternId = deck?.patternId || (isOrig ? 'bauhaus' : undefined);
+    const fallbackFontId = deck?.fontId || (isOrig ? 'sans' : undefined);
+    const pal = getDeckColorPalette(fallbackColorId, deck?.skinId);
+    const patternId = getDeckPatternId(fallbackPatternId, deck?.skinId);
+    const fontDef = getDeckFontDef(fallbackFontId);
     return {
       ...pal,
       colorId: pal.id,
@@ -669,6 +673,9 @@
       id: 'deck_original',
       name: "Lam's Original",
       skinId: 'ivory-edition',
+      colorId: 'ivory',
+      patternId: 'bauhaus',
+      fontId: 'sans',
       cardIds: loadLegacyCardOrderIds(),
       isOriginal: true,
       createdAt: new Date().toISOString()
@@ -873,10 +880,34 @@
     define:   { bi: 'know your definition', vi: 'Thư viện định nghĩa', en: 'know your definition', zh: '我的定义本' }
   };
 
+  const CARD_TILE_LINES_VI = {
+    budget:   ['Kiểm soát', 'chi tiêu'],
+    todo:     ['Việc', 'cần làm'],
+    eat:      ['Đồ ăn', 'tôi yêu'],
+    drink:    ['Đồ uống', 'tôi yêu'],
+    watch:    ['Bộ phim', 'tôi yêu'],
+    listen:   ['Âm nhạc', 'tôi yêu'],
+    soul:     ['Nuôi dưỡng', 'tâm hồn'],
+    read:     ['Sách &', 'trích dẫn'],
+    remember: ['Lưu giữ', 'kỷ niệm'],
+    think:    ['Suy nghĩ', 'trong tôi'],
+    garden:   ['Nhắc nhẹ', 'xíu thui'],
+    define:   ['Thư viện', 'định nghĩa']
+  };
+
   function getCardLabel(cardId) {
     const entry = CARD_TITLES_I18N[cardId];
     if (!entry) return '';
     return entry[state?.lang || 'bi'] || entry.bi;
+  }
+
+  function formatCardTileLabelHtml(cardId) {
+    if ((state?.lang || 'bi') === 'vi' && CARD_TILE_LINES_VI[cardId]) {
+      return CARD_TILE_LINES_VI[cardId]
+        .map((line) => `<span class="card-tile-line">${escapeHtml(line)}</span>`)
+        .join('');
+    }
+    return escapeHtml(getCardLabel(cardId));
   }
 
   function getLanguageDisplayName(lang) {
@@ -1336,7 +1367,8 @@
     'dán TMDB API key...': ['dán TMDB API key...', 'paste TMDB API key...', '粘贴 TMDB API 密钥...'],
     'đã gắn ✓': ['đã gắn ✓', 'connected ✓', '已绑定 ✓'],
     'tùy chọn': ['tùy chọn', 'optional', '可选'],
-    'cập nhật bản mới': ['cập nhật bản mới', 'Check for updates', '检查更新'],
+    'cập nhật bản mới': ['Cập nhật bản mới', 'Check for updates', '检查更新'],
+    'Cập nhật bản mới': ['Cập nhật bản mới', 'Check for updates', '检查更新'],
     'Khôi phục dữ liệu từ tệp?': ['Khôi phục dữ liệu từ tệp?', 'Restore data from file?', '从文件恢复数据？'],
     'đang chép...': ['đang chép...', 'restoring...', '恢复中...'],
     'Đã xuất tệp sao lưu': ['Đã xuất tệp sao lưu', 'Backup file exported', '已导出备份文件'],
@@ -4395,7 +4427,7 @@
       if (els.modalView.classList.contains('is-soul-modal')) return '#F2F6EA';
       if (els.modalView.classList.contains('is-think-modal')) return '#F2F4F8';
       if (els.modalView.classList.contains('is-garden-modal')) return '#EAF3F0';
-      if (els.modalView.classList.contains('is-define-modal')) return '#F0EAD6';
+      if (els.modalView.classList.contains('is-define-modal')) return '#FCE9D8';
       for (const k of PLACE_KINDS) {
         if (els.modalView.classList.contains(PLACE_THEMES[k].modalClass)) return PLACE_THEMES[k].bg;
       }
@@ -4778,7 +4810,7 @@
       remember: { bg: '#FDFBF7', tint: '#EFE6D5', border: 'rgba(122, 104, 78, 0.18)', ink: '#2D2720', accent: '#8E7351' },
       think: { bg: '#F6F8FB', tint: '#DFE6F0', border: 'rgba(46, 58, 78, 0.14)', ink: '#1E2430', accent: '#4A5D7A' },
       garden: { bg: '#F2F9F7', tint: '#D3ECE5', border: 'rgba(32, 102, 88, 0.16)', ink: '#182B27', accent: '#297E6B' },
-      define: { bg: '#FBF7EC', tint: '#EAE0C4', border: 'rgba(98, 82, 52, 0.18)', ink: '#231F1A', accent: '#8A6F3B' }
+      define: { bg: '#FFF5EC', tint: '#FAD8BC', border: 'rgba(184, 98, 40, 0.18)', ink: '#382012', accent: '#C86D2E' }
     };
     const p = palettes[cardId] || palettes.budget;
     return `
@@ -4814,7 +4846,7 @@
     remember: '#947D5E', // warm sand -> darker warm sepia
     think:    '#60728C', // slate mist -> darker cool slate
     garden:   '#408374', // seafoam -> darker seafoam teal
-    define:   '#8C7448'  // antique linen -> darker antique bronze
+    define:   '#C86D2E'  // pastel orange -> darker warm orange
   };
 
   function getCardOutlinePencilSvg(cardId) {
@@ -5217,7 +5249,7 @@
     const cardsHtml = activeCards.map((card, idx) => `
       <button type="button" class="deck-ov-card ${idx === state.activeCard ? 'is-current' : ''}" data-deck-ov-card="${escapeHtml(card.id)}" data-deck-ov-idx="${idx}" style="background:${card.themeColor};color:${card.ink};">
         ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
-        <span class="deck-ov-card-title">${escapeHtml(getCardLabel(card.id))}</span>
+        <span class="deck-ov-card-title">${formatCardTileLabelHtml(card.id)}</span>
       </button>
     `).join('');
 
@@ -5724,7 +5756,7 @@
                 <span class="card-tile-45-face deck-pick-card-face" style="background:${card.themeColor};color:${card.ink};">
                   <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
                   ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
-                  <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
+                  <span class="card-tile-45-title">${formatCardTileLabelHtml(card.id)}</span>
                 </span>
               </button>
             `).join('')}
@@ -9769,7 +9801,7 @@
           <span class="menu-item-name">${escapeHtml(tr('Xem lại hướng dẫn'))}</span>
         </button>
         <button type="button" id="btnForceUpdatePwa" class="menu-item">
-          <span class="menu-item-name">cập nhật bản mới</span>
+          <span class="menu-item-name">${escapeHtml(tr('Cập nhật bản mới'))}</span>
         </button>
       </div>
     `;
@@ -15546,16 +15578,19 @@
 
     const shadowRx = dna.potShape === 'bonsai_tray' ? 54 : 46;
     const shadowMarkup = `<ellipse cx="100" cy="211" rx="${shadowRx}" ry="5.5" fill="rgba(34,48,28,0.11)" />`;
+    const foliageMarkup = plantMarkup
+      ? (opts.noSway ? plantMarkup : `<g class="soul-plant-foliage">${plantMarkup}</g>`)
+      : '';
     let bodyContent = '';
     if (layer === 'pot') {
       bodyContent = `${shadowMarkup}${potMarkup}`;
     } else if (layer === 'plant') {
-      bodyContent = `${plantMarkup}`;
+      bodyContent = `${foliageMarkup}`;
     } else if ((isOverPotForm && stage > 0) || dna.potShape === 'bonsai_tray') {
       // Bonsai, Sakura roots & Lotus water basin sit organically atop the pot opening / moss mound
-      bodyContent = `${shadowMarkup}${potMarkup}${plantMarkup}`;
+      bodyContent = `${shadowMarkup}${potMarkup}${foliageMarkup}`;
     } else {
-      bodyContent = `${shadowMarkup}${plantMarkup}${potMarkup}`;
+      bodyContent = `${shadowMarkup}${foliageMarkup}${potMarkup}`;
     }
 
     return `
@@ -20145,8 +20180,8 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Eggshell white paper backdrop
-    ctx.fillStyle = '#F0EAD6';
+    // Pastel orange paper backdrop
+    ctx.fillStyle = '#FCE9D8';
     ctx.fillRect(0, 0, W, H);
 
     // Main tinted card surface (flat matte editorial)
@@ -20297,7 +20332,7 @@
       const { dataUrl, blob } = await generateDefineShareCard(item);
       const filename = buildPhotoFileName(item.title || 'definition', 'png');
 
-      els.shareCard.style.background = '#F0EAD6';
+      els.shareCard.style.background = '#FCE9D8';
       els.shareCard.style.color = sw.ink;
       els.shareCard.innerHTML = `
         <div class="share-preview-frame">
@@ -21272,7 +21307,7 @@
       <button type="button" class="card-tile-45-item" ${dataAttr}="${escapeHtml(card.id)}">
         <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
           ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
-          <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
+          <span class="card-tile-45-title">${formatCardTileLabelHtml(card.id)}</span>
         </span>
       </button>
     `;
@@ -21359,6 +21394,47 @@
         ${statusText ? `<span class="hub-glance-text">${escapeHtml(statusText)}</span>` : ''}
         ${soulDue ? `<span class="hub-glance-drop" title="${escapeHtml(tr('Cần tưới cây'))}" aria-label="${escapeHtml(tr('Cần tưới cây'))}">${dropSvg}</span>` : ''}
       </div>
+    `;
+  }
+
+  function buildHubSoulPlantWidgetHtml() {
+    if (!state.soul) state.soul = loadSoulState();
+    const plant = state.soul?.currentPlant;
+    if (!plant) return '';
+    const wc = Number(plant.waterCount) || 0;
+    const tw = Math.max(1, Number(plant.targetWaters) || 1);
+    const ratio = Math.min(1, wc / tw);
+    const stageLbl = ratio >= 1 ? tr('Trưởng thành') : (ratio >= 0.45 ? tr('Kết nụ') : tr('Mầm non'));
+    const customName = String(plant.customName || '').trim();
+    const titleText = customName || stageLbl;
+    const isEn = state?.lang === 'en';
+    const progressText = `${wc}/${tw} ${isEn ? (tw === 1 ? 'drop' : 'drops') : 'giọt'}`;
+    const metaText = customName ? `${stageLbl} · ${progressText}` : progressText;
+    const dueFlag = isSoulWateringDue();
+    const canDrops = Number(plant.canWater) || 0;
+    const statusChip = dueFlag
+      ? `<span class="hub-soul-pill is-due">${escapeHtml(tr('Cần tưới cây'))}</span>`
+      : (canDrops > 0
+          ? `<span class="hub-soul-pill">+${canDrops} ${escapeHtml(isEn ? (canDrops === 1 ? 'drop' : 'drops') : 'giọt')}</span>`
+          : '');
+
+    return `
+      <section class="hub-sec hub-soul-sec">
+        <button type="button" id="btnHubOpenSoulPlant" class="hub-soul-card" aria-label="${escapeHtml(getCardLabel('soul'))}">
+          <div class="hub-soul-pot-thumb" aria-hidden="true">
+            ${buildSoulPlantSvg(plant.dna, wc, tw, 'hub_live')}
+          </div>
+          <div class="hub-soul-info">
+            <div class="hub-soul-kicker">${escapeHtml(getCardLabel('soul'))}</div>
+            <div class="hub-soul-title">${escapeHtml(titleText)}</div>
+            <div class="hub-soul-meta-row">
+              <span class="hub-soul-meta">${escapeHtml(metaText)}</span>
+              ${statusChip}
+            </div>
+          </div>
+          <span class="hub-area-arrow hub-soul-arrow" aria-hidden="true">→</span>
+        </button>
+      </section>
     `;
   }
 
@@ -21466,6 +21542,8 @@
         ${buildActiveDeckGlanceStatusHtml(activeDeck)}
       </section>
 
+      ${buildHubSoulPlantWidgetHtml()}
+
       <section class="hub-sec">
         <div class="hub-sec-head">
           <span class="hub-sec-title">${escapeHtml(tr('Recommended Decks'))}</span>
@@ -21500,6 +21578,20 @@
 
     document.getElementById('btnHubOpenCurrentDeck')?.addEventListener('click', () => {
       activateDeckAndOpenStage(activeDeck.id);
+    });
+    document.getElementById('btnHubOpenSoulPlant')?.addEventListener('click', () => {
+      const curDeck = getCurrentActiveDeck();
+      const hasSoul = sanitizeDeckCardIds(curDeck?.cardIds || []).includes('soul');
+      if (hasSoul) {
+        activateDeckAndOpenStage(curDeck.id, 'soul');
+      } else {
+        state.trialCardId = 'soul';
+        state.pendingTrialGuideCardId = null;
+        rebuildActiveCards({ preferCardId: 'soul' });
+        closeDeckSubViewAll(true);
+        closeSheet();
+        closeOverview(0);
+      }
     });
     document.getElementById('btnHubQuickNewDeck')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -23372,7 +23464,7 @@
         <div class="detail-top-split">
           <div class="detail-top-card-45" style="background:${card.themeColor};color:${card.ink};">
             ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
-            <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
+            <span class="card-preview-swatch-name">${formatCardTileLabelHtml(card.id)}</span>
           </div>
           <div class="detail-top-desc-col">
             <div class="detail-top-name">${escapeHtml(getCardLabel(card.id))}</div>
@@ -23626,7 +23718,7 @@
                       <div class="card-tile-45-face deck-pick-card-face" style="background:${c.themeColor};color:${c.ink};">
                         <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
                         ${buildCardOutlinePencilIconHtml(c.id, 'is-tile-icon')}
-                        <span class="card-tile-45-title">${escapeHtml(getCardLabel(c.id))}</span>
+                        <span class="card-tile-45-title">${formatCardTileLabelHtml(c.id)}</span>
                       </div>
                     </button>
                   `;
@@ -23992,7 +24084,7 @@
         <div class="card-preview-top">
           <div class="card-preview-swatch-45" style="background:${card.themeColor};color:${card.ink};">
             ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
-            <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
+            <span class="card-preview-swatch-name">${formatCardTileLabelHtml(card.id)}</span>
           </div>
           <div class="card-preview-head-info">
             <div class="card-preview-badge">${escapeHtml(engineLbl)}</div>
