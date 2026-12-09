@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=139" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=139" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=139" />
+  <link rel="manifest" href="./manifest.json?v=140" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=140" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=140" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=139" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=140" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -689,6 +689,11 @@
     <div id="wrapBookStage" class="wrap-book-stage"></div>
   </section>
 
+  <!-- Sổ tay Wrap: Upright Keyboard-Safe Editor, Calendar & Share Overlay (Never Rotated 90deg!) -->
+  <section id="wrapEditorOverlay" class="wrap-editor-overlay is-gone" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Chỉnh sửa Sổ tay Wrap">
+    <div id="wrapEditorStage" class="wrap-editor-stage"></div>
+  </section>
+
   <!-- Photo Long-Press Save to Photo Library Option Popup -->
   <div id="photoSaveMenuOverlay" class="winner-overlay photo-save-overlay is-gone" aria-hidden="true">
     <div id="photoSaveMenuCard" class="winner-card photo-save-card" role="dialog" aria-modal="true"></div>
@@ -697,6 +702,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=139"></script>
+  <script src="./app.js?v=140"></script>
 </body>
 </html>
