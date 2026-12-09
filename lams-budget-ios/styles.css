@@ -19379,3 +19379,105 @@ body.theme-wrap .bottom-bar {
     transform: translate(-50%, -50%) rotate(90deg);
   }
 }
+
+/* ==================== V143: EXACT DEAD-CENTER SPINE, MAX BOOK SPACE, 1/3-CLIPPED BRITISH CLOCK & ZERO NOTCH SEAM ==================== */
+
+/* 1. Seamless Notch / Dynamic Island Color Lock (Cover = #F7F1E3, Open Book = #EAE2D0) */
+.wrap-preopen-horiz {
+  background: #F7F1E3;
+}
+.wrap-book-overlay {
+  inset: -2px;
+  background: #EAE2D0;
+}
+body.theme-wrap .stage-top-nav,
+body.theme-wrap .bottom-bar {
+  display: none !important;
+}
+.wrap-preopen-top-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 2. Mathematically Symmetric Horizontal Padding -> Spine Crease Always at Exact 50.0% Screen Center! */
+.wrap-book-stage {
+  padding:
+    8px
+    max(env(safe-area-inset-left), env(safe-area-inset-right), 58px)
+    8px
+    max(env(safe-area-inset-left), env(safe-area-inset-right), 58px);
+  gap: 6px;
+}
+@media (orientation: portrait) {
+  .wrap-book-stage {
+    padding:
+      8px
+      max(env(safe-area-inset-top), env(safe-area-inset-bottom), 58px)
+      8px
+      max(env(safe-area-inset-top), env(safe-area-inset-bottom), 58px);
+  }
+}
+
+.wrap-book-topbar {
+  height: 32px;
+}
+.wrap-book-pill-btn.is-cover-back {
+  gap: 4px;
+  padding: 0 10px 0 8px;
+  font-size: 9.5px;
+}
+.wrap-top-day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.wrap-top-nav-btn {
+  width: 28px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.3px solid rgba(45, 36, 28, 0.18);
+  background: #FCF9F1;
+  color: #2D241C;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+.wrap-top-nav-btn:active {
+  transform: scale(0.92);
+  background: #F0E8D6;
+}
+
+/* 3. Maximize Open Book Footprint While Keeping Spine Strictly Dead-Center */
+.wrap-book-desk.is-centered-max {
+  padding: 0;
+  gap: 0;
+}
+.wrap-book-desk.is-centered-max .wrap-spread-book {
+  width: 100%;
+  max-width: 920px;
+  height: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+}
+
+/* 4. British Illustration Clock Peeking From Right Middle Edge (~41% Clipped Outside, Clear Wooden Desk Gap From Book!) */
+.wrap-book-stage > .wrap-desk-clock-btn.is-mid-right {
+  position: absolute;
+  top: 50%;
+  bottom: auto;
+  right: -34px;
+  width: 82px;
+  height: 82px;
+  transform: translateY(-50%);
+  z-index: 16;
+}
+.wrap-book-stage > .wrap-desk-clock-btn.is-mid-right:active {
+  transform: translateY(-50%) scale(0.93) rotate(-6deg);
+}

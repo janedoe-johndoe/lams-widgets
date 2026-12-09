@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V142';
+  const APP_VERSION = 'V143';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1749,6 +1749,9 @@
     'Hãy luôn nhớ để ý tới đời sống tâm hồn của mình nha': ['Hãy luôn nhớ để ý tới đời sống tâm hồn của mình nha', 'Always remember to tend to your inner soul', '记得时常关照自己的内心世界呀'],
     'Hãy bắt đầu quá trình nuôi dưỡng tâm hồn!': ['Hãy bắt đầu quá trình nuôi dưỡng tâm hồn!', 'Start nurturing your soul today!', '开始滋养你的心灵之旅吧！'],
     'Sổ tay Wrap': ['Sổ tay Wrap', 'Wrap Journal', '手账小结'],
+    'Bìa sổ': ['Bìa sổ', 'Cover', '封面'],
+    'Về bìa sổ': ['Về bìa sổ', 'Back to cover', '返回封面'],
+    'Các thẻ trong Deck': ['Các thẻ trong Deck', 'Deck Cards', '卡组中的卡片'],
     'Chạm vào sổ để mở dàn ngang': ['Chạm vào sổ để mở dàn ngang', 'Tap notebook to open flat', '点击手账横向展开双页'],
     'Mở sổ dàn ngang': ['Mở sổ dàn ngang', 'Open horizontal journal', '横向展开双页手账'],
     'Thêm sticker': ['Thêm sticker', 'Add sticker', '添加贴纸'],
@@ -4793,6 +4796,9 @@
   }
 
   function getUnderlyingSurfaceHex() {
+    if (state.isWrapBookOpen && els.wrapBookOverlay && els.wrapBookOverlay.classList.contains('is-open')) {
+      return '#EAE2D0';
+    }
     if (state.isOnboardingOpen || (els.deckSubView && els.deckSubView.classList.contains('is-open'))) {
       return '#FFFFFF';
     }
@@ -4887,6 +4893,10 @@
     }
     if (els.photoFullOverlay && els.photoFullOverlay.classList.contains('is-open')) {
       setIosStatusBarColor('#08080A', force, false);
+      return;
+    }
+    if (state.isWrapBookOpen && els.wrapBookOverlay && els.wrapBookOverlay.classList.contains('is-open')) {
+      setIosStatusBarColor('#EAE2D0', force, false);
       return;
     }
     if (isSplashActive || isCardSplashHoldingWhite) {
@@ -5424,7 +5434,6 @@
       if (activeObj.id === 'wrap') {
         tryLockLandscapeOrientation();
         renderWrapCard();
-        maybeAutoOpenWrapBook();
       } else {
         tryUnlockOrientation();
         armWrapBookAutoOpen();
@@ -5580,10 +5589,6 @@
     cardSplashTimers.push(setTimeout(() => {
       els.cardSplash.classList.add('is-leaving');
       els.app.classList.add('is-ready');
-      if (targetCard.id === 'wrap' && state.pendingTrialGuideCardId !== 'wrap') {
-        armWrapBookAutoOpen();
-        maybeAutoOpenWrapBook({ ignoreCardSplash: true });
-      }
     }, 2080));
 
     // 7) Cleanly unmount splash overlay once reveal settles (status bar is already locked to targetCard.themeColor)
@@ -5704,6 +5709,7 @@
       return;
     }
     armWrapBookAutoOpen();
+    tryUnlockOrientation();
     if (!fromHub && state.trialCardId) {
       openOverview();
       return;
@@ -6313,6 +6319,7 @@
       return;
     }
     armWrapBookAutoOpen();
+    tryUnlockOrientation();
     const wasDeckCardsOpen = Boolean(state.isDeckCardsOpen);
     if (state.trialCardId) {
       state.trialCardId = null;
@@ -6536,9 +6543,12 @@
       const dy = y - startY;
       startX = null;
       startY = null;
-      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      const isWrapRot = CARDS[state.activeCard]?.id === 'wrap' && window.innerHeight > window.innerWidth;
+      const mainD = isWrapRot ? dy : dx;
+      const crossD = isWrapRot ? dx : dy;
+      if (Math.abs(mainD) > 46 && Math.abs(mainD) > Math.abs(crossD) * 1.35) {
         if (CARDS.length <= 1) return;
-        const dir = dx < 0 ? 1 : -1;
+        const dir = mainD < 0 ? 1 : -1;
         switchCard(state.activeCard + dir, dir);
       }
     };
@@ -18320,7 +18330,7 @@
   function scheduleAutoCardGuideCheck(delayMs = 300) {
     cancelAutoCardGuideTimer();
     const pendingId = state.pendingTrialGuideCardId;
-    if (!pendingId) return;
+    if (!pendingId || pendingId === 'wrap') return;
     const activeCardObj = CARDS[state.activeCard];
     if (!activeCardObj || activeCardObj.id !== pendingId) return;
     autoCardGuideTimer = setTimeout(() => {
@@ -23475,15 +23485,21 @@
           ? (isEn ? `${todayStickers.length} items today` : `${todayStickers.length} mục hôm nay`)
           : tr('Chạm rổ tem để dán kỷ niệm'));
 
+    const isTrialWrap = state.trialCardId === 'wrap';
+    const backLabel = isTrialWrap ? 'Deck Hub' : tr('Các thẻ trong Deck');
+
     els.wrapStage.innerHTML = `
       <div class="wrap-preopen-horiz">
         <div class="wrap-preopen-topbar">
-          <button type="button" id="btnWrapCoverHub" class="wrap-book-icon-btn" aria-label="Deck Hub" title="Deck Hub">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
-              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
-            </svg>
-          </button>
+          <div class="wrap-preopen-top-left">
+            <button type="button" id="btnWrapCoverBack" class="wrap-book-icon-btn" aria-label="${escapeHtml(backLabel)}" title="${escapeHtml(backLabel)}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+              </svg>
+            </button>
+            ${isTrialWrap ? `<button type="button" id="btnWrapCoverTrialAdd" class="wrap-book-pill-btn">+ ${escapeHtml(tr('Add to Deck'))}</button>` : ''}
+          </div>
           <span class="wrap-preopen-title">${escapeHtml(tr('Sổ tay Wrap'))}</span>
           <button type="button" id="btnWrapCoverMenu" class="wrap-book-icon-btn" aria-label="Menu" title="Menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -23533,19 +23549,32 @@
             <button id="btnAddWrapSticker" type="button" class="wrap-preopen-cta">
               + ${escapeHtml(tr('Thêm tem'))}
             </button>
-            <button id="btnWrapCoverGuide" type="button" class="wrap-preopen-guide-link">
-              ${escapeHtml(tr('How this works'))}
-            </button>
           </div>
         </div>
       </div>
     `;
 
-    document.getElementById('btnWrapCoverHub')?.addEventListener('click', () => { tryUnlockOrientation(); openOverview(); });
+    document.getElementById('btnWrapCoverBack')?.addEventListener('click', () => {
+      tryUnlockOrientation();
+      if (state.trialCardId) openOverview();
+      else openDeckCardsOverview();
+    });
+    document.getElementById('btnWrapCoverTrialAdd')?.addEventListener('click', () => {
+      document.getElementById('btnTrialAddToDeck')?.click();
+    });
     document.getElementById('btnWrapCoverMenu')?.addEventListener('click', () => openSheet('menu'));
-    document.getElementById('btnOpenWrapBook')?.addEventListener('click', () => openWrapBook());
-    document.getElementById('btnAddWrapSticker')?.addEventListener('click', () => openWrapBook({ openCreateImmediately: true }));
-    document.getElementById('btnWrapCoverGuide')?.addEventListener('click', () => openCardGuideIntroSequence('wrap'));
+    document.getElementById('btnOpenWrapBook')?.addEventListener('click', () => {
+      state.pendingTrialGuideCardId = null;
+      if (!hasSeenCardGuide('wrap')) {
+        openCardGuideIntroSequence('wrap');
+      } else {
+        openWrapBook();
+      }
+    });
+    document.getElementById('btnAddWrapSticker')?.addEventListener('click', () => {
+      state.pendingTrialGuideCardId = null;
+      openWrapBook({ openCreateImmediately: true });
+    });
     if (CARDS[state.activeCard]?.id === 'wrap') updateBottomStamp();
   }
 
@@ -23778,7 +23807,7 @@
     tryLockLandscapeOrientation();
     renderWrapBook();
     openFixedLayer(els.wrapBookOverlay);
-    setIosStatusBarColor('#EAE2D0', true, false);
+    setIosStatusBarColor('#EAE2D0', false, false);
     bindWrapBookInteractiveEngine();
   }
 
@@ -23789,13 +23818,16 @@
     wrapBasketOpen = false;
     wrapAutoOpenArmed = false;
     closeWrapEditorOverlay();
-    tryUnlockOrientation();
+    if (openHubAfter) tryUnlockOrientation();
     if (typeof wrapGesturesCleanup === 'function') {
       wrapGesturesCleanup();
       wrapGesturesCleanup = null;
     }
+    if (!openHubAfter) {
+      setIosStatusBarColor('#F7F1E3', false, false);
+    }
     closeFixedLayer(els.wrapBookOverlay, 240, () => {
-      resyncActiveCardStatusBar(true);
+      resyncActiveCardStatusBar(false);
       if (openHubAfter) {
         armWrapBookAutoOpen();
         openOverview();
@@ -25203,13 +25235,14 @@
     els.wrapBookStage.innerHTML = `
       <div class="wrap-book-topbar">
         <div class="wrap-book-top-left">
-          <button type="button" id="btnWrapBookHub" class="wrap-book-icon-btn" aria-label="Deck Hub" title="Deck Hub">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
-              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
-            </svg>
+          <button type="button" id="btnWrapBookClose" class="wrap-book-pill-btn is-soft is-cover-back" aria-label="${escapeHtml(tr('Về bìa sổ'))}" title="${escapeHtml(tr('Về bìa sổ'))}">
+            <span aria-hidden="true">‹</span>
+            <span>${escapeHtml(tr('Bìa sổ'))}</span>
           </button>
-          <button type="button" id="btnWrapBookClose" class="wrap-book-icon-btn" aria-label="${escapeHtml(tr('Đóng'))}">${ICON_CLOSE}</button>
+          <div class="wrap-top-day-nav">
+            <button type="button" id="btnWrapPrev" class="wrap-top-nav-btn" aria-label="${escapeHtml(tr('Trang trước'))}">‹</button>
+            <button type="button" id="btnWrapNext" class="wrap-top-nav-btn" aria-label="${escapeHtml(tr('Trang sau'))}">›</button>
+          </div>
         </div>
         <div class="wrap-book-top-right">
           <button type="button" id="btnWrapAddStamp" class="wrap-book-pill-btn is-soft">+ ${escapeHtml(tr('Thêm tem'))}</button>
@@ -25226,8 +25259,7 @@
         </div>
       </div>
 
-      <div class="wrap-book-desk is-clock-spaced">
-        <button type="button" id="btnWrapPrev" class="wrap-page-arrow is-prev" aria-label="${escapeHtml(tr('Trang trước'))}">‹</button>
+      <div class="wrap-book-desk is-centered-max">
         <div id="wrapSpreadBook" class="wrap-spread-book ${flipCls}">
           <div class="wrap-spread-pages">
             ${buildWrapPageHtml(spread.left, 'is-left', stickerMap, spreadHasAnyItem)}
@@ -25235,12 +25267,6 @@
             ${buildWrapPageHtml(spread.right, 'is-right', stickerMap, spreadHasAnyItem)}
           </div>
         </div>
-        <button type="button" id="btnWrapNext" class="wrap-page-arrow is-next" aria-label="${escapeHtml(tr('Trang sau'))}">›</button>
-
-        <!-- British Illustration Clock Positioned Horizontally Middle-Right, Strictly Separated From the Book! -->
-        <button type="button" id="btnWrapDeskClock" class="wrap-desk-clock-btn is-mid-right" aria-label="${escapeHtml(tr('Mở lịch chọn ngày'))}" title="${escapeHtml(tr('Mở lịch chọn ngày'))}">
-          ${getWrapDeskClockSvg()}
-        </button>
 
         <!-- Dual Bottom Drop Zones: Return to Basket + Trash -->
         <div id="wrapDragDock" class="wrap-drag-dock" aria-hidden="true">
@@ -25257,11 +25283,15 @@
         ${renderWrapSelectedBarHtml(stickerMap)}
       </div>
 
+      <!-- British Illustration Clock Peeking ~1/3 Cut Outside Right Edge, Vertically Centered, Strictly Separated From the Book! -->
+      <button type="button" id="btnWrapDeskClock" class="wrap-desk-clock-btn is-mid-right" aria-label="${escapeHtml(tr('Mở lịch chọn ngày'))}" title="${escapeHtml(tr('Mở lịch chọn ngày'))}">
+        ${getWrapDeskClockSvg()}
+      </button>
+
       ${renderWrapBasketHubHtml(basketStickers)}
     `;
     wrapJustStampedId = null;
 
-    document.getElementById('btnWrapBookHub')?.addEventListener('click', () => closeWrapBook({ openHubAfter: true }));
     document.getElementById('btnWrapBookClose')?.addEventListener('click', () => closeWrapBook());
 
     document.getElementById('btnWrapDeskClock')?.addEventListener('click', () => {
@@ -25489,6 +25519,7 @@
     let pendingHold = null;
     let dragCtx = null;
     let pinchCtx = null;
+    let bookPinchCtx = null;
     let swipeStart = null;
     let suppressTapUntil = 0;
 
@@ -25642,26 +25673,37 @@
       clearHold();
       if (dragCtx) endStampDrag(0, 0, false);
       swipeStart = null;
-      if (wrapBasketOpen || wrapBookInModal) return;
+      bookPinchCtx = null;
+      if (wrapBookInModal) return;
 
-      const el1 = t1.target?.closest?.('[data-placed-id]');
-      const el2 = t2.target?.closest?.('[data-placed-id]');
-      let targetEl = el1 || el2 || (state.wrapSelectedPlacedId ? stage.querySelector(`[data-placed-id="${CSS.escape(state.wrapSelectedPlacedId)}"]`) : null);
+      const dist = Math.max(10, Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY));
+      const el1 = !wrapBasketOpen ? t1.target?.closest?.('[data-placed-id]') : null;
+      const el2 = !wrapBasketOpen ? t2.target?.closest?.('[data-placed-id]') : null;
+      const selEl = (!wrapBasketOpen && state.wrapSelectedPlacedId)
+        ? stage.querySelector(`[data-placed-id="${CSS.escape(state.wrapSelectedPlacedId)}"]`)
+        : null;
+      const targetEl = el1 || el2 || selEl;
+
+      // If NO stamp is targeted or selected, 2-finger pinch-IN zooms out to the Book Cover (#cardWrap)!
       if (!targetEl) {
-        const board = t1.target?.closest?.('[data-wrap-board]') || t2.target?.closest?.('[data-wrap-board]');
-        const items = board ? board.querySelectorAll('[data-placed-id]') : [];
-        if (items.length > 0) targetEl = items[items.length - 1];
+        bookPinchCtx = { startDist: dist, handled: false };
+        return;
       }
-      if (!targetEl) return;
 
       const pid = targetEl.dataset.placedId;
       const pl = (state.wrapPlaced || []).find((p) => p.id === pid);
-      if (!pl) return;
+      if (!pl) {
+        bookPinchCtx = { startDist: dist, handled: false };
+        return;
+      }
 
       const { spreads } = buildWrapSpreads();
       const map = buildWrapMasterStickerMap(spreads[0] || { left: null, right: null });
       const stk = map.get(pl.stickerId);
-      if (!stk) return;
+      if (!stk) {
+        bookPinchCtx = { startDist: dist, handled: false };
+        return;
+      }
 
       const boardEl = targetEl.closest('[data-wrap-board]');
       const dims = boardEl ? getBoardLocalSize(boardEl) : { w: 310, h: 250 };
@@ -25669,7 +25711,6 @@
       state.wrapSelectedPlacedId = pid;
       targetEl.classList.add('is-selected');
       setSafeGuidesVisible(true);
-      const dist = Math.max(10, Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY));
       const ang = getTouchAngle(t1, t2);
       pinchCtx = {
         placedId: pid, sticker: stk, el: targetEl, boardW: dims.w, boardH: dims.h,
@@ -25759,6 +25800,20 @@
     };
 
     const onTouchMove = (e) => {
+      if (bookPinchCtx && e.touches.length === 2) {
+        e.preventDefault();
+        if (!bookPinchCtx.handled) {
+          const curDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          const delta = curDist - bookPinchCtx.startDist;
+          const ratio = curDist / Math.max(1, bookPinchCtx.startDist);
+          if (delta < -42 || ratio < 0.78) {
+            bookPinchCtx.handled = true;
+            try { navigator.vibrate?.(10); } catch {}
+            closeWrapBook();
+          }
+        }
+        return;
+      }
       if (pinchCtx && e.touches.length === 2) { e.preventDefault(); updatePinchResizeAndRotate(e.touches[0], e.touches[1]); return; }
       if (dragCtx && e.touches.length >= 1) { e.preventDefault(); moveStampDrag(e.touches[0].clientX, e.touches[0].clientY); return; }
       if (pendingHold && e.touches.length === 1) {
@@ -25768,6 +25823,7 @@
     };
 
     const onTouchEnd = (e) => {
+      if (bookPinchCtx && e.touches.length < 2) { bookPinchCtx = null; return; }
       if (pinchCtx && e.touches.length < 2) { endPinchResizeAndRotate(); return; }
       if (dragCtx && e.touches.length === 0) { const ct = e.changedTouches[0]; endStampDrag(ct ? ct.clientX : 0, ct ? ct.clientY : 0, true); return; }
       if (pendingHold && e.touches.length === 0) clearHold();
@@ -25780,7 +25836,7 @@
       }
     };
 
-    const onTouchCancel = () => { clearHold(); if (dragCtx) endStampDrag(0, 0, false); if (pinchCtx) endPinchResizeAndRotate(); swipeStart = null; };
+    const onTouchCancel = () => { clearHold(); if (dragCtx) endStampDrag(0, 0, false); if (pinchCtx) endPinchResizeAndRotate(); bookPinchCtx = null; swipeStart = null; };
 
     let mSwipe = null;
     const onMouseDown = (e) => {
