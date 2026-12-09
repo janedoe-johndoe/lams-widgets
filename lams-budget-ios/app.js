@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V127';
+  const APP_VERSION = 'V128';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -9591,37 +9591,22 @@
           <span class="menu-item-name">Language</span>
           <span class="menu-item-desc">${getLanguageDisplayName(state.lang)}</span>
         </button>
-        <button type="button" id="btnExportBackup" class="menu-item">
-          <span class="menu-item-name">tải thông tin</span>
-          <span class="menu-item-desc">lưu tệp vào Tệp / iCloud</span>
-        </button>
-        <label class="menu-item">
-          <span class="menu-item-name">dán thông tin</span>
-          <span class="menu-item-desc">chọn tệp khôi phục 100%</span>
-          <input id="backupImportInput" class="backup-file-input" type="file" accept=".json,application/json,text/plain" />
-        </label>
         <button type="button" id="btnReplayOnboarding" class="menu-item">
           <span class="menu-item-name">${escapeHtml(tr('Xem lại hướng dẫn'))}</span>
-          <span class="menu-item-desc">${escapeHtml(tr('giới thiệu Deck & Card lần đầu'))}</span>
         </button>
         <button type="button" id="btnForceUpdatePwa" class="menu-item">
           <span class="menu-item-name">cập nhật bản mới</span>
-          <span class="menu-item-desc">${APP_VERSION} · làm mới ngay</span>
         </button>
       </div>
     `;
 
-    document.getElementById('btnLangConfig').addEventListener('click', renderLanguageSheet);
+    document.getElementById('btnLangConfig')?.addEventListener('click', renderLanguageSheet);
     document.getElementById('btnReplayOnboarding')?.addEventListener('click', () => {
       closeSheet();
       setTimeout(() => openOnboardingSequence(true), 240);
     });
 
-    document.getElementById('btnExportBackup').addEventListener('click', () => {
-      exportAllDataToFile();
-    });
-
-    document.getElementById('btnForceUpdatePwa').addEventListener('click', async () => {
+    document.getElementById('btnForceUpdatePwa')?.addEventListener('click', async () => {
       showToast('Đang tải bản mới nhất...');
       try {
         if ('caches' in window) {
@@ -9634,24 +9619,6 @@
         }
       } catch {}
       window.location.reload();
-    });
-
-    document.getElementById('backupImportInput').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      try {
-        const text = await readFileAsText(file);
-        const raw = JSON.parse(text);
-        const parsed = extractBackupData(raw);
-        if (!parsed) {
-          showToast('Tệp không đúng định dạng sao lưu');
-          return;
-        }
-        renderImportConfirmSheet(parsed, file.name);
-      } catch {
-        showToast('Không đọc được tệp sao lưu');
-      }
     });
   }
 
@@ -21713,7 +21680,7 @@
     const top = state.deckSubStack[state.deckSubStack.length - 1];
     if (!top || !els.deckSubBody) return;
     if (els.deckSubRightSlot) els.deckSubRightSlot.innerHTML = '';
-    els.deckSubBody.classList.remove('is-pinned-layout');
+    els.deckSubBody.classList.remove('is-pinned-layout', 'is-editor-pinned');
     els.deckSubBody.scrollTop = 0;
 
     if (top.type === 'collection') {
@@ -23343,78 +23310,81 @@
       </div>
     `;
 
+    els.deckSubBody.classList.add('is-pinned-layout', 'is-editor-pinned');
     els.deckSubBody.innerHTML = `
-      <div class="deck-editor-wrap">
-        <div class="deck-editor-preview" id="deckEditorLivePreview">
-          ${buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' })}
-        </div>
+      <div class="deck-editor-scroll">
+        <div class="deck-editor-wrap">
+          <div class="deck-editor-preview" id="deckEditorLivePreview">
+            ${buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' })}
+          </div>
 
-        <div class="deck-editor-block">
-          <label class="deck-editor-lbl" for="deckEditNameInput">${escapeHtml(tr('Tên Deck'))}</label>
-          <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
-        </div>
+          <div class="deck-editor-block">
+            <label class="deck-editor-lbl" for="deckEditNameInput">${escapeHtml(tr('Tên Deck'))}</label>
+            <input id="deckEditNameInput" class="deck-editor-input" type="text" maxlength="36" placeholder="${escapeHtml(state.lang === 'vi' ? 'VD: Morning Ritual, Chill Weekend...' : 'e.g. Morning Ritual, Weekend Chill...')}" value="${escapeHtml(draftName)}" autocomplete="off" />
+          </div>
 
-        <div class="deck-editor-block">
-          <label class="deck-editor-lbl" for="deckEditNoteInput">${escapeHtml(tr('Mô tả Deck'))}</label>
-          <textarea id="deckEditNoteInput" class="deck-editor-input deck-editor-textarea" rows="3" maxlength="240" placeholder="${escapeHtml(tr('Ghi chú ngắn mô tả Deck của bạn (tùy chọn)...'))}">${escapeHtml(draftNote)}</textarea>
-        </div>
+          <div class="deck-editor-block">
+            <label class="deck-editor-lbl" for="deckEditNoteInput">${escapeHtml(tr('Mô tả Deck'))}</label>
+            <textarea id="deckEditNoteInput" class="deck-editor-input deck-editor-textarea" rows="3" maxlength="240" placeholder="${escapeHtml(tr('Ghi chú ngắn mô tả Deck của bạn (tùy chọn)...'))}">${escapeHtml(draftNote)}</textarea>
+          </div>
 
-        ${isEditing ? styleControlsHtml : `
-          <div class="deck-style-toggle-wrap">
-            <button type="button" id="btnToggleDeckStyle" class="deck-style-toggle-btn" aria-expanded="false">
-              <span class="deck-style-toggle-left">
-                <span id="deckStyleToggleOrb" class="deck-style-toggle-orb" style="background:${initPal.bg};border-color:${initPal.border};">
-                  <span id="deckStyleToggleAccent" class="deck-style-toggle-orb-accent" style="background:${initPal.accent};"></span>
+          ${isEditing ? styleControlsHtml : `
+            <div class="deck-style-toggle-wrap">
+              <button type="button" id="btnToggleDeckStyle" class="deck-style-toggle-btn" aria-expanded="false">
+                <span class="deck-style-toggle-left">
+                  <span id="deckStyleToggleOrb" class="deck-style-toggle-orb" style="background:${initPal.bg};border-color:${initPal.border};">
+                    <span id="deckStyleToggleAccent" class="deck-style-toggle-orb-accent" style="background:${initPal.accent};"></span>
+                  </span>
+                  <span class="deck-style-toggle-copy">
+                    <span class="deck-style-toggle-title">${escapeHtml(tr('Tùy chỉnh thiết kế Deck'))}</span>
+                    <span id="deckStyleToggleSummary" class="deck-style-toggle-sub">${escapeHtml(getStyleSummaryText())}</span>
+                  </span>
                 </span>
-                <span class="deck-style-toggle-copy">
-                  <span class="deck-style-toggle-title">${escapeHtml(tr('Tùy chỉnh thiết kế Deck'))}</span>
-                  <span id="deckStyleToggleSummary" class="deck-style-toggle-sub">${escapeHtml(getStyleSummaryText())}</span>
+                <span class="deck-style-toggle-chev" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                 </span>
-              </span>
-              <span class="deck-style-toggle-chev" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-              </span>
-            </button>
-            <div id="deckStyleDrawer" class="deck-style-drawer" aria-hidden="true">
-              <div class="deck-style-drawer-inner">
-                ${styleControlsHtml}
+              </button>
+              <div id="deckStyleDrawer" class="deck-style-drawer" aria-hidden="true">
+                <div class="deck-style-drawer-inner">
+                  ${styleControlsHtml}
+                </div>
               </div>
             </div>
-          </div>
-        `}
+          `}
 
-        ${!isEditing ? `
-          <div class="deck-editor-block" id="deckNewCardsBlock">
-            <div class="deck-editor-lbl-stack">
-              <div class="deck-editor-lbl">${escapeHtml(tr('Chọn thẻ bắt đầu'))} (<span id="deckNewCardsCnt">${draftCardIds.length}</span>)</div>
-              <div class="deck-editor-hint">${escapeHtml(tr('Chạm để chọn · nhấn giữ để xem mô tả'))}</div>
+          ${!isEditing ? `
+            <div class="deck-editor-block" id="deckNewCardsBlock">
+              <div class="deck-editor-lbl-stack">
+                <div class="deck-editor-lbl">${escapeHtml(tr('Chọn thẻ bắt đầu'))} (<span id="deckNewCardsCnt">${draftCardIds.length}</span>)</div>
+                <div class="deck-editor-hint">${escapeHtml(tr('Chạm để chọn · nhấn giữ để xem mô tả'))}</div>
+              </div>
+              <div id="deckNewCardsGrid" class="cards-grid-45 is-deck-card-picker">
+                ${ALL_CARDS.map((c) => {
+                  const picked = draftCardIds.includes(c.id);
+                  return `
+                    <button type="button" class="deck-pick-card-45 ${picked ? 'is-selected' : ''}" data-new-deck-card="${c.id}" aria-pressed="${picked ? 'true' : 'false'}">
+                      <div class="card-tile-45-face deck-pick-card-face" style="background:${c.themeColor};color:${c.ink};">
+                        <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
+                        <span class="card-tile-45-title">${escapeHtml(getCardLabel(c.id))}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
             </div>
-            <div id="deckNewCardsGrid" class="cards-grid-45 is-deck-card-picker">
-              ${ALL_CARDS.map((c) => {
-                const picked = draftCardIds.includes(c.id);
-                return `
-                  <button type="button" class="deck-pick-card-45 ${picked ? 'is-selected' : ''}" data-new-deck-card="${c.id}" aria-pressed="${picked ? 'true' : 'false'}">
-                    <div class="card-tile-45-face deck-pick-card-face" style="background:${c.themeColor};color:${c.ink};">
-                      <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
-                      <span class="card-tile-45-title">${escapeHtml(getCardLabel(c.id))}</span>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
+          ` : ''}
+
+          ${isEditing && !existing.isOriginal ? `
+            <div class="deck-editor-danger-wrap">
+              <button type="button" id="btnDeckDeleteFinal" class="deck-danger-btn">${escapeHtml(tr('Xóa Deck này'))}</button>
+              <div class="deck-safe-note">${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
             </div>
-          </div>
-        ` : ''}
-
-        ${isEditing && !existing.isOriginal ? `
-          <div class="deck-editor-danger-wrap">
-            <button type="button" id="btnDeckDeleteFinal" class="deck-danger-btn">${escapeHtml(tr('Xóa Deck này'))}</button>
-            <div class="deck-safe-note">${escapeHtml(tr('Dữ liệu của các Card vẫn được giữ nguyên 100%'))}</div>
-          </div>
-        ` : ''}
-
-        <div class="deck-editor-footer is-sticky-save">
-          <button type="button" id="btnDeckSaveFinal" class="deck-primary-btn">${escapeHtml(tr('Lưu Deck'))}</button>
+          ` : ''}
         </div>
+      </div>
+
+      <div class="deck-editor-pinned-footer">
+        <button type="button" id="btnDeckSaveFinal" class="deck-primary-btn">${escapeHtml(tr('Lưu Deck'))}</button>
       </div>
     `;
 
@@ -24194,10 +24164,13 @@
 
     // Footer Signature
     const footerY = pad + cardH - 64;
+    const nowDate = new Date();
+    const editionMon = EN_MONTHS[nowDate.getMonth()] || 'Dec';
+    const editionYr = String(nowDate.getFullYear()).slice(-2);
     ctx.font = `700 20px ${mono}`;
     ctx.fillStyle = skin.muted;
     ctx.textAlign = 'left';
-    ctx.fillText('1:1 DECK EDITION', leftX, footerY);
+    ctx.fillText(`${editionMon} ${editionYr} edition`, leftX, footerY);
     ctx.textAlign = 'right';
     ctx.fillText("Lam's Widgets", rightX, footerY);
     ctx.textAlign = 'left';
@@ -24215,7 +24188,6 @@
     try {
       const { dataUrl, blob } = await generateDeckShareCard(deck);
       const filename = buildPhotoFileName(deck.name || 'my-deck', 'png');
-      const shareUrl = buildShareDeckUrl(deck);
 
       const isUnsavedRecommend = Boolean(deck.isRecommend && !(state.userDecks || []).some((d) => d.id === deck.id));
       const shareDeckBtnLabel = isUnsavedRecommend ? tr('Share this Deck') : tr('Share your Deck');
@@ -24229,10 +24201,6 @@
           <button type="button" id="shareDeckImgBtn" class="share-btn" style="background:${skin.accent};color:#FFFFFF;">
             ${ICON_PLANE}
             <span>${escapeHtml(shareDeckBtnLabel)}</span>
-          </button>
-          <button type="button" id="shareDeckLinkBtn" class="share-btn" style="background:#F3F3F5;color:#141416;">
-            ${ICON_COPY_MINI}
-            <span>${escapeHtml(tr('Sao chép link cài Deck'))}</span>
           </button>
           <button type="button" id="shareCloseBtn" class="share-btn is-subtle-close">đóng</button>
         </div>
@@ -24258,28 +24226,6 @@
         a.click();
         a.remove();
         showToast('Đã lưu ảnh thẻ');
-      });
-
-      document.getElementById('shareDeckLinkBtn')?.addEventListener('click', async () => {
-        let ok = false;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          try { await navigator.clipboard.writeText(shareUrl); ok = true; } catch {}
-        }
-        if (!ok) {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = shareUrl;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
-          } catch {}
-        }
-        if (navigator.vibrate) navigator.vibrate(10);
-        showDefineCopiedPopup();
       });
 
       openFixedLayer(els.shareOverlay);
