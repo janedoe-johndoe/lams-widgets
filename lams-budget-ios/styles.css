@@ -19698,3 +19698,182 @@ body.is-wrap-horiz-locked .sheet {
     transform: translate(-50%, -50%) rotate(90deg) scale(1);
   }
 }
+
+/* ==================== V145: COURIER COVER CUE + SIMPLE CURVED ARROW, 4 STAMP SHAPES + VERTICAL VARIANTS, STYLE-BASED FONTS & ORIENTATION SNAP ==================== */
+
+/* 1. Suppress Weird Mid-Spin Transitions When Phone Orientation Changes Inside Life Book */
+html.is-wrap-orient-snap .wrap-preopen-horiz,
+html.is-wrap-orient-snap .wrap-book-overlay,
+html.is-wrap-orient-snap .wrap-book-stage,
+html.is-wrap-orient-snap .wrap-editor-overlay,
+html.is-wrap-orient-snap .overlay,
+html.is-wrap-orient-snap .card-guide-intro-overlay,
+html.is-wrap-orient-snap .pencil-guide {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 2. Uncropped Courier-Style "open the notebook" + Clean Single Curved Pencil Arrow */
+.wrap-pencil-cue {
+  left: calc(50% + 132px);
+  max-width: calc(50% - 142px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 2px;
+  gap: 2px;
+}
+.wrap-pencil-cue:active {
+  transform: translateY(-50%) scale(0.95);
+}
+.wrap-pencil-cue-txt {
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #3D3022;
+  white-space: normal;
+  text-align: left;
+  padding-left: 8px;
+  transform: none;
+}
+.wrap-pencil-cue-arrow {
+  width: 86px;
+  height: 42px;
+  margin-top: 0;
+  margin-left: -12px;
+}
+
+/* 3. Style-Based Vietnamese Fonts (Courier Prime Typewriter + Anton Bold Display) */
+.wrap-text-item.is-font-mono,
+.wed-chip.is-font-mono {
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+}
+.wrap-text-item.is-font-bold,
+.wed-chip.is-font-bold {
+  font-family: 'Anton', 'Be Vietnam Pro', sans-serif;
+  letter-spacing: 0.03em;
+  font-weight: 400;
+}
+.wrap-text-item.is-font-bold {
+  font-size: 16.5px;
+  line-height: 1.18;
+}
+
+/* 4. Four Selectable Stamp Shapes + Visual Stamp Silhouette Icon Row */
+.wed-shape-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.wed-shape-btn {
+  width: 38px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.4px solid rgba(45, 36, 28, 0.18);
+  background: #F4EFE3;
+  color: #2D241C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.wed-shape-btn:active { transform: scale(0.92); }
+.wed-shape-btn svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.wed-shape-btn.is-selected {
+  background: #2D241C;
+  border-color: #2D241C;
+  color: #FCF9F1;
+}
+
+.wrap-stamp-shell.is-shape-square {
+  width: 112px;
+}
+.wrap-stamp-shell.is-shape-square .wrap-stamp-art {
+  min-height: 100px;
+  justify-content: space-between;
+}
+.wrap-stamp-shell.is-shape-tall {
+  width: 106px;
+}
+.wrap-stamp-shell.is-shape-tall .wrap-stamp-art {
+  min-height: 122px;
+  justify-content: space-between;
+}
+.wrap-stamp-shell.is-shape-rect_v {
+  width: 96px;
+}
+.wrap-stamp-shell.is-shape-rect_v .wrap-stamp-art {
+  min-height: 132px;
+  justify-content: space-between;
+}
+.wrap-stamp-shell.is-shape-rect_h {
+  width: 150px;
+}
+.wrap-stamp-shell.is-shape-rect_h .wrap-stamp-art {
+  min-height: 88px;
+  justify-content: space-between;
+}
+
+/* 5. Content-Only Stamp Typography (No Forced Bold Title Duplication!) */
+.bst-detail.is-body-only {
+  opacity: 0.92;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: inherit;
+  -webkit-line-clamp: 4;
+  margin: auto 0;
+}
+.wrap-stamp-shell.has-photo .bst-detail.is-body-only,
+.wrap-stamp-shell.has-plant .bst-detail.is-body-only {
+  -webkit-line-clamp: 3;
+  margin: 2px 0 0;
+}
+
+/* 6. New Vertical-Friendly Generic Postal Varieties (Film 35mm & Letterhead) */
+.wrap-stamp-shell.is-var-film_strip .wrap-stamp-art {
+  background: #232022;
+  color: #F4EFE4;
+  border-color: rgba(244, 239, 228, 0.45);
+  padding-left: 11px;
+  padding-right: 11px;
+}
+.bst-film-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 700;
+  color: #E5B95C;
+  letter-spacing: 0.08em;
+}
+.bst-film-rail {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  background-image: repeating-linear-gradient(to bottom, rgba(250, 247, 238, 0.52) 0 3px, transparent 3px 7px);
+  pointer-events: none;
+}
+.bst-film-rail.is-l { left: 3px; }
+.bst-film-rail.is-r { right: 3px; }
+.wrap-stamp-shell.is-var-linen_letter .wrap-stamp-art {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 13px, rgba(74, 58, 40, 0.085) 13px 14px);
+}
+.bst-letter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--st-border, #4A3A28);
+  padding-bottom: 2px;
+}
