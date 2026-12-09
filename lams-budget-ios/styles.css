@@ -18737,3 +18737,645 @@ button.hub-mini-plus-sleeve:active {
     padding: 6px;
   }
 }
+
+/* ==================== V142: FIXED VIETNAMESE TEXT FORMAT, TIGHT BOXES + STAMP TEXT, CUSTOM COLOR, PREVIEW SCALING, DRAG-TO-TRASH + BASKET TRASH TAB, BRITISH CLOCK & 100% FORCED-HORIZONTAL WRAP ==================== */
+
+/* 1. Explicit Vietnamese Font Families, Bold & Italic (Zero Broken Inline Quote Attributes!) */
+.wrap-text-item.is-font-sans,
+.wed-chip.is-font-sans {
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.wrap-text-item.is-font-serif,
+.wed-chip.is-font-serif {
+  font-family: 'Lora', Georgia, serif;
+}
+.wrap-text-item.is-font-classic,
+.wed-chip.is-font-classic {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+.wrap-text-item.is-font-mono,
+.wed-chip.is-font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+.wrap-text-item.is-font-hand,
+.wed-chip.is-font-hand {
+  font-family: 'Dancing Script', cursive;
+}
+.wed-chip.is-font-hand {
+  font-size: 13.5px;
+}
+.wed-chip[data-wtxt-style="regular"],
+.wed-chip[data-wtxt-style="italic"] {
+  font-weight: 400;
+}
+
+/* 2. Tight-Fitting Text Boxes (Plain / Tape / Note / Perforated Postage Stamp) */
+.wrap-text-item {
+  display: inline-block;
+  width: max-content;
+  max-width: 192px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: style weight;
+  line-height: 1.28;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wrap-text-item.is-font-hand {
+  font-size: 18px;
+  line-height: 1.24;
+}
+.wrap-text-item.is-bold,
+.wed-chip.is-bold {
+  font-weight: 700 !important;
+}
+.wrap-text-item.is-italic,
+.wed-chip.is-italic {
+  font-style: italic !important;
+}
+/* Synthetic slant fallback for Dancing Script cursive on iOS Safari */
+.wrap-text-item.is-font-hand.is-italic .wrap-text-item-body {
+  display: inline-block;
+  transform: skewX(-10deg);
+}
+.wrap-text-item.is-box-plain {
+  padding: 2px 5px;
+  background: transparent;
+}
+.wrap-text-item.is-box-tape {
+  padding: 3px 9px;
+  background: rgba(245, 228, 168, 0.88);
+  border: 1px solid rgba(154, 116, 75, 0.30);
+  border-radius: 2px;
+}
+.wrap-text-item.is-box-note {
+  padding: 4px 10px;
+  background: #FCF9F1;
+  border: 1.3px solid rgba(74, 58, 40, 0.36);
+  border-radius: 7px;
+  box-shadow: 1.5px 2px 0 rgba(45, 36, 28, 0.12);
+}
+.wrap-stamp-shell.is-text-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 206px;
+  padding: 6px;
+  --st-paper: #FAF7EE;
+}
+.wrap-text-stamp-inner {
+  display: inline-block;
+  width: max-content;
+  max-width: 190px;
+  padding: 5px 10px;
+  background: #FCF9F1;
+  border: 1.4px solid var(--txt-col, #2D241C);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(250, 247, 238, 0.92),
+    inset 0 0 0 2.3px rgba(45, 36, 28, 0.16);
+}
+.wrap-placed-item.is-kind-text.has-text-stamp {
+  filter: drop-shadow(0 2.5px 3.5px rgba(45, 36, 28, 0.20));
+}
+
+/* 3. Preset Text Colors + Custom Color Picker Wheel */
+.wed-color-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-height: 30px;
+  padding: 2px 2px;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.wed-color-row::-webkit-scrollbar { display: none; }
+.wed-color-dot {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+}
+.wed-color-picker-lbl {
+  position: relative;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(#E5484D, #F5A623, #F5D90A, #30A46C, #0091FF, #8E4EC6, #E5484D);
+  border: 2px solid rgba(45, 36, 28, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+.wed-color-picker-lbl input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.wed-color-picker-lbl span {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  line-height: 1;
+}
+.wed-color-picker-lbl.is-active {
+  border-color: #2D241C;
+  transform: scale(1.14);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.65);
+}
+
+/* 4. Larger Live Preview Pane + Live Scale Slider / Pinch Bar */
+.wed-preview-band.is-fill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 152px;
+  padding: 14px 10px 8px;
+  overflow: hidden;
+}
+.wed-preview-scaler {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  transition: transform 0.08s ease-out;
+  touch-action: none;
+}
+.wed-scale-bar {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 248px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(252, 249, 241, 0.94);
+  border: 1px solid rgba(45, 36, 28, 0.16);
+  box-shadow: 0 2px 6px rgba(45, 36, 28, 0.08);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.wed-scale-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(45, 36, 28, 0.18);
+  background: #F4EFE3;
+  color: #2D241C;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wed-scale-btn:active { transform: scale(0.90); }
+.wed-scale-slider {
+  flex: 1;
+  min-width: 60px;
+  accent-color: #5C4128;
+  height: 4px;
+  cursor: pointer;
+}
+.wed-scale-pct {
+  min-width: 34px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #4A3A28;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.wrap-editor-overlay.is-kb-active .wed-scale-bar {
+  display: none;
+}
+
+@media (orientation: landscape) and (min-width: 520px) {
+  .wrap-editor-stage {
+    max-width: min(812px, 100%);
+  }
+  .wed-card.is-split {
+    height: min(378px, calc(var(--wed-h, 100dvh) - 14px));
+  }
+  .wed-split-grid {
+    grid-template-columns: 48% minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+/* 5. Warm Golden-Brown Basket & Empty Cue (No Red Confusion with Trash!) */
+.wrap-book-top-right {
+  gap: 5px;
+}
+.wrap-book-pill-btn.is-soft {
+  padding: 0 9px;
+  font-size: 9px;
+}
+.wrap-basket-btn.is-warm-brown {
+  background: #5C4128;
+  border-color: #46301D;
+  box-shadow: 0 3px 10px rgba(74, 58, 40, 0.22);
+}
+.wrap-basket-btn.is-warm-brown .wrap-basket-badge {
+  color: #5C4128;
+}
+.wrap-basket-btn.is-warm-brown.is-open {
+  background: #2D241C;
+  border-color: #2D241C;
+}
+.wrap-basket-btn.is-warm-brown.is-open .wrap-basket-badge {
+  color: #2D241C;
+}
+.wrap-board-empty-ic {
+  color: #8B6232;
+  opacity: 0.86;
+}
+.wrap-board-empty-cue:active {
+  border-color: rgba(139, 98, 50, 0.52);
+}
+.wrap-page.is-drop-hover {
+  background-color: rgba(139, 98, 50, 0.06);
+  box-shadow: inset 0 0 0 2px rgba(139, 98, 50, 0.42);
+}
+.wrap-placed-item.is-selected {
+  filter:
+    drop-shadow(0 0 0 2px #8B6232)
+    drop-shadow(0 6px 14px rgba(45, 36, 28, 0.26));
+}
+.wrap-placed-item.is-selected::after {
+  border-color: rgba(139, 98, 50, 0.78);
+}
+
+/* 6. British Illustration Clock — Vertically Centered Middle-Right & Strictly Separated From Book */
+.wrap-book-desk.is-clock-spaced {
+  padding-right: 78px;
+  padding-left: 6px;
+}
+.wrap-desk-clock-btn.is-mid-right {
+  top: 50%;
+  bottom: auto;
+  right: -34px;
+  width: 92px;
+  height: 92px;
+  transform: translateY(-50%);
+}
+.wrap-desk-clock-btn.is-mid-right:active {
+  transform: translateY(-50%) scale(0.93) rotate(-6deg);
+}
+
+/* 7. Dual Bottom Drag Drop Dock (Return to Basket + Drag-to-Trash) */
+.wrap-drag-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translate(-50%, 18px) scale(0.94);
+  z-index: 48;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wrap-drag-dock.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.wrap-drop-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 8px 20px rgba(45, 36, 28, 0.16);
+  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.wrap-drop-pill svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.wrap-drop-pill.is-hidden {
+  display: none;
+}
+.wrap-drop-pill.is-return {
+  border: 1.5px dashed rgba(139, 98, 50, 0.62);
+  background: rgba(252, 248, 240, 0.96);
+  color: #6B4A24;
+}
+.wrap-drop-pill.is-return.is-over {
+  background: #6B4A24;
+  border-color: #6B4A24;
+  border-style: solid;
+  color: #FCF9F1;
+  transform: translateY(-2px) scale(1.07);
+}
+.wrap-drop-pill.is-trash {
+  border: 1.5px dashed rgba(176, 40, 34, 0.64);
+  background: rgba(254, 242, 240, 0.96);
+  color: #B02822;
+}
+.wrap-drop-pill.is-trash.is-over {
+  background: #B02822;
+  border-color: #B02822;
+  border-style: solid;
+  color: #FCF9F1;
+  transform: translateY(-2px) scale(1.07);
+}
+.wrap-sel-btn.is-danger svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+/* 8. Stamp Basket Hub Tabs (Rổ tem | Đã xóa) & Deleted Stamp Restore / Purge Cards */
+.wrap-basket-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(45, 36, 28, 0.08);
+}
+.wrap-basket-tab {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(45, 36, 28, 0.68);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wrap-basket-tab svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.wrap-basket-tab.is-active {
+  background: #5C4128;
+  color: #FCF9F1;
+  box-shadow: 0 2px 6px rgba(45, 36, 28, 0.18);
+}
+.wrap-basket-tab.is-trash-tab.is-active {
+  background: #B02822;
+  color: #FCF9F1;
+}
+.wrap-basket-tray.is-trash-tray {
+  gap: 10px;
+  align-items: stretch;
+}
+.wrap-trash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 13px;
+  background: rgba(252, 249, 241, 0.90);
+  border: 1.2px dashed rgba(74, 58, 40, 0.24);
+  box-sizing: border-box;
+}
+.wrap-trash-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.82);
+  transform-origin: center center;
+  pointer-events: none;
+}
+.wrap-trash-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wrap-trash-act-btn {
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.2px solid transparent;
+  white-space: nowrap;
+  transition: transform 0.12s ease;
+}
+.wrap-trash-act-btn:active { transform: scale(0.93); }
+.wrap-trash-act-btn.is-restore {
+  background: #EEF6EE;
+  border-color: rgba(46, 94, 62, 0.34);
+  color: #245735;
+}
+.wrap-trash-act-btn.is-purge {
+  background: #FDF0EE;
+  border-color: rgba(176, 40, 34, 0.32);
+  color: #B02822;
+}
+
+/* 9. 100% Forced-Horizontal Wrap Mode Across Pre-Open Cover, Splash, Intro Guide & Step-by-Step Pencil Guide! */
+#cardWrap .hero.is-wrap-hero {
+  display: none;
+}
+#cardWrap .wrap-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+body.theme-wrap .stage-hub-btn,
+body.theme-wrap .bottom-bar {
+  display: none !important;
+}
+.wrap-preopen-horiz {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #EAE2D0;
+  color: #2D241C;
+  display: flex;
+  flex-direction: column;
+  padding: 12px calc(env(safe-area-inset-right) + 18px) 12px calc(env(safe-area-inset-left) + 18px);
+  box-sizing: border-box;
+  gap: 8px;
+}
+.wrap-preopen-topbar {
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wrap-preopen-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #2D241C;
+  letter-spacing: -0.01em;
+}
+.wrap-cover-center.is-forced-horiz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+.wrap-notebook-btn.is-horiz-cover {
+  padding: 0 12px 0 0;
+}
+.wrap-nb-book.is-horiz-book {
+  width: 244px;
+  height: 204px;
+}
+.wrap-nb-book.is-horiz-book .wrap-nb-cover-inner {
+  padding: 16px 22px 14px 32px;
+}
+.wrap-nb-book.is-horiz-book .wrap-nb-label-box {
+  padding: 9px 8px;
+}
+.wrap-nb-book.is-horiz-book .wrap-nb-label-title {
+  font-size: 14.5px;
+}
+.wrap-preopen-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  max-width: 230px;
+}
+.wrap-preopen-cta {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.6px solid #2D241C;
+  background: #2D241C;
+  color: #FCF9F1;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.13s ease;
+}
+.wrap-preopen-cta:active { transform: scale(0.95); }
+.wrap-preopen-guide-link {
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7A5A32;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Horizontal Card Guide & Pencil Guide Layer Priorities */
+.pencil-guide.is-wrap-horiz {
+  z-index: 195;
+}
+.card-guide-intro-overlay.is-wrap-horiz .cgi-inner {
+  max-width: 680px;
+  padding: 14px 28px;
+}
+.card-guide-intro-overlay.is-wrap-horiz .cgi-sentence {
+  font-size: 15.5px;
+  line-height: 1.55;
+  max-width: 540px;
+}
+.card-guide-intro-overlay.is-wrap-horiz .onb-footer {
+  padding-top: 4px;
+  gap: 8px;
+}
+
+@media (orientation: portrait) {
+  .wrap-preopen-horiz {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    padding: 10px calc(env(safe-area-inset-bottom) + 18px) 10px calc(env(safe-area-inset-top) + 18px);
+  }
+  .splash.is-card-splash.is-wrap-horiz {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .card-guide-intro-overlay.is-wrap-horiz {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .pencil-guide.is-wrap-horiz {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
