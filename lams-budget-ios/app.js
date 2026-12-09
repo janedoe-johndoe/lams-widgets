@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V124';
+  const APP_VERSION = 'V125';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -71,7 +71,7 @@
     drink: ['Cà phê', 'Trà sữa', 'Trà trái cây', 'Bar / Chill'],
     watch: ['Phim lẻ', 'Phim bộ', 'Anime', 'Hài / Chill', 'Hành động'],
     listen: ['Chill', 'Pop', 'Ballad', 'Indie', 'Rap / Hip-hop'],
-    read: ['Sách', 'Quote hay', 'Thơ', 'Tản văn', 'Tâm đắc'],
+    read: ['Tiểu thuyết', 'Tâm lý', 'Kỹ năng', 'Tản văn', 'Triết học'],
     remember: ['Du lịch', 'Bạn bè', 'Gia đình', 'Hẹn hò', 'Đời thường']
   };
 
@@ -202,18 +202,18 @@
     {
       id: 'read', label: 'All I Can Read', elId: 'cardRead', themeClass: 'theme-read', themeColor: '#F9F3E8', nudgeColor: '#F9F3E7', ink: '#2E2216',
       engine: 'collection',
-      tagline: { bi: 'Lưu sách hay, đoạn thơ & trích dẫn tâm đắc', vi: 'Lưu sách hay, đoạn thơ & trích dẫn tâm đắc', en: 'Books, poetry & memorable quotes', zh: '书籍与摘录' },
+      tagline: { bi: 'Lưu sách hay & trích dẫn tâm đắc', vi: 'Lưu sách hay & trích dẫn tâm đắc', en: 'Books & memorable quotes', zh: '书籍与摘录' },
       purpose: {
-        bi: 'Cất giữ những cuốn sách đã đọc, câu quote ấn tượng và đoạn văn hay kèm trang sách, tác giả và ảnh bìa.',
-        vi: 'Cất giữ những cuốn sách đã đọc, câu quote ấn tượng và đoạn văn hay kèm trang sách, tác giả và ảnh bìa.',
-        en: 'Preserve books, literary passages, and favorite quotes with author, page notes, and elegant quote cards.'
+        bi: 'Tủ sách cá nhân tách riêng Sách và Trích dẫn, luôn ghim 3 kệ Sẽ đọc – Đang đọc – Đã đọc kèm ghi chú my thoughts.',
+        vi: 'Tủ sách cá nhân tách riêng Sách và Trích dẫn, luôn ghim 3 kệ Sẽ đọc – Đang đọc – Đã đọc kèm ghi chú my thoughts.',
+        en: 'A personal shelf splitting Books and Quotes with pinned Wishlist, Reading & Read shelves plus my thoughts.'
       },
       features: {
-        bi: ['Tìm sách tiếng Anh & Việt tự động lấy bìa + tác giả', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
-        vi: ['Tìm sách tiếng Anh & Việt tự động lấy bìa + tác giả', 'Phân loại Sách / Quote hay / Thơ / Tản văn', 'Xuất ảnh trích dẫn chia sẻ nhanh'],
-        en: ['Online EN & VI book search with auto covers & authors', 'Books, Quotes, Poetry & Essays categories', 'Instant shareable editorial cards']
+        bi: ['Chọn thêm Sách hoặc Trích dẫn riêng biệt khi bấm +', 'Ghim 3 kệ Sẽ đọc · Đang đọc · Đã đọc (vuốt ngang mượt mà)', 'Tìm sách Anh & Việt tự lấy bìa + lưu suy nghĩ my thoughts'],
+        vi: ['Chọn thêm Sách hoặc Trích dẫn riêng biệt khi bấm +', 'Ghim 3 kệ Sẽ đọc · Đang đọc · Đã đọc (vuốt ngang mượt mà)', 'Tìm sách Anh & Việt tự lấy bìa + lưu suy nghĩ my thoughts'],
+        en: ['Dedicated Book or Quote picker on +', 'Pinned Wishlist, Reading & Read shelves with horizontal swipe', 'EN & VI online book search with covers + my thoughts notes']
       },
-      keywords: ['sách', 'đọc sách', 'trích dẫn', 'quote', 'thơ', 'văn', 'book', 'read', 'poetry', 'literature']
+      keywords: ['sách', 'đọc sách', 'trích dẫn', 'quote', 'thơ', 'văn', 'book', 'read', 'poetry', 'literature', 'wishlist', 'reading']
     },
     {
       id: 'remember', label: 'All I Can Remember', elId: 'cardRemember', themeClass: 'theme-remember', themeColor: '#FAF0F4', nudgeColor: '#FAF0F3', ink: '#2F1A24',
@@ -1062,7 +1062,18 @@
     'album / năm': ['album / năm', 'album / year', '专辑 / 年份'],
     'note / mood': ['ghi chú / tâm trạng', 'notes / mood', '备注 / 心情'],
     'tên sách / tiêu đề': ['tên sách / tiêu đề', 'book / title', '书名 / 标题'],
+    'tên sách': ['tên sách', 'book title', '书名'],
     'tác giả / nguồn': ['tác giả / nguồn', 'author / source', '作者 / 出处'],
+    'tác giả': ['tác giả', 'author', '作者'],
+    'hạng mục': ['hạng mục', 'category', '分类'],
+    'Sách': ['Sách', 'Book', '书籍'],
+    'Trích dẫn': ['Trích dẫn', 'Quote', '摘录'],
+    'Sẽ đọc': ['Sẽ đọc', 'Wishlist', '想读'],
+    'Đang đọc': ['Đang đọc', 'Reading', '在读'],
+    'Đã đọc': ['Đã đọc', 'Read', '已读'],
+    'trích dẫn...': ['trích dẫn...', 'quote...', '摘录...'],
+    'my thoughts...': ['my thoughts...', 'my thoughts...', '我的想法...'],
+    'chưa có sách nào': ['chưa có sách nào', 'no books yet', '还没有书籍'],
     'trang / năm (tùy chọn)': ['trang / năm (tùy chọn)', 'page / year (optional)', '页码 / 年份（可选）'],
     'trích dẫn / câu quote / đoạn thơ...': ['trích dẫn / câu hay / đoạn thơ...', 'quote / passage / poem...', '摘录 / 金句 / 诗句...'],
     'tên khoảnh khắc': ['tên khoảnh khắc', 'memory title', '回忆标题'],
@@ -1636,6 +1647,7 @@
     '.love-contender-name', '.love-contender-sub', '.love-contender-quote',
     '.love-champ-name', '.love-champ-sub', '.love-row-title',
     '.define-hl-title', '.define-hl-body', '.define-hl-source', '.define-card-title', '.define-card-body', '.define-card-source',
+    '.read-quote-body', '.read-quote-author', '.read-quote-thoughts', '.read-detail-quote-text', '.read-detail-quote-author',
     '.kyg-tile-name', '.kyg-species-title', '.kyg-species-en', '.kyg-info-text'
   ].join(',');
 
@@ -1679,6 +1691,7 @@
     if (els.btnClearTodoFilter) els.btnClearTodoFilter.textContent = tr('to-did ×');
     if (els.btnGardenEnableNotif) els.btnGardenEnableNotif.textContent = tr('bật thông báo điện thoại');
     if (els.overviewSearchInput) els.overviewSearchInput.setAttribute('placeholder', tr('tìm kiếm thẻ...'));
+    if (els.readGrid && state?.places && Array.isArray(state.places.read)) renderPlaces('read');
   }
 
   function initLanguageObserver() {
@@ -1879,13 +1892,13 @@
       placeholderIcon: ICON_READ_PLACEHOLDER,
       isSquare: false,
       isQuoteCard: true,
-      namePlaceholder: 'tên sách / tiêu đề',
-      addrPlaceholder: 'tác giả / nguồn',
-      pricePlaceholder: 'trang / năm (tùy chọn)',
-      notePlaceholder: 'trích dẫn / câu quote / đoạn thơ...',
+      namePlaceholder: 'tên sách',
+      addrPlaceholder: 'tác giả',
+      pricePlaceholder: '',
+      notePlaceholder: 'my thoughts...',
       emptyColText: 'chưa có sách hay quote nào',
       emptyOrbitToast: 'chưa lưu sách hay quote nào',
-      saveAriaLabel: 'Lưu trích dẫn'
+      saveAriaLabel: 'Lưu sách / trích dẫn'
     },
     remember: {
       title: 'All I Can Remember',
@@ -5405,6 +5418,7 @@
 
     els.cardDeck.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) { startX = null; return; }
+      if (e.target && e.target.closest && e.target.closest('.read-shelf-track')) { startX = null; return; }
       onStart(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
@@ -5416,6 +5430,7 @@
     let mouseDown = false;
     els.cardDeck.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('.read-shelf-track')) return;
       mouseDown = true;
       onStart(e.clientX, e.clientY);
     });
@@ -6997,8 +7012,19 @@
   function buildPlaceThumbMedia(kind, p, cfg, isMini = false) {
     const thumb = getPlaceThumb(p);
     if (thumb) return `<img src="${thumb}" alt="${escapeHtml(p.name)}" loading="lazy" />`;
-    if (cfg.isQuoteCard && (p.note || p.name)) {
-      const excerpt = (p.note || p.name || '').trim();
+    if (kind === 'read' && getReadItemType(p) === 'book') {
+      const titleText = (p.name || '?').trim();
+      return `
+        <div class="place-thumb-book-cover ${isMini ? 'is-mini' : ''}" style="background:${cfg.chip};color:${cfg.ink};">
+          <span class="place-thumb-book-spine" aria-hidden="true"></span>
+          <span class="place-thumb-book-title">${escapeHtml(titleText)}</span>
+        </div>
+      `;
+    }
+    if (cfg.isQuoteCard && (p.name || p.note)) {
+      const excerpt = (kind === 'read' && getReadItemType(p) === 'quote')
+        ? (p.name || p.note || '').trim()
+        : (p.note || p.name || '').trim();
       return `
         <div class="place-thumb-quote" style="background:${cfg.chip};color:${cfg.ink};${isMini ? 'font-size:7px;padding:6px 5px;' : ''}">
           <span class="place-thumb-quote-mark" style="${isMini ? 'font-size:11px;margin-bottom:2px;' : ''}">“</span>
@@ -7017,11 +7043,187 @@
     el.classList.toggle('has-overflow', overflows && !atBottom);
   }
 
+  const READ_STATUS_ORDER = ['wishlist', 'reading', 'read'];
+  const READ_STATUS_FORM_ORDER = ['reading', 'read', 'wishlist'];
+
+  function getReadItemType(p) {
+    if (!p) return 'book';
+    if (p.readType === 'quote') return 'quote';
+    if (p.readType === 'book') return 'book';
+    const hasPhotos = Array.isArray(p.photos) && p.photos.length > 0;
+    if (!hasPhotos && getPlaceCategories(p).some((c) => /quote|thơ|trích dẫn/i.test(c))) {
+      return 'quote';
+    }
+    return 'book';
+  }
+
+  function getReadBookStatus(p) {
+    if (p && (p.readStatus === 'wishlist' || p.readStatus === 'reading' || p.readStatus === 'read')) {
+      return p.readStatus;
+    }
+    return 'read';
+  }
+
+  function getReadStatusLabel(status) {
+    if (status === 'wishlist') return tr('Sẽ đọc');
+    if (status === 'reading') return tr('Đang đọc');
+    return tr('Đã đọc');
+  }
+
+  function syncReadShelfBlur(trackEl) {
+    if (!trackEl) return;
+    const wrap = trackEl.closest('.read-shelf-wrap');
+    if (!wrap) return;
+    const maxScroll = trackEl.scrollWidth - trackEl.clientWidth;
+    const hasOverflow = maxScroll > 6;
+    const atLeft = trackEl.scrollLeft <= 4;
+    const atRight = trackEl.scrollLeft >= maxScroll - 4;
+    wrap.classList.toggle('has-fade-left', hasOverflow && !atLeft);
+    wrap.classList.toggle('has-fade-right', hasOverflow && !atRight);
+  }
+
+  function renderReadMainView(cfg, items, countEl, gridEl) {
+    countEl.textContent = String(items.length);
+    gridEl.classList.add('is-read-shelves');
+
+    const indexed = items.map((item, idx) => ({ item, idx }));
+    const sortNewestFirst = (a, b) => {
+      const ta = Number(a.item.statusUpdatedAt || a.item.addedAt || 0);
+      const tb = Number(b.item.statusUpdatedAt || b.item.addedAt || 0);
+      if (tb !== ta) return tb - ta;
+      return a.idx - b.idx;
+    };
+
+    const buckets = { wishlist: [], reading: [], read: [] };
+    const quotes = [];
+    indexed.forEach((entry) => {
+      if (getReadItemType(entry.item) === 'quote') {
+        quotes.push(entry);
+      } else {
+        const st = getReadBookStatus(entry.item);
+        buckets[st].push(entry);
+      }
+    });
+
+    READ_STATUS_ORDER.forEach((st) => buckets[st].sort(sortNewestFirst));
+    quotes.sort(sortNewestFirst);
+
+    const buildBookCardHtml = (p, isShelfRow) => {
+      const media = buildPlaceThumbMedia('read', p, cfg, false);
+      const favBadge = p.favorite ? `<span class="thumb-fav-badge" aria-hidden="true">${ICON_HEART_MINI}</span>` : '';
+      const authorSub = (p.address || '').trim();
+      return `
+        <button type="button" class="place-card ${isShelfRow ? 'is-read-shelf-card' : ''}" data-place-open="${escapeHtml(p.id)}">
+          <div class="place-thumb-wrap">${media}${favBadge}</div>
+          <div class="place-meta">
+            <div class="place-name" style="color:${cfg.ink};">${escapeHtml(p.name)}</div>
+            <div class="place-price" style="color:${cfg.accent};">${authorSub ? escapeHtml(authorSub) : '&nbsp;'}</div>
+          </div>
+        </button>
+      `;
+    };
+
+    const shelvesHtml = READ_STATUS_ORDER.map((st) => {
+      const list = buckets[st];
+      const isRowShelf = (st === 'wishlist' || st === 'reading');
+      const label = getReadStatusLabel(st);
+      const bodyHtml = list.length === 0
+        ? `
+          <button type="button" class="read-shelf-empty" data-read-quick-status="${st}">
+            <span>${escapeHtml(tr('chưa có sách nào'))}</span>
+          </button>
+        `
+        : (isRowShelf
+            ? `
+              <div class="read-shelf-wrap" data-shelf-wrap="${st}">
+                <div class="read-shelf-track" data-shelf-track="${st}">
+                  ${list.map(({ item }) => buildBookCardHtml(item, true)).join('')}
+                </div>
+                <div class="read-shelf-edge-blur is-left" aria-hidden="true"></div>
+                <div class="read-shelf-edge-blur is-right" aria-hidden="true"></div>
+              </div>
+            `
+            : `
+              <div class="read-done-grid">
+                ${list.map(({ item }) => buildBookCardHtml(item, false)).join('')}
+              </div>
+            `);
+
+      return `
+        <section class="read-shelf-section is-st-${st}">
+          <div class="read-shelf-head">
+            <span class="read-shelf-title">${escapeHtml(label)}</span>
+            <span class="read-shelf-count">${list.length}</span>
+            <span class="read-shelf-line"></span>
+          </div>
+          ${bodyHtml}
+        </section>
+      `;
+    }).join('');
+
+    const quotesHtml = quotes.length > 0 ? `
+      <section class="read-shelf-section is-quotes-sec">
+        <div class="read-shelf-head">
+          <span class="read-shelf-title">${escapeHtml(tr('Trích dẫn'))}</span>
+          <span class="read-shelf-count">${quotes.length}</span>
+          <span class="read-shelf-line"></span>
+        </div>
+        <div class="read-quotes-list">
+          ${quotes.map(({ item }) => {
+            const favDot = item.favorite ? `<span class="read-quote-fav" aria-hidden="true">${ICON_HEART_MINI}</span>` : '';
+            return `
+              <button type="button" class="read-quote-item" data-place-open="${escapeHtml(item.id)}">
+                <div class="read-quote-top">
+                  <span class="read-quote-mark" aria-hidden="true">“</span>
+                  ${favDot}
+                </div>
+                <div class="read-quote-body">${escapeHtml(item.name || '')}</div>
+                ${item.address ? `<div class="read-quote-author">— ${escapeHtml(item.address)}</div>` : ''}
+                ${item.note ? `<div class="read-quote-thoughts">${escapeHtml(item.note)}</div>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
+
+    gridEl.innerHTML = `${shelvesHtml}${quotesHtml}`;
+
+    gridEl.querySelectorAll('[data-place-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openPlaceDetail('read', btn.dataset.placeOpen);
+      });
+    });
+
+    gridEl.querySelectorAll('[data-read-quick-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openSheet('place-read', { __readType: 'book', __readStatus: btn.dataset.readQuickStatus });
+      });
+    });
+
+    const tracks = Array.from(gridEl.querySelectorAll('.read-shelf-track'));
+    tracks.forEach((track) => {
+      track.addEventListener('scroll', () => syncReadShelfBlur(track), { passive: true });
+    });
+
+    const syncAll = () => {
+      tracks.forEach((track) => syncReadShelfBlur(track));
+      updatePlacesOverflowMask('read');
+    };
+    requestAnimationFrame(syncAll);
+    setTimeout(syncAll, 140);
+  }
+
   function renderPlaces(kind) {
     const cfg = PLACE_THEMES[kind];
     const items = state.places[kind] || [];
     const { countEl, gridEl } = getPlaceRefs(kind);
     if (!countEl || !gridEl) return;
+
+    if (kind === 'read') {
+      renderReadMainView(cfg, items, countEl, gridEl);
+      return;
+    }
 
     countEl.textContent = String(items.length);
 
@@ -7345,6 +7547,7 @@
 
   function initPlacesAndOverviewDrag() {
     PLACE_KINDS.forEach((kind) => {
+      if (kind === 'read') return;
       const { gridEl } = getPlaceRefs(kind);
       if (!gridEl) return;
       createGridDragEngine({
@@ -7457,6 +7660,8 @@
       els.sheetPanel.classList.add('is-garden-sheet');
     } else if (mode === 'define-form' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'define')) {
       els.sheetPanel.classList.add('is-define-sheet');
+    } else if (mode === 'read-add-choice') {
+      els.sheetPanel.classList.add('is-read-sheet');
     } else if (placeKindFromMode && PLACE_THEMES[placeKindFromMode]) {
       els.sheetPanel.classList.add(PLACE_THEMES[placeKindFromMode].sheetClass);
     } else if ((mode === 'menu' || mode === 'card-guide-confirm') && PLACE_THEMES[themeCardId]) {
@@ -7569,6 +7774,8 @@
       renderTodoProjectFormSheet(payload || null);
     } else if (mode === 'budget-plan-form') {
       renderBudgetPlanFormSheet(payload || null);
+    } else if (mode === 'read-add-choice') {
+      renderReadAddChoiceSheet();
     } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
@@ -7644,14 +7851,53 @@
     });
   }
 
+  /* --- All I Can Read: 2-Choice Picker Sheet ("Sách" / "Trích dẫn") --- */
+  function renderReadAddChoiceSheet() {
+    const ICON_BOOK_CHOICE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
+    const ICON_QUOTE_CHOICE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 2.5-1.5 4.5-4 5"/><path d="M20 11h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 2.5-1.5 4.5-4 5"/></svg>`;
+
+    els.sheetBody.innerHTML = `
+      <div class="read-choice-grid">
+        <button type="button" id="btnReadChooseBook" class="read-choice-btn">
+          <span class="read-choice-icon">${ICON_BOOK_CHOICE}</span>
+          <span class="read-choice-label">${escapeHtml(tr('Sách'))}</span>
+        </button>
+        <button type="button" id="btnReadChooseQuote" class="read-choice-btn">
+          <span class="read-choice-icon">${ICON_QUOTE_CHOICE}</span>
+          <span class="read-choice-label">${escapeHtml(tr('Trích dẫn'))}</span>
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btnReadChooseBook')?.addEventListener('click', () => {
+      openSheet('place-read', { __readType: 'book' });
+    });
+    document.getElementById('btnReadChooseQuote')?.addEventListener('click', () => {
+      openSheet('place-read', { __readType: 'quote' });
+    });
+  }
+
   /* --- Place / Movie / Music Add & Edit Sheet (Multi-Category Dropdown + 2 Separate Photo Buttons) --- */
   function renderPlaceFormSheet(kind, existingPlace = null) {
     const cfg = PLACE_THEMES[kind];
-    let draftPhotos = existingPlace && Array.isArray(existingPlace.photos) ? [...existingPlace.photos] : [];
-    let draftThumb = existingPlace ? (existingPlace.thumbIndex || 0) : 0;
+    const isReadCreateIntent = Boolean(kind === 'read' && existingPlace && existingPlace.__readType && !existingPlace.id);
+    const editPlace = isReadCreateIntent ? null : existingPlace;
+    const readType = kind === 'read'
+      ? (isReadCreateIntent ? existingPlace.__readType : (editPlace ? getReadItemType(editPlace) : 'book'))
+      : null;
+    const isReadBook = (kind === 'read' && readType === 'book');
+    const isReadQuote = (kind === 'read' && readType === 'quote');
+    let draftReadStatus = isReadBook
+      ? (isReadCreateIntent
+          ? (existingPlace.__readStatus || 'reading')
+          : (editPlace ? getReadBookStatus(editPlace) : 'reading'))
+      : null;
+
+    let draftPhotos = editPlace && Array.isArray(editPlace.photos) ? [...editPlace.photos] : [];
+    let draftThumb = editPlace ? (editPlace.thumbIndex || 0) : 0;
     let lastAutoPhotoSrc = null;
-    let savedItemRef = existingPlace || null;
-    let draftCategories = existingPlace ? getPlaceCategories(existingPlace) : [];
+    let savedItemRef = editPlace || null;
+    let draftCategories = (editPlace && !isReadQuote) ? getPlaceCategories(editPlace) : [];
     let catsChanged = false;
     draftCategories.forEach((c) => {
       if (!state.placeCats[kind].includes(c)) {
@@ -7662,14 +7908,20 @@
     if (catsChanged) savePlaceCats();
     let isCatDdOpen = false;
     let isAddingCustomCat = false;
-    const supportsOnlineSearch = (kind === 'watch' || kind === 'listen' || kind === 'read');
+    const supportsOnlineSearch = (kind === 'watch' || kind === 'listen' || isReadBook);
     const isRememberQuick = (kind === 'remember');
+    const showCatField = !isRememberQuick && !isReadQuote;
+    const showAddrField = !isRememberQuick;
+    const showPriceField = (kind !== 'read');
     const nowDt = new Date();
     const defaultRememberStamp = `${pad2(nowDt.getDate())}.${pad2(nowDt.getMonth() + 1)}.${nowDt.getFullYear()} · ${pad2(nowDt.getHours())}:${pad2(nowDt.getMinutes())}`;
-    const initialPriceVal = existingPlace ? (existingPlace.price || '') : (isRememberQuick ? defaultRememberStamp : '');
+    const initialPriceVal = editPlace ? (editPlace.price || '') : (isRememberQuick ? defaultRememberStamp : '');
     const searchPlaceholder = kind === 'listen'
       ? tr('tìm bài hát / album trên mạng...')
       : (kind === 'read' ? tr('tìm sách (Anh / Việt) trên mạng...') : tr('tìm phim / anime trên mạng...'));
+    const namePlaceholder = isReadQuote ? tr('trích dẫn...') : (isReadBook ? tr('tên sách') : cfg.namePlaceholder);
+    const addrPlaceholder = kind === 'read' ? tr('tác giả') : cfg.addrPlaceholder;
+    const notePlaceholder = kind === 'read' ? tr('my thoughts...') : cfg.notePlaceholder;
 
     const photoButtonsHtml = `
       <div class="photo-btn-row" ${isRememberQuick ? 'style="margin-bottom:10px;margin-top:0;"' : ''}>
@@ -7698,9 +7950,17 @@
 
       ${isRememberQuick ? `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>` : ''}
 
-      <textarea id="pName" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.namePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};font-weight:700;">${escapeHtml(existingPlace?.name || '')}</textarea>
+      <textarea id="pName" class="field-place is-autogrow" rows="${isReadQuote ? '3' : '1'}" placeholder="${escapeHtml(namePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${isReadQuote ? 'min-height:96px;font-weight:500;' : 'font-weight:700;'}">${escapeHtml(editPlace?.name || '')}</textarea>
 
-      ${isRememberQuick ? '' : `
+      ${isReadBook ? `
+        <div id="pReadStatusRow" class="read-status-row" role="radiogroup" aria-label="Trạng thái đọc">
+          ${READ_STATUS_FORM_ORDER.map((st) => `
+            <button type="button" class="read-status-pill is-st-${st} ${draftReadStatus === st ? 'is-selected' : ''}" data-read-status="${st}">${escapeHtml(getReadStatusLabel(st))}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${showCatField ? `
         <div id="pCatWrap" class="cat-dd-wrap" data-dropdown-root="place-cat">
           <button type="button" id="pCatTrigger" class="cat-dd-trigger" style="background:${cfg.chip};color:${cfg.ink};">
             <span id="pCatLabel" class="cat-dd-label"></span>
@@ -7708,28 +7968,35 @@
           </button>
           <div id="pCatPanel" class="cat-dd-panel" style="background:${cfg.sheetBg};color:${cfg.ink};"></div>
         </div>
+      ` : ''}
 
-        <textarea id="pAddr" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.addrPlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(existingPlace?.address || '')}</textarea>
-      `}
-      <textarea id="pPrice" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.pricePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(initialPriceVal)}</textarea>
-      <textarea id="pNote" class="field-place is-autogrow" placeholder="${escapeHtml(cfg.notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${kind === 'read' ? 'min-height:96px;' : ''}">${escapeHtml(existingPlace?.note || '')}</textarea>
+      ${showAddrField ? `
+        <textarea id="pAddr" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(addrPlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(editPlace?.address || '')}</textarea>
+      ` : ''}
+
+      ${showPriceField ? `
+        <textarea id="pPrice" class="field-place is-autogrow" rows="1" placeholder="${escapeHtml(cfg.pricePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(initialPriceVal)}</textarea>
+      ` : ''}
+
+      <textarea id="pNote" class="field-place is-autogrow" placeholder="${escapeHtml(notePlaceholder)}" style="background:${cfg.chip};color:${cfg.ink};${isReadBook ? 'min-height:96px;' : (isReadQuote ? 'min-height:76px;' : '')}">${escapeHtml(editPlace?.note || '')}</textarea>
 
       ${isRememberQuick ? '' : `${photoButtonsHtml}<div id="draftPhotosRow" class="draft-photos-row"></div>`}
 
       <div class="sheet-actions">
         <button type="button" id="cancelPlaceBtn" class="btn-icon-cancel ${cfg.cancelClass}" aria-label="Hủy">${ICON_CLOSE}</button>
-        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(cfg.saveAriaLabel)}">${existingPlace ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
+        <button type="button" id="savePlaceBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(cfg.saveAriaLabel)}">${editPlace ? buildMorphSaveIconHtml(false) : ICON_PLUS}</button>
       </div>
     `;
 
-    const origPlaceState = existingPlace ? {
-      name: (existingPlace.name || '').trim(),
-      addr: isRememberQuick ? '' : (existingPlace.address || '').trim(),
-      price: (existingPlace.price || '').trim(),
-      note: (existingPlace.note || '').trim(),
+    const origPlaceState = editPlace ? {
+      name: (editPlace.name || '').trim(),
+      addr: showAddrField ? (editPlace.address || '').trim() : '',
+      price: showPriceField ? (editPlace.price || '').trim() : '',
+      note: (editPlace.note || '').trim(),
       catsSig: [...draftCategories].sort().join('\u0001'),
       photosSig: draftPhotos.join('\u0001'),
-      thumb: draftThumb
+      thumb: draftThumb,
+      readStatus: draftReadStatus || ''
     } : null;
 
     function syncPlaceDirtyState() {
@@ -7737,8 +8004,8 @@
       const saveBtnEl = document.getElementById('savePlaceBtn');
       if (!saveBtnEl) return;
       const curName = (document.getElementById('pName')?.value || '').trim();
-      const curAddr = isRememberQuick ? '' : (document.getElementById('pAddr')?.value || '').trim();
-      const curPrice = (document.getElementById('pPrice')?.value || '').trim();
+      const curAddr = showAddrField ? (document.getElementById('pAddr')?.value || '').trim() : '';
+      const curPrice = showPriceField ? (document.getElementById('pPrice')?.value || '').trim() : '';
       const curNote = (document.getElementById('pNote')?.value || '').trim();
       const curCatsSig = [...draftCategories].sort().join('\u0001');
       const curPhotosSig = draftPhotos.join('\u0001');
@@ -7749,7 +8016,8 @@
         curNote !== origPlaceState.note ||
         curCatsSig !== origPlaceState.catsSig ||
         curPhotosSig !== origPlaceState.photosSig ||
-        draftThumb !== origPlaceState.thumb
+        draftThumb !== origPlaceState.thumb ||
+        (draftReadStatus || '') !== origPlaceState.readStatus
       );
       setMorphSaveChecked(saveBtnEl, isDirty);
     }
@@ -7757,6 +8025,20 @@
     ['pName', 'pAddr', 'pPrice', 'pNote'].forEach((fid) => {
       document.getElementById(fid)?.addEventListener('input', syncPlaceDirtyState);
     });
+
+    if (isReadBook) {
+      els.sheetBody.querySelectorAll('[data-read-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextSt = btn.dataset.readStatus;
+          if (!nextSt || nextSt === draftReadStatus) return;
+          draftReadStatus = nextSt;
+          els.sheetBody.querySelectorAll('[data-read-status]').forEach((b) => {
+            b.classList.toggle('is-selected', b.dataset.readStatus === draftReadStatus);
+          });
+          syncPlaceDirtyState();
+        });
+      });
+    }
 
     const catWrap = document.getElementById('pCatWrap');
     const catTrigger = document.getElementById('pCatTrigger');
@@ -7767,9 +8049,11 @@
       if (!catWrap || !catLabel || !catPanel) return;
       catWrap.classList.toggle('is-open', isCatDdOpen);
       if (draftCategories.length === 0) {
-        catLabel.innerHTML = `hạng mục: <span style="opacity:0.55;">chưa chọn (${UNKNOW_CAT})</span>`;
+        catLabel.innerHTML = kind === 'read'
+          ? `<span>${escapeHtml(tr('hạng mục'))}</span>`
+          : `hạng mục: <span style="opacity:0.55;">chưa chọn (${UNKNOW_CAT})</span>`;
       } else {
-        catLabel.innerHTML = `hạng mục: <strong>${escapeHtml(draftCategories.join(', '))}</strong>`;
+        catLabel.innerHTML = `${escapeHtml(tr('hạng mục'))}: <strong>${escapeHtml(draftCategories.join(', '))}</strong>`;
       }
       const cats = state.placeCats[kind];
 
@@ -7969,40 +8253,60 @@
       const name = nameEl.value.trim();
       if (!name) { nameEl.focus(); return; }
 
-      const cleanCats = isRememberQuick ? [] : [...draftCategories];
+      const cleanCats = showCatField ? [...draftCategories] : [];
       const addrEl = document.getElementById('pAddr');
+      const priceEl = document.getElementById('pPrice');
+      const nowMs = Date.now();
       const data = {
         name,
         categories: cleanCats,
         category: cleanCats[0] || '',
-        address: isRememberQuick ? '' : (addrEl ? addrEl.value.trim() : ''),
-        price: document.getElementById('pPrice').value.trim(),
+        address: showAddrField ? (addrEl ? addrEl.value.trim() : '') : '',
+        price: showPriceField ? (priceEl ? priceEl.value.trim() : '') : '',
         note: document.getElementById('pNote').value.trim(),
         photos: draftPhotos,
         thumbIndex: draftThumb
       };
 
-      if (existingPlace) {
-        Object.assign(existingPlace, data);
-        savedItemRef = existingPlace;
+      if (kind === 'read') {
+        data.readType = isReadQuote ? 'quote' : 'book';
+        data.addedAt = editPlace?.addedAt || nowMs;
+        if (isReadBook) {
+          const prevStatus = editPlace ? getReadBookStatus(editPlace) : null;
+          data.readStatus = draftReadStatus || 'reading';
+          data.statusUpdatedAt = (!editPlace || prevStatus !== data.readStatus)
+            ? nowMs
+            : (editPlace.statusUpdatedAt || editPlace.addedAt || nowMs);
+        } else {
+          delete data.readStatus;
+        }
+      }
+
+      if (editPlace) {
+        Object.assign(editPlace, data);
+        savedItemRef = editPlace;
         savePlaces(kind);
         closeSheet();
         renderPlaces(kind);
         showToast('Đã cập nhật');
         if (els.modalView.classList.contains('is-open')) {
           if (state.activeModalType === 'collections') openCollectionsModal(kind);
-          else openPlaceDetail(kind, existingPlace.id);
+          else openPlaceDetail(kind, editPlace.id);
         }
       } else {
         const newItem = {
-          id: `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `pl_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
           ...data
         };
         savedItemRef = newItem;
         const list = state.places[kind];
-        const firstNonFav = list.findIndex((x) => !x.favorite);
-        if (firstNonFav === -1) list.push(newItem);
-        else list.splice(firstNonFav, 0, newItem);
+        if (kind === 'read') {
+          list.unshift(newItem);
+        } else {
+          const firstNonFav = list.findIndex((x) => !x.favorite);
+          if (firstNonFav === -1) list.push(newItem);
+          else list.splice(firstNonFav, 0, newItem);
+        }
         savePlaces(kind);
         closeSheet();
         renderPlaces(kind);
@@ -8135,7 +8439,7 @@
                     addrElNow.value = extra.address;
                     changed = true;
                   }
-                  if (extra.price && priceElNow && !priceElNow.value.trim()) {
+                  if (kind !== 'read' && extra.price && priceElNow && !priceElNow.value.trim()) {
                     priceElNow.value = extra.price;
                     changed = true;
                   }
@@ -8149,7 +8453,7 @@
                     savedItemRef.address = extra.address;
                     changed = true;
                   }
-                  if (extra.price && !savedItemRef.price) {
+                  if (kind !== 'read' && extra.price && !savedItemRef.price) {
                     savedItemRef.price = extra.price;
                     changed = true;
                   }
@@ -8183,7 +8487,7 @@
           debounceTimer = setTimeout(runOnlineSearch, 650);
         });
       }
-      setTimeout(() => (existingPlace ? document.getElementById('pName') : msInput)?.focus(), 140);
+      setTimeout(() => (editPlace ? document.getElementById('pName') : msInput)?.focus(), 140);
     } else {
       setTimeout(() => document.getElementById('pName')?.focus(), 140);
     }
@@ -10294,6 +10598,20 @@
       return grouped;
     }
 
+    if (kind === 'read') {
+      READ_STATUS_ORDER.forEach((st) => {
+        const list = items.filter((p) => getReadItemType(p) === 'book' && getReadBookStatus(p) === st);
+        if (list.length > 0) grouped.set(getReadStatusLabel(st), list);
+      });
+      const quoteItems = items.filter((p) => getReadItemType(p) === 'quote');
+      if (quoteItems.length > 0) grouped.set(tr('Trích dẫn'), quoteItems);
+      (state.placeCats.read || []).forEach((c) => {
+        const list = items.filter((p) => getReadItemType(p) === 'book' && getPlaceCategories(p).includes(c));
+        if (list.length > 0 && !grouped.has(c)) grouped.set(c, list);
+      });
+      return grouped;
+    }
+
     (state.placeCats[kind] || []).forEach((c) => {
       if (!grouped.has(c)) grouped.set(c, []);
     });
@@ -10630,9 +10948,9 @@
     mctx.font = `700 46px ${mono}`;
     const nameLines = wrapCanvasText(mctx, p.name || '', contentW);
 
-    const formattedSharePrice = formatPlacePriceDisplay(kind, p.price || '');
-    const primaryMeta = kind === 'listen' ? (p.address || '') : formattedSharePrice;
-    const secondaryMeta = kind === 'listen' ? formattedSharePrice : (p.address || '');
+    const formattedSharePrice = kind === 'read' ? '' : formatPlacePriceDisplay(kind, p.price || '');
+    const primaryMeta = (kind === 'listen' || kind === 'read') ? (p.address || '') : formattedSharePrice;
+    const secondaryMeta = (kind === 'listen' || kind === 'read') ? formattedSharePrice : (p.address || '');
 
     mctx.font = `700 32px ${mono}`;
     const primaryLines = primaryMeta ? wrapCanvasText(mctx, primaryMeta, contentW) : [];
@@ -10640,8 +10958,12 @@
     mctx.font = `400 28px ${mono}`;
     const secondaryLines = secondaryMeta ? wrapCanvasText(mctx, secondaryMeta, contentW) : [];
 
-    const cats = kind === 'remember' ? [] : getPlaceCategories(p);
-    const pillCats = kind === 'remember' ? [] : (cats.length > 0 ? cats : [UNKNOW_CAT]);
+    const cats = (kind === 'remember' || (kind === 'read' && getReadItemType(p) === 'quote')) ? [] : getPlaceCategories(p);
+    const pillCats = kind === 'remember'
+      ? []
+      : (kind === 'read'
+          ? (getReadItemType(p) === 'quote' ? [] : [getReadStatusLabel(getReadBookStatus(p)), ...cats])
+          : (cats.length > 0 ? cats : [UNKNOW_CAT]));
     mctx.font = `700 25px ${mono}`;
     const pillH = 48;
     const pillGapX = 14;
@@ -11399,10 +11721,12 @@
       const photos = Array.isArray(p.photos) ? p.photos : [];
       const curPhoto = photos[activeIdx] || null;
       const cats = getPlaceCategories(p);
-      const displayCats = cats.length > 0 ? cats : [UNKNOW_CAT];
+      const isReadBook = (kind === 'read' && getReadItemType(p) === 'book');
+      const isReadQuote = (kind === 'read' && getReadItemType(p) === 'quote');
+      const curReadStatus = isReadBook ? getReadBookStatus(p) : null;
+      const displayCats = kind === 'read' ? cats : (cats.length > 0 ? cats : [UNKNOW_CAT]);
 
-      els.modalBody.innerHTML = `
-        <div class="detail-wrap">
+      const photoHeroHtml = (isReadQuote && !curPhoto) ? '' : `
           <div id="detailPhotoHero" class="detail-photo-hero ${sqClass} ${curPhoto ? 'is-zoomable' : ''}">
             ${curPhoto
               ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
@@ -11414,6 +11738,53 @@
               </button>
             ` : ''}
           </div>
+      `;
+
+      const infoCardHtml = isReadQuote ? `
+          <div class="detail-info-card is-read-quote-detail">
+            <div class="read-detail-quote-mark" aria-hidden="true">“</div>
+            <div class="read-detail-quote-text">${escapeHtml(p.name || '')}</div>
+            ${p.address ? `<div class="read-detail-quote-author">— ${escapeHtml(p.address)}</div>` : ''}
+            ${p.note ? `
+              <div class="read-detail-thoughts">
+                <div class="read-detail-thoughts-label">my thoughts</div>
+                <div class="detail-note">${escapeHtml(p.note)}</div>
+              </div>
+            ` : ''}
+          </div>
+      ` : `
+          <div class="detail-info-card">
+            <div class="detail-head-row">
+              <span class="detail-name">${escapeHtml(p.name)}</span>
+              ${(kind !== 'read' && p.price) ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(formatPlacePriceDisplay(kind, p.price))}</span>` : ''}
+            </div>
+            ${isReadBook ? `
+              <div class="read-status-row is-in-detail" role="radiogroup" aria-label="Trạng thái đọc">
+                ${READ_STATUS_ORDER.map((st) => `
+                  <button type="button" class="read-status-pill is-st-${st} ${curReadStatus === st ? 'is-selected' : ''}" data-detail-read-status="${st}">${escapeHtml(getReadStatusLabel(st))}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${kind === 'remember' ? '' : `
+              ${displayCats.length > 0 ? `
+                <div class="detail-cat-list">
+                  ${displayCats.map((c) => `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(c)}</span>`).join('')}
+                </div>
+              ` : ''}
+              ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
+            `}
+            ${p.note ? (isReadBook ? `
+              <div class="read-detail-thoughts">
+                <div class="read-detail-thoughts-label">my thoughts</div>
+                <div class="detail-note">${escapeHtml(p.note)}</div>
+              </div>
+            ` : `<div class="detail-note">${escapeHtml(p.note)}</div>`) : ''}
+          </div>
+      `;
+
+      els.modalBody.innerHTML = `
+        <div class="detail-wrap">
+          ${photoHeroHtml}
 
           ${photos.length > 1 ? `
             <div class="detail-strip">
@@ -11425,19 +11796,7 @@
             </div>
           ` : ''}
 
-          <div class="detail-info-card">
-            <div class="detail-head-row">
-              <span class="detail-name">${escapeHtml(p.name)}</span>
-              ${p.price ? `<span class="detail-price" style="color:${cfg.accent};">${escapeHtml(formatPlacePriceDisplay(kind, p.price))}</span>` : ''}
-            </div>
-            ${kind === 'remember' ? '' : `
-              <div class="detail-cat-list">
-                ${displayCats.map((c) => `<span class="detail-cat-badge" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(c)}</span>`).join('')}
-              </div>
-              ${p.address ? `<div class="detail-addr">${escapeHtml(p.address)}</div>` : ''}
-            `}
-            ${p.note ? `<div class="detail-note">${escapeHtml(p.note)}</div>` : ''}
-          </div>
+          ${infoCardHtml}
 
           <div class="detail-actions">
             <button type="button" id="editPlaceBtn" class="detail-btn" style="background:${cfg.chip};color:${cfg.ink};">Sửa</button>
@@ -11445,6 +11804,20 @@
           </div>
         </div>
       `;
+
+      els.modalBody.querySelectorAll('[data-detail-read-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextSt = btn.dataset.detailReadStatus;
+          if (!nextSt || getReadBookStatus(p) === nextSt) return;
+          p.readType = 'book';
+          p.readStatus = nextSt;
+          p.statusUpdatedAt = Date.now();
+          savePlaces('read');
+          renderPlaces('read');
+          renderDetail();
+          showToast(getReadStatusLabel(nextSt));
+        });
+      });
 
       const heroBox = document.getElementById('detailPhotoHero');
       if (heroBox && curPhoto) {
@@ -15796,13 +16169,13 @@
       ),
       read: placeGuide(
         'read', '#btnAddRead', '#readCount',
-        ['Nơi lưu giữ những cuốn sách hay, đoạn thơ và câu trích dẫn chạm tới bạn.', 'Hỗ trợ tìm sách trực tuyến cả tiếng Anh lẫn tiếng Việt tự động lấy ảnh bìa và tác giả.'],
-        ['A quiet shelf for beloved books, poems, and quotes that stay with you.', 'Search both English and Vietnamese books online with auto covers and authors.'],
-        'Tổng số cuốn sách và trích dẫn đã lưu.',
-        'Total saved books and quotes.',
-        'Bấm + để tìm sách trực tuyến (Anh / Việt) tự lấy bìa hoặc tự thêm trích dẫn bạn tâm đắc.',
-        'Tap + to search English or Vietnamese books online with auto covers, or add a favorite quote.',
-        'Mở Menu để vào thư viện sách, mở câu trích dẫn ngẫu nhiên và đấu hạng sách yêu thích.',
+        ['Tủ sách và trích dẫn riêng của bạn — luôn ghim sẵn 3 kệ Sẽ đọc, Đang đọc và Đã đọc.', 'Hàng Sẽ đọc và Đang đọc hiển thị 1 hàng ngang theo thứ tự mới nhất, vuốt trái phải để lướt mượt mà.'],
+        ['Your personal book & quote shelf — with Wishlist, Reading, and Read always pinned in order.', 'Wishlist and Reading stay as single horizontal rows with newest first, swipeable left and right.'],
+        'Tổng số sách và trích dẫn đã lưu — bên dưới luôn ghim 3 kệ Sẽ đọc, Đang đọc và Đã đọc.',
+        'Total saved books and quotes — with Wishlist, Reading & Read pinned right below.',
+        'Bấm + để chọn thêm Sách (tìm kiếm Anh / Việt, gắn trạng thái, my thoughts) hoặc Trích dẫn trực tiếp.',
+        'Tap + to pick Book (EN/VI search, Reading/Read/Wishlist tag, my thoughts) or direct Quote entry.',
+        'Mở Menu để vào bộ sưu tập My Collections, bốc câu trích dẫn ngẫu nhiên và đấu hạng sách yêu thích.',
         'Open Menu for My Collections, random quote pop-up, and What I Love The Most.'
       ),
       remember: placeGuide(
@@ -17212,10 +17585,17 @@
       showToast(cfg.emptyOrbitToast);
       return;
     }
-    const pool = (items.length > 1 && excludeId) ? items.filter((x) => x.id !== excludeId) : items;
+    const quoteOnly = items.filter((x) => getReadItemType(x) === 'quote');
+    const sourceItems = quoteOnly.length > 0 ? quoteOnly : items;
+    const pool = (sourceItems.length > 1 && excludeId) ? sourceItems.filter((x) => x.id !== excludeId) : sourceItems;
     const picked = pool[Math.floor(Math.random() * pool.length)];
-    const quoteText = (picked.note || picked.name || '').trim();
-    const sourceLine = [picked.name && picked.note ? picked.name : '', picked.address].filter(Boolean).join(' — ');
+    const isPickedQuote = getReadItemType(picked) === 'quote';
+    const quoteText = isPickedQuote
+      ? (picked.name || picked.note || '').trim()
+      : (picked.note || picked.name || '').trim();
+    const sourceLine = isPickedQuote
+      ? (picked.address || '').trim()
+      : [picked.name && picked.note ? picked.name : '', picked.address].filter(Boolean).join(' — ');
 
     els.winnerCard.style.background = cfg.sheetBg;
     els.winnerCard.style.color = cfg.ink;
@@ -23441,7 +23821,10 @@
   els.btnAddDrink.addEventListener('click', () => openSheet('place-drink', null));
   els.btnAddWatch.addEventListener('click', () => openSheet('place-watch', null));
   els.btnAddListen.addEventListener('click', () => openSheet('place-listen', null));
-  if (els.btnAddRead) els.btnAddRead.addEventListener('click', () => openSheet('place-read', null));
+  if (els.btnAddRead) els.btnAddRead.addEventListener('click', () => openSheet('read-add-choice'));
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.read-shelf-track').forEach((track) => syncReadShelfBlur(track));
+  }, { passive: true });
   if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
   if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
