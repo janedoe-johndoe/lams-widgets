@@ -18586,3 +18586,154 @@ button.hub-mini-plus-sleeve:active {
 .wcal-cell.is-selected .wcal-dot {
   background: #F5C842;
 }
+
+/* ==================== V141: LANDSCAPE 2-COLUMN SPLIT FOR TEXT / PHOTO / STAMP / SHARE STUDIOS + ZERO FLEX SQUISH ==================== */
+.wrap-editor-overlay {
+  padding:
+    calc(env(safe-area-inset-top) + 10px)
+    calc(env(safe-area-inset-right) + 14px)
+    calc(env(safe-area-inset-bottom) + 10px)
+    calc(env(safe-area-inset-left) + 14px);
+}
+.wrap-editor-stage {
+  max-width: 480px;
+}
+.wed-card.is-split {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.wed-head,
+.wed-foot,
+.wed-row-scroll,
+.wed-style-bar,
+.wed-sec-lbl,
+.wed-textarea,
+.wrap-inbook-inp,
+.wed-split-controls > * {
+  flex-shrink: 0;
+}
+.wed-row-scroll {
+  min-height: 34px;
+  flex-wrap: nowrap;
+}
+.wed-split-grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.wed-split-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.wed-split-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.wed-split-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.wed-preview-band.is-fill {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 10px;
+}
+.wed-foot {
+  padding-top: 6px;
+  border-top: 1px dashed rgba(45, 36, 28, 0.14);
+}
+.wed-split-controls .wrap-share-mode-pills {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Landscape Optimization: Left Half = Full Live Preview, Right Half = Textbox, Controls & Actions! */
+@media (orientation: landscape) and (min-width: 520px) {
+  .wrap-editor-overlay {
+    padding:
+      8px
+      calc(env(safe-area-inset-right) + 18px)
+      8px
+      calc(env(safe-area-inset-left) + 18px);
+  }
+  .wrap-editor-stage {
+    max-width: min(760px, 100%);
+    height: 100%;
+  }
+  .wed-card.is-split {
+    width: 100%;
+    height: min(352px, calc(var(--wed-h, 100dvh) - 16px));
+    max-height: calc(var(--wed-h, 100dvh) - 16px);
+    padding: 11px 15px 12px;
+    gap: 9px;
+  }
+  .wed-split-grid {
+    display: grid;
+    grid-template-columns: 43% minmax(0, 1fr);
+    gap: 14px;
+    overflow: hidden;
+    align-items: stretch;
+  }
+  .wed-split-left {
+    min-height: 0;
+    height: 100%;
+  }
+  .wed-preview-band.is-fill {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    padding: 10px;
+  }
+  .wed-split-right {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    gap: 8px;
+  }
+  .wed-split-controls {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 3px;
+    gap: 8px;
+  }
+  .wed-textarea {
+    min-height: 62px;
+    padding: 8px 11px;
+    font-size: 13.5px;
+  }
+  .wed-share-preview-box {
+    flex: 1;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px;
+  }
+  .wed-share-preview-img {
+    max-height: 100%;
+  }
+  .wrap-editor-overlay.is-kb-active .wed-card.is-split {
+    height: calc(var(--wed-h, 100dvh) - 12px);
+    padding: 8px 13px;
+  }
+  .wrap-editor-overlay.is-kb-active .wed-preview-band.is-fill {
+    min-height: 0;
+    padding: 6px;
+  }
+}

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V140';
+  const APP_VERSION = 'V141';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -24101,40 +24101,48 @@
         textBoxStyle: m.textBoxStyle
       };
       els.wrapEditorStage.innerHTML = `
-        <div class="wed-card">
+        <div class="wed-card is-split">
           <div class="wed-head">
             <strong>${escapeHtml(m.mode === 'edit' ? tr('Chỉnh sửa') : tr('Thêm chữ'))}</strong>
             <span class="wrap-inbook-date">${escapeHtml(formatWrapShortDate(m.dateKey))}</span>
           </div>
-          <div class="wed-preview-band" id="wedTextLivePreview">
-            ${buildBritishStampInnerHtml(previewObj)}
-          </div>
-          <textarea id="wedTextInput" class="wed-textarea" rows="3" maxlength="120" placeholder="${escapeHtml(tr('Viết chữ vào sổ...'))}">${escapeHtml(m.title || '')}</textarea>
-          <div class="wed-row-scroll">
-            ${WRAP_TEXT_FONTS.map((f) => `
-              <button type="button" class="wed-chip ${m.textFont === f.id ? 'is-active' : ''}" data-wtxt-font="${f.id}" style="font-family:${f.css};">${escapeHtml(f.label)}</button>
-            `).join('')}
-          </div>
-          <div class="wed-style-bar">
-            <div class="wed-style-group">
-              <button type="button" class="wed-chip ${(!m.textBold && !m.textItalic) ? 'is-active' : ''}" data-wtxt-style="regular">${escapeHtml(tr('Thường'))}</button>
-              <button type="button" class="wed-chip ${m.textItalic ? 'is-active' : ''}" data-wtxt-style="italic" style="font-style:italic;">${escapeHtml(tr('Nghiêng'))}</button>
-              <button type="button" class="wed-chip ${m.textBold ? 'is-active' : ''}" data-wtxt-style="bold" style="font-weight:700;">${escapeHtml(tr('Đậm'))}</button>
+          <div class="wed-split-grid">
+            <div class="wed-split-left">
+              <div class="wed-preview-band is-fill" id="wedTextLivePreview">
+                ${buildBritishStampInnerHtml(previewObj)}
+              </div>
             </div>
-            <div class="wed-color-dots">
-              ${WRAP_TEXT_COLORS.map((c) => `
-                <button type="button" class="wed-color-dot ${m.textColor === c ? 'is-active' : ''}" data-wtxt-col="${c}" style="background:${c};" aria-label="${c}"></button>
-              `).join('')}
+            <div class="wed-split-right">
+              <div class="wed-split-controls">
+                <textarea id="wedTextInput" class="wed-textarea" rows="3" maxlength="120" placeholder="${escapeHtml(tr('Viết chữ vào sổ...'))}">${escapeHtml(m.title || '')}</textarea>
+                <div class="wed-row-scroll">
+                  ${WRAP_TEXT_FONTS.map((f) => `
+                    <button type="button" class="wed-chip ${m.textFont === f.id ? 'is-active' : ''}" data-wtxt-font="${f.id}" style="font-family:${f.css};">${escapeHtml(f.label)}</button>
+                  `).join('')}
+                </div>
+                <div class="wed-style-bar">
+                  <div class="wed-style-group">
+                    <button type="button" class="wed-chip ${(!m.textBold && !m.textItalic) ? 'is-active' : ''}" data-wtxt-style="regular">${escapeHtml(tr('Thường'))}</button>
+                    <button type="button" class="wed-chip ${m.textItalic ? 'is-active' : ''}" data-wtxt-style="italic" style="font-style:italic;">${escapeHtml(tr('Nghiêng'))}</button>
+                    <button type="button" class="wed-chip ${m.textBold ? 'is-active' : ''}" data-wtxt-style="bold" style="font-weight:700;">${escapeHtml(tr('Đậm'))}</button>
+                  </div>
+                  <div class="wed-color-dots">
+                    ${WRAP_TEXT_COLORS.map((c) => `
+                      <button type="button" class="wed-color-dot ${m.textColor === c ? 'is-active' : ''}" data-wtxt-col="${c}" style="background:${c};" aria-label="${c}"></button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div class="wed-row-scroll">
+                  ${WRAP_TEXT_BOX_STYLES.map((b) => `
+                    <button type="button" class="wed-chip ${m.textBoxStyle === b.id ? 'is-active' : ''}" data-wtxt-box="${b.id}">${escapeHtml(tr(b.label))}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="wed-foot">
+                <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
+                <button type="button" id="wedTextSaveBtn" class="wrap-inbook-btn is-pri">${escapeHtml(m.mode === 'edit' ? tr('Xác nhận') : tr('Đặt lên trang'))}</button>
+              </div>
             </div>
-          </div>
-          <div class="wed-row-scroll">
-            ${WRAP_TEXT_BOX_STYLES.map((b) => `
-              <button type="button" class="wed-chip ${m.textBoxStyle === b.id ? 'is-active' : ''}" data-wtxt-box="${b.id}">${escapeHtml(tr(b.label))}</button>
-            `).join('')}
-          </div>
-          <div class="wed-foot">
-            <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
-            <button type="button" id="wedTextSaveBtn" class="wrap-inbook-btn is-pri">${escapeHtml(m.mode === 'edit' ? tr('Xác nhận') : tr('Đặt lên trang'))}</button>
           </div>
         </div>
       `;
@@ -24247,34 +24255,42 @@
         title: m.title || ''
       };
       els.wrapEditorStage.innerHTML = `
-        <div class="wed-card">
+        <div class="wed-card is-split">
           <div class="wed-head">
             <strong>${escapeHtml(m.mode === 'edit' ? tr('Chỉnh sửa') : tr('Thêm ảnh'))}</strong>
             <span class="wrap-inbook-date">${escapeHtml(formatWrapShortDate(m.dateKey))}</span>
           </div>
-          <div class="wed-preview-band is-tall" id="wedPhotoLivePreview">
-            ${buildBritishStampInnerHtml(previewPhotoObj)}
-          </div>
-          <div class="wed-row-scroll is-center">
-            <button type="button" id="wedPhotoCamBtn" class="wed-chip is-pri">${escapeHtml(tr('Chụp ảnh'))}</button>
-            <button type="button" id="wedPhotoUploadBtn" class="wed-chip is-pri">${escapeHtml(tr('Tải ảnh'))}</button>
-            ${m.photo ? `<button type="button" id="wedPhotoCropBtn" class="wed-chip">${escapeHtml(tr('Chỉnh sửa'))}</button>` : ''}
-          </div>
-          <div class="wed-sec-lbl">${escapeHtml(tr('Khung ảnh'))}</div>
-          <div class="wed-row-scroll">
-            ${WRAP_PHOTO_FRAMES.map((f) => `
-              <button type="button" class="wed-chip ${m.photoFrame === f.id ? 'is-active' : ''}" data-wph-frame="${f.id}">${escapeHtml(tr(f.label))}</button>
-            `).join('')}
-          </div>
-          <div class="wed-sec-lbl">${escapeHtml(tr('Tỉ lệ khung hình'))}</div>
-          <div class="wed-row-scroll">
-            ${WRAP_PHOTO_RATIOS.map((r) => `
-              <button type="button" class="wed-chip ${m.photoRatio === r.id ? 'is-active' : ''}" data-wph-ratio="${r.id}">${escapeHtml(tr(r.label))}</button>
-            `).join('')}
-          </div>
-          <div class="wed-foot">
-            <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
-            <button type="button" id="wedPhotoSaveBtn" class="wrap-inbook-btn is-pri" ${m.photo ? '' : 'disabled'}>${escapeHtml(m.mode === 'edit' ? tr('Xác nhận') : tr('Đặt lên trang'))}</button>
+          <div class="wed-split-grid">
+            <div class="wed-split-left">
+              <div class="wed-preview-band is-fill is-tall" id="wedPhotoLivePreview">
+                ${buildBritishStampInnerHtml(previewPhotoObj)}
+              </div>
+            </div>
+            <div class="wed-split-right">
+              <div class="wed-split-controls">
+                <div class="wed-row-scroll">
+                  <button type="button" id="wedPhotoCamBtn" class="wed-chip is-pri">${escapeHtml(tr('Chụp ảnh'))}</button>
+                  <button type="button" id="wedPhotoUploadBtn" class="wed-chip is-pri">${escapeHtml(tr('Tải ảnh'))}</button>
+                  ${m.photo ? `<button type="button" id="wedPhotoCropBtn" class="wed-chip">${escapeHtml(tr('Chỉnh sửa'))}</button>` : ''}
+                </div>
+                <div class="wed-sec-lbl">${escapeHtml(tr('Khung ảnh'))}</div>
+                <div class="wed-row-scroll">
+                  ${WRAP_PHOTO_FRAMES.map((f) => `
+                    <button type="button" class="wed-chip ${m.photoFrame === f.id ? 'is-active' : ''}" data-wph-frame="${f.id}">${escapeHtml(tr(f.label))}</button>
+                  `).join('')}
+                </div>
+                <div class="wed-sec-lbl">${escapeHtml(tr('Tỉ lệ khung hình'))}</div>
+                <div class="wed-row-scroll">
+                  ${WRAP_PHOTO_RATIOS.map((r) => `
+                    <button type="button" class="wed-chip ${m.photoRatio === r.id ? 'is-active' : ''}" data-wph-ratio="${r.id}">${escapeHtml(tr(r.label))}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="wed-foot">
+                <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
+                <button type="button" id="wedPhotoSaveBtn" class="wrap-inbook-btn is-pri" ${m.photo ? '' : 'disabled'}>${escapeHtml(m.mode === 'edit' ? tr('Xác nhận') : tr('Đặt lên trang'))}</button>
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -24486,38 +24502,46 @@
 
       const previewStamp = buildWrapStudioPreviewStamp(m);
       els.wrapEditorStage.innerHTML = `
-        <div class="wed-card">
+        <div class="wed-card is-split">
           <div class="wed-head">
             <strong>${escapeHtml(m.type === 'edit' ? tr('Sửa tem') : tr('Tạo tem mới'))}</strong>
             <span class="wrap-inbook-date">${escapeHtml(formatWrapShortDate(m.dateKey))}</span>
           </div>
-          <div class="wed-preview-band" id="wrapStudioLivePreview">
-            ${buildBritishStampInnerHtml(previewStamp, { uidPrefix: 'prev' })}
-          </div>
-          <div class="wed-row-scroll is-center">
-            <button type="button" id="wrapStudioCamBtn" class="wed-chip">${escapeHtml(tr('Chụp ảnh'))}</button>
-            <button type="button" id="wrapStudioUploadBtn" class="wed-chip">${escapeHtml(tr('Tải ảnh lên'))}</button>
-            <button type="button" id="wrapStudioFromCardBtn" class="wed-chip is-pri">${escapeHtml(tr('Lấy từ thẻ khác'))}</button>
-            <button type="button" id="wrapInRandTpl" class="wed-chip">${escapeHtml(tr('Đổi mẫu tem'))}</button>
-            ${(m.photo || m.plantSnap) ? `<button type="button" id="wrapStudioClearMedia" class="wed-chip is-danger">${escapeHtml(tr('Xóa ảnh'))}</button>` : ''}
-          </div>
-          <input id="wrapInTitle" class="wrap-inbook-inp" type="text" maxlength="80" placeholder="${escapeHtml(tr('Tiêu đề tem (hoặc chỉ dán ảnh)...'))}" value="${escapeHtml(m.title || '')}" />
-          <input id="wrapInDetail" class="wrap-inbook-inp is-sub" type="text" maxlength="140" placeholder="${escapeHtml(tr('Ghi chú thêm (tùy chọn)...'))}" value="${escapeHtml(m.detail || '')}" />
-          <div class="wed-row-scroll">
-            ${WRAP_STAMP_VARIETIES.map((t) => `
-              <button type="button" class="wrap-tpl-pill is-mini ${t.id === m.template ? 'is-selected' : ''}" data-wrap-in-tpl="${t.id}">${escapeHtml(isEn ? t.en : t.name)}</button>
-            `).join('')}
-          </div>
-          ${(!m.photo && !m.plantSnap) ? `
-            <div class="wed-row-scroll">
-              ${WRAP_ICON_KEYS.map((ik) => `
-                <button type="button" class="wrap-icon-pick-btn is-mini ${ik === m.iconKey ? 'is-selected' : ''}" data-wrap-in-icon="${ik}" aria-label="${ik}">${getWrapDoodleSvg(ik)}</button>
-              `).join('')}
+          <div class="wed-split-grid">
+            <div class="wed-split-left">
+              <div class="wed-preview-band is-fill" id="wrapStudioLivePreview">
+                ${buildBritishStampInnerHtml(previewStamp, { uidPrefix: 'prev' })}
+              </div>
+              <button type="button" id="wrapInRandTpl" class="wrap-studio-shuffle-btn">${escapeHtml(tr('Đổi mẫu tem'))}</button>
             </div>
-          ` : ''}
-          <div class="wed-foot">
-            <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
-            <button type="button" id="wrapInSave" class="wrap-inbook-btn is-pri">${escapeHtml(m.type === 'edit' ? tr('Xác nhận') : tr('Lưu vào rổ'))}</button>
+            <div class="wed-split-right">
+              <div class="wed-split-controls">
+                <div class="wed-row-scroll">
+                  <button type="button" id="wrapStudioCamBtn" class="wed-chip">${escapeHtml(tr('Chụp ảnh'))}</button>
+                  <button type="button" id="wrapStudioUploadBtn" class="wed-chip">${escapeHtml(tr('Tải ảnh lên'))}</button>
+                  <button type="button" id="wrapStudioFromCardBtn" class="wed-chip is-pri">${escapeHtml(tr('Lấy từ thẻ khác'))}</button>
+                  ${(m.photo || m.plantSnap) ? `<button type="button" id="wrapStudioClearMedia" class="wed-chip is-danger">${escapeHtml(tr('Xóa ảnh'))}</button>` : ''}
+                </div>
+                <input id="wrapInTitle" class="wrap-inbook-inp" type="text" maxlength="80" placeholder="${escapeHtml(tr('Tiêu đề tem (hoặc chỉ dán ảnh)...'))}" value="${escapeHtml(m.title || '')}" />
+                <input id="wrapInDetail" class="wrap-inbook-inp is-sub" type="text" maxlength="140" placeholder="${escapeHtml(tr('Ghi chú thêm (tùy chọn)...'))}" value="${escapeHtml(m.detail || '')}" />
+                <div class="wed-row-scroll">
+                  ${WRAP_STAMP_VARIETIES.map((t) => `
+                    <button type="button" class="wrap-tpl-pill is-mini ${t.id === m.template ? 'is-selected' : ''}" data-wrap-in-tpl="${t.id}">${escapeHtml(isEn ? t.en : t.name)}</button>
+                  `).join('')}
+                </div>
+                ${(!m.photo && !m.plantSnap) ? `
+                  <div class="wed-row-scroll">
+                    ${WRAP_ICON_KEYS.map((ik) => `
+                      <button type="button" class="wrap-icon-pick-btn is-mini ${ik === m.iconKey ? 'is-selected' : ''}" data-wrap-in-icon="${ik}" aria-label="${ik}">${getWrapDoodleSvg(ik)}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+              <div class="wed-foot">
+                <button type="button" id="wedCloseBtn" class="wrap-inbook-btn is-sec">${escapeHtml(tr('Hủy'))}</button>
+                <button type="button" id="wrapInSave" class="wrap-inbook-btn is-pri">${escapeHtml(m.type === 'edit' ? tr('Xác nhận') : tr('Lưu vào rổ'))}</button>
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -24636,28 +24660,36 @@
       let cachedShareCanvas = null;
 
       els.wrapEditorStage.innerHTML = `
-        <div class="wed-card is-share">
+        <div class="wed-card is-split is-share">
           <div class="wed-head">
             <strong>${escapeHtml(tr('Chia sẻ Sổ tay Wrap'))}</strong>
             <button type="button" id="wedCloseBtn" class="wrap-book-icon-btn" aria-label="${escapeHtml(tr('Đóng'))}">${ICON_CLOSE}</button>
           </div>
-          <div class="wrap-share-mode-pills is-center-pills">
-            <button type="button" class="wrap-share-mode-btn ${mode === 'vertical' ? 'is-active' : ''}" data-wrap-share-mode="vertical">${escapeHtml(tr('Ảnh dọc (2 trang)'))}</button>
-            <button type="button" class="wrap-share-mode-btn ${mode === 'spread' ? 'is-active' : ''}" data-wrap-share-mode="spread">${escapeHtml(tr('Cuốn sổ ngang'))}</button>
-            <button type="button" class="wrap-share-mode-btn ${mode === 'page' ? 'is-active' : ''}" data-wrap-share-mode="page">${escapeHtml(tr('1 trang'))}</button>
-          </div>
-          <div class="wed-share-preview-box">
-            <img id="wrapSharePreviewImg" class="wed-share-preview-img" alt="Wrap journal preview" />
-          </div>
-          ${mode === 'page' ? `
-            <div class="wed-row-scroll is-center">
-              ${spreadPages.map((pg, i) => `
-                <button type="button" class="wed-chip ${pg.id === selPageId ? 'is-active' : ''}" data-wrap-share-page="${escapeHtml(pg.id)}">${escapeHtml(i === 0 ? tr('Trang trái') : tr('Trang phải'))}</button>
-              `).join('')}
+          <div class="wed-split-grid">
+            <div class="wed-split-left">
+              <div class="wed-share-preview-box">
+                <img id="wrapSharePreviewImg" class="wed-share-preview-img" alt="Wrap journal preview" />
+              </div>
             </div>
-          ` : ''}
-          <div class="wed-foot">
-            <button type="button" id="wrapShareExportBtn" class="wrap-inbook-btn is-pri is-full">${ICON_SHARE_MINI}<span>${escapeHtml(tr('Tải / Chia sẻ ảnh'))}</span></button>
+            <div class="wed-split-right">
+              <div class="wed-split-controls">
+                <div class="wrap-share-mode-pills">
+                  <button type="button" class="wrap-share-mode-btn ${mode === 'vertical' ? 'is-active' : ''}" data-wrap-share-mode="vertical">${escapeHtml(tr('Ảnh dọc (2 trang)'))}</button>
+                  <button type="button" class="wrap-share-mode-btn ${mode === 'spread' ? 'is-active' : ''}" data-wrap-share-mode="spread">${escapeHtml(tr('Cuốn sổ ngang'))}</button>
+                  <button type="button" class="wrap-share-mode-btn ${mode === 'page' ? 'is-active' : ''}" data-wrap-share-mode="page">${escapeHtml(tr('1 trang'))}</button>
+                </div>
+                ${mode === 'page' ? `
+                  <div class="wed-row-scroll">
+                    ${spreadPages.map((pg, i) => `
+                      <button type="button" class="wed-chip ${pg.id === selPageId ? 'is-active' : ''}" data-wrap-share-page="${escapeHtml(pg.id)}">${escapeHtml(i === 0 ? tr('Trang trái') : tr('Trang phải'))}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+              <div class="wed-foot">
+                <button type="button" id="wrapShareExportBtn" class="wrap-inbook-btn is-pri is-full">${ICON_SHARE_MINI}<span>${escapeHtml(tr('Tải / Chia sẻ ảnh'))}</span></button>
+              </div>
+            </div>
           </div>
         </div>
       `;
