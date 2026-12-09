@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=122" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=122" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=122" />
+  <link rel="manifest" href="./manifest.json?v=123" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=123" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=123" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=122" />
+  <link rel="stylesheet" href="./styles.css?v=123" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -126,6 +126,8 @@
         <div class="hero">
           <h1 class="hero-title is-todo-title">To-do</h1>
 
+          <div id="todoProgressRatio" class="todo-progress-ratio" aria-label="Tiến độ hoàn thành">0/0</div>
+
           <div class="todo-scope-wrap">
             <button id="btnTodoScope" type="button" class="todo-scope-btn is-scope-all" aria-label="Chuyển giao diện To-do">
               <span id="todoScopeLabel" class="todo-scope-label">all</span>
@@ -135,6 +137,7 @@
 
         <div id="todoStage" class="todo-stage">
           <div class="todo-stage-top">
+            <div id="todoProjectBar" class="todo-project-bar is-hidden" aria-label="Quản lý dự án"></div>
             <div id="todoOverviewStats" class="todo-overview-stats is-hidden" aria-label="Tổng quan To-do"></div>
 
             <div id="todoFilterChipWrap" class="todo-filter-wrap is-hidden">
@@ -633,6 +636,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=122"></script>
+  <script src="./app.js?v=123"></script>
 </body>
 </html>

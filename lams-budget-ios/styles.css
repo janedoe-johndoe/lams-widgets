@@ -568,14 +568,29 @@ body.no-bg-transition .bg-layer {
 }
 
 /* ==================== CARD 2: TO-DO ==================== */
+.todo-progress-ratio {
+  margin-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(41, 35, 22, 0.56);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .todo-scope-wrap {
-  margin-top: 12px;
+  margin-top: 10px;
   display: flex;
   justify-content: center;
 }
 
 .todo-scope-btn {
   min-width: 90px;
+  max-width: min(252px, 72vw);
   height: 30px;
   padding: 0 15px;
   border-radius: 999px;
@@ -600,6 +615,12 @@ body.no-bg-transition .bg-layer {
               border-color 0.22s ease,
               color 0.22s ease,
               box-shadow 0.22s ease;
+}
+
+.todo-scope-btn.is-scope-project {
+  background: var(--proj-bg, #E4E8F0);
+  border-color: var(--proj-border, rgba(41, 35, 22, 0.18));
+  color: var(--proj-ink, #263244);
 }
 
 .todo-scope-btn.is-scope-work {
@@ -633,7 +654,11 @@ body.no-bg-transition .bg-layer {
 
 .todo-scope-label {
   display: inline-block;
-  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.1;
   transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
 }
 
@@ -900,11 +925,26 @@ body.no-bg-transition .bg-layer {
   transition-delay: 0.024s;
 }
 .todo-scope-box[data-scope-box="overview"] {
-  min-width: 118px;
+  min-width: 124px;
   border-radius: 999px;
   background: #F5EDD6;
   border-color: rgba(84, 65, 16, 0.24);
-  transition-delay: 0.038s;
+  transition-delay: 0s;
+}
+.todo-scope-box.is-project-box {
+  min-width: 78px;
+  max-width: min(106px, 28.5vw);
+  padding: 10px 10px;
+  background: var(--proj-bg, #E4E8F0);
+  border-color: var(--proj-border, rgba(41, 35, 22, 0.18));
+  color: var(--proj-ink, #263244);
+}
+.todo-scope-box-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todo-scope-overlay.is-open .todo-scope-box {
@@ -1583,6 +1623,17 @@ html.is-kb-open .ledger {
 .todo-scope-tag.is-personal {
   background: rgba(180, 128, 18, 0.14);
   color: #7A540E;
+}
+.todo-scope-tag.is-project {
+  display: inline-block;
+  max-width: min(204px, 56vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  background: var(--proj-bg, #E4E8F0);
+  color: var(--proj-ink, #263244);
+  border: 1px solid var(--proj-border, rgba(41, 35, 22, 0.14));
 }
 .todo-card.is-doing .todo-scope-tag {
   background: rgba(9, 9, 11, 0.13);
@@ -2843,7 +2894,7 @@ html.is-kb-open .overview-footer {
   transition: color 0.3s ease;
 }
 
-body.theme-todo .bottom-stamp { color: rgba(41, 35, 22, 0.34); }
+body.theme-todo .bottom-stamp,
 body.theme-eat .bottom-stamp,
 body.theme-drink .bottom-stamp,
 body.theme-watch .bottom-stamp,
@@ -13056,4 +13107,300 @@ body.is-pencil-guide-open .stage-top-nav {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease;
+}
+
+/* ==================== V123: TO-DO PROJECTS, LOWER FOOTER & HEART CELEBRATION ANIMATIONS ==================== */
+#cardTodo .todo-date-nav {
+  padding: 2px 20px 2px;
+}
+#cardTodo .todo-add-wrap {
+  padding: 4px 0 2px;
+}
+
+.todo-project-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px 2px;
+}
+.todo-project-bar.is-hidden {
+  display: none;
+}
+.todo-project-complete-btn {
+  border: 1px solid var(--proj-border, rgba(200, 75, 109, 0.26));
+  background: var(--proj-bg, #FCE3DC);
+  color: var(--proj-ink, #6B2418);
+  border-radius: 999px;
+  height: 32px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(41, 35, 22, 0.06);
+  transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+.todo-project-complete-btn:active {
+  transform: scale(0.94);
+}
+.todo-project-complete-btn.is-done {
+  background: #292316;
+  border-color: #292316;
+  color: #FBF6E2;
+}
+.todo-project-complete-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.todo-project-edit-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(112, 92, 38, 0.16);
+  background: #FFFDF4;
+  color: rgba(41, 35, 22, 0.68);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.todo-project-edit-btn:active {
+  transform: scale(0.92);
+  background: #F4ECD0;
+}
+.todo-project-edit-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Add / Edit Todo Scope Picker with Projects + Create Project Button */
+.todo-scope-pick-row {
+  flex-wrap: wrap;
+}
+.todo-scope-pick-pill.is-project-pill {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  background: var(--proj-bg, #E4E8F0);
+  color: var(--proj-ink, #263244);
+  border: 1px solid var(--proj-border, rgba(41, 35, 22, 0.15));
+  opacity: 0.72;
+}
+.todo-scope-pick-pill.is-project-pill.is-selected {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--proj-ink, #292316);
+}
+.todo-scope-add-proj-btn {
+  flex: 0 0 auto;
+  border: 1.5px dashed rgba(112, 92, 38, 0.30);
+  border-radius: 999px;
+  background: transparent;
+  color: #5C4B1F;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.13s ease, background-color 0.15s ease;
+}
+.todo-scope-add-proj-btn:active {
+  transform: scale(0.95);
+  background: rgba(112, 92, 38, 0.08);
+}
+
+/* Create / Edit Project Sheet */
+.proj-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.proj-form-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-todo);
+}
+.proj-preview-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0 14px;
+}
+.proj-color-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 9px;
+}
+.proj-color-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(41, 35, 22, 0.62);
+}
+.proj-color-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.proj-color-rand-btn,
+.proj-color-custom-lbl {
+  border: 1px solid rgba(112, 92, 38, 0.20);
+  border-radius: 999px;
+  background: #FFFDF4;
+  color: var(--ink-todo);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+  overflow: hidden;
+}
+.proj-color-custom-lbl input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.proj-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  justify-items: center;
+  margin-bottom: 14px;
+}
+.proj-color-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(41, 35, 22, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.15s ease;
+}
+.proj-color-swatch:active {
+  transform: scale(0.90);
+}
+.proj-color-swatch.is-selected {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2.5px #292316, 0 5px 12px rgba(41, 35, 22, 0.14);
+}
+.proj-delete-btn {
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  border-radius: 14px;
+  background: rgba(220, 38, 38, 0.06);
+  color: #DC2626;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 11px;
+  cursor: pointer;
+}
+
+/* Heart Pop-up Animation (Single To-do Completion) */
+.todo-heart-pop-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  pointer-events: none;
+  overflow: hidden;
+}
+.todo-heart-pop {
+  position: fixed;
+  left: var(--hx, 50%);
+  top: var(--hy, 50%);
+  width: var(--hs, 18px);
+  height: var(--hs, 18px);
+  color: var(--hc, #E85D75);
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0) scale(0.35);
+  animation: todoHeartPopUp var(--hd, 760ms) cubic-bezier(0.22, 1, 0.36, 1) var(--hdelay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+.todo-heart-pop svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@keyframes todoHeartPopUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.3);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--hdx1, 0px)), calc(-50% - 14px), 0) scale(1.18) rotate(var(--hrot, 0deg));
+  }
+  60% {
+    opacity: 0.92;
+    transform: translate3d(calc(-50% + var(--hdx2, 0px)), calc(-50% - 36px), 0) scale(0.96) rotate(calc(var(--hrot, 0deg) * -0.5));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--hdx2, 0px)), calc(-50% - 56px), 0) scale(0.68) rotate(var(--hrot, 0deg));
+  }
+}
+
+/* Multi-Heart Float-Up Celebration (~2 seconds on Completing a Project) */
+.proj-heart-float {
+  position: fixed;
+  left: var(--px, 50%);
+  bottom: var(--py, 8%);
+  width: var(--ps, 16px);
+  height: var(--ps, 16px);
+  color: var(--pc, #E85D75);
+  opacity: 0;
+  animation: projHeartFloatUp var(--pd, 1950ms) cubic-bezier(0.22, 0.72, 0.32, 1) var(--pdelay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+.proj-heart-float svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@keyframes projHeartFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.45) rotate(var(--prot, 0deg));
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(calc(-50% + var(--psway, 12px)), -18vh, 0) scale(1.06) rotate(calc(var(--prot, 0deg) * -0.8));
+  }
+  65% {
+    opacity: 0.88;
+    transform: translate3d(calc(-50% - var(--psway, 12px)), -52vh, 0) scale(0.95) rotate(var(--prot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--psway, 10px)), -78vh, 0) scale(0.68) rotate(calc(var(--prot, 0deg) * -0.5));
+  }
 }

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V122';
+  const APP_VERSION = 'V123';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -15,7 +15,22 @@
   const TODO_TRASH_KEY = 'lams_todo_trash_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
   const TODO_SCOPE_KEY = 'lams_todo_scope_v1';
+  const TODO_PROJECTS_KEY = 'lams_todo_projects_v1';
   const TODO_SCOPES = ['all', 'work', 'personal', 'overview'];
+  const TODO_PROJECT_COLORS = [
+    { id: 'coral',  bg: '#FCE3DC', ink: '#6B2418', border: 'rgba(180, 68, 48, 0.24)' },
+    { id: 'sky',    bg: '#DCEEFB', ink: '#173E5C', border: 'rgba(42, 122, 184, 0.24)' },
+    { id: 'sage',   bg: '#DFF0DF', ink: '#1F4924', border: 'rgba(54, 126, 62, 0.24)' },
+    { id: 'violet', bg: '#EAE2FA', ink: '#3B2268', border: 'rgba(112, 74, 196, 0.24)' },
+    { id: 'rose',   bg: '#FBE0EB', ink: '#6A1E3E', border: 'rgba(192, 66, 118, 0.24)' },
+    { id: 'teal',   bg: '#D9F1EC', ink: '#14473E', border: 'rgba(38, 134, 116, 0.24)' },
+    { id: 'amber',  bg: '#FDEAC6', ink: '#5C3908', border: 'rgba(184, 122, 22, 0.26)' },
+    { id: 'indigo', bg: '#E1E6FA', ink: '#22306B', border: 'rgba(68, 92, 186, 0.24)' },
+    { id: 'peach',  bg: '#FDE5D2', ink: '#6A3012', border: 'rgba(198, 102, 42, 0.24)' },
+    { id: 'mint',   bg: '#DCF4E7', ink: '#164A32', border: 'rgba(44, 146, 98, 0.24)' },
+    { id: 'berry',  bg: '#F3DDF2', ink: '#5A1F56', border: 'rgba(156, 62, 148, 0.24)' },
+    { id: 'slate',  bg: '#E4E8F0', ink: '#263244', border: 'rgba(78, 96, 124, 0.24)' }
+  ];
   const SOUL_STORAGE_KEY = 'lams_soul_v1';
   const THINK_STORAGE_KEY = 'lams_thinks_v1';
   const GARDEN_STORAGE_KEY = 'lams_garden_v1';
@@ -932,12 +947,27 @@
     'Đã chuyển sang work': ['Đã chuyển sang công việc', 'Moved to work', '已移至工作'],
     'Đã chuyển sang personal': ['Đã chuyển sang cá nhân', 'Moved to personal', '已移至个人'],
     'to-do': ['việc cần làm', 'to-do', '待办事项'],
-    'to-all': ['tất cả', 'to-all', '全部'],
-    'to-did': ['đã xong', 'to-did', '已完成'],
-    'to-did ×': ['đã xong ×', 'to-did ×', '已完成 ×'],
-    'to-plan': ['lịch trình', 'to-plan', '日程计划'],
-    'to-done': ['tiến độ', 'to-done', '完成统计'],
-    'Your Achievement': ['Thành tích của bạn', 'Your Achievement', '你的成就'],
+    'to-all': ['toàn bộ to-do', 'to-all', '全部'],
+    'to-did': ['to-did', 'to-did', '已完成'],
+    'to-did ×': ['to-did ×', 'to-did ×', '已完成 ×'],
+    'to-plan': ['lịch', 'to-plan', '日程计划'],
+    'to-done': ['đã xong', 'to-done', '已完成'],
+    'Your Achievement': ['to-done', 'Your Achievement', '你的成就'],
+    'Dự án': ['Dự án', 'Projects', '项目'],
+    'dự án': ['dự án', 'project', '项目'],
+    'Tạo dự án mới': ['Tạo dự án mới', 'New Project', '新建项目'],
+    'Chỉnh sửa dự án': ['Chỉnh sửa dự án', 'Edit Project', '编辑项目'],
+    'Tên dự án...': ['Tên dự án...', 'Project name...', '项目名称...'],
+    'Màu thẻ dự án': ['Màu thẻ dự án', 'Project tag color', '项目标签颜色'],
+    'Tùy chọn màu': ['Tùy chọn màu', 'Custom', '自定义'],
+    'Hoàn thành dự án': ['Hoàn thành dự án', 'Complete Project', '完成项目'],
+    'Đã hoàn thành dự án': ['Đã hoàn thành dự án', 'Project Completed', '项目已完成'],
+    'Xóa dự án': ['Xóa dự án', 'Delete Project', '删除项目'],
+    'Đã tạo dự án': ['Đã tạo dự án', 'Project created', '已创建项目'],
+    'Đã lưu dự án': ['Đã lưu dự án', 'Project updated', '已保存项目'],
+    'Đã xóa dự án': ['Đã xóa dự án', 'Project deleted', '已删除项目'],
+    'Chúc mừng hoàn thành dự án!': ['Chúc mừng hoàn thành dự án!', 'Project completed!', '恭喜完成项目！'],
+    'Đã bỏ đánh dấu hoàn thành dự án': ['Đã bỏ đánh dấu hoàn thành dự án', 'Project marked active again', '已重新开启项目'],
     'to-doing': ['đang làm', 'to-doing', '进行中'],
     'daily': ['hàng ngày', 'daily', '每日'],
     'to-morrow': ['ngày mai', 'to-morrow', '移至明天'],
@@ -2959,6 +2989,7 @@
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
+    todoProjects: loadTodoProjects(),
     todoItems: loadTodoItems(),
     todoTrash: loadTodoTrash(),
     dailyTemplates: loadDailyTemplates(),
@@ -3067,12 +3098,14 @@
     btnMinus: document.getElementById('btnMinus'),
     btnBudgetUndo: document.getElementById('btnBudgetUndo'),
     btnBudgetRedo: document.getElementById('btnBudgetRedo'),
+    todoProgressRatio: document.getElementById('todoProgressRatio'),
     btnTodoScope: document.getElementById('btnTodoScope'),
     todoScopeLabel: document.getElementById('todoScopeLabel'),
     todoScopeOverlay: document.getElementById('todoScopeOverlay'),
     todoScopeGuideSvg: document.getElementById('todoScopeGuideSvg'),
     todoScopeStage: document.getElementById('todoScopeStage'),
     todoStage: document.getElementById('todoStage'),
+    todoProjectBar: document.getElementById('todoProjectBar'),
     todoOverviewStats: document.getElementById('todoOverviewStats'),
     todoAddWrap: document.getElementById('todoAddWrap'),
     btnAddTodo: document.getElementById('btnAddTodo'),
@@ -3382,13 +3415,95 @@
     try { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(state.budgetItems)); } catch {}
   }
 
+  function computeProjectPaletteFromHex(hex) {
+    const clean = String(hex || '').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return TODO_PROJECT_COLORS[0];
+    const r = parseInt(clean.slice(1, 3), 16);
+    const g = parseInt(clean.slice(3, 5), 16);
+    const b = parseInt(clean.slice(5, 7), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const ink = lum > 0.60 ? '#231C10' : '#FFFFFF';
+    const border = `rgba(${r}, ${g}, ${b}, ${lum > 0.72 ? '0.42' : '0.32'})`;
+    return { bg: clean.toUpperCase(), ink, border };
+  }
+
+  function pickRandomProjectColor() {
+    const usedBgs = new Set((state?.todoProjects || []).map((p) => String(p?.bg || '').toUpperCase()));
+    const fresh = TODO_PROJECT_COLORS.filter((c) => !usedBgs.has(c.bg.toUpperCase()));
+    const pool = fresh.length > 0 ? fresh : TODO_PROJECT_COLORS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function normalizeTodoProjects(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    raw.forEach((p, idx) => {
+      if (!p || typeof p !== 'object') return;
+      const id = String(p.id || '').trim();
+      const name = String(p.name || '').trim().slice(0, 60);
+      if (!id || !id.startsWith('proj_') || !name || seen.has(id)) return;
+      seen.add(id);
+      const fallbackPal = TODO_PROJECT_COLORS[idx % TODO_PROJECT_COLORS.length];
+      const bg = /^#[0-9a-fA-F]{6}$/.test(String(p.bg || '')) ? String(p.bg).toUpperCase() : fallbackPal.bg;
+      const derived = computeProjectPaletteFromHex(bg);
+      out.push({
+        id,
+        name,
+        bg,
+        ink: typeof p.ink === 'string' && p.ink.trim() ? p.ink.trim() : derived.ink,
+        border: typeof p.border === 'string' && p.border.trim() ? p.border.trim() : derived.border,
+        completed: Boolean(p.completed),
+        completedAt: p.completed ? (p.completedAt || new Date().toISOString()) : null,
+        createdAt: p.createdAt || new Date().toISOString()
+      });
+    });
+    return out;
+  }
+
+  function loadTodoProjects() {
+    try {
+      const raw = localStorage.getItem(TODO_PROJECTS_KEY);
+      if (!raw) return [];
+      return normalizeTodoProjects(JSON.parse(raw));
+    } catch { return []; }
+  }
+
+  function saveTodoProjects() {
+    try { localStorage.setItem(TODO_PROJECTS_KEY, JSON.stringify(state.todoProjects || [])); } catch {}
+  }
+
+  function getTodoProjectById(scopeId) {
+    if (!scopeId || typeof scopeId !== 'string' || !scopeId.startsWith('proj_')) return null;
+    const list = (typeof state !== 'undefined' && Array.isArray(state?.todoProjects)) ? state.todoProjects : [];
+    return list.find((p) => p.id === scopeId) || null;
+  }
+
+  function isTodoProjectScope(scopeId) {
+    return Boolean(getTodoProjectById(scopeId));
+  }
+
+  function getAllTodoScopeIds() {
+    const projIds = (state?.todoProjects || []).map((p) => p.id);
+    return ['overview', 'all', 'work', 'personal', ...projIds];
+  }
+
   function normalizeTodoScopeVal(val, allowAll = false) {
-    if (allowAll && val === 'all') return 'all';
-    return val === 'work' ? 'work' : 'personal';
+    if (allowAll && (val === 'all' || val === 'overview')) return val;
+    if (val === 'work' || val === 'personal') return val;
+    if (typeof val === 'string' && val.startsWith('proj_')) {
+      if (typeof state === 'undefined' || !state || isTodoProjectScope(val)) return val;
+    }
+    return 'personal';
   }
 
   function getTodoItemScope(item) {
-    return item && item.scope === 'work' ? 'work' : 'personal';
+    if (!item || !item.scope) return 'personal';
+    if (item.scope === 'work') return 'work';
+    if (typeof item.scope === 'string' && item.scope.startsWith('proj_') && isTodoProjectScope(item.scope)) {
+      return item.scope;
+    }
+    return 'personal';
   }
 
   function matchesTodoScope(item, scopeFilter = state.todoScope) {
@@ -3410,7 +3525,12 @@
   function loadTodoScope() {
     try {
       const raw = localStorage.getItem(TODO_SCOPE_KEY);
-      return TODO_SCOPES.includes(raw) ? raw : 'all';
+      if (TODO_SCOPES.includes(raw)) return raw;
+      if (typeof raw === 'string' && raw.startsWith('proj_')) {
+        const projs = loadTodoProjects();
+        if (projs.some((p) => p.id === raw)) return raw;
+      }
+      return 'all';
     } catch {
       return 'all';
     }
@@ -3944,8 +4064,7 @@
     if (id === 'budget') {
       els.bottomStamp.textContent = String(getCurrentMonthInfo().month);
     } else if (id === 'todo') {
-      const todayDone = getTodayTodos().filter((t) => t.done).length;
-      els.bottomStamp.textContent = tr(`To-Done: ${todayDone}`);
+      els.bottomStamp.textContent = '';
     } else if (id === 'soul') {
       els.bottomStamp.textContent = tr('water your soul with little happy moments');
     } else if (id === 'think') {
@@ -5211,15 +5330,92 @@
     setTodoViewDate(nextKey, true);
   }
 
+  const ICON_HEART_FILL = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+  function spawnTodoCheckHeart(anchorEl) {
+    if (!anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const layer = document.createElement('div');
+    layer.className = 'todo-heart-pop-layer';
+    layer.setAttribute('aria-hidden', 'true');
+
+    const specks = [
+      { size: 19, color: '#E85D75', dx1: 0,   dx2: -4,  rot: -8,  delay: 0,   dur: 760 },
+      { size: 11, color: '#F17352', dx1: -14, dx2: -22, rot: -18, delay: 45,  dur: 680 },
+      { size: 10, color: '#F9A96C', dx1: 14,  dx2: 20,  rot: 16,  delay: 80,  dur: 700 }
+    ];
+    specks.forEach((s) => {
+      const el = document.createElement('span');
+      el.className = 'todo-heart-pop';
+      el.style.setProperty('--hx', `${cx.toFixed(1)}px`);
+      el.style.setProperty('--hy', `${cy.toFixed(1)}px`);
+      el.style.setProperty('--hs', `${s.size}px`);
+      el.style.setProperty('--hc', s.color);
+      el.style.setProperty('--hdx1', `${s.dx1}px`);
+      el.style.setProperty('--hdx2', `${s.dx2}px`);
+      el.style.setProperty('--hrot', `${s.rot}deg`);
+      el.style.setProperty('--hdelay', `${s.delay}ms`);
+      el.style.setProperty('--hd', `${s.dur}ms`);
+      el.innerHTML = ICON_HEART_FILL;
+      layer.appendChild(el);
+    });
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 920);
+  }
+
+  function spawnProjectCompleteHearts() {
+    const layer = document.createElement('div');
+    layer.className = 'todo-heart-pop-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    const palette = ['#E85D75', '#F17352', '#C84B6D', '#F9A96C', '#F48C72', '#E06287'];
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'proj-heart-float';
+      const xPct = 8 + Math.random() * 84;
+      const startBot = 4 + Math.random() * 24;
+      const size = 12 + Math.round(Math.random() * 11);
+      const sway = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.round(Math.random() * 18));
+      const rot = Math.round((Math.random() - 0.5) * 32);
+      const delay = Math.round((i / count) * 520 + Math.random() * 140);
+      const dur = 1650 + Math.round(Math.random() * 420);
+      el.style.setProperty('--px', `${xPct.toFixed(1)}%`);
+      el.style.setProperty('--py', `${startBot.toFixed(1)}%`);
+      el.style.setProperty('--ps', `${size}px`);
+      el.style.setProperty('--pc', palette[i % palette.length]);
+      el.style.setProperty('--psway', `${sway}px`);
+      el.style.setProperty('--prot', `${rot}deg`);
+      el.style.setProperty('--pdelay', `${delay}ms`);
+      el.style.setProperty('--pd', `${dur}ms`);
+      el.innerHTML = ICON_HEART_FILL;
+      layer.appendChild(el);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 2750);
+  }
+
   function renderTodoScopeButton(animateLabel = false) {
     const btn = els.btnTodoScope;
     const lbl = els.todoScopeLabel;
     if (!btn || !lbl) return;
-    const cur = TODO_SCOPES.includes(state.todoScope) ? state.todoScope : 'all';
-    btn.classList.remove('is-scope-all', 'is-scope-work', 'is-scope-personal', 'is-scope-overview');
-    btn.classList.add(`is-scope-${cur}`);
+    const proj = getTodoProjectById(state.todoScope);
+    const cur = proj ? proj.id : (TODO_SCOPES.includes(state.todoScope) ? state.todoScope : 'all');
+    btn.classList.remove('is-scope-all', 'is-scope-work', 'is-scope-personal', 'is-scope-overview', 'is-scope-project');
+    if (proj) {
+      btn.classList.add('is-scope-project');
+      btn.style.setProperty('--proj-bg', proj.bg);
+      btn.style.setProperty('--proj-ink', proj.ink);
+      btn.style.setProperty('--proj-border', proj.border);
+    } else {
+      btn.classList.add(`is-scope-${cur}`);
+      btn.style.removeProperty('--proj-bg');
+      btn.style.removeProperty('--proj-ink');
+      btn.style.removeProperty('--proj-border');
+    }
 
-    const nextText = tr(cur);
+    const nextText = proj ? proj.name : tr(cur);
     clearTimeout(todoScopeLabelTimer);
     if (!animateLabel || lbl.textContent === nextText) {
       lbl.classList.remove('is-morphing');
@@ -5235,10 +5431,10 @@
   }
 
   function setTodoScope(nextScope, animateTransition = true) {
-    if (!TODO_SCOPES.includes(nextScope)) return;
+    if (!TODO_SCOPES.includes(nextScope) && !isTodoProjectScope(nextScope)) return;
     const changed = state.todoScope !== nextScope;
     state.todoScope = nextScope;
-    if (nextScope === 'work' || nextScope === 'personal') {
+    if (nextScope === 'work' || nextScope === 'personal' || isTodoProjectScope(nextScope)) {
       state.lastTodoAddScope = nextScope;
     }
     state.expandedTodoId = null;
@@ -5279,18 +5475,19 @@
   }
 
   function cycleTodoScope() {
-    const idx = TODO_SCOPES.indexOf(state.todoScope);
-    const next = TODO_SCOPES[(idx + 1 + TODO_SCOPES.length) % TODO_SCOPES.length];
+    const allScopes = getAllTodoScopeIds();
+    const idx = allScopes.indexOf(state.todoScope);
+    const next = allScopes[(idx + 1 + allScopes.length) % allScopes.length];
     setTodoScope(next, true);
   }
 
   function initTodoScopeSwitcher() {
     const btn = els.btnTodoScope;
     const overlay = els.todoScopeOverlay;
+    const stageHost = els.todoScopeStage;
     const guideSvg = els.todoScopeGuideSvg;
-    if (!btn || !overlay) return;
+    if (!btn || !overlay || !stageHost) return;
 
-    const boxEls = Array.from(overlay.querySelectorAll('.todo-scope-box'));
     let holdTimer = null;
     let closeOverlayTimer = null;
     let session = null;
@@ -5303,20 +5500,26 @@
       }
     }
 
-    function renderTetherSvg(anchorX, anchorY, tipX, tipY, hasTarget) {
+    function renderTetherSvg(anchorX, anchorY, tipX, tipY, hasTarget, hasProjects = false) {
       if (!guideSvg) return;
-      const dividerY = anchorY + 100;
-      const dividerLine = `<line x1="${anchorX - 76}" y1="${dividerY}" x2="${anchorX + 76}" y2="${dividerY}" stroke="rgba(41, 35, 22, 0.15)" stroke-width="1.2" stroke-dasharray="3 4" stroke-linecap="round" />`;
+      const div1Y = anchorY + 94;
+      const div2Y = anchorY + 162;
+      const dividerLine1 = `<line x1="${anchorX - 76}" y1="${div1Y}" x2="${anchorX + 76}" y2="${div1Y}" stroke="rgba(41, 35, 22, 0.14)" stroke-width="1.2" stroke-dasharray="3 4" stroke-linecap="round" />`;
+      const dividerLine2 = hasProjects
+        ? `<line x1="${anchorX - 96}" y1="${div2Y}" x2="${anchorX + 96}" y2="${div2Y}" stroke="rgba(41, 35, 22, 0.14)" stroke-width="1.2" stroke-dasharray="3 4" stroke-linecap="round" />`
+        : '';
       if (tipX === null || tipY === null) {
         guideSvg.innerHTML = `
-          ${dividerLine}
+          ${dividerLine1}
+          ${dividerLine2}
           <circle cx="${anchorX}" cy="${anchorY}" r="3.5" fill="rgba(41, 35, 22, 0.24)" />
         `;
         return;
       }
       const tipFill = hasTarget ? '#D4A017' : 'rgba(41, 35, 22, 0.34)';
       guideSvg.innerHTML = `
-        ${dividerLine}
+        ${dividerLine1}
+        ${dividerLine2}
         <line x1="${anchorX}" y1="${anchorY}" x2="${tipX}" y2="${tipY}" stroke="rgba(41, 35, 22, 0.24)" stroke-width="1.8" stroke-dasharray="3.5 4.5" stroke-linecap="round" />
         <circle cx="${anchorX}" cy="${anchorY}" r="3.2" fill="rgba(41, 35, 22, 0.26)" />
         <circle cx="${tipX}" cy="${tipY}" r="4.8" fill="${tipFill}" />
@@ -5342,47 +5545,86 @@
       const anchorX = Math.round(r.left + r.width / 2);
       const anchorY = Math.round(r.top + r.height / 2);
       const vw = window.innerWidth || 390;
-      const outerX = Math.max(98, Math.min(118, Math.round(vw * 0.285)));
-      const row1Y = 66;
-      const row2Y = 134;
+      const outerX = Math.max(96, Math.min(116, Math.round(vw * 0.285)));
 
-      const offsetByScope = {
-        all:      { dx: -outerX, dy: row1Y },
-        work:     { dx: 0,       dy: row1Y },
-        personal: { dx: outerX,  dy: row1Y },
-        overview: { dx: 0,       dy: row2Y }
-      };
+      // Row 1 (dedicated): Overview alone
+      // Row 2 (locked default zone): All / Work / Personal
+      // Row 3+ (dynamic, max 3 per row): User Projects
+      const row1Y = 60;
+      const row2Y = 128;
+      const row3StartY = 198;
+      const rowGapY = 60;
+
+      const projects = state.todoProjects || [];
+      const layoutEntries = [
+        { key: 'overview', label: tr('overview'), dx: 0,       dy: row1Y, proj: null },
+        { key: 'all',      label: tr('all'),      dx: -outerX, dy: row2Y, proj: null },
+        { key: 'work',     label: tr('work'),     dx: 0,       dy: row2Y, proj: null },
+        { key: 'personal', label: tr('personal'), dx: outerX,  dy: row2Y, proj: null }
+      ];
+
+      for (let i = 0; i < projects.length; i += 3) {
+        const chunk = projects.slice(i, i + 3);
+        const rowIdx = Math.floor(i / 3);
+        const dy = row3StartY + rowIdx * rowGapY;
+        const xs = chunk.length === 1
+          ? [0]
+          : (chunk.length === 2 ? [-Math.round(outerX * 0.56), Math.round(outerX * 0.56)] : [-outerX, 0, outerX]);
+        chunk.forEach((p, ci) => {
+          layoutEntries.push({
+            key: p.id,
+            label: `${p.completed ? '✓ ' : ''}${p.name}`,
+            dx: xs[ci],
+            dy,
+            proj: p
+          });
+        });
+      }
+
+      stageHost.innerHTML = layoutEntries.map((item, idx) => {
+        const projStyle = item.proj
+          ? `style="--proj-bg:${item.proj.bg};--proj-ink:${item.proj.ink};--proj-border:${item.proj.border};transition-delay:${Math.min(0.14, idx * 0.012).toFixed(3)}s;"`
+          : '';
+        return `
+          <div class="todo-scope-box ${item.proj ? 'is-project-box' : ''}" data-scope-box="${escapeHtml(item.key)}" ${projStyle}>
+            <span class="todo-scope-box-text">${escapeHtml(item.label)}</span>
+          </div>
+        `;
+      }).join('');
 
       overlay.style.setProperty('--anchor-x', `${anchorX}px`);
       overlay.style.setProperty('--anchor-y', `${anchorY}px`);
 
       session.anchorX = anchorX;
       session.anchorY = anchorY;
-      session.boxesMeta = boxEls.map((el) => {
-        const key = el.dataset.scopeBox;
-        const off = offsetByScope[key] || { dx: 0, dy: row1Y };
-        const len = Math.hypot(off.dx, off.dy) || 1;
-        const txtEl = el.querySelector('.todo-scope-box-text');
-        if (txtEl) txtEl.textContent = tr(key);
-        el.style.setProperty('--tx', `${off.dx}px`);
-        el.style.setProperty('--ty', `${off.dy}px`);
-        el.style.setProperty('--mx', '0px');
-        el.style.setProperty('--my', '0px');
-        el.classList.toggle('is-current', key === state.todoScope);
-        el.classList.remove('is-targeted', 'is-dimmed');
+      session.hasProjects = projects.length > 0;
+      let maxBoxDist = 148;
+      session.boxesMeta = layoutEntries.map((item) => {
+        const el = stageHost.querySelector(`[data-scope-box="${item.key}"]`);
+        const len = Math.hypot(item.dx, item.dy) || 1;
+        if (len > maxBoxDist) maxBoxDist = len;
+        if (el) {
+          el.style.setProperty('--tx', `${item.dx}px`);
+          el.style.setProperty('--ty', `${item.dy}px`);
+          el.style.setProperty('--mx', '0px');
+          el.style.setProperty('--my', '0px');
+          el.classList.toggle('is-current', item.key === state.todoScope);
+          el.classList.remove('is-targeted', 'is-dimmed');
+        }
         return {
           el,
-          key,
-          dx: off.dx,
-          dy: off.dy,
-          cx: anchorX + off.dx,
-          cy: anchorY + off.dy,
-          ux: off.dx / len,
-          uy: off.dy / len
+          key: item.key,
+          dx: item.dx,
+          dy: item.dy,
+          cx: anchorX + item.dx,
+          cy: anchorY + item.dy,
+          ux: item.dx / len,
+          uy: item.dy / len
         };
       });
+      session.maxBoxDist = maxBoxDist;
 
-      renderTetherSvg(anchorX, anchorY, null, null, false);
+      renderTetherSvg(anchorX, anchorY, null, null, false, session.hasProjects);
 
       overlay.classList.remove('is-gone', 'is-closing', 'is-dragging');
       void overlay.offsetWidth;
@@ -5407,7 +5649,7 @@
         overlay.classList.add('is-dragging');
         const nx = vx / dist;
         const ny = vy / dist;
-        const amp = Math.max(1, 72 / dist);
+        const amp = Math.min(1.55, Math.max(1, 68 / dist));
         const effX = session.anchorX + vx * amp;
         const effY = session.anchorY + vy;
         let bestDist = Infinity;
@@ -5420,12 +5662,12 @@
           }
         });
 
-        const clampDist = Math.min(dist, 142);
+        const clampDist = Math.min(dist, (session.maxBoxDist || 148) + 18);
         const tipX = Math.round(session.anchorX + nx * clampDist);
         const tipY = Math.round(session.anchorY + ny * clampDist);
-        renderTetherSvg(session.anchorX, session.anchorY, tipX, tipY, Boolean(nextTarget));
+        renderTetherSvg(session.anchorX, session.anchorY, tipX, tipY, Boolean(nextTarget), session.hasProjects);
       } else {
-        renderTetherSvg(session.anchorX, session.anchorY, null, null, false);
+        renderTetherSvg(session.anchorX, session.anchorY, null, null, false, session.hasProjects);
       }
 
       if (nextTarget !== session.targetedScope) {
@@ -5434,6 +5676,7 @@
       }
 
       session.boxesMeta.forEach((b) => {
+        if (!b.el) return;
         const isHit = b.key === nextTarget;
         b.el.classList.toggle('is-targeted', isHit);
         b.el.classList.toggle('is-dimmed', Boolean(nextTarget) && !isHit);
@@ -5483,7 +5726,7 @@
         if (!state.isHoldingTodoScope) {
           overlay.classList.add('is-gone');
           overlay.classList.remove('is-closing');
-          boxEls.forEach((el) => el.classList.remove('is-targeted', 'is-dimmed', 'is-current'));
+          stageHost.querySelectorAll('.todo-scope-box').forEach((el) => el.classList.remove('is-targeted', 'is-dimmed', 'is-current'));
         }
       }, 210);
     }
@@ -5670,12 +5913,50 @@
     state.justStarredTodoId = null;
 
     const isOverviewMode = state.todoScope === 'overview';
+    const activeProject = getTodoProjectById(state.todoScope);
     if (els.todoAddWrap) els.todoAddWrap.classList.toggle('is-hidden', isOverviewMode);
     if (els.todoOverviewStats) els.todoOverviewStats.classList.toggle('is-hidden', !isOverviewMode);
     if (els.todoList) els.todoList.classList.toggle('is-overview-mode', isOverviewMode);
     els.todoFilterChipWrap.classList.toggle('is-hidden', isOverviewMode || !state.todoFilterDoneOnly);
 
     const todayItems = getTodayTodos();
+    if (els.todoProgressRatio) {
+      const doneTotal = todayItems.filter((t) => t.done).length;
+      els.todoProgressRatio.textContent = `${doneTotal}/${todayItems.length}`;
+    }
+
+    if (els.todoProjectBar) {
+      if (activeProject) {
+        els.todoProjectBar.classList.remove('is-hidden');
+        els.todoProjectBar.innerHTML = `
+          <button type="button" id="btnCompleteTodoProject" class="todo-project-complete-btn ${activeProject.completed ? 'is-done' : ''}" style="--proj-bg:${activeProject.bg};--proj-ink:${activeProject.ink};--proj-border:${activeProject.border};">
+            ${activeProject.completed ? ICON_CHECK : ICON_HEART_FILL}
+            <span>${escapeHtml(tr(activeProject.completed ? 'Đã hoàn thành dự án' : 'Hoàn thành dự án'))}</span>
+          </button>
+          <button type="button" id="btnEditTodoProject" class="todo-project-edit-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
+        `;
+        document.getElementById('btnCompleteTodoProject')?.addEventListener('click', () => {
+          const nextDone = !activeProject.completed;
+          activeProject.completed = nextDone;
+          activeProject.completedAt = nextDone ? new Date().toISOString() : null;
+          saveTodoProjects();
+          renderTodos();
+          if (nextDone) {
+            spawnProjectCompleteHearts();
+            try { navigator.vibrate?.([14, 40, 18]); } catch {}
+            showToast('Chúc mừng hoàn thành dự án!');
+          } else {
+            showToast('Đã bỏ đánh dấu hoàn thành dự án');
+          }
+        });
+        document.getElementById('btnEditTodoProject')?.addEventListener('click', () => {
+          openSheet('todo-project-form', activeProject);
+        });
+      } else {
+        els.todoProjectBar.classList.add('is-hidden');
+        els.todoProjectBar.innerHTML = '';
+      }
+    }
     if (isOverviewMode && els.todoOverviewStats) {
       const doneCnt = todayItems.filter((t) => t.done).length;
       const doingCnt = todayItems.filter((t) => !t.done && t.doing).length;
@@ -5730,6 +6011,12 @@
       const isStarred = Boolean((item.prior || item.doing) && !item.done);
       const isDaily = Boolean(item.dailyId);
       const itemScope = getTodoItemScope(item);
+      const itemProj = getTodoProjectById(itemScope);
+      const scopeTagHtml = showScopeTag
+        ? (itemProj
+            ? `<span class="todo-scope-tag is-project" style="--proj-bg:${itemProj.bg};--proj-ink:${itemProj.ink};--proj-border:${itemProj.border};">${escapeHtml(itemProj.name)}</span>`
+            : `<span class="todo-scope-tag is-${itemScope}">${escapeHtml(tr(itemScope))}</span>`)
+        : '';
       const flipTarget = itemScope === 'work' ? 'personal' : 'work';
       const littles = Array.isArray(item.littles) ? item.littles : [];
       const hasMeta = Boolean(showScopeTag || item.time || isDaily);
@@ -5765,7 +6052,7 @@
               <div class="todo-card-text">${escapeHtml(item.text)}</div>
               ${hasMeta ? `
                 <div class="todo-card-meta">
-                  ${showScopeTag ? `<span class="todo-scope-tag is-${itemScope}">${itemScope}</span>` : ''}
+                  ${scopeTagHtml}
                   ${item.time ? `<span class="todo-card-time">${escapeHtml(item.time)}</span>` : ''}
                   ${isDaily ? `<span class="todo-daily-tag">daily</span>` : ''}
                 </div>
@@ -5840,12 +6127,14 @@
         const id = btn.dataset.check;
         const item = state.todoItems.find((t) => t.id === id);
         if (!item) return;
+        const wasDone = Boolean(item.done);
         item.done = !item.done;
         if (item.done) item.doing = false;
         item.completedAt = item.done ? new Date().toISOString() : null;
         if (item.done) {
           const maxOrder = getTodayTodos('all').reduce((m, x) => Math.max(m, x.order ?? 0), 0);
           item.order = maxOrder + 1;
+          if (!wasDone) spawnTodoCheckHeart(btn);
         }
         saveTodoItems();
         renderTodos();
@@ -6886,7 +7175,7 @@
     const activeId = CARDS[state.activeCard].id;
     const themeCardId = mode === 'card-guide-confirm' ? (payload || activeId) : activeId;
     const placeKindFromMode = mode.startsWith('place-') ? mode.slice(6) : (mode === 'manage-cats' ? payload?.kind : null);
-    if (mode === 'add-todo' || mode === 'edit-todo' || mode === 'pick-todo-date' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'todo')) {
+    if (mode === 'add-todo' || mode === 'edit-todo' || mode === 'pick-todo-date' || mode === 'todo-project-form' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'todo')) {
       els.sheetPanel.classList.add('is-todo-sheet');
     } else if (mode === 'soul-moment' || mode === 'soul-edit-moment' || mode === 'soul-delete-moment' || mode === 'soul-delete-plant' || mode === 'soul-rename-plant' || mode === 'soul-guide-confirm' || ((mode === 'menu' || mode === 'card-guide-confirm') && themeCardId === 'soul')) {
       els.sheetPanel.classList.add('is-soul-sheet');
@@ -6952,15 +7241,22 @@
     } else if (mode === 'add-todo') {
       const targetDateKey = (payload && payload.dateKey) ? payload.dateKey : getTodayKey();
       const isCustomDate = targetDateKey !== getTodayKey();
-      const defaultScope = (payload && (payload.scope === 'work' || payload.scope === 'personal'))
+      const defaultScope = (payload && (payload.scope === 'work' || payload.scope === 'personal' || isTodoProjectScope(payload.scope)))
         ? payload.scope
-        : (state.todoScope === 'work' || state.todoScope === 'personal' ? state.todoScope : (state.lastTodoAddScope || 'personal'));
+        : ((state.todoScope === 'work' || state.todoScope === 'personal' || isTodoProjectScope(state.todoScope))
+            ? state.todoScope
+            : normalizeTodoScopeVal(state.lastTodoAddScope, false));
+      const projectPillsHtml = (state.todoProjects || []).map((p) => `
+        <button type="button" class="todo-scope-pick-pill is-project-pill ${defaultScope === p.id ? 'is-selected' : ''}" data-pick-todo-scope="${escapeHtml(p.id)}" style="--proj-bg:${p.bg};--proj-ink:${p.ink};--proj-border:${p.border};">${escapeHtml(p.name)}</button>
+      `).join('');
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(targetDateKey)}</div>` : ''}
         <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do"></textarea>
         <div class="todo-scope-pick-row">
-          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">work</button>
-          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
+          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
+          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
+          ${projectPillsHtml}
+          <button type="button" id="btnOpenTodoProjectCreate" class="todo-scope-add-proj-btn">+ ${escapeHtml(tr('dự án'))}</button>
         </div>
         <div class="time-row">
           <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
@@ -6976,12 +7272,16 @@
     } else if (mode === 'edit-todo' && payload) {
       const curScope = getTodoItemScope(payload);
       const isCustomDate = payload.dateKey && payload.dateKey !== getTodayKey();
+      const projectPillsHtml = (state.todoProjects || []).map((p) => `
+        <button type="button" class="todo-scope-pick-pill is-project-pill ${curScope === p.id ? 'is-selected' : ''}" data-pick-todo-scope="${escapeHtml(p.id)}" style="--proj-bg:${p.bg};--proj-ink:${p.ink};--proj-border:${p.border};">${escapeHtml(p.name)}</button>
+      `).join('');
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(payload.dateKey)}</div>` : ''}
         <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do">${escapeHtml(payload.text || '')}</textarea>
         <div class="todo-scope-pick-row">
-          <button type="button" class="todo-scope-pick-pill ${curScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">work</button>
-          <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">personal</button>
+          <button type="button" class="todo-scope-pick-pill ${curScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
+          <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
+          ${projectPillsHtml}
         </div>
         <div class="time-row">
           <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
@@ -6993,6 +7293,8 @@
         </div>
       `;
       bindEditTodoSheetEvents(payload, curScope);
+    } else if (mode === 'todo-project-form') {
+      renderTodoProjectFormSheet(payload || null);
     } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
@@ -7826,6 +8128,7 @@
       data: {
         budgetItems: state.budgetItems,
         budgetHistory: state.budgetHistory,
+        todoProjects: state.todoProjects || [],
         todoItems: state.todoItems,
         todoTrash: state.todoTrash || [],
         dailyTemplates: state.dailyTemplates,
@@ -7943,6 +8246,11 @@
       }
     }
 
+    if (Array.isArray(data.todoProjects)) {
+      state.todoProjects = normalizeTodoProjects(data.todoProjects);
+      saveTodoProjects();
+    }
+
     if (Array.isArray(data.todoItems)) {
       state.todoItems = data.todoItems.map((item) => ({
         ...item,
@@ -7964,7 +8272,7 @@
       saveDailyTemplates();
     }
 
-    if (TODO_SCOPES.includes(data.todoScope)) {
+    if (TODO_SCOPES.includes(data.todoScope) || isTodoProjectScope(data.todoScope)) {
       state.todoScope = data.todoScope;
       saveTodoScope();
     }
@@ -8450,6 +8758,9 @@
       showToast(targetDateKey === getTodayKey() ? (asPrior ? 'Đã thêm to-do ưu tiên' : 'Đã thêm to-do') : `Đã lên lịch ${formatDayLabel(targetDateKey)}`);
     };
 
+    document.getElementById('btnOpenTodoProjectCreate')?.addEventListener('click', () => {
+      openSheet('todo-project-form', null);
+    });
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
     document.getElementById('saveTodoBtn').addEventListener('click', () => save(false));
     document.getElementById('saveTodoPriorBtn')?.addEventListener('click', () => save(true));
@@ -8610,6 +8921,9 @@
       showToast('Đã cập nhật to-do');
     };
 
+    document.getElementById('btnOpenTodoProjectCreate')?.addEventListener('click', () => {
+      openSheet('todo-project-form', null);
+    });
     document.getElementById('cancelTodoBtn').addEventListener('click', closeSheet);
     document.getElementById('saveTodoBtn').addEventListener('click', save);
     todoInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } });
@@ -8700,43 +9014,181 @@
     document.getElementById('menuStats').addEventListener('click', () => { closeSheet(); openBudgetStats(); });
   }
 
+  function renderTodoProjectFormSheet(existingProject = null) {
+    const isEditing = Boolean(existingProject);
+    let draftName = existingProject ? existingProject.name : '';
+    const initColor = existingProject
+      ? { bg: existingProject.bg, ink: existingProject.ink, border: existingProject.border }
+      : pickRandomProjectColor();
+    let draftColor = { bg: initColor.bg, ink: initColor.ink, border: initColor.border };
+
+    els.sheetBody.innerHTML = `
+      <div class="proj-form-head">
+        <h3 class="proj-form-title">${escapeHtml(tr(isEditing ? 'Chỉnh sửa dự án' : 'Tạo dự án mới'))}</h3>
+      </div>
+      <div class="proj-preview-wrap">
+        <span id="projLiveTagPreview" class="todo-scope-tag is-project" style="--proj-bg:${draftColor.bg};--proj-ink:${draftColor.ink};--proj-border:${draftColor.border};">${escapeHtml(draftName || tr('dự án'))}</span>
+      </div>
+      <input id="projNameInput" class="field-todo" type="text" maxlength="60" placeholder="${escapeHtml(tr('Tên dự án...'))}" value="${escapeHtml(draftName)}" autocomplete="off" />
+      <div class="proj-color-header">
+        <span class="proj-color-label">${escapeHtml(tr('Màu thẻ dự án'))}</span>
+        <div class="proj-color-tools">
+          <button type="button" id="btnProjRandomColor" class="proj-color-rand-btn">${escapeHtml(tr('Ngẫu nhiên'))}</button>
+          <label class="proj-color-custom-lbl">
+            <span>${escapeHtml(tr('Tùy chọn màu'))}</span>
+            <input id="projCustomColorInput" type="color" value="${escapeHtml(draftColor.bg)}" />
+          </label>
+        </div>
+      </div>
+      <div id="projColorGrid" class="proj-color-grid">
+        ${TODO_PROJECT_COLORS.map((c) => `
+          <button type="button" class="proj-color-swatch ${c.bg.toUpperCase() === draftColor.bg.toUpperCase() ? 'is-selected' : ''}" data-proj-swatch="${c.bg}" style="background:${c.bg};border-color:${c.border};" aria-label="${c.id}"></button>
+        `).join('')}
+      </div>
+      <div class="sheet-actions">
+        <button type="button" id="cancelProjBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+        <button type="button" id="saveProjBtn" class="btn-icon-save is-todo-save" aria-label="Lưu dự án">${isEditing ? ICON_CHECK : ICON_PLUS}</button>
+      </div>
+      ${isEditing ? `<button type="button" id="deleteProjBtn" class="proj-delete-btn">${escapeHtml(tr('Xóa dự án'))}</button>` : ''}
+    `;
+
+    const nameInput = document.getElementById('projNameInput');
+    const previewEl = document.getElementById('projLiveTagPreview');
+    const customColorInp = document.getElementById('projCustomColorInput');
+
+    const syncPreview = () => {
+      if (previewEl) {
+        previewEl.textContent = draftName.trim() || tr('dự án');
+        previewEl.style.setProperty('--proj-bg', draftColor.bg);
+        previewEl.style.setProperty('--proj-ink', draftColor.ink);
+        previewEl.style.setProperty('--proj-border', draftColor.border);
+      }
+      if (customColorInp && /^#[0-9a-fA-F]{6}$/.test(draftColor.bg)) {
+        customColorInp.value = draftColor.bg;
+      }
+      els.sheetBody.querySelectorAll('[data-proj-swatch]').forEach((sw) => {
+        sw.classList.toggle('is-selected', sw.dataset.projSwatch.toUpperCase() === draftColor.bg.toUpperCase());
+      });
+    };
+
+    nameInput?.addEventListener('input', () => {
+      draftName = nameInput.value;
+      syncPreview();
+    });
+
+    els.sheetBody.querySelectorAll('[data-proj-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hit = TODO_PROJECT_COLORS.find((c) => c.bg.toUpperCase() === btn.dataset.projSwatch.toUpperCase());
+        draftColor = hit ? { bg: hit.bg, ink: hit.ink, border: hit.border } : computeProjectPaletteFromHex(btn.dataset.projSwatch);
+        syncPreview();
+      });
+    });
+
+    document.getElementById('btnProjRandomColor')?.addEventListener('click', () => {
+      const others = TODO_PROJECT_COLORS.filter((c) => c.bg.toUpperCase() !== draftColor.bg.toUpperCase());
+      const pick = others[Math.floor(Math.random() * others.length)] || TODO_PROJECT_COLORS[0];
+      draftColor = { bg: pick.bg, ink: pick.ink, border: pick.border };
+      syncPreview();
+    });
+
+    customColorInp?.addEventListener('input', () => {
+      draftColor = computeProjectPaletteFromHex(customColorInp.value);
+      syncPreview();
+    });
+
+    const saveProj = () => {
+      const cleanName = draftName.trim().slice(0, 60);
+      if (!cleanName) {
+        nameInput?.focus();
+        return;
+      }
+      if (existingProject) {
+        existingProject.name = cleanName;
+        existingProject.bg = draftColor.bg;
+        existingProject.ink = draftColor.ink;
+        existingProject.border = draftColor.border;
+        saveTodoProjects();
+        closeSheet();
+        renderTodoScopeButton(false);
+        renderTodos();
+        showToast('Đã lưu dự án');
+      } else {
+        const created = {
+          id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          bg: draftColor.bg,
+          ink: draftColor.ink,
+          border: draftColor.border,
+          completed: false,
+          completedAt: null,
+          createdAt: new Date().toISOString()
+        };
+        if (!Array.isArray(state.todoProjects)) state.todoProjects = [];
+        state.todoProjects.push(created);
+        saveTodoProjects();
+        closeSheet();
+        setTodoScope(created.id, true);
+        showToast('Đã tạo dự án');
+      }
+    };
+
+    document.getElementById('cancelProjBtn')?.addEventListener('click', closeSheet);
+    document.getElementById('saveProjBtn')?.addEventListener('click', saveProj);
+    nameInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveProj(); }
+    });
+
+    document.getElementById('deleteProjBtn')?.addEventListener('click', () => {
+      if (!existingProject) return;
+      const delId = existingProject.id;
+      state.todoProjects = (state.todoProjects || []).filter((p) => p.id !== delId);
+      state.todoItems.forEach((t) => {
+        if (t.scope === delId) t.scope = 'personal';
+      });
+      state.dailyTemplates.forEach((d) => {
+        if (d.scope === delId) d.scope = 'personal';
+      });
+      if (state.todoScope === delId) {
+        state.todoScope = 'all';
+        saveTodoScope();
+      }
+      saveTodoProjects();
+      saveTodoItems();
+      saveDailyTemplates();
+      closeSheet();
+      renderTodoScopeButton(false);
+      renderTodos();
+      showToast('Đã xóa dự án');
+    });
+
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) setTimeout(() => nameInput?.focus({ preventScroll: true }), 220);
+  }
+
   function renderTodoMenuSheet() {
-    const todayAll = getTodayTodos();
-    const todayDone = todayAll.filter((t) => t.done).length;
-    const trashCount = (state.todoTrash || []).length;
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="todoMenuAll" class="menu-item is-todo-menu">
           <span class="menu-item-name">to-all</span>
-          <span class="menu-item-desc">${todayAll.length} việc</span>
         </button>
         <button type="button" id="todoMenuDone" class="menu-item is-todo-menu">
           <span class="menu-item-name">to-did</span>
-          <span class="menu-item-desc">${todayDone} xong</span>
-        </button>
-        <button type="button" id="todoMenuPlan" class="menu-item is-todo-menu">
-          <span class="menu-item-name">to-plan</span>
-          <span class="menu-item-desc">lịch ngày · tháng</span>
-        </button>
-        <button type="button" id="todoMenuStats" class="menu-item is-todo-menu">
-          <span class="menu-item-name">to-done</span>
-          <span class="menu-item-desc">ngày · tuần · tháng</span>
         </button>
         <button type="button" id="todoMenuAch" class="menu-item is-todo-menu">
           <span class="menu-item-name">Your Achievement</span>
-          <span class="menu-item-desc">tổng thành tích</span>
+        </button>
+        <button type="button" id="todoMenuPlan" class="menu-item is-todo-menu">
+          <span class="menu-item-name">to-plan</span>
         </button>
         <button type="button" id="todoMenuTrash" class="menu-item is-todo-menu">
           <span class="menu-item-name">Đã xóa gần đây</span>
-          <span class="menu-item-desc">${trashCount} mục</span>
         </button>
       </div>
     `;
     document.getElementById('todoMenuAll').addEventListener('click', () => { state.todoFilterDoneOnly = false; closeSheet(); renderTodos(); });
     document.getElementById('todoMenuDone').addEventListener('click', () => { state.todoFilterDoneOnly = true; closeSheet(); renderTodos(); });
-    document.getElementById('todoMenuPlan').addEventListener('click', () => { closeSheet(); openTodoPlan(); });
-    document.getElementById('todoMenuStats').addEventListener('click', () => { closeSheet(); openTodoStats(); });
     document.getElementById('todoMenuAch').addEventListener('click', () => { closeSheet(); openYourAchievement(); });
+    document.getElementById('todoMenuPlan').addEventListener('click', () => { closeSheet(); openTodoPlan(); });
     document.getElementById('todoMenuTrash').addEventListener('click', () => { closeSheet(); openTodoTrashModal(); });
   }
 
@@ -11170,12 +11622,15 @@
       if (dt >= yearStart) countYear += 1;
     });
 
+    const completedProjectsCount = (state.todoProjects || []).filter((p) => p && p.completed).length;
+
     const circles = [
-      { label: 'hôm nay',       val: countToday,     bg: '#FFF5B8', num: '#3B3012', sub: 'rgba(59, 48, 18, 0.58)' },
-      { label: 'hôm qua',       val: countYesterday, bg: '#FDE68A', num: '#3A2C0E', sub: 'rgba(58, 44, 14, 0.58)' },
-      { label: '1 tuần trước',  val: countWeek,      bg: '#FCD34D', num: '#36270B', sub: 'rgba(54, 39, 11, 0.60)' },
-      { label: '1 tháng trước', val: countMonth,     bg: '#F5B935', num: '#2E2008', sub: 'rgba(46, 32, 8, 0.62)' },
-      { label: '1 năm trước',   val: countYear,      bg: '#DE9B24', num: '#FFFDF4', sub: 'rgba(255, 253, 244, 0.80)' }
+      { label: 'hôm nay',       val: countToday,             bg: '#FFF5B8', num: '#3B3012', sub: 'rgba(59, 48, 18, 0.58)' },
+      { label: 'hôm qua',       val: countYesterday,         bg: '#FDE68A', num: '#3A2C0E', sub: 'rgba(58, 44, 14, 0.58)' },
+      { label: '1 tuần trước',  val: countWeek,              bg: '#FCD34D', num: '#36270B', sub: 'rgba(54, 39, 11, 0.60)' },
+      { label: '1 tháng trước', val: countMonth,             bg: '#F5B935', num: '#2E2008', sub: 'rgba(46, 32, 8, 0.62)' },
+      { label: '1 năm trước',   val: countYear,              bg: '#DE9B24', num: '#FFFDF4', sub: 'rgba(255, 253, 244, 0.80)' },
+      { label: 'Dự án',         val: completedProjectsCount, bg: '#B97319', num: '#FFFDF4', sub: 'rgba(255, 253, 244, 0.86)' }
     ];
 
     els.modalBody.innerHTML = `
@@ -11425,9 +11880,11 @@
         const id = btn.dataset.planCheck;
         const item = state.todoItems.find((t) => t.id === id);
         if (!item) return;
+        const wasDone = Boolean(item.done);
         item.done = !item.done;
         if (item.done) item.doing = false;
         item.completedAt = item.done ? new Date().toISOString() : null;
+        if (!wasDone && item.done) spawnTodoCheckHeart(btn);
         saveTodoItems();
         renderTodos();
         renderTodoPlanBody();
@@ -14441,10 +14898,10 @@
           ]
         },
         steps: [
-          { selector: '#btnTodoScope', shape: 'rect', pad: 9, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Chạm để đổi chế độ xem, hoặc nhấn giữ kéo để chọn nhanh all / work / personal / overview.', en: 'Tap to switch scopes, or hold & drag to pick all, work, personal, or overview.' } },
+          { selector: '#btnTodoScope', shape: 'rect', pad: 9, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Chạm để đổi chế độ xem, hoặc nhấn giữ kéo để chuyển nhanh Tổng quan, Tất cả, Công việc, Cá nhân và từng Dự án.', en: 'Tap to switch scopes, or hold & drag to jump between Overview, All, Work, Personal, and Projects.' } },
           { selector: '#todoDateNav', shape: 'rect', pad: 8, radius: 18, placement: 'top', arrowSpan: 66, text: { vi: 'Chuyển nhanh giữa các ngày, hoặc chạm vào ngày ở giữa để mở lịch chọn ngày.', en: 'Move between days, or tap the center date to open the calendar picker.' } },
-          { selector: '#btnAddTodo', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để thêm công việc mới, hẹn giờ hoặc ghim làm việc ưu tiên.', en: 'Tap + to add a new task, optional start time, or starred priority.' } },
-          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem lịch tháng to-plan, thống kê to-done và tổng thành tích Your Achievement.', en: 'Open Menu for to-plan calendar, to-done stats, and Your Achievement.' } }
+          { selector: '#btnAddTodo', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để thêm công việc mới, tạo Dự án riêng hoặc ghim làm việc ưu tiên.', en: 'Tap + to add a new task, create a dedicated Project, or star a priority.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Toàn bộ to-do, To-did, thành tích To-done, Lịch và Đã xóa gần đây.', en: 'Open Menu for All To-do, To-did, Your Achievement, Calendar, and Recently Deleted.' } }
         ]
       },
       soul: {
