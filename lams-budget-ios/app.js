@@ -1,9 +1,10 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V132';
+  const APP_VERSION = 'V133';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
+  const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
   const ACTIVE_DECK_KEY = 'lams_active_deck_v1';
@@ -555,13 +556,84 @@
     'kraft-foil': 'kraft'
   };
 
-  function getDeckColorPalette(colorId, fallbackSkinId = 'ivory-edition') {
-    if (colorId) {
-      const hit = DECK_COLOR_PALETTES.find((p) => p.id === colorId);
-      if (hit) return hit;
+  function parseHexRgb(hex) {
+    const h = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return [20, 20, 22];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function mixHexColors(hexA, hexB, t = 0.16) {
+    const [r1, g1, b1] = parseHexRgb(hexA);
+    const [r2, g2, b2] = parseHexRgb(hexB);
+    const k = Math.max(0, Math.min(1, t));
+    const ch = (a, b) => Math.round(a + (b - a) * k).toString(16).padStart(2, '0');
+    return `#${ch(r1, r2)}${ch(g1, g2)}${ch(b1, b2)}`.toUpperCase();
+  }
+
+  function hexToRgba(hex, alpha = 0.56) {
+    const [r, g, b] = parseHexRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function hexColorDist(hexA, hexB) {
+    const [r1, g1, b1] = parseHexRgb(hexA);
+    const [r2, g2, b2] = parseHexRgb(hexB);
+    return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+  }
+
+  function invertDeckColorPalette(pal) {
+    if (!pal) return DECK_COLOR_PALETTES[0];
+    if (Array.isArray(pal.bgGradStops) && pal.bgGradStops.length >= 2) {
+      const revStops = [...pal.bgGradStops].reverse().map(([stop, col]) => [+(1 - stop).toFixed(2), col]);
+      const cssStops = revStops.map(([s, c]) => `${c} ${Math.round(s * 100)}%`).join(', ');
+      return {
+        ...pal,
+        bg: '#F4F4F6',
+        bgCss: `linear-gradient(180deg, ${cssStops})`,
+        bgGradStops: revStops,
+        surface: '#FFFFFF',
+        ink: '#141416',
+        muted: 'rgba(20, 20, 22, 0.72)',
+        accent: '#4100F5',
+        accent2: '#FF4632',
+        border: 'rgba(20, 20, 22, 0.22)',
+        disc: '#FFFFFF',
+        discInner: '#4100F5',
+        inverted: true
+      };
     }
-    const mappedId = LEGACY_SKIN_COLOR_MAP[fallbackSkinId] || 'ivory';
-    return DECK_COLOR_PALETTES.find((p) => p.id === mappedId) || DECK_COLOR_PALETTES[0];
+    const newBg = pal.ink;
+    const newInk = pal.bg;
+    const newSurface = mixHexColors(newBg, newInk, 0.14);
+    const sameAccentAsNewBg = hexColorDist(pal.accent, newBg) < 55;
+    const newAccent = sameAccentAsNewBg ? pal.bg : pal.accent;
+    const sameAccent2AsNewBg = hexColorDist(pal.accent2 || pal.accent, newBg) < 55;
+    const newAccent2 = sameAccent2AsNewBg ? mixHexColors(newInk, newAccent, 0.45) : (pal.accent2 || pal.accent);
+    return {
+      ...pal,
+      bg: newBg,
+      surface: newSurface,
+      ink: newInk,
+      muted: hexToRgba(newInk, 0.62),
+      accent: newAccent,
+      accent2: newAccent2,
+      border: hexToRgba(newInk, 0.20),
+      disc: newInk,
+      discInner: newAccent,
+      inverted: true
+    };
+  }
+
+  function getDeckColorPalette(colorId, fallbackSkinId = 'ivory-edition', inverted = false) {
+    let base = null;
+    if (colorId) {
+      base = DECK_COLOR_PALETTES.find((p) => p.id === colorId) || null;
+    }
+    if (!base) {
+      const mappedId = LEGACY_SKIN_COLOR_MAP[fallbackSkinId] || 'ivory';
+      base = DECK_COLOR_PALETTES.find((p) => p.id === mappedId) || DECK_COLOR_PALETTES[0];
+    }
+    return inverted ? invertDeckColorPalette(base) : base;
   }
 
   function getDeckPatternId(patternId, fallbackSkinId = 'ivory-edition') {
@@ -578,16 +650,23 @@
 
   function resolveDeckStyle(deck) {
     const isOrig = Boolean(deck && (deck.isOriginal || deck.id === 'deck_original'));
-    const fallbackColorId = deck?.colorId || (isOrig ? 'ivory' : undefined);
-    const fallbackPatternId = deck?.patternId || (isOrig ? 'bauhaus' : undefined);
-    const fallbackFontId = deck?.fontId || (isOrig ? 'sans' : undefined);
-    const pal = getDeckColorPalette(fallbackColorId, deck?.skinId);
+    const recDefaults = (!deck?.colorId && !deck?.patternId && !deck?.fontId && deck?.sourceRecommendId)
+      ? RECOMMEND_DECKS.find((r) => r.id === deck.sourceRecommendId)
+      : null;
+    const fallbackColorId = deck?.colorId || recDefaults?.colorId || (isOrig ? 'ivory' : undefined);
+    const fallbackPatternId = deck?.patternId || recDefaults?.patternId || (isOrig ? 'bauhaus' : undefined);
+    const fallbackFontId = deck?.fontId || recDefaults?.fontId || (isOrig ? 'sans' : undefined);
+    const colorInverted = Boolean(deck?.colorInverted);
+    const patternVariant = Math.max(0, Math.min(2, Number(deck?.patternVariant) || 0));
+    const pal = getDeckColorPalette(fallbackColorId, deck?.skinId, colorInverted);
     const patternId = getDeckPatternId(fallbackPatternId, deck?.skinId);
     const fontDef = getDeckFontDef(fallbackFontId);
     return {
       ...pal,
       colorId: pal.id,
+      colorInverted,
       patternId,
+      patternVariant,
       layout: patternId,
       fontId: fontDef.id,
       fontDef
@@ -602,11 +681,14 @@
       subtitle: { bi: 'Nhịp sống cân bằng mỗi ngày', vi: 'Nhịp sống cân bằng mỗi ngày', en: 'Balanced daily essentials', zh: '日常品质生活' },
       description: {
         bi: 'Cân bằng nhịp sống hằng ngày với To-do, Budget, Water My Soul, All I Can Eat và little reminder — quản lý công việc, chi tiêu, bữa ăn, lời nhắc dịu dàng và nuôi dưỡng tâm hồn.',
-        vi: 'Cân bằng nhịp sống hằng ngày với Việc cần làm, Ngân sách, Tưới mát tâm hồn, Hôm nay ăn gì và nhắc nhở nhỏ — gom gọn công việc, chi tiêu, bữa ăn và sự bình an mỗi ngày.',
+        vi: 'Cân bằng nhịp sống hằng ngày với Việc cần làm, Kiểm soát chi tiêu, Nuôi dưỡng tâm hồn, Đồ ăn tôi yêu và Nhắc nhẹ xíu thui — gom gọn công việc, chi tiêu, bữa ăn và sự bình an mỗi ngày.',
         en: 'Balance your everyday rhythm with To-do, Budget, Water My Soul, All I Can Eat & little reminder — tasks, spending, meals, gentle alerts, and self-care.',
         zh: '用待办、预算、滋养心灵、美食和小提醒，轻松平衡每一天的生活节奏。'
       },
       skinId: 'sage-botanical',
+      colorId: 'horizon',
+      patternId: 'window',
+      fontId: 'sans',
       cardIds: ['todo', 'budget', 'soul', 'eat', 'garden'],
       isRecommend: true
     },
@@ -620,7 +702,10 @@
         en: 'A curated archive uniting All I Can Eat, Drink, Watch & Listen — save favorite restaurants, cafes, films, and albums with instant randomizers.',
         zh: '专为收藏爱好者打造：吃、喝、看、听四大清单齐聚一堂。'
       },
-      skinId: 'amber-sunset',
+      skinId: 'blush-velvet',
+      colorId: 'blush',
+      patternId: 'kinetic',
+      fontId: 'sans',
       cardIds: ['eat', 'drink', 'watch', 'listen'],
       isRecommend: true
     },
@@ -630,11 +715,14 @@
       subtitle: { bi: 'Tâm hồn, suy nghĩ & ký ức', vi: 'Tâm hồn, suy nghĩ & ký ức', en: 'Soul, thoughts & memories', zh: '造梦者清单' },
       description: {
         bi: 'Không gian tĩnh lặng cho người mộng mơ với Water My Soul, All I Can Think và All I Can Remember — nuôi cây cảm xúc, thả nhanh ý tưởng và lưu lại ảnh Polaroid kỷ niệm.',
-        vi: 'Không gian tĩnh lặng cho người mộng mơ — tưới mát tâm hồn, ghi nhanh mọi suy nghĩ bất chợt và cất giữ từng bức ảnh kỷ niệm.',
+        vi: 'Không gian tĩnh lặng cho người mộng mơ — nuôi dưỡng tâm hồn, ghi nhanh mọi suy nghĩ bất chợt và cất giữ từng bức ảnh kỷ niệm.',
         en: 'A quiet sanctuary uniting Water My Soul, All I Can Think & All I Can Remember — nurture happy moments, capture fleeting ideas, and keep Polaroid memories.',
         zh: '给造梦者的安静空间：浇灌心灵、捕捉灵感并珍藏拍立得回忆。'
       },
       skinId: 'lavender-mist',
+      colorId: 'fuchsia',
+      patternId: 'aura',
+      fontId: 'sans',
       cardIds: ['soul', 'think', 'remember'],
       isRecommend: true
     },
@@ -649,14 +737,14 @@
       },
       description: {
         bi: 'Gom trọn toàn bộ 7 thẻ mang tiền tố All I Can: Eat, Drink, Watch, Listen, Read, Remember và Think — lưu giữ mọi trải nghiệm ăn uống, phim ảnh, âm nhạc, sách hay, kỷ niệm và suy nghĩ trong một Deck duy nhất.',
-        vi: 'Gom trọn toàn bộ 7 thẻ All I Can: Ăn uống, Xem phim, Nghe nhạc, Đọc sách, Lưu kỷ niệm và Ghi suy nghĩ — bộ sưu tập đầy đủ cho mọi trải nghiệm sống của bạn.',
+        vi: 'Gom trọn toàn bộ 7 thẻ All I Can: Đồ ăn, Đồ uống, Bộ phim, Âm nhạc, Sách & trích dẫn, Lưu giữ kỷ niệm và Suy nghĩ trong tôi — bộ sưu tập đầy đủ cho mọi trải nghiệm sống của bạn.',
         en: 'Unites all 7 All I Can cards — Eat, Drink, Watch, Listen, Read, Remember & Think — capturing everything you taste, watch, hear, read, remember, and think in one deck.',
         zh: '集齐全部 7 张 All I Can 卡片：吃、喝、看、听、读、回忆与思考，一站记录生活点滴。'
       },
       skinId: 'cobalt-mono',
-      colorId: 'cobalt',
-      patternId: 'diagonal',
-      fontId: 'mono',
+      colorId: 'citric',
+      patternId: 'pixel',
+      fontId: 'sans',
       cardIds: ['eat', 'drink', 'watch', 'listen', 'read', 'remember', 'think'],
       isRecommend: true
     }
@@ -721,7 +809,9 @@
           note: typeof d.note === 'string' ? d.note.trim().slice(0, 240) : '',
           skinId: DECK_SKINS.some((s) => s.id === d.skinId) ? d.skinId : 'ivory-edition',
           colorId: DECK_COLOR_PALETTES.some((c) => c.id === d.colorId) ? d.colorId : undefined,
+          colorInverted: Boolean(d.colorInverted),
           patternId: DECK_PATTERNS.some((p) => p.id === d.patternId) ? d.patternId : undefined,
+          patternVariant: Math.max(0, Math.min(2, Number(d.patternVariant) || 0)),
           fontId: DECK_FONTS.some((f) => f.id === d.fontId) ? d.fontId : undefined,
           sourceRecommendId: typeof d.sourceRecommendId === 'string' ? d.sourceRecommendId : undefined,
           cardIds,
@@ -885,6 +975,38 @@
 
   function saveStartupScreen(mode) {
     try { localStorage.setItem(STARTUP_SCREEN_KEY, mode === 'active-deck' ? 'active-deck' : 'hub'); } catch {}
+  }
+
+  const MAX_PINNED_HUB_CARDS = 3;
+
+  function sanitizePinnedHubCards(rawList) {
+    const out = [];
+    if (!Array.isArray(rawList)) return out;
+    for (const id of rawList) {
+      const cid = String(id || '').trim();
+      if (CARD_REGISTRY.has(cid) && !out.includes(cid)) {
+        out.push(cid);
+        if (out.length >= MAX_PINNED_HUB_CARDS) break;
+      }
+    }
+    return out;
+  }
+
+  function loadPinnedHubCards() {
+    try {
+      const raw = localStorage.getItem(PINNED_HUB_CARDS_KEY);
+      if (raw === null) return ['soul'];
+      const parsed = JSON.parse(raw);
+      return sanitizePinnedHubCards(parsed);
+    } catch {
+      return ['soul'];
+    }
+  }
+
+  function savePinnedHubCards(list = state?.pinnedHubCards) {
+    try {
+      localStorage.setItem(PINNED_HUB_CARDS_KEY, JSON.stringify(sanitizePinnedHubCards(list)));
+    } catch {}
   }
 
   const CARD_TITLES_I18N = {
@@ -1568,6 +1690,21 @@
     'Deck đang dùng': ['Deck đang dùng', 'Active Deck', '当前卡组'],
     'Khởi động vào Deck Hub': ['Khởi động vào Deck Hub', 'Starts on Deck Hub', '启动时打开卡组主页'],
     'Khởi động vào Deck đang dùng': ['Khởi động vào Deck đang dùng', 'Starts on Active Deck', '启动时打开当前卡组'],
+    'Đảo màu': ['Đảo màu', 'Invert', '反色'],
+    'Biến thể họa tiết': ['Biến thể họa tiết', 'Pattern variant', '图案变体'],
+    'Thẻ đã ghim': ['Thẻ đã ghim', 'Pinned Cards', '置顶卡片'],
+    'Ghim thẻ ra màn hình chính': ['Ghim thẻ ra màn hình chính', 'Pin Cards to Deck Hub', '置顶卡片到主页'],
+    'Chọn tối đa 3 thẻ để xem nhanh trên Deck Hub': ['Chọn tối đa 3 thẻ để xem nhanh trên Deck Hub', 'Pick up to 3 Cards for quick summary on Deck Hub', '最多选择 3 张卡片置顶在主页快速预览'],
+    'Ghim tối đa 3 thẻ': ['Ghim tối đa 3 thẻ', 'Pin up to 3 Cards', '最多置顶 3 张卡片'],
+    'Tối đa 3 thẻ ghim': ['Tối đa 3 thẻ ghim', 'Maximum 3 pinned Cards', '最多只能置顶 3 张卡片'],
+    'Đã cập nhật thẻ ghim': ['Đã cập nhật thẻ ghim', 'Pinned Cards updated', '已更新置顶卡片'],
+    'Chưa có dữ liệu': ['Chưa có dữ liệu', 'No entries yet', '暂无数据'],
+    'Chưa có việc hôm nay': ['Chưa có việc hôm nay', 'No tasks today', '今天暂无待办'],
+    'Chạm để thêm mục đầu tiên': ['Chạm để thêm mục đầu tiên', 'Tap to add your first entry', '点击添加第一条记录'],
+    'Chạm để thêm sách hoặc trích dẫn': ['Chạm để thêm sách hoặc trích dẫn', 'Tap to add a book or quote', '点击添加书籍或摘录'],
+    'Chạm để ghi suy nghĩ mới': ['Chạm để ghi suy nghĩ mới', 'Tap to capture a thought', '点击记录新想法'],
+    'Chạm để tạo lời nhắc mới': ['Chạm để tạo lời nhắc mới', 'Tap to create a reminder', '点击创建新提醒'],
+    'Chạm để viết định nghĩa mới': ['Chạm để viết định nghĩa mới', 'Tap to write a definition', '点击写下新定义'],
     'Trong Deck': ['Trong Deck', 'In Deck', '卡组内'],
     'Explore · Tất cả Card': ['Explore · Tất cả Card', 'Explore · All Cards', 'Explore · 全部卡片'],
     'Cần tưới cây': ['Cần tưới cây', 'Time to water', '记得浇水'],
@@ -3240,6 +3377,7 @@
   let state = {
     lang: loadLanguage(),
     startupScreen: loadStartupScreen(),
+    pinnedHubCards: loadPinnedHubCards(),
     permissions: loadRememberedPermissions(),
     seenCardGuides: loadSeenCardGuides(),
     activeCard: 0,
@@ -4252,6 +4390,7 @@
       keepFavoritesPinnedTop(k);
       renderPlaces(k);
     });
+    if (state.isOverviewOpen) renderDeckHub();
   }
 
   function savePlaces(kind) {
@@ -5836,6 +5975,86 @@
         try { navigator.vibrate?.(12); } catch {}
         showToast('Đã thêm thẻ vào Deck');
       }
+      closeSheet();
+    });
+  }
+
+  function renderHubPinCardsSheet() {
+    let pickedOrder = [...sanitizePinnedHubCards(state.pinnedHubCards)];
+
+    els.sheetBody.innerHTML = `
+      <div class="add-to-deck-sheet">
+        <div class="cat-mgr-head" style="color:var(--ink);">
+          <h3 class="cat-mgr-title">${escapeHtml(tr('Ghim thẻ ra màn hình chính'))} (<span id="hubPinCardsCnt">${pickedOrder.length}</span>/${MAX_PINNED_HUB_CARDS})</h3>
+          <div class="cat-mgr-sub">${escapeHtml(tr('Chọn tối đa 3 thẻ để xem nhanh trên Deck Hub'))}</div>
+        </div>
+        <div class="deck-add-cards-grid">
+          ${ALL_CARDS.map((card) => {
+            const idx = pickedOrder.indexOf(card.id);
+            const picked = idx !== -1;
+            return `
+              <button type="button" class="deck-pick-card-45 ${picked ? 'is-selected' : ''}" data-hub-pin-pick="${escapeHtml(card.id)}" aria-pressed="${picked ? 'true' : 'false'}">
+                <span class="card-tile-45-face deck-pick-card-face" style="background:${card.themeColor};color:${card.ink};">
+                  <span class="deck-pick-check is-pin-order" aria-hidden="true">${picked ? (idx + 1) : ICON_CHECK}</span>
+                  ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
+                  <span class="card-tile-45-title">${formatCardTileLabelHtml(card.id)}</span>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div class="sheet-actions" style="margin-top:14px;">
+          <button type="button" id="btnHubPinCancel" class="btn-icon-cancel" aria-label="${escapeHtml(tr('Hủy'))}">${ICON_CLOSE}</button>
+          <button type="button" id="btnHubPinConfirm" class="btn-icon-save is-deck-confirm" aria-label="${escapeHtml(tr('Xác nhận'))}">${ICON_CHECK}</button>
+        </div>
+      </div>
+    `;
+
+    const syncPinGridUi = () => {
+      const cntEl = document.getElementById('hubPinCardsCnt');
+      if (cntEl) cntEl.textContent = String(pickedOrder.length);
+      els.sheetBody.querySelectorAll('[data-hub-pin-pick]').forEach((btn) => {
+        const cid = btn.dataset.hubPinPick;
+        const idx = pickedOrder.indexOf(cid);
+        const on = idx !== -1;
+        btn.classList.toggle('is-selected', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        const badge = btn.querySelector('.deck-pick-check');
+        if (badge) badge.innerHTML = on ? String(idx + 1) : ICON_CHECK;
+      });
+    };
+
+    els.sheetBody.querySelectorAll('[data-hub-pin-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.hubPinPick;
+        if (!CARD_REGISTRY.has(cid)) return;
+        const idx = pickedOrder.indexOf(cid);
+        if (idx !== -1) {
+          pickedOrder.splice(idx, 1);
+        } else {
+          if (pickedOrder.length >= MAX_PINNED_HUB_CARDS) {
+            showToast('Tối đa 3 thẻ ghim');
+            try { navigator.vibrate?.(12); } catch {}
+            return;
+          }
+          pickedOrder.push(cid);
+          btn.classList.remove('is-just-picked');
+          void btn.offsetWidth;
+          btn.classList.add('is-just-picked');
+          setTimeout(() => btn.classList.remove('is-just-picked'), 360);
+          try { navigator.vibrate?.(8); } catch {}
+        }
+        syncPinGridUi();
+      });
+    });
+
+    document.getElementById('btnHubPinCancel')?.addEventListener('click', closeSheet);
+    document.getElementById('btnHubPinConfirm')?.addEventListener('click', () => {
+      state.pinnedHubCards = sanitizePinnedHubCards(pickedOrder);
+      savePinnedHubCards(state.pinnedHubCards);
+      if (state.isOverviewOpen) renderDeckHub();
+      try { navigator.vibrate?.(12); } catch {}
+      showToast('Đã cập nhật thẻ ghim');
       closeSheet();
     });
   }
@@ -8471,6 +8690,8 @@
       renderAddCardToDeckSheet(payload);
     } else if (mode === 'deck-add-cards') {
       renderDeckAddCardsSheet(payload || null);
+    } else if (mode === 'hub-pin-cards') {
+      renderHubPinCardsSheet();
     } else if (mode === 'backup') {
       renderBackupSheet();
     } else if (mode === 'menu') {
@@ -9387,6 +9608,7 @@
         tmdbKey: loadTmdbKey(),
         language: state.lang,
         startupScreen: state.startupScreen || 'hub',
+        pinnedHubCards: sanitizePinnedHubCards(state.pinnedHubCards),
         permissions: state.permissions,
         seenCardGuides: state.seenCardGuides || {},
         soul: state.soul,
@@ -9563,6 +9785,11 @@
     if (data.startupScreen === 'hub' || data.startupScreen === 'active-deck') {
       state.startupScreen = data.startupScreen;
       saveStartupScreen(state.startupScreen);
+    }
+
+    if (Array.isArray(data.pinnedHubCards)) {
+      state.pinnedHubCards = sanitizePinnedHubCards(data.pinnedHubCards);
+      savePinnedHubCards(state.pinnedHubCards);
     }
 
     if (data.permissions && typeof data.permissions === 'object') {
@@ -14064,12 +14291,14 @@
       state.soul = normalizeSoulState(saved);
       renderSoulCard(false);
       updateBottomStamp();
+      if (state.isOverviewOpen) renderDeckHub();
       if (!isSplashActive) checkSoulWateringReminder();
       return;
     }
     // Seamless first-time migration from localStorage -> IndexedDB (for multi-photo support)
     if (!state.soul) state.soul = loadSoulState();
     await idbSet('soul', state.soul);
+    if (state.isOverviewOpen) renderDeckHub();
     if (!isSplashActive) checkSoulWateringReminder();
   }
 
@@ -21261,68 +21490,203 @@
     const styleVars = `--vk-bg:${skin.bg};--vk-bg-css:${skin.bgCss || skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
     const isSwatch = size === 'swatch';
     const uid = ++vinylSvgUid;
+    const pv = skin.patternVariant || 0;
 
     let artHtml = '';
     if (skin.layout === 'obi') {
-      artHtml = `
-        <div class="vinyl-obi-strip" aria-hidden="true">
-          <span class="vinyl-obi-vert">LP · 33RPM</span>
-          <span class="vinyl-obi-num">${pad2(ids.length)}</span>
-        </div>
-        <div class="vinyl-obi-rule" aria-hidden="true"></div>
-      `;
+      if (pv === 1) {
+        artHtml = `
+          <div class="vinyl-obi-strip is-obi-right" aria-hidden="true">
+            <span class="vinyl-obi-vert">SIDE A · HI-FI</span>
+            <span class="vinyl-obi-num">${pad2(ids.length)}</span>
+          </div>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0" y="0" width="120" height="22" fill="${skin.accent}" opacity="0.94"/>
+            <line x1="0" y1="25" x2="120" y2="25" stroke="${skin.ink}" stroke-width="0.8" opacity="0.22"/>
+            <rect x="12" y="8" width="22" height="6" rx="3" fill="${skin.bg}" opacity="0.45"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <div class="vinyl-obi-strip" aria-hidden="true">
+            <span class="vinyl-obi-vert">LP · 33RPM</span>
+            <span class="vinyl-obi-num">${pad2(ids.length)}</span>
+          </div>
+          <div class="vinyl-obi-rule" aria-hidden="true"></div>
+        `;
+      }
     } else if (skin.layout === 'swiss') {
-      artHtml = `
-        <div class="vinyl-swiss-lines" aria-hidden="true">
-          <span class="vinyl-swiss-h1"></span>
-          <span class="vinyl-swiss-v1"></span>
-          <span class="vinyl-swiss-block"></span>
-          <span class="vinyl-swiss-arc"></span>
-        </div>
-      `;
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="40" x2="120" y2="40" stroke="${skin.ink}" stroke-width="0.9" opacity="0.18"/>
+            <line x1="0" y1="80" x2="120" y2="80" stroke="${skin.ink}" stroke-width="0.9" opacity="0.18"/>
+            <line x1="40" y1="0" x2="40" y2="120" stroke="${skin.ink}" stroke-width="0.9" opacity="0.18"/>
+            <line x1="80" y1="0" x2="80" y2="120" stroke="${skin.ink}" stroke-width="0.9" opacity="0.18"/>
+            <rect x="40" y="0" width="40" height="40" fill="${skin.accent}" opacity="0.92"/>
+            <rect x="0" y="40" width="40" height="40" fill="${skin.surface}" opacity="0.85"/>
+            <circle cx="100" cy="60" r="14" fill="${skin.accent2 || skin.accent}" opacity="0.9"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="12" y1="24" x2="108" y2="24" stroke="${skin.ink}" stroke-width="1" opacity="0.22"/>
+            <line x1="12" y1="54" x2="108" y2="54" stroke="${skin.ink}" stroke-width="1" opacity="0.22"/>
+            <line x1="48" y1="12" x2="48" y2="76" stroke="${skin.ink}" stroke-width="1" opacity="0.22"/>
+            <circle cx="30" cy="39" r="10" fill="${skin.accent}" opacity="0.94"/>
+            <rect x="54" y="29" width="48" height="20" fill="${skin.accent2 || skin.surface}" opacity="0.82"/>
+            <line x1="54" y1="62" x2="96" y2="62" stroke="${skin.ink}" stroke-width="2" opacity="0.34"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <div class="vinyl-swiss-lines" aria-hidden="true">
+            <span class="vinyl-swiss-h1"></span>
+            <span class="vinyl-swiss-v1"></span>
+            <span class="vinyl-swiss-block"></span>
+            <span class="vinyl-swiss-arc"></span>
+          </div>
+        `;
+      }
     } else if (skin.layout === 'bauhaus') {
-      artHtml = `
-        <svg class="vinyl-bauhaus-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 120 0 L 120 74 A 56 56 0 0 1 64 18 L 64 0 Z" fill="${skin.accent}" opacity="0.92"/>
-          <circle cx="88" cy="64" r="24" fill="${skin.accent2 || '#D99A2E'}" opacity="0.92"/>
-          <path d="M 12 24 L 42 24" stroke="${skin.ink}" stroke-width="1.3" stroke-linecap="round" opacity="0.22"/>
-        </svg>
-      `;
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-bauhaus-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 0 0 L 62 0 A 62 62 0 0 1 0 62 Z" fill="${skin.accent}" opacity="0.92"/>
+            <polygon points="62,14 108,14 108,68" fill="${skin.accent2 || '#D99A2E'}" opacity="0.90"/>
+            <circle cx="62" cy="52" r="14" fill="none" stroke="${skin.ink}" stroke-width="1.5" opacity="0.32"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-bauhaus-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="14" y="14" width="38" height="62" rx="19" fill="${skin.accent}" opacity="0.90"/>
+            <circle cx="80" cy="32" r="18" fill="${skin.accent2 || '#D99A2E'}" opacity="0.92"/>
+            <circle cx="80" cy="64" r="11" fill="${skin.ink}" opacity="0.18"/>
+            <line x1="58" y1="14" x2="58" y2="76" stroke="${skin.ink}" stroke-width="1.1" opacity="0.22"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <svg class="vinyl-bauhaus-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 120 0 L 120 74 A 56 56 0 0 1 64 18 L 64 0 Z" fill="${skin.accent}" opacity="0.92"/>
+            <circle cx="88" cy="64" r="24" fill="${skin.accent2 || '#D99A2E'}" opacity="0.92"/>
+            <path d="M 12 24 L 42 24" stroke="${skin.ink}" stroke-width="1.3" stroke-linecap="round" opacity="0.22"/>
+          </svg>
+        `;
+      }
     } else if (skin.layout === 'kraft') {
-      artHtml = `
-        <div class="vinyl-kraft-frame-outer" aria-hidden="true"></div>
-        <div class="vinyl-kraft-frame-inner" aria-hidden="true"></div>
-        <div class="vinyl-kraft-seal" aria-hidden="true">✦</div>
-      `;
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="${skin.accent}" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72"/>
+            <circle cx="60" cy="46" r="15" fill="none" stroke="${skin.ink}" stroke-width="1.1" opacity="0.28"/>
+            <circle cx="60" cy="46" r="6" fill="${skin.accent}" opacity="0.88"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="10" y="10" width="100" height="100" rx="6" fill="none" stroke="${skin.ink}" stroke-width="1.1" opacity="0.24"/>
+            <path d="M 18 28 L 18 18 L 28 18 M 92 18 L 102 18 L 102 28 M 18 92 L 18 102 L 28 102 M 92 102 L 102 102 L 102 92" fill="none" stroke="${skin.accent}" stroke-width="1.8" stroke-linecap="round"/>
+            <polygon points="60,31 66,43 78,49 66,55 60,67 54,55 42,49 54,43" fill="${skin.accent}" opacity="0.82"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <div class="vinyl-kraft-frame-outer" aria-hidden="true"></div>
+          <div class="vinyl-kraft-frame-inner" aria-hidden="true"></div>
+          <div class="vinyl-kraft-seal" aria-hidden="true">✦</div>
+        `;
+      }
     } else if (skin.layout === 'diagonal') {
-      artHtml = `
-        <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
-          <polygon points="44,0 120,0 120,120 90,120" fill="${skin.accent}" opacity="0.18"/>
-          <line x1="44" y1="0" x2="90" y2="120" stroke="${skin.accent}" stroke-width="1.6" opacity="0.62"/>
-        </svg>
-      `;
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="0,0 74,0 32,120 0,120" fill="${skin.accent}" opacity="0.22"/>
+            <polygon points="82,0 104,0 62,120 40,120" fill="${skin.accent2 || skin.accent}" opacity="0.28"/>
+            <line x1="74" y1="0" x2="32" y2="120" stroke="${skin.accent}" stroke-width="1.5" opacity="0.65"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="0,34 120,0 120,56 0,90" fill="${skin.accent}" opacity="0.24"/>
+            <line x1="0" y1="34" x2="120" y2="0" stroke="${skin.accent}" stroke-width="1.6" opacity="0.7"/>
+            <line x1="0" y1="90" x2="120" y2="56" stroke="${skin.accent2 || skin.accent}" stroke-width="1.4" opacity="0.62"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="44,0 120,0 120,120 90,120" fill="${skin.accent}" opacity="0.18"/>
+            <line x1="44" y1="0" x2="90" y2="120" stroke="${skin.accent}" stroke-width="1.6" opacity="0.62"/>
+          </svg>
+        `;
+      }
     } else if (skin.layout === 'poet') {
-      // Extreme Gallery Minimalism (inspired by fine-art poetic negative space)
-      artHtml = `
-        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <radialGradient id="vk_poet_${uid}" cx="35%" cy="28%" r="82%">
-              <stop offset="0%" stop-color="${skin.bg}" stop-opacity="0"/>
-              <stop offset="100%" stop-color="${skin.ink}" stop-opacity="0.065"/>
-            </radialGradient>
-          </defs>
-          <rect width="120" height="120" fill="url(#vk_poet_${uid})"/>
-          <g fill="${skin.ink}" opacity="0.72">
-            <path d="M68.2 52.8 C69.4 51.4 70.6 52.4 70.2 54.4 C69.9 55.6 68.5 55.4 68.2 52.8 Z"/>
-            <path d="M73.0 52.2 C74.3 51.0 75.5 52.3 74.9 54.6 C74.5 56.0 73.1 55.6 73.0 52.2 Z"/>
-            <circle cx="91.5" cy="31.5" r="0.85" opacity="0.55"/>
-          </g>
-          <rect x="96" y="101" width="11" height="5.5" rx="0.8" fill="none" stroke="${skin.ink}" stroke-width="0.75" opacity="0.34"/>
-          <line x1="98" y1="103.8" x2="105" y2="103.8" stroke="${skin.ink}" stroke-width="0.9" opacity="0.34"/>
-        </svg>
-      `;
+      // Extreme Gallery Minimalism (3 variants)
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <line x1="16" y1="58" x2="104" y2="58" stroke="${skin.ink}" stroke-width="0.7" opacity="0.22"/>
+            <circle cx="84" cy="36" r="5.5" fill="${skin.accent}" opacity="0.82"/>
+            <circle cx="24" cy="36" r="1.2" fill="${skin.ink}" opacity="0.34"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="M 14 22 L 14 14 L 22 14 M 98 14 L 106 14 L 106 22 M 14 98 L 14 106 L 22 106 M 98 106 L 106 106 L 106 98" fill="none" stroke="${skin.ink}" stroke-width="0.9" opacity="0.30"/>
+            <g stroke="${skin.accent}" stroke-width="1.35" stroke-linecap="round" opacity="0.86">
+              <line x1="60" y1="42" x2="60" y2="52"/>
+              <line x1="55.6" y1="44.5" x2="64.4" y2="49.5"/>
+              <line x1="64.4" y1="44.5" x2="55.6" y2="49.5"/>
+            </g>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="vk_poet_${uid}" cx="35%" cy="28%" r="82%">
+                <stop offset="0%" stop-color="${skin.bg}" stop-opacity="0"/>
+                <stop offset="100%" stop-color="${skin.ink}" stop-opacity="0.065"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="120" fill="url(#vk_poet_${uid})"/>
+            <g fill="${skin.ink}" opacity="0.72">
+              <path d="M68.2 52.8 C69.4 51.4 70.6 52.4 70.2 54.4 C69.9 55.6 68.5 55.4 68.2 52.8 Z"/>
+              <path d="M73.0 52.2 C74.3 51.0 75.5 52.3 74.9 54.6 C74.5 56.0 73.1 55.6 73.0 52.2 Z"/>
+              <circle cx="91.5" cy="31.5" r="0.85" opacity="0.55"/>
+            </g>
+            <rect x="96" y="101" width="11" height="5.5" rx="0.8" fill="none" stroke="${skin.ink}" stroke-width="0.75" opacity="0.34"/>
+            <line x1="98" y1="103.8" x2="105" y2="103.8" stroke="${skin.ink}" stroke-width="0.9" opacity="0.34"/>
+          </svg>
+        `;
+      }
     } else if (skin.layout === 'aura') {
-      // Atmospheric Blurred Color Wash + Analog Film Grain (inspired by grainy chiaroscuro mist)
+      // Atmospheric Blurred Color Wash + Analog Film Grain (3 variants)
+      const auraShapes = pv === 1
+        ? `
+          <circle cx="28" cy="30" r="38" fill="${skin.accent}" opacity="0.80"/>
+          <circle cx="94" cy="86" r="42" fill="${skin.accent2 || skin.accent}" opacity="0.72"/>
+          <circle cx="64" cy="54" r="24" fill="${skin.surface}" opacity="0.48"/>
+        `
+        : (pv === 2
+            ? `
+              <rect x="38" y="-12" width="44" height="144" rx="22" fill="${skin.accent}" opacity="0.74"/>
+              <ellipse cx="60" cy="44" rx="52" ry="20" fill="${skin.accent2 || skin.accent}" opacity="0.62"/>
+            `
+            : `
+              <ellipse cx="92" cy="24" rx="52" ry="26" transform="rotate(-34 92 24)" fill="${skin.accent}" opacity="0.78"/>
+              <ellipse cx="56" cy="60" rx="46" ry="22" transform="rotate(-38 56 60)" fill="${skin.accent2 || skin.accent}" opacity="0.62"/>
+              <ellipse cx="26" cy="94" rx="38" ry="18" transform="rotate(-30 26 94)" fill="${skin.accent}" opacity="0.36"/>
+            `);
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -21330,58 +21694,115 @@
               <feGaussianBlur stdDeviation="14"/>
             </filter>
             <filter id="vk_aura_grain_${uid}" x="0%" y="0%" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/>
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${7 + pv * 13}" stitchTiles="stitch"/>
               <feColorMatrix type="saturate" values="0"/>
             </filter>
           </defs>
-          <g filter="url(#vk_aura_blur_${uid})">
-            <ellipse cx="92" cy="24" rx="52" ry="26" transform="rotate(-34 92 24)" fill="${skin.accent}" opacity="0.78"/>
-            <ellipse cx="56" cy="60" rx="46" ry="22" transform="rotate(-38 56 60)" fill="${skin.accent2 || skin.accent}" opacity="0.62"/>
-            <ellipse cx="26" cy="94" rx="38" ry="18" transform="rotate(-30 26 94)" fill="${skin.accent}" opacity="0.36"/>
-          </g>
+          <g filter="url(#vk_aura_blur_${uid})">${auraShapes}</g>
           <rect width="120" height="120" filter="url(#vk_aura_grain_${uid})" opacity="0.16"/>
           <line x1="12" y1="54" x2="26" y2="54" stroke="${skin.ink}" stroke-width="0.7" opacity="0.28"/>
           <circle cx="29" cy="54" r="1.1" fill="${skin.ink}" opacity="0.32"/>
         </svg>
       `;
     } else if (skin.layout === 'colorblock') {
-      // Architectural Color-Block Composition (Mondrian / Gallery Plate)
-      artHtml = `
-        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
-          <rect x="12" y="12" width="46" height="44" rx="3" fill="${skin.accent}" opacity="0.90"/>
-          <rect x="62" y="12" width="46" height="24" rx="3" fill="${skin.surface}" opacity="0.95"/>
-          <rect x="62" y="40" width="22" height="36" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.88"/>
-          <rect x="88" y="40" width="20" height="36" rx="3" fill="${skin.ink}" opacity="0.14"/>
-          <path d="M 12 60 L 58 60 L 58 76 L 12 76 Z" fill="${skin.surface}" opacity="0.85"/>
-          <path d="M 38 12 A 20 20 0 0 0 58 32 L 58 12 Z" fill="${skin.bg}" opacity="0.92"/>
-        </svg>
-      `;
+      // Architectural Color-Block Composition (3 variants)
+      if (pv === 1) {
+        // Josef Albers Homage Nested Concentric Squares
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="14" y="10" width="92" height="72" rx="4" fill="${skin.surface}" opacity="0.95"/>
+            <rect x="26" y="20" width="68" height="54" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.85"/>
+            <rect x="38" y="30" width="44" height="36" rx="2.5" fill="${skin.accent}" opacity="0.95"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        // Swiss Stepped Tri-Columns + Circle Punch
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="12" y="14" width="28" height="62" rx="3" fill="${skin.accent}" opacity="0.92"/>
+            <rect x="46" y="26" width="28" height="50" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.88"/>
+            <rect x="80" y="10" width="28" height="66" rx="3" fill="${skin.surface}" opacity="0.96"/>
+            <circle cx="94" cy="42" r="10" fill="${skin.bg}" opacity="0.92"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="12" y="12" width="46" height="44" rx="3" fill="${skin.accent}" opacity="0.90"/>
+            <rect x="62" y="12" width="46" height="24" rx="3" fill="${skin.surface}" opacity="0.95"/>
+            <rect x="62" y="40" width="22" height="36" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.88"/>
+            <rect x="88" y="40" width="20" height="36" rx="3" fill="${skin.ink}" opacity="0.14"/>
+            <path d="M 12 60 L 58 60 L 58 76 L 12 76 Z" fill="${skin.surface}" opacity="0.85"/>
+            <path d="M 38 12 A 20 20 0 0 0 58 32 L 58 12 Z" fill="${skin.bg}" opacity="0.92"/>
+          </svg>
+        `;
+      }
     } else if (skin.layout === 'pixel') {
-      // Bold Asymmetric Pixel Mosaic Cluster + Iconic Asterisk (inspired by PIECES)
-      const cells = [
-        [1,0],[2,0],[4,0],[6,0],
-        [0,1],[2,1],[3,1],[4,1],[5,1],
-        [1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
-        [0,3],[1,3],[2,3],[3,3],[5,3],
-        [1,4],[2,4],[4,4],[5,4],
-        [2,5],[4,5]
+      // Bold Asymmetric Pixel Mosaic Cluster (3 variants)
+      const pixelSets = [
+        [
+          [1,0],[2,0],[4,0],[6,0],
+          [0,1],[2,1],[3,1],[4,1],[5,1],
+          [1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
+          [0,3],[1,3],[2,3],[3,3],[5,3],
+          [1,4],[2,4],[4,4],[5,4],
+          [2,5],[4,5]
+        ],
+        [
+          [0,0],[1,0],[2,0],[5,0],
+          [1,1],[2,1],[3,1],[4,1],
+          [2,2],[3,2],[4,2],[5,2],
+          [3,3],[4,3],[5,3],[6,3],
+          [1,4],[4,4],[5,4],[6,4],
+          [0,5],[5,5]
+        ],
+        [
+          [0,0],[6,0],
+          [2,1],[3,1],[4,1],
+          [1,2],[2,2],[3,2],[4,2],[5,2],
+          [2,3],[3,3],[4,3],
+          [1,4],[3,4],[5,4],
+          [3,5]
+        ]
       ];
+      const cells = pixelSets[pv] || pixelSets[0];
       const rects = cells.map(([cx, cy], idx) => {
-        const isAlt = (idx === 5 || idx === 16 || idx === 22);
-        return `<rect x="${15 + cx * 12.8}" y="${11 + cy * 11.4}" width="12.9" height="11.5" fill="${isAlt ? (skin.accent2 || skin.accent) : skin.accent}" opacity="${isAlt ? '0.26' : '0.95'}"/>`;
+        const isAlt = (idx % 7 === 2);
+        return `<rect x="${15 + cx * 12.8}" y="${11 + cy * 11.4}" width="12.9" height="11.5" fill="${isAlt ? (skin.accent2 || skin.accent) : skin.accent}" opacity="${isAlt ? '0.32' : '0.95'}"/>`;
       }).join('');
+      const starX = pv === 1 ? 47.5 : (pv === 2 ? 60 : 72.5);
+      const starY = pv === 2 ? 40 : 40;
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           ${rects}
           <g stroke="${skin.ink}" stroke-width="2.1" stroke-linecap="round" opacity="0.92">
-            <line x1="72.5" y1="36.2" x2="72.5" y2="43.8"/>
-            <line x1="69.1" y1="38.1" x2="75.9" y2="41.9"/>
-            <line x1="75.9" y1="38.1" x2="69.1" y2="41.9"/>
+            <line x1="${starX}" y1="${starY - 3.8}" x2="${starX}" y2="${starY + 3.8}"/>
+            <line x1="${starX - 3.4}" y1="${starY - 1.9}" x2="${starX + 3.4}" y2="${starY + 1.9}"/>
+            <line x1="${starX + 3.4}" y1="${starY - 1.9}" x2="${starX - 3.4}" y2="${starY + 1.9}"/>
           </g>
         </svg>
       `;
     } else if (skin.layout === 'window') {
-      // Surreal Horizon Window + Left Editorial Strip (inspired by DAYBURN)
+      // Surreal Horizon Window + Left Editorial Strip (3 variants)
+      const portalMarkup = pv === 1
+        ? `
+          <path d="M 65 62 V 39 A 12 12 0 0 1 89 39 V 62 Z" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.2" opacity="0.94"/>
+          <path d="M 67.5 60 V 39.5 A 9.5 9.5 0 0 1 86.5 39.5 V 60 Z" fill="${skin.accent2 || skin.bg}" opacity="0.90"/>
+          <line x1="77" y1="30" x2="77" y2="60" stroke="${skin.ink}" stroke-width="0.8" opacity="0.58"/>
+        `
+        : (pv === 2
+            ? `
+              <rect x="52" y="34" width="14" height="20" rx="1.2" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.15" opacity="0.94"/>
+              <rect x="54" y="36" width="10" height="16" fill="${skin.accent2 || skin.bg}" opacity="0.86"/>
+              <rect x="74" y="34" width="14" height="20" rx="1.2" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.15" opacity="0.94"/>
+              <rect x="76" y="36" width="10" height="16" fill="${skin.accent2 || skin.bg}" opacity="0.86"/>
+            `
+            : `
+              <rect x="75" y="34" width="15" height="22" rx="1.2" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.2" opacity="0.94"/>
+              <rect x="77.2" y="36.2" width="10.6" height="17.6" fill="${skin.accent2 || skin.bg}" opacity="0.88"/>
+              <line x1="82.5" y1="36" x2="82.5" y2="54" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
+              <line x1="77" y1="45" x2="88" y2="45" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
+            `);
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -21397,76 +21818,165 @@
           <path d="M 26 84 Q 56 80 86 85 T 120 83" fill="none" stroke="${skin.surface}" stroke-width="0.9" opacity="0.48"/>
           <rect x="0" y="0" width="26" height="120" fill="${skin.surface}"/>
           <line x1="26" y1="0" x2="26" y2="120" stroke="${skin.ink}" stroke-width="0.7" opacity="0.14"/>
-          <rect x="75" y="34" width="15" height="22" rx="1.2" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.2" opacity="0.94"/>
-          <rect x="77.2" y="36.2" width="10.6" height="17.6" fill="${skin.accent2 || skin.bg}" opacity="0.88"/>
-          <line x1="82.5" y1="36" x2="82.5" y2="54" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
-          <line x1="77" y1="45" x2="88" y2="45" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
+          ${portalMarkup}
         </svg>
       `;
     } else if (skin.layout === 'kinetic') {
-      // Swiss Gallery Plate: Progressive Telescoping Depth Planes (inspired by Rikala Semana)
-      const steps = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-        const w = 10 + i * 5.2;
-        const h = 18 + i * 4.4;
-        const x = 22 + i * 5.6;
-        const y = 45 - h / 2;
-        const op = (0.14 + i * 0.11).toFixed(2);
-        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${i === 7 ? skin.accent : skin.ink}" opacity="${i === 7 ? '0.94' : op}"/>`;
-      }).join('');
+      // Swiss Gallery Plate: Depth Steps (3 variants: horizontal steps, vertical rising bars, concentric mandala rings)
+      let innerArt = '';
+      if (pv === 1) {
+        innerArt = [0,1,2,3,4,5,6,7,8].map((i) => {
+          const x = 18 + i * 9.5;
+          const h = 16 + Math.abs(4 - i) * 7 + (i % 2) * 8;
+          const op = (0.28 + (i % 3) * 0.24).toFixed(2);
+          return `<rect x="${x.toFixed(1)}" y="${(74 - h).toFixed(1)}" width="5.6" height="${h.toFixed(1)}" rx="1" fill="${i === 4 ? skin.accent : skin.ink}" opacity="${i === 4 ? '0.94' : op}"/>`;
+        }).join('');
+      } else if (pv === 2) {
+        innerArt = [28, 22, 16, 10, 4.5].map((r, i) => `
+          <circle cx="60" cy="45" r="${r}" fill="none" stroke="${i === 2 ? skin.accent : skin.ink}" stroke-width="${i === 4 ? '2.4' : '1.4'}" stroke-dasharray="${i === 1 || i === 3 ? '2.5 2.5' : 'none'}" opacity="${(0.28 + i * 0.16).toFixed(2)}"/>
+        `).join('');
+      } else {
+        innerArt = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const w = 10 + i * 5.2;
+          const h = 18 + i * 4.4;
+          const x = 22 + i * 5.6;
+          const y = 45 - h / 2;
+          const op = (0.14 + i * 0.11).toFixed(2);
+          return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${i === 7 ? skin.accent : skin.ink}" opacity="${i === 7 ? '0.94' : op}"/>`;
+        }).join('');
+      }
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.88"/>
           <line x1="11" y1="14" x2="109" y2="14" stroke="${skin.bg}" stroke-width="1" opacity="0.72"/>
-          ${steps}
+          ${innerArt}
         </svg>
       `;
     } else if (skin.layout === 'prism') {
-      // Geometric Tessellated Isometric Triangle Play-Prism (inspired by Kaca Enggal)
-      const tris = [
-        { p: '36,20 50,28 36,36', op: 0.72, c: skin.ink },
-        { p: '36,36 50,28 50,44', op: 0.34, c: skin.ink },
-        { p: '36,36 50,44 36,52', op: 0.88, c: skin.accent },
-        { p: '36,52 50,44 50,60', op: 0.48, c: skin.ink },
-        { p: '36,52 50,60 36,68', op: 0.62, c: skin.ink },
-        { p: '50,28 64,36 50,44', op: 0.86, c: skin.accent },
-        { p: '50,44 64,36 64,52', op: 0.24, c: skin.ink },
-        { p: '50,44 64,52 50,60', op: 0.68, c: skin.accent2 || skin.accent },
-        { p: '64,36 78,44 64,52', op: 0.94, c: skin.accent },
-        { p: '78,44 90,44 78,44', op: 0, c: skin.ink }
-      ].filter((t) => t.op > 0).map((t) => `<polygon points="${t.p}" fill="${t.c}" opacity="${t.op}"/>`).join('');
+      // Geometric Triangle Prism (3 variants: right play-prism, diamond crystal, chevron wave)
+      let innerPrism = '';
+      if (pv === 1) {
+        innerPrism = `
+          <polygon points="60,18 82,45 60,45" fill="${skin.accent}" opacity="0.92"/>
+          <polygon points="60,18 38,45 60,45" fill="${skin.ink}" opacity="0.44"/>
+          <polygon points="60,72 82,45 60,45" fill="${skin.accent2 || skin.accent}" opacity="0.78"/>
+          <polygon points="60,72 38,45 60,45" fill="${skin.ink}" opacity="0.72"/>
+          <polygon points="60,30 70,45 60,60 50,45" fill="${skin.bg}" opacity="0.32"/>
+        `;
+      } else if (pv === 2) {
+        innerPrism = [0, 1, 2].map((row) => {
+          const y = 22 + row * 17;
+          return `
+            <polygon points="24,${y} 42,${y + 8} 24,${y + 16}" fill="${skin.ink}" opacity="${(0.28 + row * 0.22).toFixed(2)}"/>
+            <polygon points="48,${y} 66,${y + 8} 48,${y + 16}" fill="${skin.accent}" opacity="${(0.55 + row * 0.18).toFixed(2)}"/>
+            <polygon points="72,${y} 90,${y + 8} 72,${y + 16}" fill="${skin.accent2 || skin.accent}" opacity="${(0.85 - row * 0.22).toFixed(2)}"/>
+          `;
+        }).join('');
+      } else {
+        const tris = [
+          { p: '36,20 50,28 36,36', op: 0.72, c: skin.ink },
+          { p: '36,36 50,28 50,44', op: 0.34, c: skin.ink },
+          { p: '36,36 50,44 36,52', op: 0.88, c: skin.accent },
+          { p: '36,52 50,44 50,60', op: 0.48, c: skin.ink },
+          { p: '36,52 50,60 36,68', op: 0.62, c: skin.ink },
+          { p: '50,28 64,36 50,44', op: 0.86, c: skin.accent },
+          { p: '50,44 64,36 64,52', op: 0.24, c: skin.ink },
+          { p: '50,44 64,52 50,60', op: 0.68, c: skin.accent2 || skin.accent },
+          { p: '64,36 78,44 64,52', op: 0.94, c: skin.accent }
+        ].map((t) => `<polygon points="${t.p}" fill="${t.c}" opacity="${t.op}"/>`).join('');
+        innerPrism = `<g transform="translate(4, 1)">${tris}</g>`;
+      }
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.88"/>
-          <g transform="translate(4, 1)">${tris}</g>
+          ${innerPrism}
         </svg>
       `;
     } else if (skin.layout === 'bokeh') {
-      // Japanese Architectural Cross-Grid + Soft Gaussian Blurred Pigment Orbs (inspired by Secang)
+      // Soft Blur Gallery Plate (3 variants: cross-grid squares, floating bokeh orbs, split horizon glow)
+      const bokehInner = pv === 1
+        ? `
+          <g filter="url(#vk_bokeh_${uid})">
+            <circle cx="42" cy="38" r="14" fill="${skin.accent}" opacity="0.85"/>
+            <circle cx="74" cy="48" r="16" fill="${skin.accent2 || skin.accent}" opacity="0.80"/>
+            <circle cx="58" cy="28" r="9" fill="${skin.ink}" opacity="0.45"/>
+          </g>
+        `
+        : (pv === 2
+            ? `
+              <line x1="60" y1="14" x2="60" y2="76" stroke="${skin.ink}" stroke-width="0.9" opacity="0.22"/>
+              <g filter="url(#vk_bokeh_${uid})">
+                <ellipse cx="36" cy="45" rx="14" ry="20" fill="${skin.accent}" opacity="0.80"/>
+                <ellipse cx="84" cy="45" rx="14" ry="20" fill="${skin.accent2 || skin.accent}" opacity="0.76"/>
+              </g>
+            `
+            : `
+              <line x1="60" y1="16" x2="60" y2="74" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+              <line x1="20" y1="45" x2="60" y2="45" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+              <line x1="60" y1="54" x2="100" y2="54" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+              <g filter="url(#vk_bokeh_${uid})">
+                <rect x="38" y="25" width="12" height="12" rx="3" fill="${skin.accent}" opacity="0.85"/>
+                <rect x="31" y="53" width="11" height="11" rx="3" fill="${skin.ink}" opacity="0.72"/>
+                <rect x="70" y="33" width="13" height="13" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.82"/>
+                <rect x="82" y="23" width="8" height="8" rx="2" fill="${skin.ink}" opacity="0.56"/>
+              </g>
+            `);
       artHtml = `
         <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <defs>
             <filter id="vk_bokeh_${uid}" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="3.4"/>
+              <feGaussianBlur stdDeviation="3.8"/>
             </filter>
           </defs>
           <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.82"/>
-          <line x1="60" y1="16" x2="60" y2="74" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
-          <line x1="20" y1="45" x2="60" y2="45" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
-          <line x1="60" y1="54" x2="100" y2="54" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
-          <g filter="url(#vk_bokeh_${uid})">
-            <rect x="38" y="25" width="12" height="12" rx="3" fill="${skin.accent}" opacity="0.85"/>
-            <rect x="31" y="53" width="11" height="11" rx="3" fill="${skin.ink}" opacity="0.72"/>
-            <rect x="70" y="33" width="13" height="13" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.82"/>
-            <rect x="82" y="23" width="8" height="8" rx="2" fill="${skin.ink}" opacity="0.56"/>
-          </g>
+          ${bokehInner}
         </svg>
       `;
+    } else if (skin.layout === 'stripe') {
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0" y="18" width="120" height="8" fill="${skin.accent}" opacity="0.88"/>
+            <rect x="0" y="30" width="120" height="4" fill="${skin.accent2 || skin.accent}" opacity="0.62"/>
+            <rect x="0" y="38" width="120" height="2" fill="${skin.ink}" opacity="0.24"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="14" y="0" width="8" height="120" fill="${skin.accent}" opacity="0.85"/>
+            <rect x="26" y="0" width="3" height="120" fill="${skin.accent2 || skin.accent}" opacity="0.52"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `<div class="vinyl-spine" aria-hidden="true"></div><div class="vinyl-stripe-band" aria-hidden="true"></div>`;
+      }
+    } else if (skin.layout === 'framed') {
+      if (pv === 1) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="10" y="10" width="100" height="100" rx="12" fill="none" stroke="${skin.accent}" stroke-width="1.8" opacity="0.72"/>
+          </svg>
+        `;
+      } else if (pv === 2) {
+        artHtml = `
+          <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="8" y="8" width="104" height="104" rx="10" fill="none" stroke="${skin.ink}" stroke-width="0.9" opacity="0.22"/>
+            <rect x="13" y="13" width="94" height="94" rx="7" fill="none" stroke="${skin.accent}" stroke-width="0.9" opacity="0.48"/>
+          </svg>
+        `;
+      } else {
+        artHtml = `<div class="vinyl-spine" aria-hidden="true"></div><div class="vinyl-inner-frame" aria-hidden="true"></div>`;
+      }
     } else {
-      artHtml = `
-        <div class="vinyl-spine" aria-hidden="true"></div>
-        ${skin.layout === 'stripe' ? `<div class="vinyl-stripe-band" aria-hidden="true"></div>` : ''}
-        ${skin.layout === 'framed' ? `<div class="vinyl-inner-frame" aria-hidden="true"></div>` : ''}
-      `;
+      // Minimal Plain (3 subtle variants: spine crease, top corner dot, subtle edge sheen)
+      if (pv === 1) {
+        artHtml = `<svg class="vinyl-art-svg" viewBox="0 0 120 120" aria-hidden="true"><circle cx="20" cy="20" r="4.5" fill="${skin.accent}" opacity="0.85"/></svg>`;
+      } else if (pv === 2) {
+        artHtml = `<svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true"><line x1="14" y1="20" x2="48" y2="20" stroke="${skin.accent}" stroke-width="2" stroke-linecap="round" opacity="0.75"/></svg>`;
+      } else {
+        artHtml = `<div class="vinyl-spine" aria-hidden="true"></div>`;
+      }
     }
 
     return `
@@ -21582,35 +22092,39 @@
     `;
   }
 
-  function buildHubSoulPlantWidgetHtml() {
-    if (!state.soul) state.soul = loadSoulState();
-    const plant = state.soul?.currentPlant;
-    if (!plant) return '';
-    const wc = Number(plant.waterCount) || 0;
-    const tw = Math.max(1, Number(plant.targetWaters) || 1);
-    const ratio = Math.min(1, wc / tw);
-    const stageLbl = ratio >= 1 ? tr('Trưởng thành') : (ratio >= 0.45 ? tr('Kết nụ') : tr('Mầm non'));
-    const customName = String(plant.customName || '').trim();
-    const titleText = customName || stageLbl;
+  function buildHubPinnedCardItemHtml(cardId) {
+    const card = getCardDef(cardId);
+    if (!card) return '';
     const isEn = state?.lang === 'en';
-    const progressText = `${wc}/${tw} ${isEn ? (tw === 1 ? 'drop' : 'drops') : 'giọt'}`;
-    const metaText = customName ? `${stageLbl} · ${progressText}` : progressText;
-    const dueFlag = isSoulWateringDue();
-    const canDrops = Number(plant.canWater) || 0;
-    const statusChip = dueFlag
-      ? `<span class="hub-soul-pill is-due">${escapeHtml(tr('Cần tưới cây'))}</span>`
-      : (canDrops > 0
-          ? `<span class="hub-soul-pill">+${canDrops} ${escapeHtml(isEn ? (canDrops === 1 ? 'drop' : 'drops') : 'giọt')}</span>`
-          : '');
+    const kicker = getCardLabel(cardId);
 
-    return `
-      <section class="hub-sec hub-soul-sec">
-        <button type="button" id="btnHubOpenSoulPlant" class="hub-soul-card" aria-label="${escapeHtml(getCardLabel('soul'))}">
+    if (cardId === 'soul') {
+      if (!state.soul) state.soul = loadSoulState();
+      const plant = state.soul?.currentPlant;
+      if (!plant) return '';
+      const wc = Number(plant.waterCount) || 0;
+      const tw = Math.max(1, Number(plant.targetWaters) || 1);
+      const ratio = Math.min(1, wc / tw);
+      const stageLbl = ratio >= 1 ? tr('Trưởng thành') : (ratio >= 0.45 ? tr('Kết nụ') : tr('Mầm non'));
+      const customName = String(plant.customName || '').trim();
+      const titleText = customName || stageLbl;
+      const progressText = `${wc}/${tw} ${isEn ? (tw === 1 ? 'drop' : 'drops') : 'giọt'}`;
+      const metaText = customName ? `${stageLbl} · ${progressText}` : progressText;
+      const dueFlag = isSoulWateringDue();
+      const canDrops = Number(plant.canWater) || 0;
+      const statusChip = dueFlag
+        ? `<span class="hub-soul-pill is-due">${escapeHtml(tr('Cần tưới cây'))}</span>`
+        : (canDrops > 0
+            ? `<span class="hub-soul-pill">+${canDrops} ${escapeHtml(isEn ? (canDrops === 1 ? 'drop' : 'drops') : 'giọt')}</span>`
+            : '');
+
+      return `
+        <button type="button" class="hub-soul-card hub-pinned-card" data-hub-pin-open="soul" aria-label="${escapeHtml(kicker)}">
           <div class="hub-soul-pot-thumb" aria-hidden="true">
             ${buildSoulPlantSvg(plant.dna, wc, tw, 'hub_live')}
           </div>
           <div class="hub-soul-info">
-            <div class="hub-soul-kicker">${escapeHtml(getCardLabel('soul'))}</div>
+            <div class="hub-soul-kicker">${escapeHtml(kicker)}</div>
             <div class="hub-soul-title">${escapeHtml(titleText)}</div>
             <div class="hub-soul-meta-row">
               <span class="hub-soul-meta">${escapeHtml(metaText)}</span>
@@ -21619,6 +22133,174 @@
           </div>
           <span class="hub-area-arrow hub-soul-arrow" aria-hidden="true">→</span>
         </button>
+      `;
+    }
+
+    let titleText = tr('Chưa có dữ liệu');
+    let metaText = '';
+    let pillText = '';
+    let pillClass = '';
+
+    if (cardId === 'budget') {
+      const monthInfo = getCurrentMonthInfo();
+      const monthItems = getCurrentMonthBudgetItems();
+      const bal = getCurrentBudget();
+      const monthSpent = monthItems.reduce((sum, it) => (it.type === 'expense' ? sum + (Number(it.amount) || 0) : sum), 0);
+      const monthLbl = isEn ? (EN_MONTHS[monthInfo.monthIndex] || `M${monthInfo.monthIndex + 1}`) : `T${monthInfo.monthIndex + 1}`;
+      titleText = `${bal < 0 ? '-' : ''}${formatVND(Math.abs(bal))}`;
+      metaText = monthItems.length > 0
+        ? `${monthLbl} · ${monthItems.length} ${isEn ? (monthItems.length === 1 ? 'entry' : 'entries') : 'giao dịch'}`
+        : `${monthLbl} · ${tr('Chưa có dữ liệu')}`;
+      if (monthSpent > 0) {
+        pillText = `${isEn ? 'Spent' : 'Chi'} ${formatCompactBudgetNum(monthSpent)}`;
+      }
+    } else if (cardId === 'todo') {
+      const todayKey = getTodayKey();
+      const todayList = (state.todoItems || []).filter((t) => t && (t.dateKey || todayKey) === todayKey);
+      const doneToday = todayList.filter((t) => t.done).length;
+      const pendingToday = todayList.length - doneToday;
+      const priorToday = todayList.filter((t) => !t.done && t.prior).length;
+      const activeProjects = (state.todoProjects || []).filter((p) => p && !p.completed).length;
+      if (todayList.length === 0) {
+        titleText = tr('Chưa có việc hôm nay');
+        metaText = activeProjects > 0
+          ? `${activeProjects} ${isEn ? (activeProjects === 1 ? 'project' : 'projects') : 'dự án'}`
+          : tr('Chạm để thêm mục đầu tiên');
+      } else {
+        titleText = pendingToday > 0
+          ? (isEn ? `${pendingToday} ${pendingToday === 1 ? 'task' : 'tasks'} left` : `Còn ${pendingToday} việc hôm nay`)
+          : (isEn ? 'All done today' : 'Xong hết việc hôm nay');
+        metaText = `${doneToday}/${todayList.length} ${isEn ? 'today' : 'hôm nay'}${activeProjects > 0 ? ` · ${activeProjects} ${isEn ? (activeProjects === 1 ? 'project' : 'projects') : 'dự án'}` : ''}`;
+      }
+      if (priorToday > 0) pillText = `★ ${priorToday}`;
+    } else if (cardId === 'read') {
+      const list = state.places?.read || [];
+      let readingCnt = 0;
+      let readCnt = 0;
+      let wishCnt = 0;
+      let quoteCnt = 0;
+      let readingBook = null;
+      list.forEach((p) => {
+        if (getReadItemType(p) === 'quote') {
+          quoteCnt += 1;
+        } else {
+          const st = getReadBookStatus(p);
+          if (st === 'reading') {
+            readingCnt += 1;
+            if (!readingBook) readingBook = p;
+          } else if (st === 'wishlist') wishCnt += 1;
+          else readCnt += 1;
+        }
+      });
+      if (list.length > 0) {
+        titleText = (readingBook?.name || list[0]?.name || kicker);
+        const segs = [];
+        if (readingCnt > 0) segs.push(`${readingCnt} ${isEn ? 'reading' : 'đang đọc'}`);
+        if (readCnt > 0) segs.push(`${readCnt} ${isEn ? 'read' : 'đã đọc'}`);
+        if (quoteCnt > 0) segs.push(`${quoteCnt} ${isEn ? (quoteCnt === 1 ? 'quote' : 'quotes') : 'trích dẫn'}`);
+        metaText = segs.length > 0 ? segs.join(' · ') : `${list.length} ${isEn ? 'saved' : 'mục đã lưu'}`;
+        if (wishCnt > 0) pillText = `${wishCnt} ${isEn ? 'wishlist' : 'sẽ đọc'}`;
+      } else {
+        metaText = tr('Chạm để thêm sách hoặc trích dẫn');
+      }
+    } else if (PLACE_THEMES[cardId]) {
+      const list = state.places?.[cardId] || [];
+      const favCnt = list.filter((p) => p && p.favorite).length;
+      const units = {
+        eat:      isEn ? (list.length === 1 ? 'spot' : 'spots') : 'quán ăn',
+        drink:    isEn ? (list.length === 1 ? 'spot' : 'spots') : 'quán nước',
+        watch:    isEn ? (list.length === 1 ? 'title' : 'titles') : 'bộ phim',
+        listen:   isEn ? (list.length === 1 ? 'track' : 'tracks') : 'bài hát',
+        remember: isEn ? (list.length === 1 ? 'memory' : 'memories') : 'kỷ niệm'
+      };
+      if (list.length > 0) {
+        titleText = list[0]?.name || kicker;
+        metaText = `${list.length} ${units[cardId] || (isEn ? 'saved' : 'mục')}`;
+        if (favCnt > 0) pillText = `♥ ${favCnt}`;
+      } else {
+        metaText = tr('Chạm để thêm mục đầu tiên');
+      }
+    } else if (cardId === 'think') {
+      const list = state.thinkItems || [];
+      if (list.length > 0) {
+        titleText = String(list[0].text || '').trim() || kicker;
+        metaText = `${list.length} ${isEn ? (list.length === 1 ? 'note' : 'notes') : 'ghi chú'}`;
+        if (list[0].createdAt) pillText = formatIsoStamp(list[0].createdAt).split('·')[0].trim();
+      } else {
+        metaText = tr('Chạm để ghi suy nghĩ mới');
+      }
+    } else if (cardId === 'garden') {
+      const list = state.gardenItems || [];
+      const onList = list.filter((r) => r && r.enabled);
+      const lead = onList[0] || list[0];
+      if (lead) {
+        titleText = lead.text === 'remember to drink your water' ? tr(lead.text) : String(lead.text || kicker);
+        metaText = `${onList.length}/${list.length} ${isEn ? 'active' : 'đang bật'}`;
+        if (onList.length > 0) pillText = formatGardenScheduleSummary(onList[0]);
+      } else {
+        metaText = tr('Chạm để tạo lời nhắc mới');
+      }
+    } else if (cardId === 'define') {
+      const list = state.defineItems || [];
+      const hl = list.find((x) => x.id === state.defineMeta?.highlightId) || list[0];
+      if (hl) {
+        titleText = String(hl.title || kicker);
+        metaText = `${list.length} ${isEn ? (list.length === 1 ? 'definition' : 'definitions') : 'định nghĩa'}`;
+        pillText = '✦ highlight';
+      } else {
+        metaText = tr('Chạm để viết định nghĩa mới');
+      }
+    }
+
+    const cardBg = cardId === 'budget' ? '#F7F7F8' : card.themeColor;
+    const cardInk = card.ink || '#141416';
+    const cardBorder = hexToRgba(cardInk, 0.11);
+    const cardMuted = hexToRgba(cardInk, 0.58);
+    const cardPillBg = hexToRgba(cardInk, 0.08);
+    const toneColor = CARD_PENCIL_ICON_TONES[cardId] || cardMuted;
+
+    return `
+      <button type="button" class="hub-soul-card hub-pinned-card" data-hub-pin-open="${escapeHtml(cardId)}" style="--pin-bg:${cardBg};--pin-ink:${cardInk};--pin-border:${cardBorder};--pin-muted:${cardMuted};--pin-pill-bg:${cardPillBg};" aria-label="${escapeHtml(kicker)}">
+        <div class="hub-pinned-icon-thumb" style="color:${toneColor};" aria-hidden="true">
+          ${getCardOutlinePencilSvg(cardId)}
+        </div>
+        <div class="hub-soul-info">
+          <div class="hub-soul-kicker">${escapeHtml(kicker)}</div>
+          <div class="hub-soul-title">${escapeHtml(titleText)}</div>
+          <div class="hub-soul-meta-row">
+            <span class="hub-soul-meta">${escapeHtml(metaText)}</span>
+            ${pillText ? `<span class="hub-soul-pill ${pillClass}">${escapeHtml(pillText)}</span>` : ''}
+          </div>
+        </div>
+        <span class="hub-area-arrow hub-soul-arrow" aria-hidden="true">→</span>
+      </button>
+    `;
+  }
+
+  function buildHubPinnedCardsSectionHtml() {
+    const pinnedIds = sanitizePinnedHubCards(state.pinnedHubCards);
+    const pinIconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4H7v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>`;
+    const itemsHtml = pinnedIds.map((cid) => buildHubPinnedCardItemHtml(cid)).filter(Boolean).join('');
+
+    return `
+      <section class="hub-sec hub-pinned-sec">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title">${escapeHtml(tr('Thẻ đã ghim'))}</span>
+          <div class="hub-pinned-head-right">
+            <span class="hub-sec-meta">${pinnedIds.length}/${MAX_PINNED_HUB_CARDS}</span>
+            <button type="button" id="btnHubManagePinned" class="hub-sec-circle-btn hub-pin-head-btn" aria-label="${escapeHtml(tr('Ghim thẻ ra màn hình chính'))}" title="${escapeHtml(tr('Ghim thẻ ra màn hình chính'))}">
+              ${pinIconSvg}
+            </button>
+          </div>
+        </div>
+        ${itemsHtml
+          ? `<div class="hub-pinned-list">${itemsHtml}</div>`
+          : `
+            <button type="button" id="btnHubPinEmpty" class="hub-pinned-empty-bar" aria-label="${escapeHtml(tr('Ghim tối đa 3 thẻ'))}">
+              <span class="hub-pinned-empty-plus" aria-hidden="true">${ICON_PLUS}</span>
+              <span>${escapeHtml(tr('Ghim tối đa 3 thẻ'))}</span>
+            </button>
+          `}
       </section>
     `;
   }
@@ -21727,7 +22409,7 @@
         ${buildActiveDeckGlanceStatusHtml(activeDeck)}
       </section>
 
-      ${buildHubSoulPlantWidgetHtml()}
+      ${buildHubPinnedCardsSectionHtml()}
 
       <section class="hub-sec">
         <div class="hub-sec-head">
@@ -21764,19 +22446,29 @@
     document.getElementById('btnHubOpenCurrentDeck')?.addEventListener('click', () => {
       activateDeckAndOpenStage(activeDeck.id);
     });
-    document.getElementById('btnHubOpenSoulPlant')?.addEventListener('click', () => {
-      const curDeck = getCurrentActiveDeck();
-      const hasSoul = sanitizeDeckCardIds(curDeck?.cardIds || []).includes('soul');
-      if (hasSoul) {
-        activateDeckAndOpenStage(curDeck.id, 'soul');
-      } else {
-        state.trialCardId = 'soul';
-        state.pendingTrialGuideCardId = null;
-        rebuildActiveCards({ preferCardId: 'soul' });
-        closeDeckSubViewAll(true);
-        closeSheet();
-        closeOverview(0);
-      }
+    document.getElementById('btnHubManagePinned')?.addEventListener('click', () => {
+      openSheet('hub-pin-cards');
+    });
+    document.getElementById('btnHubPinEmpty')?.addEventListener('click', () => {
+      openSheet('hub-pin-cards');
+    });
+    els.deckHubRoot.querySelectorAll('[data-hub-pin-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.hubPinOpen;
+        if (!CARD_REGISTRY.has(cid)) return;
+        const curDeck = getCurrentActiveDeck();
+        const hasCard = sanitizeDeckCardIds(curDeck?.cardIds || []).includes(cid);
+        if (hasCard) {
+          activateDeckAndOpenStage(curDeck.id, cid);
+        } else {
+          state.trialCardId = cid;
+          state.pendingTrialGuideCardId = null;
+          rebuildActiveCards({ preferCardId: cid });
+          closeDeckSubViewAll(true);
+          closeSheet();
+          closeOverview(0);
+        }
+      });
     });
     document.getElementById('btnHubQuickNewDeck')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -23508,6 +24200,11 @@
                 id: `dk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 name: deck.name,
                 skinId: deck.skinId,
+                colorId: deck.colorId,
+                colorInverted: Boolean(deck.colorInverted),
+                patternId: deck.patternId,
+                patternVariant: Number(deck.patternVariant) || 0,
+                fontId: deck.fontId,
                 cardIds: nextIds,
                 isOriginal: false,
                 sourceRecommendId: deck.id,
@@ -23554,7 +24251,9 @@
           note: typeof deck.note === 'string' ? deck.note.trim().slice(0, 240) : '',
           skinId: deck.skinId,
           colorId: deck.colorId,
+          colorInverted: Boolean(deck.colorInverted),
           patternId: deck.patternId,
+          patternVariant: Number(deck.patternVariant) || 0,
           fontId: deck.fontId,
           cardIds: [...deck.cardIds],
           isOriginal: false,
@@ -23584,7 +24283,9 @@
               note: '',
               skinId: deck.skinId,
               colorId: deck.colorId,
+              colorInverted: Boolean(deck.colorInverted),
               patternId: deck.patternId,
+              patternVariant: Number(deck.patternVariant) || 0,
               fontId: deck.fontId,
               cardIds: [...sanitizeDeckCardIds(deck.cardIds)],
               favorite: false,
@@ -23722,7 +24423,9 @@
     let draftName = existing ? existing.name : '';
     let draftNote = existing ? (existing.note || '') : '';
     let draftColorId = initResolved.colorId;
+    let draftColorInverted = Boolean(initResolved.colorInverted);
     let draftPatternId = initResolved.patternId;
+    let draftPatternVariant = Number(initResolved.patternVariant) || 0;
     let draftFontId = initResolved.fontId;
     let draftCardIds = existing
       ? [...sanitizeDeckCardIds(existing.cardIds)]
@@ -23733,11 +24436,9 @@
       const pal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
       const pat = DECK_PATTERNS.find((p) => p.id === draftPatternId) || DECK_PATTERNS[0];
       const fn = DECK_FONTS.find((f) => f.id === draftFontId) || DECK_FONTS[0];
-      return [
-        pal.name[lang] || pal.name.bi,
-        pat.name[lang] || pat.name.bi,
-        fn.name[lang] || fn.name.bi
-      ].join(' · ');
+      const colLabel = `${pal.name[lang] || pal.name.bi}${draftColorInverted ? ' ◐' : ''}`;
+      const patLabel = `${pat.name[lang] || pat.name.bi}${draftPatternVariant > 0 ? ` ${draftPatternVariant + 1}` : ''}`;
+      return [colLabel, patLabel, fn.name[lang] || fn.name.bi].join(' · ');
     };
 
     const buildDraftDeck = () => ({
@@ -23745,7 +24446,9 @@
       name: draftName.trim() || (state.lang === 'vi' ? 'Deck mới của tôi' : 'My New Deck'),
       skinId: existing?.skinId || 'ivory-edition',
       colorId: draftColorId,
+      colorInverted: draftColorInverted,
       patternId: draftPatternId,
+      patternVariant: draftPatternVariant,
       fontId: draftFontId,
       cardIds: draftCardIds,
       isOriginal: Boolean(existing?.isOriginal)
@@ -23756,7 +24459,7 @@
       if (previewHost) {
         previewHost.innerHTML = buildVinylCoverHtml(buildDraftDeck(), { size: 'hero', catalogTag: existing?.isOriginal ? 'ORIG' : 'DECK' });
       }
-      const pal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
+      const pal = getDeckColorPalette(draftColorId, existing?.skinId || 'ivory-edition', draftColorInverted);
       const toggleOrb = document.getElementById('deckStyleToggleOrb');
       const toggleAcc = document.getElementById('deckStyleToggleAccent');
       const toggleSum = document.getElementById('deckStyleToggleSummary');
@@ -23767,45 +24470,78 @@
       if (toggleAcc) toggleAcc.style.background = pal.accent;
       if (toggleSum) toggleSum.textContent = getStyleSummaryText();
 
-      // Keep pattern preview thumbnails tinted with the currently chosen color palette!
+      const invBtn = document.getElementById('btnInvertDeckColor');
+      if (invBtn) {
+        invBtn.classList.toggle('is-active', draftColorInverted);
+        invBtn.setAttribute('aria-pressed', draftColorInverted ? 'true' : 'false');
+      }
+
+      // Flip every color orb in the strip live when Invert mode toggles!
+      els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
+        const cid = btn.dataset.pickColor;
+        btn.classList.toggle('is-selected', cid === draftColorId);
+        const effPal = getDeckColorPalette(cid, 'ivory-edition', draftColorInverted);
+        const orb = btn.querySelector('.deck-color-orb');
+        const acc = btn.querySelector('.deck-color-orb-accent');
+        if (orb) {
+          orb.style.background = effPal.bgCss || effPal.bg;
+          orb.style.borderColor = effPal.border;
+        }
+        if (acc) acc.style.background = effPal.accent;
+      });
+
+      els.deckSubBody.querySelectorAll('[data-pick-variant]').forEach((btn) => {
+        const vNum = parseInt(btn.dataset.pickVariant, 10) || 0;
+        const on = vNum === draftPatternVariant;
+        btn.classList.toggle('is-selected', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      // Keep pattern preview thumbnails tinted with current color + invert + variant!
       els.deckSubBody.querySelectorAll('[data-pick-pattern]').forEach((btn) => {
         const pid = btn.dataset.pickPattern;
         btn.classList.toggle('is-selected', pid === draftPatternId);
         const mini = btn.querySelector('.deck-skin-mini-cover');
         if (mini) {
-          mini.innerHTML = buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pid, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' });
+          mini.innerHTML = buildVinylCoverHtml({ name: '', colorId: draftColorId, colorInverted: draftColorInverted, patternId: pid, patternVariant: draftPatternVariant, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' });
         }
-      });
-      els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
-        btn.classList.toggle('is-selected', btn.dataset.pickColor === draftColorId);
       });
       els.deckSubBody.querySelectorAll('[data-pick-font]').forEach((btn) => {
         btn.classList.toggle('is-selected', btn.dataset.pickFont === draftFontId);
       });
     };
 
-    const initPal = DECK_COLOR_PALETTES.find((p) => p.id === draftColorId) || DECK_COLOR_PALETTES[0];
+    const initPal = getDeckColorPalette(draftColorId, existing?.skinId || 'ivory-edition', draftColorInverted);
     const styleControlsHtml = `
       <div class="deck-editor-block">
         <div class="deck-editor-lbl-row">
           <div class="deck-editor-lbl">${escapeHtml(tr('Màu sắc'))}</div>
-          ${!isEditing ? `
-            <button type="button" id="btnRandomDeckStyle" class="deck-style-random-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-              <span>${escapeHtml(tr('Ngẫu nhiên'))}</span>
+          <div class="deck-editor-lbl-actions">
+            <button type="button" id="btnInvertDeckColor" class="deck-style-invert-btn ${draftColorInverted ? 'is-active' : ''}" aria-pressed="${draftColorInverted ? 'true' : 'false'}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
+              <span>${escapeHtml(tr('Đảo màu'))}</span>
             </button>
-          ` : ''}
+            ${!isEditing ? `
+              <button type="button" id="btnRandomDeckStyle" class="deck-style-random-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+                <span>${escapeHtml(tr('Ngẫu nhiên'))}</span>
+              </button>
+            ` : ''}
+          </div>
         </div>
         <div class="deck-skin-strip-wrap">
           <div class="deck-skin-strip">
-            ${DECK_COLOR_PALETTES.map((pal) => `
-              <button type="button" class="deck-color-opt ${pal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${pal.id}">
-                <span class="deck-color-orb" style="background:${pal.bgCss || pal.bg};border-color:${pal.border};">
-                  <span class="deck-color-orb-accent" style="background:${pal.accent};"></span>
-                </span>
-                <span class="deck-skin-name">${escapeHtml(pal.name[lang] || pal.name.bi)}</span>
-              </button>
-            `).join('')}
+            ${DECK_COLOR_PALETTES.map((basePal) => {
+              const eff = draftColorInverted ? invertDeckColorPalette(basePal) : basePal;
+              return `
+                <button type="button" class="deck-color-opt ${basePal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${basePal.id}">
+                  <span class="deck-color-orb" style="background:${eff.bgCss || eff.bg};border-color:${eff.border};">
+                    <span class="deck-color-orb-accent" style="background:${eff.accent};"></span>
+                  </span>
+                  <span class="deck-skin-name">${escapeHtml(basePal.name[lang] || basePal.name.bi)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
           <div class="deck-skin-fade is-left" aria-hidden="true"></div>
           <div class="deck-skin-fade is-right" aria-hidden="true"></div>
@@ -23813,13 +24549,20 @@
       </div>
 
       <div class="deck-editor-block">
-        <div class="deck-editor-lbl">${escapeHtml(tr('Họa tiết trên Deck'))}</div>
+        <div class="deck-editor-lbl-row">
+          <div class="deck-editor-lbl">${escapeHtml(tr('Họa tiết trên Deck'))}</div>
+          <div class="deck-variant-pills" role="group" aria-label="${escapeHtml(tr('Biến thể họa tiết'))}">
+            ${[0, 1, 2].map((v) => `
+              <button type="button" class="deck-variant-btn ${v === draftPatternVariant ? 'is-selected' : ''}" data-pick-variant="${v}" aria-pressed="${v === draftPatternVariant ? 'true' : 'false'}">${v + 1}</button>
+            `).join('')}
+          </div>
+        </div>
         <div class="deck-skin-strip-wrap">
           <div class="deck-skin-strip">
             ${DECK_PATTERNS.map((pat) => `
               <button type="button" class="deck-skin-opt ${pat.id === draftPatternId ? 'is-selected' : ''}" data-pick-pattern="${pat.id}">
                 <div class="deck-skin-mini-cover">
-                  ${buildVinylCoverHtml({ name: '', colorId: draftColorId, patternId: pat.id, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' })}
+                  ${buildVinylCoverHtml({ name: '', colorId: draftColorId, colorInverted: draftColorInverted, patternId: pat.id, patternVariant: draftPatternVariant, fontId: draftFontId, cardIds: draftCardIds }, { size: 'swatch' })}
                 </div>
                 <span class="deck-skin-name">${escapeHtml(pat.name[lang] || pat.name.bi)}</span>
               </button>
@@ -23970,12 +24713,28 @@
       }
     });
 
+    document.getElementById('btnInvertDeckColor')?.addEventListener('click', () => {
+      draftColorInverted = !draftColorInverted;
+      syncLivePreviewAndPatternSwatches();
+      try { navigator.vibrate?.(8); } catch {}
+    });
+
     document.getElementById('btnRandomDeckStyle')?.addEventListener('click', () => {
       draftColorId = pickRandomItem(DECK_COLOR_PALETTES).id;
+      draftColorInverted = Math.random() < 0.35;
       draftPatternId = pickRandomItem(DECK_PATTERNS).id;
+      draftPatternVariant = Math.floor(Math.random() * 3);
       draftFontId = pickRandomItem(DECK_FONTS).id;
       syncLivePreviewAndPatternSwatches();
       try { navigator.vibrate?.(10); } catch {}
+    });
+
+    els.deckSubBody.querySelectorAll('[data-pick-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftPatternVariant = Math.max(0, Math.min(2, parseInt(btn.dataset.pickVariant, 10) || 0));
+        syncLivePreviewAndPatternSwatches();
+        try { navigator.vibrate?.(6); } catch {}
+      });
     });
 
     els.deckSubBody.querySelectorAll('[data-pick-color]').forEach((btn) => {
@@ -24212,7 +24971,9 @@
         existing.name = finalName;
         existing.note = draftNote.trim().slice(0, 240);
         existing.colorId = draftColorId;
+        existing.colorInverted = draftColorInverted;
         existing.patternId = draftPatternId;
+        existing.patternVariant = draftPatternVariant;
         existing.fontId = draftFontId;
         saveUserDecks();
         renderDeckHub();
@@ -24225,7 +24986,9 @@
           note: draftNote.trim().slice(0, 240),
           skinId: 'ivory-edition',
           colorId: draftColorId,
+          colorInverted: draftColorInverted,
           patternId: draftPatternId,
+          patternVariant: draftPatternVariant,
           fontId: draftFontId,
           cardIds: [...draftCardIds],
           isOriginal: false,
@@ -24437,7 +25200,9 @@
         n: String(deck?.name || 'Shared Deck').trim().slice(0, 40),
         s: getDeckSkin(deck?.skinId).id,
         co: style.colorId,
+        ci: style.colorInverted ? 1 : 0,
         pt: style.patternId,
+        pv: style.patternVariant || 0,
         fn: style.fontId,
         c: sanitizeDeckCardIds(deck?.cardIds || [])
       };
@@ -24466,7 +25231,9 @@
         note: typeof parsed?.d === 'string' ? parsed.d.trim().slice(0, 240) : '',
         skinId: DECK_SKINS.some((sk) => sk.id === parsed?.s) ? parsed.s : 'ivory-edition',
         colorId: DECK_COLOR_PALETTES.some((c) => c.id === parsed?.co) ? parsed.co : undefined,
+        colorInverted: Boolean(parsed?.ci),
         patternId: DECK_PATTERNS.some((p) => p.id === parsed?.pt) ? parsed.pt : undefined,
+        patternVariant: Math.max(0, Math.min(2, Number(parsed?.pv) || 0)),
         fontId: DECK_FONTS.some((f) => f.id === parsed?.fn) ? parsed.fn : undefined,
         cardIds,
         isShared: true
@@ -25487,6 +26254,7 @@
         e.target.closest('#btnHubOpenCurrentDeck') ||
         e.target.closest('#btnHubExplore') ||
         e.target.closest('.hub-area-box') ||
+        e.target.closest('.hub-pinned-sec') ||
         e.target.closest('.hub-vinyl-shelf-box') ||
         e.target.closest('.vinyl-shelf-item')
       ) {
