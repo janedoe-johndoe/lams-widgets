@@ -14351,3 +14351,636 @@ body.is-pencil-guide-open .stage-top-nav {
   padding-top: 0;
   border-top: none;
 }
+
+/* ==================== V127: UX/UI POLISH, VIEW ALL DECKS & PENCIL EMPTY MOCKUPS ==================== */
+
+/* 1. Onboarding Slide 4/4 Looping Index-Finger Swipe Up-Down Cue */
+.onb-crate-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.onb-scroll-hand-cue {
+  position: absolute;
+  right: 2px;
+  top: 54%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 66px;
+  pointer-events: none;
+  z-index: 145;
+  color: #141416;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.onb-scroll-rail {
+  width: 18px;
+  height: 50px;
+  display: block;
+}
+.onb-scroll-finger {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  right: 1px;
+  top: 50%;
+  margin-top: -12px;
+  filter: drop-shadow(0 3px 6px rgba(20, 20, 22, 0.16));
+  animation: onbHandSwipeY 2.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+@keyframes onbHandSwipeY {
+  0%   { transform: translate3d(0, 12px, 0) scale(0.95); opacity: 0.72; }
+  18%  { transform: translate3d(0, 12px, 0) scale(1);    opacity: 0.96; }
+  48%  { transform: translate3d(0, -13px, 0) scale(1);   opacity: 0.96; }
+  66%  { transform: translate3d(0, -13px, 0) scale(0.96); opacity: 0.86; }
+  94%  { transform: translate3d(0, 12px, 0) scale(0.95); opacity: 0.72; }
+  100% { transform: translate3d(0, 12px, 0) scale(0.95); opacity: 0.72; }
+}
+
+/* 2. Zero Backdrop Bleed-Through Across Level 2 Deck Cards Overview, Deck Hub & Your Collection */
+.app.is-under-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+.overview-screen.is-under-subview .overview-inner,
+.overview-screen.is-under-subview .overview-footer {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.deck-cards-screen {
+  z-index: 87 !important;
+  background: #FFFFFF !important;
+  isolation: isolate;
+  contain: paint layout;
+}
+.overview-screen {
+  z-index: 88 !important;
+  background: #FFFFFF !important;
+  isolation: isolate;
+  contain: paint layout;
+}
+.deck-sub-view {
+  z-index: 89 !important;
+  background: #FFFFFF !important;
+  isolation: isolate;
+  contain: paint layout;
+  transition: opacity 0.14s ease,
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0.24s;
+}
+.deck-sub-view.is-open {
+  opacity: 1 !important;
+  transition: opacity 0.14s ease,
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0s;
+}
+.deck-cards-screen::before,
+.overview-screen::before,
+.deck-sub-view::before {
+  content: '';
+  position: fixed;
+  inset: -80px 0;
+  background: #FFFFFF;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 3. Native Search Cancel Hide + Skin Picker Horizontal Edge Fade + Sticky Save Deck */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.deck-skin-strip-wrap {
+  position: relative;
+  margin: 0 -4px;
+  overflow: hidden;
+}
+.deck-skin-strip {
+  padding: 3px 22px 7px 4px;
+  scroll-padding-right: 22px;
+}
+.deck-skin-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 3;
+}
+.deck-skin-fade.is-left {
+  left: 0;
+  background: linear-gradient(to right, #FFFFFF 12%, rgba(255, 255, 255, 0) 100%);
+}
+.deck-skin-fade.is-right {
+  right: 0;
+  background: linear-gradient(to left, #FFFFFF 12%, rgba(255, 255, 255, 0) 100%);
+}
+.deck-skin-strip-wrap.has-left-fade .deck-skin-fade.is-left,
+.deck-skin-strip-wrap.has-right-fade .deck-skin-fade.is-right {
+  opacity: 1;
+}
+.deck-editor-danger-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.deck-editor-footer.is-sticky-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 14;
+  margin: 6px -20px calc(-1 * (env(safe-area-inset-bottom) + 34px));
+  padding: 14px 20px calc(env(safe-area-inset-bottom) + 18px);
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.94) 24%,
+    #FFFFFF 48%,
+    #FFFFFF 100%
+  );
+}
+
+/* 4. Direct Dashed + Button on Hub & View all Decks Grid + Pin + Hold & Drag */
+.hub-area-box.is-collection-box {
+  cursor: pointer;
+}
+.hub-col-preview-slot.is-ghost-plus {
+  pointer-events: auto;
+  z-index: 4;
+}
+button.hub-mini-plus-sleeve {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+button.hub-mini-plus-sleeve:active {
+  transform: scale(0.92);
+  background: rgba(20, 20, 22, 0.06);
+  border-color: rgba(20, 20, 22, 0.36);
+}
+.col-view-all-row {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: -2px 0 2px;
+}
+.col-view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 22, 0.12);
+  background: #F6F6F7;
+  color: #141416;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+.col-view-all-btn:active {
+  transform: scale(0.95);
+  background: #ECECEF;
+}
+.col-view-all-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.all-decks-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 84px;
+}
+.all-decks-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.45;
+  color: rgba(20, 20, 22, 0.48);
+  text-align: center;
+}
+.all-decks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 13px;
+}
+.all-deck-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.15s ease, opacity 0.18s ease;
+}
+.all-deck-tile:active {
+  transform: scale(0.97);
+}
+.all-deck-tile.is-drag-placeholder {
+  opacity: 0.18;
+}
+.all-deck-cover-wrap {
+  position: relative;
+  width: 100%;
+}
+.all-deck-fav-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 20, 22, 0.10);
+  background: rgba(255, 255, 255, 0.86);
+  color: rgba(20, 20, 22, 0.48);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.10);
+  transition: transform 0.14s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.all-deck-fav-btn:active {
+  transform: scale(0.88);
+}
+.all-deck-fav-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.all-deck-fav-btn.is-fav {
+  background: #FFF9DC;
+  border-color: rgba(217, 154, 16, 0.42);
+  color: #D9960B;
+}
+.all-deck-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+  min-width: 0;
+}
+.all-deck-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.all-deck-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(20, 20, 22, 0.50);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.all-deck-add-tile {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease;
+}
+.all-deck-add-tile:active {
+  transform: scale(0.96);
+}
+.all-deck-add-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+  border: 1.5px dashed rgba(20, 20, 22, 0.22);
+  background: #FAFAFB;
+  color: rgba(20, 20, 22, 0.46);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.all-deck-add-plus {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+.all-deck-add-lbl {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.56);
+  padding: 0 2px;
+}
+.all-deck-drag-ghost {
+  position: fixed;
+  z-index: 950;
+  pointer-events: none;
+  transform: scale(1);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.22));
+}
+.all-deck-drag-ghost.is-lifted {
+  transform: scale(1.05);
+}
+.all-deck-drag-ghost.is-trash-hover {
+  transform: scale(0.72);
+  opacity: 0.72;
+}
+.all-decks-trash-zone {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 22px);
+  transform: translate3d(-50%, 24px, 0) scale(0.88);
+  z-index: 945;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.all-decks-trash-zone.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+.all-decks-trash-zone.is-over-trash .deck-cards-trash-circle {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+  transform: scale(1.14);
+}
+.all-decks-trash-zone.is-over-trash .deck-cards-trash-label {
+  color: #DC2626;
+}
+.deck-sub-body.is-dragging-deck-grid {
+  touch-action: none;
+}
+
+/* 5. Choose Decks Tick Non-Overlapping Corner + To-do Priority Star + Card Preview 2+1 High-Contrast CTA */
+.add-deck-cover-check {
+  right: auto !important;
+  left: 8px !important;
+  top: 8px !important;
+}
+.btn-icon-save.is-todo-prior-save {
+  position: relative;
+}
+.todo-prior-corner-star {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  color: #141310;
+  opacity: 0.88;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.todo-prior-corner-star svg {
+  width: 12px;
+  height: 12px;
+}
+.card-cta-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.card-cta-stack.is-sheet {
+  margin-top: 4px;
+}
+.card-cta-primary-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.card-cta-try-btn,
+.card-cta-add-btn {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.13s ease, background-color 0.15s ease;
+}
+.card-cta-try-btn {
+  background: #F2F2F5 !important;
+  color: #141416 !important;
+  border: 1px solid rgba(20, 20, 22, 0.16) !important;
+}
+.card-cta-try-btn:active {
+  transform: scale(0.97);
+  background: #E7E7EC !important;
+}
+.card-cta-add-btn {
+  background: #141416 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #141416 !important;
+}
+.card-cta-add-btn:active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+.card-cta-guide-link {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 22, 0.10);
+  background: transparent;
+  color: rgba(20, 20, 22, 0.72);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.13s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.card-cta-guide-link:active {
+  transform: scale(0.96);
+  background: rgba(20, 20, 22, 0.05);
+  color: #141416;
+}
+.card-cta-guide-link svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* 6. Apple HIG 44x44px Deck Hub Touch Target & Pencil-Illustration Empty State Mockups */
+.stage-top-nav {
+  top: calc(env(safe-area-inset-top) + 4px);
+  left: 10px;
+  right: 14px;
+}
+.stage-hub-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+}
+.stage-hub-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.card-empty-mockup-wrap {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 346px;
+  margin: 18px auto 12px;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.card-empty-mockup-wrap.is-compact {
+  margin: 0 auto 14px;
+  max-width: 100%;
+  padding: 0;
+}
+.card-empty-mockup-card {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  border: 1.25px dashed var(--em-border, rgba(20, 20, 22, 0.14));
+  background: var(--em-bg, #F7F7F8);
+  color: var(--em-ink, #141416);
+  padding: 15px 15px 14px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.032);
+}
+.card-empty-mockup-wrap.is-compact .card-empty-mockup-card {
+  padding: 12px 13px;
+}
+.card-empty-sample-tag {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--em-ink, #141416);
+  opacity: 0.44;
+}
+.card-empty-mockup-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.card-empty-pencil-icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  color: var(--em-ink, #141416);
+  opacity: 0.88;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-empty-mockup-wrap.is-compact .card-empty-pencil-icon {
+  width: 44px;
+  height: 44px;
+}
+.card-empty-pencil-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.card-empty-mockup-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+}
+.card-empty-mockup-title {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--em-ink, #141416);
+  word-break: break-word;
+}
+.card-empty-mockup-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.card-empty-mockup-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--em-ink, #141416);
+  opacity: 0.56;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-empty-mockup-price {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--em-accent, #141416);
+  flex-shrink: 0;
+}
+.card-empty-mockup-hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--em-ink, #141416);
+  opacity: 0.50;
+  text-align: center;
+  padding: 0 8px;
+}
