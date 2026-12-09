@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V128';
+  const APP_VERSION = 'V129';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
+  const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
   const ACTIVE_DECK_KEY = 'lams_active_deck_v1';
@@ -846,19 +847,30 @@
     try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch {}
   }
 
+  function loadStartupScreen() {
+    try {
+      const v = localStorage.getItem(STARTUP_SCREEN_KEY);
+      return v === 'active-deck' ? 'active-deck' : 'hub';
+    } catch { return 'hub'; }
+  }
+
+  function saveStartupScreen(mode) {
+    try { localStorage.setItem(STARTUP_SCREEN_KEY, mode === 'active-deck' ? 'active-deck' : 'hub'); } catch {}
+  }
+
   const CARD_TITLES_I18N = {
-    budget:   { bi: 'Budget',             vi: 'Ngân sách',        en: 'Budget',             zh: '预算' },
-    todo:     { bi: 'To-do',              vi: 'Việc cần làm',     en: 'To-do',              zh: '待办事项' },
-    eat:      { bi: 'All I Can Eat',      vi: 'Hôm nay ăn gì',    en: 'All I Can Eat',      zh: '今天吃什么' },
-    drink:    { bi: 'All I Can Drink',    vi: 'Hôm nay uống gì',  en: 'All I Can Drink',    zh: '今天喝什么' },
-    watch:    { bi: 'All I Can Watch',    vi: 'Phim muốn xem',    en: 'All I Can Watch',    zh: '想看的影视' },
-    listen:   { bi: 'All I Can Listen',   vi: 'Nhạc muốn nghe',   en: 'All I Can Listen',   zh: '想听的音乐' },
-    soul:     { bi: 'Water My Soul',      vi: 'Tưới mát tâm hồn', en: 'Water My Soul',      zh: '滋养心灵' },
-    read:     { bi: 'All I Can Read',     vi: 'Sách & trích dẫn', en: 'All I Can Read',     zh: '阅读与摘录' },
-    remember: { bi: 'All I Can Remember', vi: 'Lưu giữ kỷ niệm',  en: 'All I Can Remember', zh: '珍藏回忆' },
-    think:    { bi: 'All I Can Think',    vi: 'Ghi chú suy nghĩ', en: 'All I Can Think',    zh: '随手笔记' },
-    garden:   { bi: 'little reminder',    vi: 'nhắc nhở nhỏ',     en: 'little reminder',    zh: '小小提醒' },
-    define:   { bi: 'know your definition', vi: 'định nghĩa của tôi', en: 'know your definition', zh: '我的定义本' }
+    budget:   { bi: 'Budget',               vi: 'Kiểm soát chi tiêu', en: 'Budget',               zh: '预算' },
+    todo:     { bi: 'To-do',                vi: 'Việc cần làm',       en: 'To-do',                zh: '待办事项' },
+    eat:      { bi: 'All I Can Eat',        vi: 'Đồ ăn tôi yêu',      en: 'All I Can Eat',        zh: '今天吃什么' },
+    drink:    { bi: 'All I Can Drink',      vi: 'Đồ uống tôi yêu',    en: 'All I Can Drink',      zh: '今天喝什么' },
+    watch:    { bi: 'All I Can Watch',      vi: 'Bộ phim tôi yêu',    en: 'All I Can Watch',      zh: '想看的影视' },
+    listen:   { bi: 'All I Can Listen',     vi: 'Âm nhạc tôi yêu',    en: 'All I Can Listen',     zh: '想听的音乐' },
+    soul:     { bi: 'Water My Soul',        vi: 'Nuôi dưỡng tâm hồn', en: 'Water My Soul',        zh: '滋养心灵' },
+    read:     { bi: 'All I Can Read',       vi: 'Sách & trích dẫn',   en: 'All I Can Read',       zh: '阅读与摘录' },
+    remember: { bi: 'All I Can Remember',   vi: 'Lưu giữ kỷ niệm',    en: 'All I Can Remember',   zh: '珍藏回忆' },
+    think:    { bi: 'All I Can Think',      vi: 'Suy nghĩ trong tôi', en: 'All I Can Think',      zh: '随手笔记' },
+    garden:   { bi: 'little reminder',      vi: 'Nhắc nhẹ xíu thui',  en: 'little reminder',      zh: '小小提醒' },
+    define:   { bi: 'know your definition', vi: 'Thư viện định nghĩa', en: 'know your definition', zh: '我的定义本' }
   };
 
   function getCardLabel(cardId) {
@@ -878,18 +890,18 @@
   // Keys are exact baseline strings; values are [Tiếng Việt, English, 中文].
   const I18N_EXACT = {
     // Card titles & modal headers
-    'Budget': ['Ngân sách', 'Budget', '预算'],
+    'Budget': ['Kiểm soát chi tiêu', 'Budget', '预算'],
     'To-do': ['Việc cần làm', 'To-do', '待办事项'],
-    'All I Can Eat': ['Hôm nay ăn gì', 'All I Can Eat', '今天吃什么'],
-    'All I Can Drink': ['Hôm nay uống gì', 'All I Can Drink', '今天喝什么'],
-    'All I Can Watch': ['Phim muốn xem', 'All I Can Watch', '想看的影视'],
-    'All I Can Listen': ['Nhạc muốn nghe', 'All I Can Listen', '想听的音乐'],
-    'Water My Soul': ['Tưới mát tâm hồn', 'Water My Soul', '滋养心灵'],
+    'All I Can Eat': ['Đồ ăn tôi yêu', 'All I Can Eat', '今天吃什么'],
+    'All I Can Drink': ['Đồ uống tôi yêu', 'All I Can Drink', '今天喝什么'],
+    'All I Can Watch': ['Bộ phim tôi yêu', 'All I Can Watch', '想看的影视'],
+    'All I Can Listen': ['Âm nhạc tôi yêu', 'All I Can Listen', '想听的音乐'],
+    'Water My Soul': ['Nuôi dưỡng tâm hồn', 'Water My Soul', '滋养心灵'],
     'All I Can Read': ['Sách & trích dẫn', 'All I Can Read', '阅读与摘录'],
     'All I Can Remember': ['Lưu giữ kỷ niệm', 'All I Can Remember', '珍藏回忆'],
-    'All I Can Think': ['Ghi chú suy nghĩ', 'All I Can Think', '随手笔记'],
-    'little reminder': ['nhắc nhở nhỏ', 'little reminder', '小小提醒'],
-    'know your definition': ['định nghĩa của tôi', 'know your definition', '我的定义本'],
+    'All I Can Think': ['Suy nghĩ trong tôi', 'All I Can Think', '随手笔记'],
+    'little reminder': ['Nhắc nhẹ xíu thui', 'little reminder', '小小提醒'],
+    'know your definition': ['Thư viện định nghĩa', 'know your definition', '我的定义本'],
     'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé': [
       'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé',
       'Remember to water your Soul Flower',
@@ -1497,6 +1509,15 @@
     'Thêm thẻ vào Deck': ['Thêm thẻ vào Deck', 'Add Cards to Deck', '添加卡片到卡组'],
     'Deck này đã có đủ toàn bộ thẻ': ['Deck này đã có đủ toàn bộ thẻ', 'This Deck already includes all Cards', '此卡组已包含全部卡片'],
     'Đã thêm thẻ vào Deck': ['Đã thêm thẻ vào Deck', 'Card added to Deck', '已将卡片加入卡组'],
+    'Màn hình khởi động': ['Màn hình khởi động', 'Startup screen', '启动页面'],
+    'Deck Hub': ['Deck Hub', 'Deck Hub', '卡组主页'],
+    'Deck đang dùng': ['Deck đang dùng', 'Active Deck', '当前卡组'],
+    'Khởi động vào Deck Hub': ['Khởi động vào Deck Hub', 'Starts on Deck Hub', '启动时打开卡组主页'],
+    'Khởi động vào Deck đang dùng': ['Khởi động vào Deck đang dùng', 'Starts on Active Deck', '启动时打开当前卡组'],
+    'Trong Deck': ['Trong Deck', 'In Deck', '卡组内'],
+    'Explore · Tất cả Card': ['Explore · Tất cả Card', 'Explore · All Cards', 'Explore · 全部卡片'],
+    'Cần tưới cây': ['Cần tưới cây', 'Time to water', '记得浇水'],
+    'Nhịp sống hôm nay': ['Nhịp sống hôm nay', "Today's status", '今日状态'],
 
     // Accessible aria-labels & tooltips (synced with active language)
     'Thêm vào Deck': ['Thêm vào Deck', 'Add to Deck', '加入卡组'],
@@ -3164,6 +3185,7 @@
   /* ==================== STATE ==================== */
   let state = {
     lang: loadLanguage(),
+    startupScreen: loadStartupScreen(),
     permissions: loadRememberedPermissions(),
     seenCardGuides: loadSeenCardGuides(),
     activeCard: 0,
@@ -4779,6 +4801,131 @@
     `;
   }
 
+  /* ==================== V129: RECESSED OUTLINE PENCIL-ILLUSTRATION CARD ICONS ==================== */
+  const CARD_PENCIL_ICON_TONES = {
+    budget:   '#787E88', // white card -> muted graphite grey
+    todo:     '#B88B1C', // cream yellow -> darker warm ochre yellow
+    eat:      '#C45E4C', // blush peach -> darker terracotta peach
+    drink:    '#4988C2', // ice sky -> darker sky blue
+    watch:    '#7C5EC2', // soft lavender -> darker lavender
+    listen:   '#3C946A', // soft mint -> darker mint emerald
+    soul:     '#558048', // botanical sage -> darker moss green
+    read:     '#B87236', // warm apricot -> darker amber apricot
+    remember: '#947D5E', // warm sand -> darker warm sepia
+    think:    '#60728C', // slate mist -> darker cool slate
+    garden:   '#408374', // seafoam -> darker seafoam teal
+    define:   '#8C7448'  // antique linen -> darker antique bronze
+  };
+
+  function getCardOutlinePencilSvg(cardId) {
+    const svgs = {
+      budget: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M7.5 14.5C7.6 12.1 9.3 10.8 11.8 10.8H28.4C30.8 10.8 32.4 12.2 32.4 14.6V27.4C32.4 29.8 30.8 31.2 28.4 31.2H11.6C9.2 31.2 7.5 29.7 7.5 27.3V14.5Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M11.5 10.6L14 7.4C14.7 6.5 15.9 6.2 17.1 6.6L26.8 9.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M24.6 18.4H33.2V24H24.6C23 24 21.8 22.8 21.8 21.2C21.8 19.6 23 18.4 24.6 18.4Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="25" cy="21.2" r="1.15" fill="currentColor"/>
+        <path d="M11 26.8L14.4 24M14 27L17.4 24.2" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.65"/>
+      </svg>`,
+      todo: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M9.8 9.2C10.4 8.2 11.6 7.8 13.4 7.8H26.8C29.1 7.8 30.6 9.2 30.6 11.6V28.8C30.6 31.1 29.2 32.5 26.8 32.5H13.2C10.8 32.5 9.4 31.1 9.4 28.7V11.8C9.4 10.6 9.5 9.7 9.8 9.2Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.2 14.8L14.9 16.5L18.2 13" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20.5 15H26.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+        <rect x="13.2" y="19.6" width="4" height="4" rx="1.1" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M20.5 21.6H26.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity="0.8"/>
+        <rect x="13.2" y="25.8" width="4" height="4" rx="1.1" stroke="currentColor" stroke-width="1.3" opacity="0.72"/>
+        <path d="M20.5 27.8H24.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity="0.62"/>
+      </svg>`,
+      eat: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M7.8 20.6H32.2C32 27.3 27.2 31.6 20 31.6C12.8 31.6 8 27.3 7.8 20.6Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M15.4 31.6L14.8 33.8H25.2L24.6 31.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14.8 17.2C14 15.5 15.6 14.2 14.8 12.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+        <path d="M19.8 16.6C19 14.8 20.6 13.5 19.8 11.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+        <path d="M24 20.2L33.8 9.2M27 20.2L35.4 11.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+        <path d="M12.2 24.4L15.2 27M15.2 24.4L18 26.8" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" opacity="0.58"/>
+      </svg>`,
+      drink: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M12.2 15.6H27.8L25.8 31.8C25.6 33.1 24.6 34 23.3 34H16.7C15.4 34 14.4 33.1 14.2 31.8L12.2 15.6Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10.8 15.6C10.8 14.1 11.9 13.1 13.5 13.1H26.5C28.1 13.1 29.2 14.1 29.2 15.6H10.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M22.2 13.1L24 6.5L28 5.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.4 22.4C16.2 21.3 18.8 23.4 21.6 22.3C23.6 21.5 25.4 22.2 26.8 22.6" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.72"/>
+        <rect x="16.4" y="25.2" width="3.5" height="3.5" rx="0.8" transform="rotate(-11 16.4 25.2)" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>
+      </svg>`,
+      watch: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M8.4 16H31.6V29.6C31.6 31 30.5 32 29.1 32H10.9C9.5 32 8.4 31 8.4 29.6V16Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 15.6L30.4 9.6L31.6 13.8L9.2 16Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.6 14.5L15.2 12.2M19.2 13.6L21 11.2M24.8 12.6L26.6 10.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M17.8 20.8L23.8 24L17.8 27.2V20.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+      </svg>`,
+      listen: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="19" cy="21" r="11.4" stroke="currentColor" stroke-width="1.45"/>
+        <circle cx="19" cy="21" r="7.8" stroke="currentColor" stroke-width="0.95" stroke-dasharray="8 4" opacity="0.62"/>
+        <circle cx="19" cy="21" r="4.2" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="19" cy="21" r="1.2" fill="currentColor"/>
+        <path d="M29.4 10.6V19.6C29.4 20.9 28.2 21.8 26.9 21.5C25.8 21.2 25.3 20.2 25.7 19.2C26.1 18.2 27.3 17.8 28.5 18.2L29.4 18.5V10.6L34.2 9.2V12.6L29.4 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      soul: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M13.4 23.4H26.6L25 32.4C24.8 33.4 24 34 23 34H17C16 34 15.2 33.4 15 32.4L13.4 23.4Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12.2 23.4H27.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+        <path d="M20 23.2V14.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M20 18.6C15.5 18.4 12.6 15.8 12.8 12.2C16.4 12.2 19.2 14.5 20 18.6Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M20 16.4C24.4 16.2 27.4 13.6 27.2 9.8C23.5 9.8 20.8 12.2 20 16.4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M29.8 15.5C29.8 15.5 27.6 18.1 27.6 19.6C27.6 20.8 28.6 21.8 29.8 21.8C31 21.8 32 20.8 32 19.6C32 18.1 29.8 15.5 29.8 15.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" opacity="0.78"/>
+      </svg>`,
+      read: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 13.2C16.5 10.8 11.5 10.6 7.8 12V30C11.5 28.6 16.5 28.8 20 31.2M20 13.2C23.5 10.8 28.5 10.6 32.2 12V30C28.5 28.6 23.5 28.8 20 31.2M20 13.2V31.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M11 16.2H16.5M11 19.6H16M11 23H15.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.68"/>
+        <path d="M23.5 16.2H29M23.5 19.6H28.4M23.5 23H27.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.68"/>
+        <path d="M25.4 11.2V17.2L27.1 15.7L28.8 17.2V11.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>`,
+      remember: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="8.2" y="8.2" width="23.6" height="24.8" rx="3.4" stroke="currentColor" stroke-width="1.45"/>
+        <rect x="11.2" y="11.2" width="17.6" height="14.8" rx="1.6" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M11.8 23.6L16.4 18.6L20.4 22.3L23.6 19.4L28.2 24.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="15.2" r="1.7" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M14.5 29.4H25.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      </svg>`,
+      think: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 9.4C14.8 9.4 11.2 13.1 11.2 17.9C11.2 20.9 12.8 23.3 14.9 25C15.6 25.6 16.1 26.5 16.1 27.6H23.9C23.9 26.5 24.4 25.6 25.1 25C27.2 23.3 28.8 20.9 28.8 17.9C28.8 13.1 25.2 9.4 20 9.4Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M16.6 30.2H23.4M17.8 32.8H22.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M20 5.4V7.1M7.6 17.9H6M34 17.9H32.4M10.5 9.4L9.2 8.1M30.8 8.1L29.5 9.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.68"/>
+      </svg>`,
+      garden: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 9.4C14.9 9.4 11.8 12.9 11.8 18V23.4L9.2 27.2H30.8L28.2 23.4V18C28.2 12.9 25.1 9.4 20 9.4Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17.1 27.4C17.5 29.4 18.6 30.6 20 30.6C21.4 30.6 22.5 29.4 22.9 27.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M20 6.8V9.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+        <path d="M7.6 16.2C7 17.5 7 19.3 7.6 20.7M32.4 16.2C33 17.5 33 19.3 32.4 20.7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      </svg>`,
+      define: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M28.8 8.6L32 11.8L16.4 27.4L10.8 29.2L12.6 23.6L28.8 8.6Z" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M25.8 11.5L29 14.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M9 32.6H30.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="2.4 2.4" opacity="0.68"/>
+        <path d="M9 14.8H17M9 18.2H14.6" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.58"/>
+      </svg>`
+    };
+    return svgs[cardId] || svgs.think;
+  }
+
+  function buildCardOutlinePencilIconHtml(cardId, extraClass = '') {
+    const tone = CARD_PENCIL_ICON_TONES[cardId] || '#787E88';
+    return `<span class="card-pencil-icon ${extraClass}" style="color:${tone};" aria-hidden="true">${getCardOutlinePencilSvg(cardId)}</span>`;
+  }
+
+  function mountCardHeroPencilIcons() {
+    BASE_CARDS.forEach((c) => {
+      const pane = document.getElementById(c.elId);
+      const hero = pane?.querySelector('.hero');
+      const titleEl = hero?.querySelector('.hero-title');
+      if (!hero || !titleEl) return;
+      if (hero.querySelector('.card-pencil-icon.is-hero-icon')) return;
+      const wrap = document.createElement('span');
+      wrap.className = 'card-pencil-icon is-hero-icon';
+      wrap.style.color = CARD_PENCIL_ICON_TONES[c.id] || '#787E88';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.innerHTML = getCardOutlinePencilSvg(c.id);
+      hero.insertBefore(wrap, titleEl);
+    });
+  }
+
   function applyCardThemeClass(card) {
     const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden', 'theme-define'];
     document.documentElement.classList.remove(...allThemes);
@@ -4834,7 +4981,9 @@
     if (!isSplashActive && !isCardSplashHoldingWhite) {
       applyCardThemeClass(activeObj);
     }
-    resyncActiveCardStatusBar(forceStatusBar);
+    if (!isSplashActive && !isCardSplashActive) {
+      resyncActiveCardStatusBar(forceStatusBar);
+    }
     renderDots();
     updateBottomStamp();
 
@@ -4916,7 +5065,19 @@
     isCardSplashActive = true;
     isCardSplashHoldingWhite = false;
 
-    // 1) Immediately unmount Overview & Deck Cards Overview on frame 0 so focusout never fires mid-transition
+    // 1) Mount solid #FFFFFF cardSplash FIRST on top of Overview/Level 2 (z-index 118) so the old
+    //    card backdrop or notch color NEVER flashes for even 1 frame when unmounting Overview!
+    els.cardSplash.style.backgroundColor = '#FFFFFF';
+    if (els.cardSplashTint) {
+      els.cardSplashTint.classList.add('is-instant');
+      els.cardSplashTint.style.backgroundColor = targetCard.themeColor;
+    }
+    els.cardSplashTitle.style.color = targetCard.ink;
+    els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
+    els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-shown', 'is-tinted', 'is-gone');
+    els.cardSplash.setAttribute('aria-hidden', 'false');
+
+    // 2) Now safely unmount Overview & Deck Cards Overview underneath the opaque #FFFFFF splash veil
     state.isOverviewOpen = false;
     state.isDeckCardsOpen = false;
     resetOverviewSearch();
@@ -4934,27 +5095,26 @@
     });
     syncUnderOverlayVisibility();
 
-    // 2) Start cardSplash from #FFFFFF on frame 0 (matching Overview seamlessly) and cross-fade GPU tint layer
-    //    over the exact same 0.28s cubic-bezier(0.42, 0, 0.58, 1) curve as iOS UIKit's native status bar!
-    els.cardSplash.style.backgroundColor = '#FFFFFF';
-    if (els.cardSplashTint) {
-      els.cardSplashTint.classList.add('is-instant');
-      els.cardSplashTint.style.backgroundColor = targetCard.themeColor;
-    }
-    els.cardSplashTitle.style.color = targetCard.ink;
-    els.cardSplashTitle.textContent = getCardLabel(targetCard.id) || targetCard.label;
-    els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-shown', 'is-tinted', 'is-gone');
-    els.cardSplash.setAttribute('aria-hidden', 'false');
-
-    // 3) Sync backdrop, card theme class & iOS status bar ONCE synchronously on frame 0
+    // 3) Reset app shell & snap target card silently underneath while cardSplash is still pure #FFFFFF
     applyCardThemeClass(targetCard);
-    setIosStatusBarColor(targetCard.themeColor, false);
+    els.app.classList.add('is-instant-reset');
+    els.app.classList.remove('is-ready');
+    const dir = targetIdx >= state.activeCard ? 1 : -1;
+    switchCard(targetIdx, dir, false, true);
+    void els.app.offsetWidth;
+    els.app.classList.remove('is-instant-reset');
 
+    // 4) Sync iOS status bar + cross-fade GPU tint layer ONCE in exact lockstep over 0.28s
     if (els.cardSplashTint) {
       void els.cardSplashTint.offsetWidth;
       els.cardSplashTint.classList.remove('is-instant');
-      els.cardSplash.classList.add('is-tinted');
+      requestAnimationFrame(() => {
+        if (!isCardSplashActive) return;
+        setIosStatusBarColor(targetCard.themeColor, false);
+        els.cardSplash.classList.add('is-tinted');
+      });
     } else {
+      setIosStatusBarColor(targetCard.themeColor, false);
       els.cardSplash.style.backgroundColor = targetCard.themeColor;
     }
 
@@ -4963,15 +5123,7 @@
       if (isCardSplashActive) {
         els.cardSplash.style.backgroundColor = targetCard.themeColor;
       }
-    }, 320));
-
-    // 4) Reset app shell into pre-reveal blur state & snap card deck silently underneath (hides other 10 cards immediately)
-    els.app.classList.add('is-instant-reset');
-    els.app.classList.remove('is-ready');
-    const dir = targetIdx >= state.activeCard ? 1 : -1;
-    switchCard(targetIdx, dir, false, true);
-    void els.app.offsetWidth;
-    els.app.classList.remove('is-instant-reset');
+    }, 340));
 
     // 5) Trigger pure-CSS slow float-up fade-in (1.3s–1.38s) on next painted frame
     void els.cardSplash.offsetWidth;
@@ -5049,7 +5201,8 @@
       els.deckCardsSwatch.innerHTML = buildVinylCoverHtml(deck, { size: 'swatch' });
     }
     if (els.deckCardsTitle) {
-      els.deckCardsTitle.textContent = deck?.name || "Lam's Widgets";
+      const deckName = deck?.name || "Lam's Widgets";
+      els.deckCardsTitle.textContent = `${tr('Trong Deck')} · ${deckName}`;
     }
     if (els.deckCardsMeta) {
       els.deckCardsMeta.textContent = formatDeckCountLabel(activeCards.length);
@@ -5063,6 +5216,7 @@
 
     const cardsHtml = activeCards.map((card, idx) => `
       <button type="button" class="deck-ov-card ${idx === state.activeCard ? 'is-current' : ''}" data-deck-ov-card="${escapeHtml(card.id)}" data-deck-ov-idx="${idx}" style="background:${card.themeColor};color:${card.ink};">
+        ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
         <span class="deck-ov-card-title">${escapeHtml(getCardLabel(card.id))}</span>
       </button>
     `).join('');
@@ -5569,6 +5723,7 @@
               <button type="button" class="deck-pick-card-45" data-add-card-pick="${escapeHtml(card.id)}" aria-pressed="false">
                 <span class="card-tile-45-face deck-pick-card-face" style="background:${card.themeColor};color:${card.ink};">
                   <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
+                  ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
                   <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
                 </span>
               </button>
@@ -8298,11 +8453,16 @@
     activeMediaPickerHandler = null;
     closeActiveSheetDropdown = null;
     state.sheetMode = null;
-    closeFixedLayer(els.overlay, 290, () => {
-      if (!els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
-        resyncActiveCardStatusBar(true);
-      }
-    });
+    const wasSheetVisible = Boolean(
+      els.overlay && (els.overlay.classList.contains('is-open') || !els.overlay.classList.contains('is-gone'))
+    );
+    if (wasSheetVisible) {
+      closeFixedLayer(els.overlay, 290, () => {
+        if (!isSplashActive && !isCardSplashActive && !els.modalView.classList.contains('is-open') && !els.orbitView.classList.contains('is-open')) {
+          resyncActiveCardStatusBar(true);
+        }
+      });
+    }
   }
 
   /* --- All I Can Read: 2-Choice Picker Sheet ("Sách" / "Trích dẫn") --- */
@@ -9172,6 +9332,7 @@
         placeCats: state.placeCats,
         tmdbKey: loadTmdbKey(),
         language: state.lang,
+        startupScreen: state.startupScreen || 'hub',
         permissions: state.permissions,
         seenCardGuides: state.seenCardGuides || {},
         soul: state.soul,
@@ -9343,6 +9504,11 @@
       state.lang = data.language;
       saveLanguage(state.lang);
       applyStaticDomLanguage();
+    }
+
+    if (data.startupScreen === 'hub' || data.startupScreen === 'active-deck') {
+      state.startupScreen = data.startupScreen;
+      saveStartupScreen(state.startupScreen);
     }
 
     if (data.permissions && typeof data.permissions === 'object') {
@@ -9585,12 +9751,20 @@
   }
 
   function renderBackupSheet() {
+    const startMode = state.startupScreen === 'active-deck' ? 'active-deck' : 'hub';
     els.sheetBody.innerHTML = `
       <div class="menu-list">
         <button type="button" id="btnLangConfig" class="menu-item">
           <span class="menu-item-name">Language</span>
           <span class="menu-item-desc">${getLanguageDisplayName(state.lang)}</span>
         </button>
+        <div class="menu-item is-settings-seg" role="group" aria-label="${escapeHtml(tr('Màn hình khởi động'))}">
+          <span class="menu-item-name">${escapeHtml(tr('Màn hình khởi động'))}</span>
+          <div class="settings-seg-pill">
+            <button type="button" class="settings-seg-btn ${startMode === 'hub' ? 'is-active' : ''}" data-startup-opt="hub" aria-pressed="${startMode === 'hub' ? 'true' : 'false'}">${escapeHtml(tr('Deck Hub'))}</button>
+            <button type="button" class="settings-seg-btn ${startMode === 'active-deck' ? 'is-active' : ''}" data-startup-opt="active-deck" aria-pressed="${startMode === 'active-deck' ? 'true' : 'false'}">${escapeHtml(tr('Deck đang dùng'))}</button>
+          </div>
+        </div>
         <button type="button" id="btnReplayOnboarding" class="menu-item">
           <span class="menu-item-name">${escapeHtml(tr('Xem lại hướng dẫn'))}</span>
         </button>
@@ -9601,6 +9775,21 @@
     `;
 
     document.getElementById('btnLangConfig')?.addEventListener('click', renderLanguageSheet);
+    els.sheetBody.querySelectorAll('[data-startup-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.startupOpt === 'active-deck' ? 'active-deck' : 'hub';
+        if (state.startupScreen === nextMode) return;
+        state.startupScreen = nextMode;
+        saveStartupScreen(nextMode);
+        els.sheetBody.querySelectorAll('[data-startup-opt]').forEach((b) => {
+          const on = b.dataset.startupOpt === nextMode;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        try { navigator.vibrate?.(8); } catch {}
+        showToast(nextMode === 'active-deck' ? 'Khởi động vào Deck đang dùng' : 'Khởi động vào Deck Hub');
+      });
+    });
     document.getElementById('btnReplayOnboarding')?.addEventListener('click', () => {
       closeSheet();
       setTimeout(() => openOnboardingSequence(true), 240);
@@ -21082,6 +21271,7 @@
     return `
       <button type="button" class="card-tile-45-item" ${dataAttr}="${escapeHtml(card.id)}">
         <span class="card-tile-45-face" style="background:${card.themeColor};color:${card.ink};">
+          ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
           <span class="card-tile-45-title">${escapeHtml(getCardLabel(card.id))}</span>
         </span>
       </button>
@@ -21102,6 +21292,74 @@
       const pool = `${deck.name} ${deck.note || ''} ${sub} ${cardNames}`;
       return matchesSmartSearch(pool, rawTrim);
     });
+  }
+
+  function formatCompactBudgetNum(val) {
+    const n = Number(val) || 0;
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '-' : '';
+    if (abs >= 1000000000) {
+      return `${sign}${(abs / 1000000000).toFixed(1).replace(/\.0$/, '')}B`;
+    }
+    if (abs >= 1000000) {
+      return `${sign}${(abs / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+    }
+    if (abs >= 10000) {
+      return `${sign}${Math.round(abs / 1000)}K`;
+    }
+    if (abs >= 1000) {
+      return `${sign}${(abs / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    }
+    return `${sign}${abs}`;
+  }
+
+  function isSoulWateringDue() {
+    if (!state.soul) return false;
+    const lastMs = new Date(state.soul.lastWateredAt || 0).getTime();
+    if (Number.isNaN(lastMs) || lastMs <= 0) return false;
+    return (Date.now() - lastMs) >= SOUL_WATER_REMINDER_MS;
+  }
+
+  function buildActiveDeckGlanceStatusHtml(deck) {
+    const ids = sanitizeDeckCardIds(deck?.cardIds || []);
+    if (ids.length === 0) return '';
+    const isEn = state?.lang === 'en';
+    const parts = [];
+
+    if (ids.includes('todo')) {
+      const todayKey = getTodayKey();
+      const pendingToday = (state.todoItems || []).filter((t) => {
+        if (!t || t.done) return false;
+        return (t.dateKey || todayKey) === todayKey;
+      }).length;
+      if (pendingToday > 0) {
+        parts.push(isEn
+          ? `${pendingToday} ${pendingToday === 1 ? 'task' : 'tasks'} today`
+          : `${pendingToday} việc hôm nay`
+        );
+      }
+    }
+
+    if (ids.includes('budget')) {
+      const monthItems = getCurrentMonthBudgetItems();
+      const bal = getCurrentBudget();
+      if (monthItems.length > 0 || bal !== 0) {
+        parts.push(`Budget ${formatCompactBudgetNum(bal)}`);
+      }
+    }
+
+    const soulDue = ids.includes('soul') && isSoulWateringDue();
+    const visibleParts = parts.slice(0, 2);
+    if (visibleParts.length === 0 && !soulDue) return '';
+
+    const dropSvg = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6C12 2.6 5.5 10.2 5.5 14.8C5.5 18.5 8.4 21.4 12 21.4C15.6 21.4 18.5 18.5 18.5 14.8C18.5 10.2 12 2.6 12 2.6Z"/></svg>`;
+    const statusText = visibleParts.join(' · ');
+    return `
+      <div class="hub-using-glance" aria-label="${escapeHtml(tr('Nhịp sống hôm nay'))}">
+        ${statusText ? `<span class="hub-glance-text">${escapeHtml(statusText)}</span>` : ''}
+        ${soulDue ? `<span class="hub-glance-drop" title="${escapeHtml(tr('Cần tưới cây'))}" aria-label="${escapeHtml(tr('Cần tưới cây'))}">${dropSvg}</span>` : ''}
+      </div>
+    `;
   }
 
   function renderDeckHub() {
@@ -21205,6 +21463,7 @@
             </div>
           </div>
         </div>
+        ${buildActiveDeckGlanceStatusHtml(activeDeck)}
       </section>
 
       <section class="hub-sec">
@@ -22565,7 +22824,7 @@
   }
 
   function renderExploreCardsSubBody() {
-    if (els.deckSubTitle) els.deckSubTitle.textContent = tr('Explore all Cards');
+    if (els.deckSubTitle) els.deckSubTitle.textContent = tr('Explore · Tất cả Card');
     els.deckSubBody.innerHTML = `
       <div class="explore-sub-lead">${escapeHtml(tr('Khám phá toàn bộ thẻ lẻ'))} · ${escapeHtml(formatDeckCountLabel(ALL_CARDS.length))}</div>
       <div class="cards-grid-45">
@@ -23112,6 +23371,7 @@
       <div class="deck-detail-pinned">
         <div class="detail-top-split">
           <div class="detail-top-card-45" style="background:${card.themeColor};color:${card.ink};">
+            ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
             <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
           </div>
           <div class="detail-top-desc-col">
@@ -23365,6 +23625,7 @@
                     <button type="button" class="deck-pick-card-45 ${picked ? 'is-selected' : ''}" data-new-deck-card="${c.id}" aria-pressed="${picked ? 'true' : 'false'}">
                       <div class="card-tile-45-face deck-pick-card-face" style="background:${c.themeColor};color:${c.ink};">
                         <span class="deck-pick-check" aria-hidden="true">${ICON_CHECK}</span>
+                        ${buildCardOutlinePencilIconHtml(c.id, 'is-tile-icon')}
                         <span class="card-tile-45-title">${escapeHtml(getCardLabel(c.id))}</span>
                       </div>
                     </button>
@@ -23730,6 +23991,7 @@
       <div class="card-preview-sheet">
         <div class="card-preview-top">
           <div class="card-preview-swatch-45" style="background:${card.themeColor};color:${card.ink};">
+            ${buildCardOutlinePencilIconHtml(card.id, 'is-tile-icon')}
             <span class="card-preview-swatch-name">${escapeHtml(getCardLabel(card.id))}</span>
           </div>
           <div class="card-preview-head-info">
@@ -26821,6 +27083,7 @@
   rebuildActiveCards();
 
   initLanguageObserver();
+  mountCardHeroPencilIcons();
   applyStaticDomLanguage();
   initGlobalMediaPickers();
   syncBrowserPermissionStatesSilently();
@@ -26863,5 +27126,10 @@
   initSoulStorage();
   updateBottomStamp();
   resyncActiveCardStatusBar(true);
-  runSplashSequence(!hasExplicitStartCard);
+  const shouldStartInOverview = !hasExplicitStartCard && (
+    !hasSeenOnboarding() ||
+    Boolean(extractIncomingSharedDeck()) ||
+    state.startupScreen !== 'active-deck'
+  );
+  runSplashSequence(shouldStartInOverview);
 })();
