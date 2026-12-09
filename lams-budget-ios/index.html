@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=137" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=137" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=137" />
+  <link rel="manifest" href="./manifest.json?v=138" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=138" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=138" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=137" />
+  <link rel="stylesheet" href="./styles.css?v=138" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -589,6 +589,18 @@
     </div>
     <div class="crop-controls">
       <div id="cropRatios" class="crop-ratios"></div>
+      <div class="crop-rot-row">
+        <button type="button" id="btnCropRotLeft" class="crop-rot-btn" aria-label="Xoay trái 90°">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>−90°</span>
+        </button>
+        <input id="cropRotSlider" class="crop-zoom-slider is-rot" type="range" min="-45" max="45" step="1" value="0" aria-label="Xoay góc ảnh" />
+        <button type="button" id="btnCropRotVal" class="crop-rot-val" title="Đặt lại góc xoay">0°</button>
+        <button type="button" id="btnCropRotRight" class="crop-rot-btn" aria-label="Xoay phải 90°">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>+90°</span>
+        </button>
+      </div>
       <div class="crop-zoom-row">
         <span class="crop-zoom-mark">−</span>
         <input id="cropZoomSlider" class="crop-zoom-slider" type="range" min="1" max="3.5" step="0.01" value="1" aria-label="Thu phóng ảnh" />
@@ -603,6 +615,40 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7" /></svg>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Black-Frame Camera Viewfinder (Custom Ratio Camera) -->
+  <div id="blackCameraOverlay" class="black-cam-overlay is-gone" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Chụp ảnh">
+    <div class="black-cam-top">
+      <button type="button" id="btnBlackCamClose" class="black-cam-top-btn" aria-label="Đóng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <div id="blackCamTitle" class="black-cam-title">Chụp ảnh mới</div>
+      <button type="button" id="btnBlackCamNative" class="black-cam-top-btn" aria-label="Máy ảnh hệ thống" title="Máy ảnh hệ thống">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/></svg>
+      </button>
+    </div>
+    <div id="blackCamStage" class="black-cam-stage">
+      <div id="blackCamFrame" class="black-cam-frame">
+        <video id="blackCamVideo" class="black-cam-video" playsinline autoplay muted></video>
+        <div id="blackCamFlashVeil" class="black-cam-flash-veil" aria-hidden="true"></div>
+        <div id="blackCamStatus" class="black-cam-status is-hidden"></div>
+      </div>
+    </div>
+    <div class="black-cam-controls">
+      <div class="black-cam-shutter-row">
+        <button type="button" id="btnBlackCamFlash" class="black-cam-side-btn" aria-label="Đèn flash">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/><path class="flash-slash" d="M4 4l16 16"/></svg>
+        </button>
+        <button type="button" id="btnBlackCamShutter" class="black-cam-shutter" aria-label="Chụp ảnh">
+          <span class="black-cam-shutter-inner"></span>
+        </button>
+        <button type="button" id="btnBlackCamFlip" class="black-cam-side-btn" aria-label="Đổi camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+      <div id="blackCamRatios" class="black-cam-ratios" role="radiogroup" aria-label="Tỉ lệ khung hình"></div>
     </div>
   </div>
 
@@ -650,6 +696,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=137"></script>
+  <script src="./app.js?v=138"></script>
 </body>
 </html>
