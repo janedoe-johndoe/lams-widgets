@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V138';
+  const APP_VERSION = 'V139';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1816,6 +1816,11 @@
     'Ảnh chụp cây hôm nay': ['Ảnh chụp cây hôm nay', "Today's plant snapshot", '今日植物快照'],
     'Đang mở máy ảnh...': ['Đang mở máy ảnh...', 'Starting camera...', '正在开启相机...'],
     'Không mở được camera trực tiếp': ['Không mở được camera trực tiếp', 'Live camera unavailable', '无法直接开启相机'],
+    'Viết ghi chú / Tải ảnh': ['Viết ghi chú / Tải ảnh', 'Write note / Upload', '写文字 / 上传照片'],
+    'Cắt / Xoay': ['Cắt / Xoay', 'Crop / Rotate', '裁剪 / 旋转'],
+    'Chụp lại': ['Chụp lại', 'Retake', '重拍'],
+    'ghi chú nhanh về khoảnh khắc này...': ['ghi chú nhanh về khoảnh khắc này...', 'quick note about this moment...', '快速记下这一刻...'],
+    'Bỏ ảnh': ['Bỏ ảnh', 'Remove photo', '移除照片'],
     'Trong Deck': ['Trong Deck', 'In Deck', '卡组内'],
     'Explore · Tất cả Card': ['Explore · Tất cả Card', 'Explore · All Cards', 'Explore · 全部卡片'],
     'Cần tưới cây': ['Cần tưới cây', 'Time to water', '记得浇水'],
@@ -2375,9 +2380,9 @@
       saveClass: 'is-remember-save',
       menuClass: 'is-remember-menu',
       placeholderIcon: ICON_REMEMBER_PLACEHOLDER,
-      isSquare: false,
-      isPolaroid: true,
-      namePlaceholder: 'tên khoảnh khắc',
+      isSquare: true,
+      isPolaroid: false,
+      namePlaceholder: 'ghi chú nhanh về khoảnh khắc này...',
       addrPlaceholder: 'địa điểm (tùy chọn)',
       pricePlaceholder: 'ngày · giờ',
       notePlaceholder: '…',
@@ -3772,6 +3777,7 @@
     blackCamStage: document.getElementById('blackCamStage'),
     blackCamFrame: document.getElementById('blackCamFrame'),
     blackCamVideo: document.getElementById('blackCamVideo'),
+    blackCamZoomPill: document.getElementById('blackCamZoomPill'),
     blackCamFlashVeil: document.getElementById('blackCamFlashVeil'),
     blackCamStatus: document.getElementById('blackCamStatus'),
     btnBlackCamFlash: document.getElementById('btnBlackCamFlash'),
@@ -8089,6 +8095,16 @@
         </div>
       `;
     }
+    if (kind === 'remember') {
+      const noteText = String(p.note || p.name || '').trim();
+      const stampText = String(p.price || '').trim();
+      return `
+        <div class="place-thumb-remember-note ${isMini ? 'is-mini' : ''}" style="background:${cfg.chip};color:${cfg.ink};">
+          <div class="place-thumb-remember-text">${escapeHtml(noteText || stampText || '…')}</div>
+          ${(!isMini && stampText && noteText && noteText !== stampText) ? `<div class="place-thumb-remember-stamp">${escapeHtml(stampText)}</div>` : ''}
+        </div>
+      `;
+    }
     if (cfg.isQuoteCard && (p.name || p.note)) {
       const excerpt = (kind === 'read' && getReadItemType(p) === 'quote')
         ? (p.name || p.note || '').trim()
@@ -8963,8 +8979,219 @@
     });
   }
 
+  function formatRememberTimestamp(dt = new Date()) {
+    const d = dt instanceof Date && !Number.isNaN(dt.getTime()) ? dt : new Date();
+    const yy = String(d.getFullYear()).slice(-2);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${yy}`;
+  }
+
+  function startRememberPhotoFirstFlow() {
+    openBlackFrameCamera({
+      defaultRatio: '1:1',
+      lockRatio: '1:1',
+      preferWide: true,
+      skipLabel: tr('Viết ghi chú / Tải ảnh'),
+      onSkip: () => {
+        openSheet('place-remember', { __rememberDraft: true, photo: '' });
+      },
+      onCapture: ({ file, dataUrl }) => {
+        openSheet('place-remember', {
+          __rememberDraft: true,
+          photo: dataUrl || '',
+          originalCameraFile: file || null,
+          isFromCamera: true
+        });
+      }
+    });
+  }
+
+  function renderRememberFormSheet(payloadOrExisting = null) {
+    const cfg = PLACE_THEMES.remember;
+    const isDraftIntent = Boolean(payloadOrExisting && payloadOrExisting.__rememberDraft && !payloadOrExisting.id);
+    const editPlace = isDraftIntent ? null : payloadOrExisting;
+    let draftPhoto = isDraftIntent
+      ? String(payloadOrExisting.photo || '')
+      : (editPlace && Array.isArray(editPlace.photos) ? (editPlace.photos[editPlace.thumbIndex || 0] || editPlace.photos[0] || '') : '');
+    let draftCamFile = isDraftIntent ? (payloadOrExisting.originalCameraFile || null) : null;
+    let draftFromCam = Boolean(isDraftIntent && payloadOrExisting.isFromCamera);
+    const stampText = editPlace
+      ? (editPlace.price || formatRememberTimestamp(new Date(editPlace.createdAt || Date.now())))
+      : formatRememberTimestamp(new Date());
+    const initialNote = editPlace
+      ? ((editPlace.note && editPlace.note.trim()) ? editPlace.note : (editPlace.name && editPlace.name !== stampText ? editPlace.name : ''))
+      : '';
+    let noteDraft = initialNote;
+
+    const renderFormBody = () => {
+      const hasPhoto = Boolean(draftPhoto);
+      els.sheetBody.innerHTML = `
+        <div class="remember-compose-wrap">
+          <div id="remPhotoBox" class="remember-photo-box ${hasPhoto ? 'has-photo' : 'is-empty'}" style="background:${cfg.chip};color:${cfg.ink};">
+            ${hasPhoto
+              ? `<img src="${escapeHtml(draftPhoto)}" alt="" />`
+              : `
+                <div id="remEmptyPreview" class="remember-empty-preview">
+                  ${noteDraft.trim()
+                    ? `<div class="remember-empty-text">${escapeHtml(noteDraft)}</div>`
+                    : `<span class="remember-empty-ic">${cfg.placeholderIcon}</span>`
+                  }
+                  <div class="remember-empty-stamp">${escapeHtml(stampText)}</div>
+                </div>
+              `
+            }
+          </div>
+
+          <div class="remember-photo-tools">
+            ${hasPhoto ? `
+              <button type="button" id="btnRemCropRot" class="remember-tool-btn is-pri" style="background:${cfg.chip};color:${cfg.ink};">✂️ ${escapeHtml(tr('Cắt / Xoay'))}</button>
+              <button type="button" id="btnRemUpload" class="remember-tool-btn" style="background:${cfg.chip};color:${cfg.ink};">🖼️ ${escapeHtml(tr('tải ảnh'))}</button>
+              <button type="button" id="btnRemRetake" class="remember-tool-btn" style="background:${cfg.chip};color:${cfg.ink};">📷 ${escapeHtml(tr('Chụp lại'))}</button>
+              <button type="button" id="btnRemClearPhoto" class="remember-tool-btn is-clear" aria-label="${escapeHtml(tr('Bỏ ảnh'))}">×</button>
+            ` : `
+              <button type="button" id="btnRemRetake" class="remember-tool-btn is-pri" style="background:${cfg.chip};color:${cfg.ink};">📷 ${escapeHtml(tr('chụp ảnh'))}</button>
+              <button type="button" id="btnRemUpload" class="remember-tool-btn" style="background:${cfg.chip};color:${cfg.ink};">🖼️ ${escapeHtml(tr('tải ảnh'))}</button>
+            `}
+          </div>
+
+          <div class="remember-note-shell" style="background:${cfg.chip};color:${cfg.ink};">
+            <textarea id="rememberNoteInput" class="remember-note-input is-autogrow" rows="3" placeholder="${escapeHtml(tr('ghi chú nhanh về khoảnh khắc này...'))}">${escapeHtml(noteDraft)}</textarea>
+            <div class="remember-note-timestamp">${escapeHtml(stampText)}</div>
+          </div>
+
+          <div class="sheet-actions">
+            <button type="button" id="placeCancelBtn" class="btn-icon-cancel ${cfg.cancelClass}" aria-label="${escapeHtml(tr('Hủy'))}">${ICON_CLOSE}</button>
+            <button type="button" id="placeSaveBtn" class="btn-icon-save ${cfg.saveClass}" aria-label="${escapeHtml(tr(cfg.saveAriaLabel))}">${ICON_CHECK}</button>
+          </div>
+        </div>
+      `;
+
+      const noteInp = document.getElementById('rememberNoteInput');
+      if (noteInp) {
+        noteInp.addEventListener('input', () => {
+          noteDraft = noteInp.value;
+          if (!draftPhoto) {
+            const box = document.getElementById('remEmptyPreview');
+            if (box) {
+              box.innerHTML = noteDraft.trim()
+                ? `<div class="remember-empty-text">${escapeHtml(noteDraft)}</div><div class="remember-empty-stamp">${escapeHtml(stampText)}</div>`
+                : `<span class="remember-empty-ic">${cfg.placeholderIcon}</span><div class="remember-empty-stamp">${escapeHtml(stampText)}</div>`;
+            }
+          }
+        });
+      }
+
+      document.getElementById('btnRemCropRot')?.addEventListener('click', async () => {
+        if (!draftPhoto) return;
+        const res = await openImageCropper(draftPhoto, '1:1', { lockRatio: '1:1' });
+        if (res && res.dataUrl) {
+          draftPhoto = res.dataUrl;
+          renderFormBody();
+        }
+      });
+
+      document.getElementById('btnRemRetake')?.addEventListener('click', () => {
+        openBlackFrameCamera({
+          defaultRatio: '1:1',
+          lockRatio: '1:1',
+          preferWide: true,
+          skipLabel: tr('Quay lại'),
+          onSkip: () => {},
+          onCapture: ({ file, dataUrl }) => {
+            if (!dataUrl) return;
+            draftPhoto = dataUrl;
+            draftCamFile = file || null;
+            draftFromCam = true;
+            renderFormBody();
+          }
+        });
+      });
+
+      document.getElementById('btnRemUpload')?.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.addEventListener('change', () => {
+          const f = inp.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const rawUrl = String(reader.result || '');
+            if (!rawUrl) return;
+            const res = await openImageCropper(rawUrl, '1:1', { lockRatio: '1:1' });
+            if (res && res.dataUrl) {
+              draftPhoto = res.dataUrl;
+              draftFromCam = false;
+              draftCamFile = null;
+              renderFormBody();
+            }
+          };
+          reader.readAsDataURL(f);
+        });
+        inp.click();
+      });
+
+      document.getElementById('btnRemClearPhoto')?.addEventListener('click', () => {
+        draftPhoto = '';
+        draftCamFile = null;
+        draftFromCam = false;
+        renderFormBody();
+      });
+
+      document.getElementById('placeCancelBtn')?.addEventListener('click', closeSheet);
+      document.getElementById('placeSaveBtn')?.addEventListener('click', () => {
+        const text = (document.getElementById('rememberNoteInput')?.value || '').trim();
+        if (!text && !draftPhoto) {
+          document.getElementById('rememberNoteInput')?.focus();
+          return;
+        }
+        const displayTitle = text ? text.split(/\r?\n/)[0].slice(0, 64) : stampText;
+        const photosArr = draftPhoto ? [draftPhoto] : [];
+        if (editPlace) {
+          editPlace.name = displayTitle;
+          editPlace.note = text;
+          editPlace.price = stampText;
+          editPlace.photos = photosArr;
+          editPlace.thumbIndex = 0;
+        } else {
+          const newItem = {
+            id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: displayTitle,
+            address: '',
+            price: stampText,
+            note: text,
+            categories: [],
+            photos: photosArr,
+            thumbIndex: 0,
+            favorite: false,
+            createdAt: new Date().toISOString()
+          };
+          state.places.remember.unshift(newItem);
+          keepFavoritesPinnedTop('remember');
+        }
+        savePlaces('remember');
+        renderPlaces('remember');
+        updateBottomStamp();
+        if (draftFromCam && draftPhoto) {
+          const camFile = normalizeCameraFileForShare(draftCamFile, draftPhoto);
+          if (camFile) triggerSaveImageFileToDevice(camFile, draftPhoto, { isAutoCamera: true });
+        }
+        closeSheet();
+        showToast(editPlace ? tr('Đã lưu thay đổi') : tr('Đã lưu kỷ niệm'));
+      });
+    };
+
+    renderFormBody();
+    if (!draftPhoto) {
+      setTimeout(() => document.getElementById('rememberNoteInput')?.focus(), 160);
+    }
+  }
+
   /* --- Place / Movie / Music Add & Edit Sheet (Multi-Category Dropdown + 2 Separate Photo Buttons) --- */
   function renderPlaceFormSheet(kind, existingPlace = null) {
+    if (kind === 'remember') {
+      renderRememberFormSheet(existingPlace);
+      return;
+    }
     const cfg = PLACE_THEMES[kind];
     const isReadCreateIntent = Boolean(kind === 'read' && existingPlace && existingPlace.__readType && !existingPlace.id);
     const editPlace = isReadCreateIntent ? null : existingPlace;
@@ -12722,6 +12949,21 @@
 
   function renderBlackCamRatioPills() {
     if (!blackCamState || !els.blackCamRatios) return;
+    if (blackCamState.lockRatio) {
+      if (typeof blackCamState.onSkip === 'function') {
+        els.blackCamRatios.innerHTML = `
+          <button type="button" id="btnBlackCamSkip" class="black-cam-skip-pill">${escapeHtml(blackCamState.skipLabel || tr('Viết ghi chú / Tải ảnh'))}</button>
+        `;
+        document.getElementById('btnBlackCamSkip')?.addEventListener('click', () => {
+          const cb = blackCamState?.onSkip;
+          closeBlackFrameCamera();
+          if (typeof cb === 'function') cb();
+        });
+      } else {
+        els.blackCamRatios.innerHTML = `<span class="black-cam-ratio-pill is-active">${escapeHtml(blackCamState.lockRatio)}</span>`;
+      }
+      return;
+    }
     els.blackCamRatios.innerHTML = BLACK_CAM_RATIOS.map((r) => `
       <button type="button" class="black-cam-ratio-pill ${blackCamState.ratioId === r.id ? 'is-active' : ''}" data-bcam-ratio="${r.id}" aria-pressed="${blackCamState.ratioId === r.id ? 'true' : 'false'}">${r.label}</button>
     `).join('');
@@ -12734,6 +12976,35 @@
         layoutBlackCamFrame();
       });
     });
+  }
+
+  function applyBlackCamZoom(nextDisplayZoom) {
+    if (!blackCamState || !els.blackCamVideo) return;
+    const minZ = blackCamState.minDisplayZoom || 0.5;
+    const maxZ = 5.0;
+    const z = Math.max(minZ, Math.min(maxZ, Number(nextDisplayZoom) || minZ));
+    blackCamState.displayZoom = Number(z.toFixed(2));
+
+    let digitalScale = 1;
+    const track = blackCamState.stream?.getVideoTracks?.()?.[0];
+    if (blackCamState.hwZoomCap && track && typeof track.applyConstraints === 'function') {
+      const { min: hMin, max: hMax } = blackCamState.hwZoomCap;
+      const hwTarget = Math.max(hMin, Math.min(hMax, z));
+      try { track.applyConstraints({ advanced: [{ zoom: hwTarget }] }).catch(() => {}); } catch {}
+      // If requested zoom exceeds hardware max, apply smooth digital zoom for the remainder
+      digitalScale = z > hMax ? (z / Math.max(0.1, hMax)) : 1;
+    } else {
+      // Smooth digital preview & capture zoom relative to base widest FOV (minZ)
+      digitalScale = Math.max(1, z / minZ);
+    }
+
+    blackCamState.digitalScale = digitalScale;
+    const mirror = blackCamState.facingMode === 'user' ? 'scaleX(-1) ' : '';
+    els.blackCamVideo.style.transform = `${mirror}scale(${digitalScale.toFixed(3)})`;
+    if (els.blackCamZoomPill) {
+      const txt = z < 1 ? `${z.toFixed(1)}×` : (Math.abs(z - Math.round(z)) < 0.08 ? `${Math.round(z)}×` : `${z.toFixed(1)}×`);
+      els.blackCamZoomPill.textContent = txt;
+    }
   }
 
   async function applyBlackCamTorch(on) {
@@ -12779,6 +13050,17 @@
       els.blackCamVideo.srcObject = stream;
       await els.blackCamVideo.play().catch(() => {});
       if (els.blackCamStatus) els.blackCamStatus.classList.add('is-hidden');
+
+      // Detect hardware zoom capabilities (enables real 0.5x ultra-wide when device supports it!)
+      const vTrack = stream.getVideoTracks?.()?.[0];
+      const caps = (vTrack && typeof vTrack.getCapabilities === 'function') ? vTrack.getCapabilities() : null;
+      if (caps && caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number' && caps.zoom.max > caps.zoom.min) {
+        blackCamState.hwZoomCap = { min: caps.zoom.min, max: caps.zoom.max };
+      } else {
+        blackCamState.hwZoomCap = null;
+      }
+      applyBlackCamZoom(blackCamState.preferWide ? 0.5 : (blackCamState.displayZoom || 1));
+
       if (blackCamState.flashOn && facing === 'environment') {
         applyBlackCamTorch(true);
       }
@@ -12821,6 +13103,16 @@
         sh = vw / targetAspect;
         sy = (vh - sh) / 2;
       }
+      // Apply exact digital zoom crop factor so captured frame matches pinched viewfinder 1:1
+      const digZoom = Math.max(1, Number(blackCamState.digitalScale) || 1);
+      if (digZoom > 1.001) {
+        const nsw = sw / digZoom;
+        const nsh = sh / digZoom;
+        sx += (sw - nsw) / 2;
+        sy += (sh - nsh) / 2;
+        sw = nsw;
+        sh = nsh;
+      }
       const maxEdge = 1600;
       const outScale = Math.min(1, maxEdge / Math.max(sw, sh));
       const outW = Math.max(1, Math.round(sw * outScale));
@@ -12861,16 +13153,24 @@
     }
   }
 
-  function openBlackFrameCamera({ defaultRatio = '', onCapture = null } = {}) {
+  function openBlackFrameCamera({ defaultRatio = '', lockRatio = '', preferWide = false, skipLabel = '', onSkip = null, onCapture = null } = {}) {
     if (!els.blackCameraOverlay) {
       if (els.globalCameraInput) els.globalCameraInput.click();
       return;
     }
-    const chosenRatio = BLACK_CAM_RATIOS.some((r) => r.id === defaultRatio)
-      ? defaultRatio
-      : loadSavedBlackCamRatio();
+    const chosenRatio = lockRatio && BLACK_CAM_RATIOS.some((r) => r.id === lockRatio)
+      ? lockRatio
+      : (BLACK_CAM_RATIOS.some((r) => r.id === defaultRatio) ? defaultRatio : loadSavedBlackCamRatio());
     blackCamState = {
       ratioId: chosenRatio,
+      lockRatio: lockRatio || '',
+      preferWide: Boolean(preferWide),
+      minDisplayZoom: preferWide ? 0.5 : 0.5,
+      displayZoom: preferWide ? 0.5 : 1.0,
+      digitalScale: 1,
+      hwZoomCap: null,
+      skipLabel: skipLabel || '',
+      onSkip: typeof onSkip === 'function' ? onSkip : null,
       facingMode: 'environment',
       flashOn: false,
       stream: null,
@@ -12878,6 +13178,8 @@
     };
     if (els.blackCamTitle) els.blackCamTitle.textContent = tr('Chụp ảnh mới');
     if (els.btnBlackCamFlash) els.btnBlackCamFlash.classList.remove('is-active');
+    if (els.blackCamVideo) els.blackCamVideo.style.transform = '';
+    if (els.blackCamZoomPill) els.blackCamZoomPill.textContent = preferWide ? '0.5×' : '1×';
     renderBlackCamRatioPills();
     openFixedLayer(els.blackCameraOverlay);
     requestAnimationFrame(() => {
@@ -12904,7 +13206,8 @@
         const natW = img.naturalWidth || img.width || 1;
         const natH = img.naturalHeight || img.height || 1;
 
-        const ratioDefs = [
+        const lockedRatio = (opts && typeof opts.lockRatio === 'string' && opts.lockRatio) ? opts.lockRatio : '';
+        const allRatioDefs = [
           { id: '1:1',  label: '1:1',  val: 1 },
           { id: '4:5',  label: '4:5',  val: 4 / 5 },
           { id: '3:4',  label: '3:4',  val: 3 / 4 },
@@ -12912,16 +13215,20 @@
           { id: '16:9', label: '16:9', val: 16 / 9 },
           { id: 'orig', label: 'Gốc',  val: natW / natH }
         ];
+        const ratioDefs = lockedRatio
+          ? allRatioDefs.filter((r) => r.id === lockedRatio)
+          : allRatioDefs;
 
         const session = {
           src,
           img,
           natW,
           natH,
+          lockRatio: lockedRatio,
           isFromCamera: Boolean(opts && opts.isFromCamera),
           originalCameraFile: (opts && opts.originalCameraFile) || null,
-          ratioId: ratioDefs.some((r) => r.id === effectiveDefaultRatio) ? effectiveDefaultRatio : '4:5',
-          ratioDefs,
+          ratioId: lockedRatio || (ratioDefs.some((r) => r.id === effectiveDefaultRatio) ? effectiveDefaultRatio : '4:5'),
+          ratioDefs: ratioDefs.length > 0 ? ratioDefs : [allRatioDefs[0]],
           frameW: 260,
           frameH: 260,
           baseScale: 1,
@@ -12936,7 +13243,10 @@
         cropSession = session;
 
         els.cropImg.src = src;
-        if (els.btnCropOriginal) els.btnCropOriginal.textContent = tr('giữ nguyên');
+        if (els.btnCropOriginal) {
+          els.btnCropOriginal.textContent = tr('giữ nguyên');
+          els.btnCropOriginal.style.display = lockedRatio ? 'none' : '';
+        }
         if (els.cropRotSlider) els.cropRotSlider.value = '0';
         if (els.btnCropRotVal) els.btnCropRotVal.textContent = '0°';
 
@@ -13142,7 +13452,8 @@
       const curReadStatus = isReadBook ? getReadBookStatus(p) : null;
       const displayCats = kind === 'read' ? cats : (cats.length > 0 ? cats : [UNKNOW_CAT]);
 
-      const photoHeroHtml = (isReadQuote && !curPhoto) ? '' : `
+      const isRememberNoPhoto = (kind === 'remember' && !curPhoto);
+      const photoHeroHtml = ((isReadQuote && !curPhoto) || isRememberNoPhoto) ? '' : `
           <div id="detailPhotoHero" class="detail-photo-hero ${sqClass} ${curPhoto ? 'is-zoomable' : ''}">
             ${curPhoto
               ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
@@ -13156,6 +13467,7 @@
           </div>
       `;
 
+      const rememberNoteBody = kind === 'remember' ? String(p.note || (p.name !== p.price ? p.name : '') || '').trim() : '';
       const infoCardHtml = isReadQuote ? `
           <div class="detail-info-card is-read-quote-detail">
             <div class="read-detail-quote-mark" aria-hidden="true">“</div>
@@ -13167,6 +13479,11 @@
                 <div class="detail-note">${escapeHtml(p.note)}</div>
               </div>
             ` : ''}
+          </div>
+      ` : (kind === 'remember' ? `
+          <div class="detail-info-card is-remember-detail">
+            ${rememberNoteBody ? `<div class="detail-note is-remember-note-txt">${escapeHtml(rememberNoteBody)}</div>` : ''}
+            ${p.price ? `<div class="detail-remember-timestamp" style="color:${cfg.accent};">${escapeHtml(p.price)}</div>` : ''}
           </div>
       ` : `
           <div class="detail-info-card">
@@ -13196,7 +13513,7 @@
               </div>
             ` : `<div class="detail-note">${escapeHtml(p.note)}</div>`) : ''}
           </div>
-      `;
+      `);
 
       els.modalBody.innerHTML = `
         <div class="detail-wrap">
@@ -17763,12 +18080,12 @@
       ),
       remember: placeGuide(
         'remember', '#btnAddRemember', '#rememberCount',
-        ['Chiếc hộp thời gian kiểu ảnh Polaroid cất giữ những kỷ niệm đáng nhớ.', 'Mỗi lần mở ngẫu nhiên là một lần chạm lại một khoảnh khắc đẹp đã qua.'],
-        ['A Polaroid time capsule preserving your favorite memories.', 'Open a random memory anytime to revisit a cherished moment.'],
-        'Tổng số kỷ niệm đã lưu trong hộp thời gian.',
-        'Total memories stored in your time capsule.',
-        'Bấm + để lưu ảnh Polaroid kèm ngày tháng và câu chuyện kỷ niệm.',
-        'Tap + to save Polaroid photos with date and story.',
+        ['Lưu giữ tức thì từng khoảnh khắc vuông 1:1 kèm ghi chú nhanh và mốc thời gian.', 'Bấm + để mở ngay camera 0.5x (kéo 2 ngón zoom in/out), hoặc chuyển sang ghi chú chữ / tải ảnh từ máy.'],
+        ['Instant 1:1 photo & note time capsule with automatic timestamps.', 'Tap + to jump straight into the 0.5x camera (pinch to zoom), or skip to write a quick note or upload a photo.'],
+        'Tổng số kỷ niệm 1:1 đã lưu — nếu chỉ viết chữ không ảnh, dòng ghi chú sẽ hiển thị làm thumbnail.',
+        'Total saved 1:1 memories — text-only notes appear right on the thumbnail.',
+        'Bấm + để chụp ngay ảnh 1:1 (camera 0.5x, zoom 2 ngón), sau đó cắt/xoay ảnh và viết nhanh 1 ghi chú kèm mốc giờ ngày.',
+        'Tap + to shoot a 1:1 photo (0.5x camera, pinch to zoom), then crop/rotate and jot a quick timestamped note.',
         'Mở Menu để xem toàn bộ kho kỷ niệm hoặc mở hộp thời gian ngẫu nhiên.',
         'Open Menu for My Collections or open a random Time Capsule memory.'
       ),
@@ -30025,7 +30342,7 @@
   window.addEventListener('resize', () => {
     document.querySelectorAll('.read-shelf-track').forEach((track) => syncReadShelfBlur(track));
   }, { passive: true });
-  if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => openSheet('place-remember', null));
+  if (els.btnAddRemember) els.btnAddRemember.addEventListener('click', () => startRememberPhotoFirstFlow());
   if (els.btnAddThink) els.btnAddThink.addEventListener('click', () => openSheet('think-form', null));
   if (els.btnAddGarden) els.btnAddGarden.addEventListener('click', () => openSheet('garden-form', null));
   if (els.btnAddDefine) els.btnAddDefine.addEventListener('click', () => openSheet('define-form', null));
@@ -30416,6 +30733,33 @@
         els.globalCameraInput.click();
       }
     });
+  }
+  if (els.blackCamZoomPill) {
+    els.blackCamZoomPill.addEventListener('click', () => {
+      if (!blackCamState) return;
+      const cur = blackCamState.displayZoom || 1;
+      const next = cur < 0.9 ? 1.0 : (cur < 1.8 ? 2.0 : 0.5);
+      applyBlackCamZoom(next);
+      try { navigator.vibrate?.(6); } catch {}
+    });
+  }
+  if (els.blackCamStage) {
+    let camPinchDist0 = 0;
+    let camPinchZoom0 = 1;
+    els.blackCamStage.addEventListener('touchstart', (e) => {
+      if (!blackCamState || e.touches.length !== 2) return;
+      camPinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+      camPinchZoom0 = blackCamState.displayZoom || 1;
+    }, { passive: true });
+    els.blackCamStage.addEventListener('touchmove', (e) => {
+      if (!blackCamState || e.touches.length !== 2 || !camPinchDist0) return;
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+      applyBlackCamZoom(camPinchZoom0 * (d / camPinchDist0));
+    }, { passive: false });
+    els.blackCamStage.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) camPinchDist0 = 0;
+    }, { passive: true });
   }
   window.addEventListener('resize', () => {
     if (blackCamState) layoutBlackCamFrame();
