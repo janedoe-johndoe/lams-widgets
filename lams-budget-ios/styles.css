@@ -13897,6 +13897,102 @@ body.is-pencil-guide-open .stage-top-nav {
   border-color: #141416;
   background: #FFFFFF;
 }
+.bp-summary-grid.is-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bp-date-field {
+  width: 100%;
+  text-align: left;
+}
+.bp-repeat-row.is-single-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.bp-repeat-row.is-single-row .bp-chip-btn {
+  padding: 7px 4px;
+  font-size: 10.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bp-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bp-stepper-row.is-compact {
+  margin-top: 8px;
+}
+.bp-stepper-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bp-stepper-box {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  background: #F7F7F8;
+  overflow: hidden;
+}
+.bp-stepper-input {
+  width: 58px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  padding: 0 4px;
+  -moz-appearance: textfield;
+}
+.bp-stepper-input::-webkit-inner-spin-button,
+.bp-stepper-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bp-stepper-arrows {
+  display: flex;
+  flex-direction: column;
+  width: 26px;
+  border-left: 1px solid rgba(20, 20, 22, 0.10);
+}
+.bp-step-arrow {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: rgba(20, 20, 22, 0.72);
+  font-size: 8.5px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.bp-step-arrow:first-child {
+  border-bottom: 1px solid rgba(20, 20, 22, 0.09);
+}
+.bp-step-arrow:active {
+  background: #141416;
+  color: #FFFFFF;
+}
+.bp-stepper-unit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.62);
+}
 
 /* ==================== V125: ALL I CAN READ (BOOK / QUOTE PICKER + PINNED 3 SHELVES + EDGE BLUR) ==================== */
 .read-choice-grid {

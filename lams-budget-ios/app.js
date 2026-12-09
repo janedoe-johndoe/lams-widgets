@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V125';
+  const APP_VERSION = 'V126';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -891,25 +891,34 @@
     'Thêm quỹ': ['Thêm quỹ', 'Income', '收入'],
     'Plan your Money': ['Plan your Money', 'Plan your Money', '固定收支计划'],
     'what u spend': ['chi tiêu của bạn', 'what u spend', '你的支出'],
+    'Thêm': ['Thêm', 'Add', '添加'],
     'Thu cố định': ['Thu cố định', 'Fixed Income', '固定收入'],
     'Chi cố định': ['Chi cố định', 'Fixed Expense', '固定支出'],
-    'Thêm khoản cố định': ['Thêm khoản cố định', 'Add Fixed Plan', '添加固定收支'],
+    'Thêm khoản cố định': ['Thêm', 'Add', '添加'],
     'Sửa khoản cố định': ['Sửa khoản cố định', 'Edit Fixed Plan', '编辑固定收支'],
     'Xóa khoản cố định': ['Xóa khoản cố định', 'Delete Fixed Plan', '删除固定项'],
     'Tất cả trong tháng': ['Tất cả trong tháng', 'All this month', '本月全部'],
     'Chưa có khoản cố định nào': ['Chưa có khoản cố định nào', 'No fixed plans yet', '暂无固定收支计划'],
     'Không có khoản cố định trong ngày này': ['Không có khoản cố định trong ngày này', 'No fixed items on this day', '这一天无固定收支'],
-    'Chu kỳ lặp': ['Chu kỳ lặp', 'Repeat', '重复周期'],
+    'Ngày': ['Ngày', 'Date', '日期'],
+    'Chu kỳ lặp': ['Lặp lại', 'Repeat', '重复'],
+    'Lặp lại': ['Lặp lại', 'Repeat', '重复'],
+    'Số lần lặp': ['Số lần lặp', 'Repeat count', '重复次数'],
+    'lần': ['lần', 'times', '次'],
+    'vô cực': ['vô cực', 'forever', '无限'],
     'Hàng ngày': ['Hàng ngày', 'Daily', '每天'],
     'Hàng tuần': ['Hàng tuần', 'Weekly', '每周'],
     'Hàng tháng': ['Hàng tháng', 'Monthly', '每月'],
     'Hàng năm': ['Hàng năm', 'Yearly', '每年'],
     '1 ngày cụ thể': ['1 ngày cụ thể', 'Specific date', '指定日期'],
-    'Nhắc nhở': ['Nhắc nhở', 'Reminder', '提醒'],
+    'Nhắc nhở': ['Lời nhắc', 'Reminder', '提醒'],
+    'Lời nhắc': ['Lời nhắc', 'Reminder', '提醒'],
     'Trước 7 ngày': ['Trước 7 ngày', '7 days before', '提前 7 天'],
     'Trước 3 ngày': ['Trước 3 ngày', '3 days before', '提前 3 天'],
     'Trước 1 ngày': ['Trước 1 ngày', '1 day before', '提前 1 天'],
+    'Trước X ngày': ['Trước X ngày', 'X days before', '提前 X 天'],
     'Đến ngày': ['Đến ngày', 'On the day', '当天'],
+    'Giờ nhắc': ['Giờ nhắc', 'Reminder time', '提醒时间'],
     'Ghi vào quỹ': ['Ghi vào quỹ', 'Log now', '立即记账'],
     'Đã lưu kế hoạch cố định': ['Đã lưu kế hoạch cố định', 'Fixed plan saved', '已保存固定计划'],
     'Đã xóa kế hoạch cố định': ['Đã xóa kế hoạch cố định', 'Fixed plan deleted', '已删除固定计划'],
@@ -3477,9 +3486,19 @@
       const amount = Math.max(0, Math.round(Number(p.amount) || 0));
       if (!id || !title || amount <= 0 || seen.has(id)) return;
       seen.add(id);
-      const repeat = validRepeats.includes(p.repeat) ? p.repeat : 'monthly';
+      const rawRep = validRepeats.includes(p.repeat) ? p.repeat : 'monthly';
+      const repeat = rawRep === 'once' ? 'daily' : rawRep;
+      const parsedCount = rawRep === 'once' ? 1 : (parseInt(p.repeatCount, 10) || 0);
+      const repeatCount = Math.max(0, Math.min(999, parsedCount));
+      const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(p.dateKey || '')) ? String(p.dateKey) : getTodayKey();
+      const startDt = parseDateKeyLocal(dateKey);
+      const derivedWd = startDt.getDay() === 0 ? 7 : startDt.getDay();
       const advRaw = Array.isArray(p.advanceDays) ? p.advanceDays : [];
-      const advClean = Array.from(new Set(advRaw.map((n) => parseInt(n, 10)).filter((n) => [0, 1, 3, 7].includes(n)))).sort((a, b) => b - a);
+      const advClean = Array.from(new Set(
+        advRaw
+          .map((n) => parseInt(n, 10))
+          .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 365)
+      )).sort((a, b) => a - b);
       out.push({
         id,
         type: p.type === 'income' ? 'income' : 'expense',
@@ -3487,10 +3506,12 @@
         amount,
         cat: SPEND_CATS.includes(p.cat) ? p.cat : 'other',
         repeat,
-        weekday: Math.max(1, Math.min(7, parseInt(p.weekday, 10) || 1)),
-        dayOfMonth: Math.max(1, Math.min(31, parseInt(p.dayOfMonth, 10) || 1)),
-        month: Math.max(1, Math.min(12, parseInt(p.month, 10) || (new Date().getMonth() + 1))),
-        dateKey: /^\d{4}-\d{2}-\d{2}$/.test(String(p.dateKey || '')) ? String(p.dateKey) : getTodayKey(),
+        repeatCount,
+        startAnchored: Boolean(p.startAnchored || rawRep === 'once' || repeatCount > 0),
+        weekday: Math.max(1, Math.min(7, parseInt(p.weekday, 10) || derivedWd)),
+        dayOfMonth: Math.max(1, Math.min(31, parseInt(p.dayOfMonth, 10) || startDt.getDate())),
+        month: Math.max(1, Math.min(12, parseInt(p.month, 10) || (startDt.getMonth() + 1))),
+        dateKey,
         time: /^\d{2}:\d{2}$/.test(String(p.time || '')) ? String(p.time) : '09:00',
         advanceDays: advClean,
         enabled: p.enabled !== false,
@@ -3516,6 +3537,43 @@
   function getBudgetPlanOccurrencesInMonth(plan, year, month1to12) {
     if (!plan) return [];
     const daysInMonth = new Date(year, month1to12, 0).getDate();
+    const maxCount = (plan.repeatCount && plan.repeatCount > 0) ? plan.repeatCount : Infinity;
+    const useAnchored = Boolean(plan.startAnchored || maxCount < Infinity);
+
+    if (useAnchored && /^\d{4}-\d{2}-\d{2}$/.test(String(plan.dateKey || ''))) {
+      const [sy, sm, sd] = String(plan.dateKey).split('-').map((x) => parseInt(x, 10));
+      const startUtc = Date.UTC(sy, sm - 1, sd);
+
+      if (plan.repeat === 'daily') {
+        const arr = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const diffDays = Math.round((Date.UTC(year, month1to12 - 1, d) - startUtc) / 86400000);
+          if (diffDays >= 0 && diffDays < maxCount) arr.push(d);
+        }
+        return arr;
+      }
+      if (plan.repeat === 'weekly') {
+        const arr = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const diffDays = Math.round((Date.UTC(year, month1to12 - 1, d) - startUtc) / 86400000);
+          if (diffDays >= 0 && (diffDays % 7 === 0) && ((diffDays / 7) < maxCount)) arr.push(d);
+        }
+        return arr;
+      }
+      if (plan.repeat === 'monthly') {
+        const k = (year - sy) * 12 + (month1to12 - sm);
+        if (k < 0 || k >= maxCount) return [];
+        return [Math.min(Math.max(1, sd), daysInMonth)];
+      }
+      if (plan.repeat === 'yearly') {
+        const k = year - sy;
+        if (k < 0 || k >= maxCount || month1to12 !== sm) return [];
+        return [Math.min(Math.max(1, sd), daysInMonth)];
+      }
+      return [];
+    }
+
+    // Legacy fallback for unanchored V124 plans with infinite repeat
     if (plan.repeat === 'daily') {
       const arr = [];
       for (let d = 1; d <= daysInMonth; d++) arr.push(d);
@@ -3537,14 +3595,6 @@
       if ((plan.month || 1) !== month1to12) return [];
       return [Math.min(Math.max(1, plan.dayOfMonth || 1), daysInMonth)];
     }
-    if (plan.repeat === 'once') {
-      const prefix = `${year}-${pad2(month1to12)}-`;
-      if (String(plan.dateKey || '').startsWith(prefix)) {
-        const d = parseInt(String(plan.dateKey).slice(8, 10), 10);
-        if (d >= 1 && d <= daysInMonth) return [d];
-      }
-      return [];
-    }
     return [];
   }
 
@@ -3561,13 +3611,25 @@
     const wdMap = isEn
       ? ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       : ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    if (plan.repeat === 'daily') return tr('Hàng ngày');
-    if (plan.repeat === 'weekly') return `${tr('Hàng tuần')} · ${wdMap[plan.weekday || 1]}`;
-    if (plan.repeat === 'monthly') return isEn ? `Monthly · Day ${plan.dayOfMonth}` : `Hàng tháng · ngày ${plan.dayOfMonth}`;
-    if (plan.repeat === 'yearly') return isEn ? `Yearly · ${pad2(plan.dayOfMonth)}/${pad2(plan.month)}` : `Hàng năm · ${pad2(plan.dayOfMonth)}/${pad2(plan.month)}`;
     const parts = String(plan.dateKey || '').split('-');
-    const dStr = parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : plan.dateKey;
-    return `${tr('1 ngày cụ thể')} · ${dStr}`;
+    const sd = parts.length === 3 ? parseInt(parts[2], 10) : (plan.dayOfMonth || 1);
+    const sm = parts.length === 3 ? parseInt(parts[1], 10) : (plan.month || 1);
+    const countSuffix = (plan.repeatCount && plan.repeatCount > 0)
+      ? (isEn ? ` · ${plan.repeatCount}×` : ` · ${plan.repeatCount} lần`)
+      : '';
+
+    if (plan.repeatCount === 1 && parts.length === 3) {
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+    if (plan.repeat === 'daily') return `${tr('Hàng ngày')}${countSuffix}`;
+    if (plan.repeat === 'weekly') {
+      const startDt = parts.length === 3 ? parseDateKeyLocal(plan.dateKey) : null;
+      const wd = startDt ? (startDt.getDay() === 0 ? 7 : startDt.getDay()) : (plan.weekday || 1);
+      return `${tr('Hàng tuần')} · ${wdMap[wd]}${countSuffix}`;
+    }
+    if (plan.repeat === 'monthly') return `${isEn ? `Monthly · Day ${sd}` : `Hàng tháng · ngày ${sd}`}${countSuffix}`;
+    if (plan.repeat === 'yearly') return `${isEn ? `Yearly · ${pad2(sd)}/${pad2(sm)}` : `Hàng năm · ${pad2(sd)}/${pad2(sm)}`}${countSuffix}`;
+    return `${tr('Hàng tháng')}${countSuffix}`;
   }
 
   async function fireBudgetPlanNotification(plan, advDay, occDateKey) {
@@ -3634,70 +3696,6 @@
     });
 
     if (changed) saveBudgetPlans();
-  }
-
-  function exportBudgetPlansIcs() {
-    const active = (state.budgetPlans || []).filter((p) => p.enabled);
-    if (active.length === 0) {
-      showToast(tr('Chưa có khoản cố định nào'));
-      return;
-    }
-    const padIcs = (d, hm) => {
-      const [hh, mm] = String(hm || '09:00').split(':');
-      return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(hh || 9)}${pad2(mm || 0)}00`;
-    };
-    const wdIcs = ['', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
-    const now = new Date();
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Lams Widgets//Plan your Money//VI',
-      'CALSCALE:GREGORIAN'
-    ];
-    active.forEach((p) => {
-      let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let rrule = '';
-      if (p.repeat === 'daily') {
-        rrule = 'RRULE:FREQ=DAILY';
-      } else if (p.repeat === 'weekly') {
-        rrule = `RRULE:FREQ=WEEKLY;BYDAY=${wdIcs[p.weekday || 1]}`;
-      } else if (p.repeat === 'monthly') {
-        const dom = Math.min(p.dayOfMonth || 1, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
-        start = new Date(now.getFullYear(), now.getMonth(), dom);
-        rrule = `RRULE:FREQ=MONTHLY;BYMONTHDAY=${p.dayOfMonth || 1}`;
-      } else if (p.repeat === 'yearly') {
-        start = new Date(now.getFullYear(), (p.month || 1) - 1, Math.min(p.dayOfMonth || 1, 28));
-        rrule = `RRULE:FREQ=YEARLY;BYMONTH=${p.month || 1};BYMONTHDAY=${p.dayOfMonth || 1}`;
-      } else if (p.repeat === 'once' && p.dateKey) {
-        start = parseDateKeyLocal(p.dateKey);
-      }
-      const sign = p.type === 'income' ? '+' : '-';
-      const summary = `${p.title} (${sign}${formatVND(p.amount)})`.replace(/[,;\n\r]/g, ' ');
-      lines.push('BEGIN:VEVENT');
-      lines.push(`UID:${p.id}@lamswidgets`);
-      lines.push(`DTSTART:${padIcs(start, p.time)}`);
-      lines.push(`SUMMARY:${summary}`);
-      if (rrule) lines.push(rrule);
-      (p.advanceDays || [0]).forEach((d) => {
-        lines.push('BEGIN:VALARM');
-        lines.push('ACTION:DISPLAY');
-        lines.push(`DESCRIPTION:${summary}`);
-        lines.push(d === 0 ? 'TRIGGER:PT0M' : `TRIGGER:-P${d}D`);
-        lines.push('END:VALARM');
-      });
-      lines.push('END:VEVENT');
-    });
-    lines.push('END:VCALENDAR');
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'lams-plan-your-money.ics';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('Đã tạo tệp Lịch (.ics)');
   }
 
   function computeProjectPaletteFromHex(hex) {
@@ -12320,10 +12318,6 @@
       }
     });
 
-    const net = monthIn - monthOut;
-    const netSign = net > 0 ? '+' : (net < 0 ? '-' : '');
-    const netColor = net < 0 ? 'var(--red)' : 'var(--green)';
-
     const calCells = [];
     for (let b = 0; b < leadBlanks; b++) {
       calCells.push('<div class="bp-cal-cell is-empty"></div>');
@@ -12398,7 +12392,7 @@
         <button type="button" id="bpNextMonth" class="bp-nav-btn" aria-label="Tháng sau">›</button>
       </div>
 
-      <div class="bp-summary-grid">
+      <div class="bp-summary-grid is-two-col">
         <div class="bp-sum-box">
           <span class="bp-sum-lbl">${escapeHtml(tr('Thu cố định'))}</span>
           <span class="bp-sum-val is-in">+${formatVND(monthIn)}</span>
@@ -12406,10 +12400,6 @@
         <div class="bp-sum-box">
           <span class="bp-sum-lbl">${escapeHtml(tr('Chi cố định'))}</span>
           <span class="bp-sum-val is-out">-${formatVND(monthOut)}</span>
-        </div>
-        <div class="bp-sum-box">
-          <span class="bp-sum-lbl">${escapeHtml(tr('Chênh lệch'))}</span>
-          <span class="bp-sum-val" style="color:${netColor};">${netSign}${formatVND(Math.abs(net))}</span>
         </div>
       </div>
 
@@ -12421,9 +12411,8 @@
       </div>
 
       <div class="bp-toolbar">
-        <button type="button" id="btnAddBudgetPlan" class="bp-add-btn">+ ${escapeHtml(tr('Thêm khoản cố định'))}</button>
+        <button type="button" id="btnAddBudgetPlan" class="bp-add-btn">+ ${escapeHtml(tr('Thêm'))}</button>
         <button type="button" id="btnBpNotif" class="bp-tool-icon-btn ${perm === 'granted' ? 'is-granted' : ''}" aria-label="Thông báo">${perm === 'granted' ? '🔔 ✓' : '🔔'}</button>
-        <button type="button" id="btnBpIcs" class="bp-tool-icon-btn" aria-label=".ics">.ics</button>
       </div>
 
       <div class="bp-list-head">
@@ -12458,14 +12447,16 @@
       renderBudgetPlanBody();
     });
     document.getElementById('btnAddBudgetPlan')?.addEventListener('click', () => {
-      const presetDay = state.budgetPlanSelectedDay || new Date().getDate();
-      openSheet('budget-plan-form', { presetDay, presetMonth: m, presetYear: y });
+      const nowD = new Date();
+      const isCurMonth = (y === nowD.getFullYear() && m === (nowD.getMonth() + 1));
+      const pickedDay = state.budgetPlanSelectedDay || (isCurMonth ? nowD.getDate() : Math.min(nowD.getDate(), daysInMonth));
+      const presetDateKey = `${y}-${pad2(m)}-${pad2(pickedDay)}`;
+      openSheet('budget-plan-form', { presetDateKey });
     });
     document.getElementById('btnBpNotif')?.addEventListener('click', async () => {
       await requestGardenNotificationPermission();
       renderBudgetPlanBody();
     });
-    document.getElementById('btnBpIcs')?.addEventListener('click', exportBudgetPlansIcs);
 
     els.modalBody.querySelectorAll('[data-bp-log]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -12523,104 +12514,130 @@
 
   function renderBudgetPlanFormSheet(payload = null) {
     const existing = (payload && payload.id) ? payload : null;
-    const today = new Date();
-    const initDay = existing ? existing.dayOfMonth : (payload?.presetDay || today.getDate());
-    const initMonth = existing ? existing.month : (payload?.presetMonth || (today.getMonth() + 1));
-    const initYear = payload?.presetYear || today.getFullYear();
-    const initDateKey = existing ? existing.dateKey : `${initYear}-${pad2(initMonth)}-${pad2(Math.min(initDay, new Date(initYear, initMonth, 0).getDate()))}`;
+    const initDateKey = existing
+      ? (/^\d{4}-\d{2}-\d{2}$/.test(String(existing.dateKey || '')) ? existing.dateKey : getTodayKey())
+      : (/^\d{4}-\d{2}-\d{2}$/.test(String(payload?.presetDateKey || '')) ? payload.presetDateKey : getTodayKey());
+
+    const presetAdvValues = [0, 1, 3, 7];
+    const existingAdvList = existing && Array.isArray(existing.advanceDays) ? existing.advanceDays : [0, 1, 3];
+    const existingCustomDay = existingAdvList.find((d) => !presetAdvValues.includes(d) && d > 0);
 
     const draft = {
       type: existing ? existing.type : 'expense',
       amount: existing ? existing.amount : 0,
       title: existing ? existing.title : '',
       cat: existing ? existing.cat : 'other',
-      repeat: existing ? existing.repeat : 'monthly',
-      weekday: existing ? existing.weekday : (today.getDay() === 0 ? 7 : today.getDay()),
-      dayOfMonth: initDay,
-      month: initMonth,
       dateKey: initDateKey,
+      repeat: existing && ['daily', 'weekly', 'monthly', 'yearly'].includes(existing.repeat) ? existing.repeat : 'monthly',
+      repeatCount: existing ? Math.max(0, Math.min(999, parseInt(existing.repeatCount, 10) || 0)) : 0,
       time: existing ? (existing.time || '09:00') : '09:00',
-      advanceDays: existing ? [...(existing.advanceDays || [])] : [3, 1, 0]
+      presetAdv: existingAdvList.filter((d) => presetAdvValues.includes(d)),
+      customAdvOn: Boolean(existingCustomDay),
+      customAdvDays: existingCustomDay || 5
     };
 
     const repeatOpts = [
       { id: 'daily', label: 'Hàng ngày' },
       { id: 'weekly', label: 'Hàng tuần' },
       { id: 'monthly', label: 'Hàng tháng' },
-      { id: 'yearly', label: 'Hàng năm' },
-      { id: 'once', label: '1 ngày cụ thể' }
+      { id: 'yearly', label: 'Hàng năm' }
     ];
     const advOpts = [
-      { d: 7, label: 'Trước 7 ngày' },
-      { d: 3, label: 'Trước 3 ngày' },
+      { d: 0, label: 'Đến ngày' },
       { d: 1, label: 'Trước 1 ngày' },
-      { d: 0, label: 'Đến ngày' }
+      { d: 3, label: 'Trước 3 ngày' },
+      { d: 7, label: 'Trước 7 ngày' }
     ];
-    const wdLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+    function syncRepeatCountDom() {
+      const inp = document.getElementById('bpRepeatCountInput');
+      const unit = document.getElementById('bpRepeatCountUnit');
+      if (inp) inp.value = draft.repeatCount > 0 ? String(draft.repeatCount) : '∞';
+      if (unit) unit.textContent = draft.repeatCount > 0 ? tr('lần') : tr('vô cực');
+    }
+
+    function syncCustomAdvDom() {
+      const inp = document.getElementById('bpCustomAdvInput');
+      const chip = document.getElementById('bpAdvCustomBtn');
+      const isEn = state?.lang === 'en';
+      if (inp) inp.value = String(draft.customAdvDays);
+      if (chip) {
+        chip.classList.toggle('is-selected', draft.customAdvOn);
+        chip.textContent = draft.customAdvOn
+          ? (isEn ? `${draft.customAdvDays}d before` : `Trước ${draft.customAdvDays} ngày`)
+          : tr('Trước X ngày');
+      }
+    }
 
     function drawForm() {
+      const isEn = state?.lang === 'en';
       const catSectionHtml = draft.type === 'expense' ? `
         <div class="cat-grid" style="margin-top:8px;">
           ${SPEND_CATS.map((k) => `<button type="button" class="cat-pill ${draft.cat === k ? 'is-selected' : ''}" data-bp-cat="${k}">${escapeHtml(tr(CATEGORIES[k]))}</button>`).join('')}
         </div>
       ` : '';
 
-      let repeatExtraHtml = '';
-      if (draft.repeat === 'weekly') {
-        repeatExtraHtml = `
-          <div class="bp-wd-row" style="margin-top:8px;">
-            ${wdLabels.map((lbl, idx) => `<button type="button" class="bp-chip-btn ${draft.weekday === (idx + 1) ? 'is-selected' : ''}" data-bp-wd="${idx + 1}">${escapeHtml(tr(lbl))}</button>`).join('')}
-          </div>
-        `;
-      } else if (draft.repeat === 'monthly') {
-        repeatExtraHtml = `
-          <div class="bp-inline-inputs">
-            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Day of month' : 'Ngày trong tháng')}</span>
-            <input id="bpDayInput" class="bp-small-field" type="number" min="1" max="31" value="${draft.dayOfMonth}" style="width:74px;text-align:center;" />
-          </div>
-        `;
-      } else if (draft.repeat === 'yearly') {
-        repeatExtraHtml = `
-          <div class="bp-inline-inputs">
-            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Day' : 'Ngày')}</span>
-            <input id="bpDayInput" class="bp-small-field" type="number" min="1" max="31" value="${draft.dayOfMonth}" style="width:68px;text-align:center;" />
-            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Month' : 'Tháng')}</span>
-            <input id="bpMonthInput" class="bp-small-field" type="number" min="1" max="12" value="${draft.month}" style="width:68px;text-align:center;" />
-          </div>
-        `;
-      } else if (draft.repeat === 'once') {
-        repeatExtraHtml = `
-          <div class="bp-inline-inputs">
-            <input id="bpDateInput" class="bp-small-field" type="date" value="${escapeHtml(draft.dateKey)}" />
-          </div>
-        `;
-      }
+      const customBtnLabel = draft.customAdvOn
+        ? (isEn ? `${draft.customAdvDays}d before` : `Trước ${draft.customAdvDays} ngày`)
+        : tr('Trước X ngày');
 
       els.sheetBody.innerHTML = `
         <div class="proj-form-head">
-          <h3 class="proj-form-title" style="color:var(--ink);">${escapeHtml(tr(existing ? 'Sửa khoản cố định' : 'Thêm khoản cố định'))}</h3>
+          <h3 class="proj-form-title" style="color:var(--ink);">${escapeHtml(tr(existing ? 'Sửa' : 'Thêm'))}</h3>
         </div>
         <div class="bp-type-row">
           <button type="button" class="bp-type-btn is-expense ${draft.type === 'expense' ? 'is-selected' : ''}" data-bp-type="expense">${escapeHtml(tr('Chi cố định'))}</button>
           <button type="button" class="bp-type-btn is-income ${draft.type === 'income' ? 'is-selected' : ''}" data-bp-type="income">${escapeHtml(tr('Thu cố định'))}</button>
         </div>
         <input id="bpAmtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${draft.amount > 0 ? formatVND(draft.amount) : ''}" autocomplete="off" />
-        <input id="bpTitleInput" class="field-note" type="text" maxlength="80" placeholder="${escapeHtml(state.lang === 'en' ? 'e.g. Salary, Credit Card, Rent...' : 'VD: Nhận lương, Trả thẻ tín dụng, Tiền nhà...')}" value="${escapeHtml(draft.title)}" autocomplete="off" />
+        <input id="bpTitleInput" class="field-note" type="text" maxlength="80" placeholder="${escapeHtml(isEn ? 'e.g. Salary, Credit Card, Rent...' : 'VD: Nhận lương, Trả thẻ tín dụng, Tiền nhà...')}" value="${escapeHtml(draft.title)}" autocomplete="off" />
         ${catSectionHtml}
 
-        <div class="bp-form-sec-lbl">${escapeHtml(tr('Chu kỳ lặp'))}</div>
-        <div class="bp-repeat-row">
+        <div class="bp-form-sec-lbl">${escapeHtml(tr('Ngày'))}</div>
+        <div class="bp-inline-inputs" style="margin-top:0;">
+          <input id="bpDateInput" class="bp-small-field bp-date-field" type="date" value="${escapeHtml(draft.dateKey)}" data-no-voice-mic="1" />
+        </div>
+
+        <div class="bp-form-sec-lbl">${escapeHtml(tr('Lặp lại'))}</div>
+        <div class="bp-repeat-row is-single-row">
           ${repeatOpts.map((r) => `<button type="button" class="bp-chip-btn ${draft.repeat === r.id ? 'is-selected' : ''}" data-bp-rep="${r.id}">${escapeHtml(tr(r.label))}</button>`).join('')}
         </div>
-        ${repeatExtraHtml}
 
-        <div class="bp-form-sec-lbl">${escapeHtml(tr('Nhắc nhở'))}</div>
-        <div class="bp-adv-row">
-          ${advOpts.map((a) => `<button type="button" class="bp-chip-btn ${draft.advanceDays.includes(a.d) ? 'is-selected' : ''}" data-bp-adv="${a.d}">${escapeHtml(tr(a.label))}</button>`).join('')}
+        <div class="bp-stepper-row">
+          <span class="bp-stepper-label">${escapeHtml(tr('Số lần lặp'))}</span>
+          <div class="bp-stepper-box">
+            <input id="bpRepeatCountInput" class="bp-stepper-input" type="text" inputmode="numeric" value="${draft.repeatCount > 0 ? draft.repeatCount : '∞'}" data-no-voice-mic="1" autocomplete="off" aria-label="${escapeHtml(tr('Số lần lặp'))}" />
+            <div class="bp-stepper-arrows">
+              <button type="button" id="bpRepUp" class="bp-step-arrow" aria-label="Tăng">▲</button>
+              <button type="button" id="bpRepDown" class="bp-step-arrow" aria-label="Giảm">▼</button>
+            </div>
+          </div>
+          <span id="bpRepeatCountUnit" class="bp-stepper-unit">${escapeHtml(draft.repeatCount > 0 ? tr('lần') : tr('vô cực'))}</span>
         </div>
-        <div class="bp-inline-inputs">
-          <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Reminder time' : 'Giờ nhắc')}</span>
-          <input id="bpTimeInput" class="bp-small-field" type="time" value="${escapeHtml(draft.time)}" />
+
+        <div class="bp-form-sec-lbl">${escapeHtml(tr('Lời nhắc'))}</div>
+        <div class="bp-adv-row">
+          ${advOpts.map((a) => `<button type="button" class="bp-chip-btn ${draft.presetAdv.includes(a.d) ? 'is-selected' : ''}" data-bp-adv="${a.d}">${escapeHtml(tr(a.label))}</button>`).join('')}
+          <button type="button" id="bpAdvCustomBtn" class="bp-chip-btn ${draft.customAdvOn ? 'is-selected' : ''}">${escapeHtml(customBtnLabel)}</button>
+        </div>
+
+        ${draft.customAdvOn ? `
+          <div class="bp-stepper-row is-compact">
+            <span class="bp-stepper-label">${escapeHtml(isEn ? 'Before' : 'Trước')}</span>
+            <div class="bp-stepper-box">
+              <input id="bpCustomAdvInput" class="bp-stepper-input" type="number" min="1" max="365" value="${draft.customAdvDays}" data-no-voice-mic="1" autocomplete="off" />
+              <div class="bp-stepper-arrows">
+                <button type="button" id="bpCustomAdvUp" class="bp-step-arrow" aria-label="Tăng">▲</button>
+                <button type="button" id="bpCustomAdvDown" class="bp-step-arrow" aria-label="Giảm">▼</button>
+              </div>
+            </div>
+            <span class="bp-stepper-unit">${escapeHtml(tr('ngày'))}</span>
+          </div>
+        ` : ''}
+
+        <div class="bp-inline-inputs" style="margin-top:10px;">
+          <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(tr('Giờ nhắc'))}</span>
+          <input id="bpTimeInput" class="bp-small-field" type="time" value="${escapeHtml(draft.time)}" data-no-voice-mic="1" />
         </div>
 
         <div class="sheet-actions" style="margin-top:16px;">
@@ -12637,19 +12654,39 @@
       });
       titleInp?.addEventListener('input', () => { draft.title = titleInp.value; });
 
-      document.getElementById('bpDayInput')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        if (!Number.isNaN(v)) draft.dayOfMonth = Math.max(1, Math.min(31, v));
-      });
-      document.getElementById('bpMonthInput')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        if (!Number.isNaN(v)) draft.month = Math.max(1, Math.min(12, v));
-      });
       document.getElementById('bpDateInput')?.addEventListener('change', (e) => {
         if (e.target.value) draft.dateKey = e.target.value;
       });
       document.getElementById('bpTimeInput')?.addEventListener('change', (e) => {
         if (e.target.value) draft.time = e.target.value;
+      });
+
+      const repInp = document.getElementById('bpRepeatCountInput');
+      repInp?.addEventListener('focus', () => {
+        if (draft.repeatCount === 0) repInp.value = '';
+      });
+      repInp?.addEventListener('input', () => {
+        const digits = repInp.value.replace(/\D/g, '');
+        if (!digits) {
+          draft.repeatCount = 0;
+        } else {
+          draft.repeatCount = Math.max(0, Math.min(999, parseInt(digits, 10) || 0));
+          repInp.value = draft.repeatCount > 0 ? String(draft.repeatCount) : '';
+        }
+        const unit = document.getElementById('bpRepeatCountUnit');
+        if (unit) unit.textContent = draft.repeatCount > 0 ? tr('lần') : tr('vô cực');
+      });
+      repInp?.addEventListener('blur', () => {
+        syncRepeatCountDom();
+      });
+
+      document.getElementById('bpRepUp')?.addEventListener('click', () => {
+        draft.repeatCount = draft.repeatCount <= 0 ? 1 : Math.min(999, draft.repeatCount + 1);
+        syncRepeatCountDom();
+      });
+      document.getElementById('bpRepDown')?.addEventListener('click', () => {
+        draft.repeatCount = draft.repeatCount <= 1 ? 0 : (draft.repeatCount - 1);
+        syncRepeatCountDom();
       });
 
       els.sheetBody.querySelectorAll('[data-bp-type]').forEach((b) => {
@@ -12662,21 +12699,47 @@
         });
       });
       els.sheetBody.querySelectorAll('[data-bp-rep]').forEach((b) => {
-        b.addEventListener('click', () => { draft.repeat = b.dataset.bpRep; drawForm(); });
-      });
-      els.sheetBody.querySelectorAll('[data-bp-wd]').forEach((b) => {
         b.addEventListener('click', () => {
-          draft.weekday = parseInt(b.dataset.bpWd, 10) || 1;
-          els.sheetBody.querySelectorAll('[data-bp-wd]').forEach((el) => el.classList.toggle('is-selected', parseInt(el.dataset.bpWd, 10) === draft.weekday));
+          draft.repeat = b.dataset.bpRep;
+          els.sheetBody.querySelectorAll('[data-bp-rep]').forEach((el) => el.classList.toggle('is-selected', el.dataset.bpRep === draft.repeat));
         });
       });
       els.sheetBody.querySelectorAll('[data-bp-adv]').forEach((b) => {
         b.addEventListener('click', () => {
           const d = parseInt(b.dataset.bpAdv, 10);
-          if (draft.advanceDays.includes(d)) draft.advanceDays = draft.advanceDays.filter((x) => x !== d);
-          else draft.advanceDays = [...draft.advanceDays, d].sort((x, y) => y - x);
-          b.classList.toggle('is-selected', draft.advanceDays.includes(d));
+          if (draft.presetAdv.includes(d)) draft.presetAdv = draft.presetAdv.filter((x) => x !== d);
+          else draft.presetAdv = [...draft.presetAdv, d].sort((x, y) => x - y);
+          b.classList.toggle('is-selected', draft.presetAdv.includes(d));
         });
+      });
+      document.getElementById('bpAdvCustomBtn')?.addEventListener('click', () => {
+        draft.customAdvOn = !draft.customAdvOn;
+        if (draft.customAdvOn && (!draft.customAdvDays || draft.customAdvDays < 1)) {
+          draft.customAdvDays = 5;
+        }
+        drawForm();
+      });
+
+      const customAdvInp = document.getElementById('bpCustomAdvInput');
+      customAdvInp?.addEventListener('input', () => {
+        const v = parseInt(customAdvInp.value, 10);
+        if (!Number.isNaN(v) && v >= 1) {
+          draft.customAdvDays = Math.min(365, v);
+          const chip = document.getElementById('bpAdvCustomBtn');
+          if (chip) chip.textContent = isEn ? `${draft.customAdvDays}d before` : `Trước ${draft.customAdvDays} ngày`;
+        }
+      });
+      customAdvInp?.addEventListener('blur', () => {
+        if (!draft.customAdvDays || draft.customAdvDays < 1) draft.customAdvDays = 1;
+        syncCustomAdvDom();
+      });
+      document.getElementById('bpCustomAdvUp')?.addEventListener('click', () => {
+        draft.customAdvDays = Math.min(365, (parseInt(draft.customAdvDays, 10) || 0) + 1);
+        syncCustomAdvDom();
+      });
+      document.getElementById('bpCustomAdvDown')?.addEventListener('click', () => {
+        draft.customAdvDays = Math.max(1, (parseInt(draft.customAdvDays, 10) || 2) - 1);
+        syncCustomAdvDom();
       });
 
       document.getElementById('bpCancelBtn')?.addEventListener('click', closeSheet);
@@ -12686,7 +12749,16 @@
         if (amt <= 0) { amtInp?.focus(); return; }
         if (!title) { titleInp?.focus(); return; }
 
-        if (draft.advanceDays.length > 0 && getNotifPermissionState() === 'default') {
+        const anchorDt = parseDateKeyLocal(draft.dateKey || getTodayKey());
+        const derivedWd = anchorDt.getDay() === 0 ? 7 : anchorDt.getDay();
+        const derivedDom = anchorDt.getDate();
+        const derivedMonth = anchorDt.getMonth() + 1;
+        const combinedAdv = Array.from(new Set([
+          ...draft.presetAdv,
+          ...(draft.customAdvOn && draft.customAdvDays > 0 ? [Math.max(1, Math.min(365, parseInt(draft.customAdvDays, 10) || 1))] : [])
+        ])).sort((a, b) => a - b);
+
+        if (combinedAdv.length > 0 && getNotifPermissionState() === 'default') {
           await requestGardenNotificationPermission().catch(() => {});
         }
 
@@ -12696,12 +12768,14 @@
           existing.title = title;
           existing.cat = draft.cat;
           existing.repeat = draft.repeat;
-          existing.weekday = draft.weekday;
-          existing.dayOfMonth = draft.dayOfMonth;
-          existing.month = draft.month;
+          existing.repeatCount = draft.repeatCount;
+          existing.startAnchored = true;
+          existing.weekday = derivedWd;
+          existing.dayOfMonth = derivedDom;
+          existing.month = derivedMonth;
           existing.dateKey = draft.dateKey;
-          existing.time = draft.time;
-          existing.advanceDays = [...draft.advanceDays].sort((a, b) => b - a);
+          existing.time = draft.time || '09:00';
+          existing.advanceDays = combinedAdv;
           existing.firedKeys = [];
         } else {
           if (!Array.isArray(state.budgetPlans)) state.budgetPlans = [];
@@ -12712,12 +12786,14 @@
             title,
             cat: draft.cat,
             repeat: draft.repeat,
-            weekday: draft.weekday,
-            dayOfMonth: draft.dayOfMonth,
-            month: draft.month,
+            repeatCount: draft.repeatCount,
+            startAnchored: true,
+            weekday: derivedWd,
+            dayOfMonth: derivedDom,
+            month: derivedMonth,
             dateKey: draft.dateKey,
-            time: draft.time,
-            advanceDays: [...draft.advanceDays].sort((a, b) => b - a),
+            time: draft.time || '09:00',
+            advanceDays: combinedAdv,
             enabled: true,
             firedKeys: [],
             createdAt: new Date().toISOString()
