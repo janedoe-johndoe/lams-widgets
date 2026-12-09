@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V130';
+  const APP_VERSION = 'V131';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
@@ -494,19 +494,31 @@
     { id: 'amber',     name: { bi: 'Hổ Phách',    vi: 'Hổ Phách',    en: 'Amber',      zh: '琥珀金' }, bg: '#F7E9C8', surface: '#EFE0B6', ink: '#2B200E', muted: 'rgba(43, 32, 14, 0.52)',    accent: '#BE6C28', accent2: '#E09A42', border: 'rgba(43, 32, 14, 0.14)',    disc: '#2D2110', discInner: '#DF8B3B' },
     { id: 'lavender',  name: { bi: 'Oải Hương',   vi: 'Oải Hương',   en: 'Lavender',   zh: '薰衣草' }, bg: '#EFEAFA', surface: '#E3DBF6', ink: '#231938', muted: 'rgba(35, 25, 56, 0.52)',    accent: '#7A59DF', accent2: '#B59CF0', border: 'rgba(35, 25, 56, 0.12)',    disc: '#271C40', discInner: '#9D82F0' },
     { id: 'blush',     name: { bi: 'Hồng Phấn',   vi: 'Hồng Phấn',   en: 'Blush',      zh: '柔雾粉' }, bg: '#FAEBF1', surface: '#F3DCE5', ink: '#311824', muted: 'rgba(49, 24, 36, 0.52)',    accent: '#C45584', accent2: '#E594B4', border: 'rgba(49, 24, 36, 0.12)',    disc: '#331A26', discInner: '#DC75A0' },
-    { id: 'kraft',     name: { bi: 'Kraft',       vi: 'Kraft',       en: 'Kraft',      zh: '牛皮纸' }, bg: '#CBB392', surface: '#BDA27E', ink: '#2C2014', muted: 'rgba(44, 32, 20, 0.58)',    accent: '#FFF2CE', accent2: '#9E7843', border: 'rgba(44, 32, 20, 0.22)',    disc: '#2C2014', discInner: '#E5C67E' },
-    { id: 'slate',     name: { bi: 'Xám Đá',      vi: 'Xám Đá',      en: 'Slate',      zh: '岩灰色' }, bg: '#E8EDF4', surface: '#DCE3EE', ink: '#1A2230', muted: 'rgba(26, 34, 48, 0.52)',    accent: '#4C6287', accent2: '#89A1C7', border: 'rgba(26, 34, 48, 0.13)',    disc: '#1B2332', discInner: '#6D85AD' }
+    { id: 'kraft',     name: { bi: 'Kraft',          vi: 'Kraft',          en: 'Kraft',       zh: '牛皮纸' }, bg: '#CBB392', surface: '#BDA27E', ink: '#2C2014', muted: 'rgba(44, 32, 20, 0.58)',    accent: '#FFF2CE', accent2: '#9E7843', border: 'rgba(44, 32, 20, 0.22)',    disc: '#2C2014', discInner: '#E5C67E' },
+    { id: 'slate',     name: { bi: 'Xám Đá',         vi: 'Xám Đá',         en: 'Slate',       zh: '岩灰色' }, bg: '#E8EDF4', surface: '#DCE3EE', ink: '#1A2230', muted: 'rgba(26, 34, 48, 0.52)',    accent: '#4C6287', accent2: '#89A1C7', border: 'rgba(26, 34, 48, 0.13)',    disc: '#1B2332', discInner: '#6D85AD' },
+    { id: 'noir',      name: { bi: 'Phim Bạc',       vi: 'Phim Bạc',       en: 'Silver Noir', zh: '银幕黑' }, bg: '#101012', surface: '#1E1F23', ink: '#F5F5F7', muted: 'rgba(245, 245, 247, 0.56)', accent: '#E6E7EC', accent2: '#7A7E88', border: 'rgba(255, 255, 255, 0.14)', disc: '#09090B', discInner: '#E6E7EC' },
+    { id: 'acid',      name: { bi: 'Chanh Neon',     vi: 'Chanh Neon',     en: 'Acid Poster', zh: '酸性柠' }, bg: '#D8D6CE', surface: '#C6C4BC', ink: '#141416', muted: 'rgba(20, 20, 22, 0.56)',    accent: '#E4FC54', accent2: '#141416', border: 'rgba(20, 20, 22, 0.16)',    disc: '#141416', discInner: '#E4FC54' },
+    { id: 'horizon',   name: { bi: 'Biển Mây',       vi: 'Biển Mây',       en: 'Dayburn Sky', zh: '海天雾' }, bg: '#A6CEE3', surface: '#F8EED3', ink: '#142A3A', muted: 'rgba(20, 42, 58, 0.56)',    accent: '#236486', accent2: '#F4C998', border: 'rgba(20, 42, 58, 0.16)',    disc: '#142A3A', discInner: '#F4C998' },
+    { id: 'ash',       name: { bi: 'Xám Tranh',      vi: 'Xám Tranh',      en: 'Gallery Ash', zh: '展馆灰' }, bg: '#EFEFEF', surface: '#B4B6BB', ink: '#161618', muted: 'rgba(22, 22, 24, 0.52)',    accent: '#2C2D30', accent2: '#8B8D93', border: 'rgba(22, 22, 24, 0.14)',    disc: '#161618', discInner: '#B4B6BB' }
   ];
 
   const DECK_PATTERNS = [
-    { id: 'minimal',  name: { bi: 'Trơn',          vi: 'Trơn',          en: 'Plain',       zh: '纯色' } },
-    { id: 'bauhaus',  name: { bi: 'Bauhaus',       vi: 'Bauhaus',       en: 'Bauhaus',     zh: '包豪斯' } },
-    { id: 'obi',      name: { bi: 'Dải Obi',       vi: 'Dải Obi',       en: 'Obi Strip',   zh: '日系腰封' } },
-    { id: 'swiss',    name: { bi: 'Lưới Thụy Sĩ',  vi: 'Lưới Thụy Sĩ',  en: 'Swiss Grid',  zh: '瑞士网格' } },
-    { id: 'stripe',   name: { bi: 'Dải Ngang',     vi: 'Dải Ngang',     en: 'Horizon',     zh: '横纹' } },
-    { id: 'kraft',    name: { bi: 'Khung Kép',     vi: 'Khung Kép',     en: 'Double Seal', zh: '双框印记' } },
-    { id: 'diagonal', name: { bi: 'Cắt Chéo',      vi: 'Cắt Chéo',      en: 'Diagonal',    zh: '斜切面' } },
-    { id: 'framed',   name: { bi: 'Viền Mảnh',     vi: 'Viền Mảnh',     en: 'Hairline',    zh: '细框' } }
+    { id: 'minimal',    name: { bi: 'Trơn',           vi: 'Trơn',           en: 'Plain',          zh: '纯色' } },
+    { id: 'poet',       name: { bi: 'Tối Giản Thơ',   vi: 'Tối Giản Thơ',   en: 'Minimalism',     zh: '极简留白' } },
+    { id: 'aura',       name: { bi: 'Màu Loang',      vi: 'Màu Loang',      en: 'Color Wash',     zh: '晕染光影' } },
+    { id: 'colorblock', name: { bi: 'Mảng Màu',       vi: 'Mảng Màu',       en: 'Color Blocks',   zh: '色块构图' } },
+    { id: 'pixel',      name: { bi: 'Pixelated',      vi: 'Pixelated',      en: 'Pixelated',      zh: '像素拼贴' } },
+    { id: 'window',     name: { bi: 'Cửa Sổ Mây',     vi: 'Cửa Sổ Mây',     en: 'Horizon Window', zh: '云海之窗' } },
+    { id: 'kinetic',    name: { bi: 'Tầng Khối',      vi: 'Tầng Khối',      en: 'Depth Steps',    zh: '阶梯纵深' } },
+    { id: 'prism',      name: { bi: 'Lưới Tam Giác',  vi: 'Lưới Tam Giác',  en: 'Prism Triad',    zh: '棱镜三角' } },
+    { id: 'bokeh',      name: { bi: 'Sương Mờ',       vi: 'Sương Mờ',       en: 'Soft Blur',      zh: '柔焦雾点' } },
+    { id: 'bauhaus',    name: { bi: 'Bauhaus',        vi: 'Bauhaus',        en: 'Bauhaus',        zh: '包豪斯' } },
+    { id: 'obi',        name: { bi: 'Dải Obi',        vi: 'Dải Obi',        en: 'Obi Strip',      zh: '日系腰封' } },
+    { id: 'swiss',      name: { bi: 'Lưới Thụy Sĩ',   vi: 'Lưới Thụy Sĩ',   en: 'Swiss Grid',     zh: '瑞士网格' } },
+    { id: 'stripe',     name: { bi: 'Dải Ngang',      vi: 'Dải Ngang',      en: 'Horizon',        zh: '横纹' } },
+    { id: 'kraft',      name: { bi: 'Khung Kép',      vi: 'Khung Kép',      en: 'Double Seal',    zh: '双框印记' } },
+    { id: 'diagonal',   name: { bi: 'Cắt Chéo',       vi: 'Cắt Chéo',       en: 'Diagonal',       zh: '斜切面' } },
+    { id: 'framed',     name: { bi: 'Viền Mảnh',      vi: 'Viền Mảnh',      en: 'Hairline',       zh: '细框' } }
   ];
 
   const DECK_FONTS = [
@@ -21224,6 +21236,8 @@
     `;
   }
 
+  let vinylSvgUid = 0;
+
   function buildVinylCoverHtml(deck, { size = 'md', isActive = false, catalogTag = '' } = {}) {
     const skin = resolveDeckStyle(deck);
     const ids = sanitizeDeckCardIds(deck?.cardIds || []);
@@ -21236,6 +21250,7 @@
     const topTag = catalogTag || (deck?.isRecommend ? '' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
     const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
     const isSwatch = size === 'swatch';
+    const uid = ++vinylSvgUid;
 
     let artHtml = '';
     if (skin.layout === 'obi') {
@@ -21274,6 +21289,166 @@
         <svg class="vinyl-diagonal-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
           <polygon points="44,0 120,0 120,120 90,120" fill="${skin.accent}" opacity="0.18"/>
           <line x1="44" y1="0" x2="90" y2="120" stroke="${skin.accent}" stroke-width="1.6" opacity="0.62"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'poet') {
+      // Extreme Gallery Minimalism (inspired by fine-art poetic negative space)
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="vk_poet_${uid}" cx="35%" cy="28%" r="82%">
+              <stop offset="0%" stop-color="${skin.bg}" stop-opacity="0"/>
+              <stop offset="100%" stop-color="${skin.ink}" stop-opacity="0.065"/>
+            </radialGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#vk_poet_${uid})"/>
+          <g fill="${skin.ink}" opacity="0.72">
+            <path d="M68.2 52.8 C69.4 51.4 70.6 52.4 70.2 54.4 C69.9 55.6 68.5 55.4 68.2 52.8 Z"/>
+            <path d="M73.0 52.2 C74.3 51.0 75.5 52.3 74.9 54.6 C74.5 56.0 73.1 55.6 73.0 52.2 Z"/>
+            <circle cx="91.5" cy="31.5" r="0.85" opacity="0.55"/>
+          </g>
+          <rect x="96" y="101" width="11" height="5.5" rx="0.8" fill="none" stroke="${skin.ink}" stroke-width="0.75" opacity="0.34"/>
+          <line x1="98" y1="103.8" x2="105" y2="103.8" stroke="${skin.ink}" stroke-width="0.9" opacity="0.34"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'aura') {
+      // Atmospheric Blurred Color Wash + Analog Film Grain (inspired by grainy chiaroscuro mist)
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <filter id="vk_aura_blur_${uid}" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="14"/>
+            </filter>
+            <filter id="vk_aura_grain_${uid}" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/>
+              <feColorMatrix type="saturate" values="0"/>
+            </filter>
+          </defs>
+          <g filter="url(#vk_aura_blur_${uid})">
+            <ellipse cx="92" cy="24" rx="52" ry="26" transform="rotate(-34 92 24)" fill="${skin.accent}" opacity="0.78"/>
+            <ellipse cx="56" cy="60" rx="46" ry="22" transform="rotate(-38 56 60)" fill="${skin.accent2 || skin.accent}" opacity="0.62"/>
+            <ellipse cx="26" cy="94" rx="38" ry="18" transform="rotate(-30 26 94)" fill="${skin.accent}" opacity="0.36"/>
+          </g>
+          <rect width="120" height="120" filter="url(#vk_aura_grain_${uid})" opacity="0.16"/>
+          <line x1="12" y1="54" x2="26" y2="54" stroke="${skin.ink}" stroke-width="0.7" opacity="0.28"/>
+          <circle cx="29" cy="54" r="1.1" fill="${skin.ink}" opacity="0.32"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'colorblock') {
+      // Architectural Color-Block Composition (Mondrian / Gallery Plate)
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="12" y="12" width="46" height="44" rx="3" fill="${skin.accent}" opacity="0.90"/>
+          <rect x="62" y="12" width="46" height="24" rx="3" fill="${skin.surface}" opacity="0.95"/>
+          <rect x="62" y="40" width="22" height="36" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.88"/>
+          <rect x="88" y="40" width="20" height="36" rx="3" fill="${skin.ink}" opacity="0.14"/>
+          <path d="M 12 60 L 58 60 L 58 76 L 12 76 Z" fill="${skin.surface}" opacity="0.85"/>
+          <path d="M 38 12 A 20 20 0 0 0 58 32 L 58 12 Z" fill="${skin.bg}" opacity="0.92"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'pixel') {
+      // Bold Asymmetric Pixel Mosaic Cluster + Iconic Asterisk (inspired by PIECES)
+      const cells = [
+        [1,0],[2,0],[4,0],[6,0],
+        [0,1],[2,1],[3,1],[4,1],[5,1],
+        [1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
+        [0,3],[1,3],[2,3],[3,3],[5,3],
+        [1,4],[2,4],[4,4],[5,4],
+        [2,5],[4,5]
+      ];
+      const rects = cells.map(([cx, cy], idx) => {
+        const isAlt = (idx === 5 || idx === 16 || idx === 22);
+        return `<rect x="${15 + cx * 12.8}" y="${11 + cy * 11.4}" width="12.9" height="11.5" fill="${isAlt ? (skin.accent2 || skin.accent) : skin.accent}" opacity="${isAlt ? '0.26' : '0.95'}"/>`;
+      }).join('');
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          ${rects}
+          <g stroke="${skin.ink}" stroke-width="2.1" stroke-linecap="round" opacity="0.92">
+            <line x1="72.5" y1="36.2" x2="72.5" y2="43.8"/>
+            <line x1="69.1" y1="38.1" x2="75.9" y2="41.9"/>
+            <line x1="75.9" y1="38.1" x2="69.1" y2="41.9"/>
+          </g>
+        </svg>
+      `;
+    } else if (skin.layout === 'window') {
+      // Surreal Horizon Window + Left Editorial Strip (inspired by DAYBURN)
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="vk_win_sky_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${skin.bg}"/>
+              <stop offset="56%" stop-color="${skin.accent2 || skin.surface}" stop-opacity="0.65"/>
+              <stop offset="68%" stop-color="${skin.accent}" stop-opacity="0.88"/>
+              <stop offset="100%" stop-color="${skin.accent}" stop-opacity="0.58"/>
+            </linearGradient>
+          </defs>
+          <rect x="26" y="0" width="94" height="120" fill="url(#vk_win_sky_${uid})"/>
+          <path d="M 26 76 Q 52 71 78 76 T 120 75 L 120 120 L 26 120 Z" fill="${skin.accent}" opacity="0.22"/>
+          <path d="M 26 84 Q 56 80 86 85 T 120 83" fill="none" stroke="${skin.surface}" stroke-width="0.9" opacity="0.48"/>
+          <rect x="0" y="0" width="26" height="120" fill="${skin.surface}"/>
+          <line x1="26" y1="0" x2="26" y2="120" stroke="${skin.ink}" stroke-width="0.7" opacity="0.14"/>
+          <rect x="75" y="34" width="15" height="22" rx="1.2" fill="${skin.surface}" stroke="${skin.ink}" stroke-width="1.2" opacity="0.94"/>
+          <rect x="77.2" y="36.2" width="10.6" height="17.6" fill="${skin.accent2 || skin.bg}" opacity="0.88"/>
+          <line x1="82.5" y1="36" x2="82.5" y2="54" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
+          <line x1="77" y1="45" x2="88" y2="45" stroke="${skin.ink}" stroke-width="0.85" opacity="0.65"/>
+        </svg>
+      `;
+    } else if (skin.layout === 'kinetic') {
+      // Swiss Gallery Plate: Progressive Telescoping Depth Planes (inspired by Rikala Semana)
+      const steps = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const w = 10 + i * 5.2;
+        const h = 18 + i * 4.4;
+        const x = 22 + i * 5.6;
+        const y = 45 - h / 2;
+        const op = (0.14 + i * 0.11).toFixed(2);
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${i === 7 ? skin.accent : skin.ink}" opacity="${i === 7 ? '0.94' : op}"/>`;
+      }).join('');
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.88"/>
+          <line x1="11" y1="14" x2="109" y2="14" stroke="${skin.bg}" stroke-width="1" opacity="0.72"/>
+          ${steps}
+        </svg>
+      `;
+    } else if (skin.layout === 'prism') {
+      // Geometric Tessellated Isometric Triangle Play-Prism (inspired by Kaca Enggal)
+      const tris = [
+        { p: '36,20 50,28 36,36', op: 0.72, c: skin.ink },
+        { p: '36,36 50,28 50,44', op: 0.34, c: skin.ink },
+        { p: '36,36 50,44 36,52', op: 0.88, c: skin.accent },
+        { p: '36,52 50,44 50,60', op: 0.48, c: skin.ink },
+        { p: '36,52 50,60 36,68', op: 0.62, c: skin.ink },
+        { p: '50,28 64,36 50,44', op: 0.86, c: skin.accent },
+        { p: '50,44 64,36 64,52', op: 0.24, c: skin.ink },
+        { p: '50,44 64,52 50,60', op: 0.68, c: skin.accent2 || skin.accent },
+        { p: '64,36 78,44 64,52', op: 0.94, c: skin.accent },
+        { p: '78,44 90,44 78,44', op: 0, c: skin.ink }
+      ].filter((t) => t.op > 0).map((t) => `<polygon points="${t.p}" fill="${t.c}" opacity="${t.op}"/>`).join('');
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.88"/>
+          <g transform="translate(4, 1)">${tris}</g>
+        </svg>
+      `;
+    } else if (skin.layout === 'bokeh') {
+      // Japanese Architectural Cross-Grid + Soft Gaussian Blurred Pigment Orbs (inspired by Secang)
+      artHtml = `
+        <svg class="vinyl-art-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <filter id="vk_bokeh_${uid}" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.4"/>
+            </filter>
+          </defs>
+          <rect x="11" y="10" width="98" height="70" rx="5" fill="${skin.surface}" opacity="0.82"/>
+          <line x1="60" y1="16" x2="60" y2="74" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+          <line x1="20" y1="45" x2="60" y2="45" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+          <line x1="60" y1="54" x2="100" y2="54" stroke="${skin.ink}" stroke-width="0.9" opacity="0.24"/>
+          <g filter="url(#vk_bokeh_${uid})">
+            <rect x="38" y="25" width="12" height="12" rx="3" fill="${skin.accent}" opacity="0.85"/>
+            <rect x="31" y="53" width="11" height="11" rx="3" fill="${skin.ink}" opacity="0.72"/>
+            <rect x="70" y="33" width="13" height="13" rx="3" fill="${skin.accent2 || skin.accent}" opacity="0.82"/>
+            <rect x="82" y="23" width="8" height="8" rx="2" fill="${skin.ink}" opacity="0.56"/>
+          </g>
         </svg>
       `;
     } else {
@@ -24431,6 +24606,122 @@
       ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1;
+    } else if (skin.layout === 'poet') {
+      const grad = ctx.createRadialGradient(pad + cardW * 0.3, pad + cardH * 0.25, 80, pad + cardW * 0.5, pad + cardH * 0.5, cardW * 0.85);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.055)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(pad, pad, cardW, cardH);
+      ctx.fillStyle = skin.ink;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.arc(pad + cardW * 0.74, pad + 215, 7, 0, Math.PI * 2);
+      ctx.arc(pad + cardW * 0.78, pad + 211, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'aura') {
+      const g1 = ctx.createRadialGradient(pad + cardW * 0.84, pad + 180, 20, pad + cardW * 0.84, pad + 180, 420);
+      g1.addColorStop(0, skin.accent);
+      g1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.52;
+      ctx.fillStyle = g1;
+      ctx.fillRect(pad, pad, cardW, cardH);
+      const g2 = ctx.createRadialGradient(pad + cardW * 0.36, pad + cardH * 0.62, 10, pad + cardW * 0.36, pad + cardH * 0.62, 360);
+      g2.addColorStop(0, skin.accent2 || skin.accent);
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = g2;
+      ctx.fillRect(pad, pad, cardW, cardH);
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'colorblock') {
+      ctx.fillStyle = skin.accent;
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(pad + cardW - 280, pad, 280, 220);
+      ctx.fillStyle = skin.accent2 || skin.accent;
+      ctx.globalAlpha = 0.34;
+      ctx.fillRect(pad + cardW - 150, pad + 220, 150, 140);
+      ctx.fillStyle = skin.surface;
+      ctx.globalAlpha = 0.65;
+      ctx.fillRect(pad + cardW - 280, pad + 220, 130, 140);
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'pixel') {
+      const pxCells = [[0,0],[1,0],[3,0],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[2,3],[3,3]];
+      const sz = 52;
+      const ox = pad + cardW - 255;
+      const oy = pad + 54;
+      pxCells.forEach(([cx, cy], idx) => {
+        ctx.fillStyle = idx % 4 === 0 ? (skin.accent2 || skin.accent) : skin.accent;
+        ctx.globalAlpha = idx % 4 === 0 ? 0.32 : 0.88;
+        ctx.fillRect(ox + cx * sz, oy + cy * sz, sz, sz);
+      });
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'window') {
+      ctx.fillStyle = skin.surface;
+      ctx.fillRect(pad, pad, 132, cardH);
+      const wg = ctx.createLinearGradient(0, pad, 0, pad + cardH);
+      wg.addColorStop(0, 'rgba(255,255,255,0)');
+      wg.addColorStop(0.55, skin.accent2 || skin.surface);
+      wg.addColorStop(1, skin.accent);
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = wg;
+      ctx.fillRect(pad + 132, pad, cardW - 132, cardH);
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = skin.surface;
+      ctx.fillRect(pad + cardW - 196, pad + 110, 92, 132);
+      ctx.strokeStyle = skin.ink;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(pad + cardW - 196, pad + 110, 92, 132);
+      ctx.beginPath();
+      ctx.moveTo(pad + cardW - 150, pad + 110);
+      ctx.lineTo(pad + cardW - 150, pad + 242);
+      ctx.moveTo(pad + cardW - 196, pad + 176);
+      ctx.lineTo(pad + cardW - 104, pad + 176);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'kinetic') {
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i === 5 ? skin.accent : skin.ink;
+        ctx.globalAlpha = i === 5 ? 0.85 : (0.08 + i * 0.08);
+        ctx.fillRect(pad + cardW - 310 + i * 32, pad + 88 - i * 4, 24 + i * 16, 130 + i * 16);
+      }
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'prism') {
+      const px = pad + cardW - 240;
+      const py = pad + 86;
+      const pts = [
+        [[0,0],[76,44],[0,88], 0.45, skin.ink],
+        [[0,88],[76,44],[76,132], 0.22, skin.ink],
+        [[0,88],[76,132],[0,176], 0.82, skin.accent],
+        [[76,44],[152,88],[76,132], 0.92, skin.accent]
+      ];
+      pts.forEach(([a, b, c, op, col]) => {
+        ctx.fillStyle = col;
+        ctx.globalAlpha = op;
+        ctx.beginPath();
+        ctx.moveTo(px + a[0], py + a[1]);
+        ctx.lineTo(px + b[0], py + b[1]);
+        ctx.lineTo(px + c[0], py + c[1]);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    } else if (skin.layout === 'bokeh') {
+      const bg1 = ctx.createRadialGradient(pad + cardW - 165, pad + 175, 10, pad + cardW - 165, pad + 175, 115);
+      bg1.addColorStop(0, skin.accent);
+      bg1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.48;
+      ctx.fillStyle = bg1;
+      ctx.fillRect(pad + cardW - 300, pad + 40, 270, 270);
+      ctx.strokeStyle = skin.ink;
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pad + cardW - 180, pad + 60);
+      ctx.lineTo(pad + cardW - 180, pad + 290);
+      ctx.moveTo(pad + cardW - 280, pad + 185);
+      ctx.lineTo(pad + cardW - 80, pad + 185);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     } else {
       // Classic clean left sleeve spine crease (no vinyl disc illustration)
       ctx.fillStyle = skin.ink;
@@ -24440,7 +24731,7 @@
     }
     ctx.restore();
 
-    const leftX = skin.layout === 'obi' ? (pad + 176) : (pad + 88);
+    const leftX = (skin.layout === 'obi' || skin.layout === 'window') ? (pad + 176) : (pad + 88);
     const rightX = pad + cardW - 76;
     const contentW = rightX - leftX;
 

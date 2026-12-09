@@ -15236,3 +15236,70 @@ button.hub-mini-plus-sleeve:active {
   color: rgba(34, 48, 28, 0.45);
   flex-shrink: 0;
 }
+
+/* ==================== V131: 8 ARTISTIC VINYL COVER STYLES (MINIMALISM, AURA, COLORBLOCK, PIXEL, WINDOW, KINETIC, PRISM, BOKEH) ==================== */
+.vinyl-art-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.vinyl-cover.is-layout-poet,
+.vinyl-cover.is-layout-aura,
+.vinyl-cover.is-layout-colorblock,
+.vinyl-cover.is-layout-pixel,
+.vinyl-cover.is-layout-kinetic,
+.vinyl-cover.is-layout-prism,
+.vinyl-cover.is-layout-bokeh {
+  padding: 11px 12px;
+}
+.vinyl-cover.is-layout-poet.is-size-thumb,
+.vinyl-cover.is-layout-aura.is-size-thumb,
+.vinyl-cover.is-layout-colorblock.is-size-thumb,
+.vinyl-cover.is-layout-pixel.is-size-thumb,
+.vinyl-cover.is-layout-kinetic.is-size-thumb,
+.vinyl-cover.is-layout-prism.is-size-thumb,
+.vinyl-cover.is-layout-bokeh.is-size-thumb {
+  padding: 6px 7px;
+}
+.vinyl-cover.is-layout-poet.is-size-swatch,
+.vinyl-cover.is-layout-aura.is-size-swatch,
+.vinyl-cover.is-layout-colorblock.is-size-swatch,
+.vinyl-cover.is-layout-pixel.is-size-swatch,
+.vinyl-cover.is-layout-window.is-size-swatch,
+.vinyl-cover.is-layout-kinetic.is-size-swatch,
+.vinyl-cover.is-layout-prism.is-size-swatch,
+.vinyl-cover.is-layout-bokeh.is-size-swatch {
+  padding: 0;
+}
+/* Horizon Window: keep title neatly aligned right of the left editorial strip */
+.vinyl-cover.is-layout-window {
+  padding: 11px 11px 11px 28%;
+}
+.vinyl-cover.is-layout-window.is-size-thumb {
+  padding: 6px 6px 6px 28%;
+}
+.vinyl-cover.is-layout-window .vinyl-count-pill,
+.vinyl-cover.is-layout-aura .vinyl-count-pill,
+.vinyl-cover.is-layout-colorblock .vinyl-count-pill,
+.vinyl-cover.is-layout-pixel .vinyl-count-pill {
+  background: rgba(255, 255, 255, 0.86);
+  color: #141416;
+}
+/* Quiet Minimalism (Poet): poetic serif-friendly generous negative space */
+.vinyl-cover.is-layout-poet .vinyl-cover-title {
+  letter-spacing: -0.02em;
+  max-width: 78%;
+}
+/* Color Wash (Aura): gentle contrast halo behind title for readability over glowing mist */
+.vinyl-cover.is-layout-aura .vinyl-cover-title {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.14);
+}
+/* Gallery Plate layouts (Kinetic / Prism / Bokeh): crisp bottom exhibition caption alignment */
+.vinyl-cover.is-layout-kinetic .vinyl-cover-bottom,
+.vinyl-cover.is-layout-prism .vinyl-cover-bottom,
+.vinyl-cover.is-layout-bokeh .vinyl-cover-bottom {
+  padding-top: 2px;
+}
