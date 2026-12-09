@@ -15894,12 +15894,19 @@ button.hub-mini-plus-sleeve:active {
   color: #FCF9F1;
 }
 
-/* ==================== FULLSCREEN HORIZONTAL 2-PAGE OPEN SKETCHBOOK OVERLAY ==================== */
+/* ==================== V137: FULLSCREEN HORIZONTAL 2-PAGE OPEN SKETCHBOOK + STAMP BASKET + BRITISH POSTAGE STAMPS ==================== */
+.wrap-nb-mini-chip.is-stamp-chip {
+  border-style: dashed;
+  border-width: 1.6px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #FAF7EE, 0 2px 6px rgba(45, 36, 28, 0.14);
+}
+
 .wrap-book-overlay {
   position: fixed;
   inset: 0;
   z-index: 165;
-  background: #EDE6D6;
+  background: #EAE2D0;
   color: #2D241C;
   opacity: 0;
   visibility: hidden;
@@ -15923,13 +15930,15 @@ button.hub-mini-plus-sleeve:active {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 10px calc(env(safe-area-inset-right) + 14px) 12px calc(env(safe-area-inset-left) + 14px);
-  gap: 8px;
+  padding: 10px calc(env(safe-area-inset-right) + 14px) 10px calc(env(safe-area-inset-left) + 14px);
+  gap: 7px;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
-/* Auto-rotate into true full-bleed landscape on portrait-locked iPhone! */
+/* Auto-rotate into true full-bleed landscape on portrait-locked iPhone */
 @media (orientation: portrait) {
   .wrap-book-stage {
     top: 50%;
@@ -15939,7 +15948,7 @@ button.hub-mini-plus-sleeve:active {
     width: 100dvh;
     height: 100vw;
     transform: translate(-50%, -50%) rotate(90deg);
-    padding: 8px calc(env(safe-area-inset-bottom) + 16px) 10px calc(env(safe-area-inset-top) + 16px);
+    padding: 8px calc(env(safe-area-inset-bottom) + 14px) 8px calc(env(safe-area-inset-top) + 14px);
   }
 }
 
@@ -15950,9 +15959,12 @@ button.hub-mini-plus-sleeve:active {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  position: relative;
+  z-index: 12;
 }
 .wrap-book-top-left,
-.wrap-book-top-right {
+.wrap-book-top-right,
+.wrap-book-mid-info {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -15969,6 +15981,7 @@ button.hub-mini-plus-sleeve:active {
   justify-content: center;
   padding: 0;
   cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease;
 }
 .wrap-book-icon-btn:active { transform: scale(0.93); }
 .wrap-book-icon-btn svg { width: 15px; height: 15px; }
@@ -16003,15 +16016,30 @@ button.hub-mini-plus-sleeve:active {
   color: rgba(45, 36, 28, 0.56);
   font-variant-numeric: tabular-nums;
 }
+.wrap-add-page-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.2px dashed rgba(45, 36, 28, 0.30);
+  background: rgba(252, 249, 241, 0.80);
+  color: #4A3A28;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+.wrap-add-page-btn:active { transform: scale(0.94); background: #FCF9F1; }
+
 .wrap-book-pill-btn {
-  height: 32px;
+  height: 30px;
   padding: 0 11px;
   border-radius: 10px;
   border: 1.4px solid #2D241C;
   background: #2D241C;
   color: #FCF9F1;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -16020,8 +16048,58 @@ button.hub-mini-plus-sleeve:active {
 }
 .wrap-book-pill-btn:active { transform: scale(0.95); }
 
+/* Stamp Basket Topbar Button */
+.wrap-basket-btn {
+  position: relative;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid #6E3B2B;
+  background: #9B2323;
+  color: #FCF9F1;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(155, 35, 35, 0.22);
+  transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.wrap-basket-btn:active { transform: scale(0.94); }
+.wrap-basket-btn.is-open {
+  background: #2D241C;
+  border-color: #2D241C;
+  box-shadow: 0 2px 6px rgba(45, 36, 28, 0.24);
+}
+.wrap-basket-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.wrap-basket-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  background: #FCF9F1;
+  color: #9B2323;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.wrap-basket-btn.is-open .wrap-basket-badge {
+  color: #2D241C;
+}
+
 /* Open 2-Page Sketchbook Desk & Page-Flip Stage */
 .wrap-book-desk {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -16035,7 +16113,7 @@ button.hub-mini-plus-sleeve:active {
   height: 44px;
   border-radius: 10px;
   border: 1px solid rgba(45, 36, 28, 0.14);
-  background: rgba(252, 249, 241, 0.85);
+  background: rgba(252, 249, 241, 0.88);
   color: #2D241C;
   font-family: var(--font-mono);
   font-size: 18px;
@@ -16054,8 +16132,8 @@ button.hub-mini-plus-sleeve:active {
   flex: 1;
   min-width: 0;
   height: 100%;
-  max-width: 760px;
-  max-height: 490px;
+  max-width: 790px;
+  max-height: 510px;
   border-radius: 15px;
   background: #8B6E4E;
   border: 2px solid #4A3A28;
@@ -16106,13 +16184,19 @@ button.hub-mini-plus-sleeve:active {
   border-left: 1.4px dashed rgba(74, 58, 40, 0.34);
 }
 .wrap-page {
+  position: relative;
   min-width: 0;
   min-height: 0;
-  padding: 10px 12px;
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   overflow: hidden;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.wrap-page.is-drop-hover {
+  background-color: rgba(155, 35, 35, 0.045);
+  box-shadow: inset 0 0 0 2px rgba(155, 35, 35, 0.36);
 }
 .wrap-page.is-blank-page {
   align-items: center;
@@ -16137,13 +16221,13 @@ button.hub-mini-plus-sleeve:active {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  padding-bottom: 5px;
+  padding-bottom: 4px;
   border-bottom: 1.3px solid rgba(45, 36, 28, 0.16);
   flex-shrink: 0;
 }
 .wrap-page-title {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #2D241C;
   white-space: nowrap;
@@ -16152,7 +16236,7 @@ button.hub-mini-plus-sleeve:active {
 }
 .wrap-page-badge {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   color: #9A744B;
   flex-shrink: 0;
@@ -16167,7 +16251,7 @@ button.hub-mini-plus-sleeve:active {
   border-radius: 7px;
   border: 1px dashed rgba(45, 36, 28, 0.16);
   background: rgba(235, 225, 204, 0.35);
-  padding: 3px 2px;
+  padding: 2.5px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -16180,276 +16264,772 @@ button.hub-mini-plus-sleeve:active {
 }
 .wrap-week-dot {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   color: #2D241C;
 }
 .wrap-week-lbl {
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 7px;
   color: rgba(45, 36, 28, 0.56);
 }
-.wrap-sticker-board {
+
+/* ==================== FREEFORM STAMP CANVAS BOARD ==================== */
+.wrap-sticker-board.is-freeform {
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.wrap-sticker-grid {
   width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 9px;
-  align-content: center;
+  overflow: visible;
 }
-.wrap-sticker-grid.is-cnt-1 {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 210px;
-  max-height: 138px;
-}
-.wrap-sticker-grid.is-cnt-2 {
-  grid-template-columns: minmax(0, 1fr);
-}
-.wrap-page-empty {
-  display: flex;
+.wrap-board-empty-cue {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.4px dashed rgba(74, 58, 40, 0.30);
+  background: rgba(252, 249, 241, 0.72);
+  color: rgba(45, 36, 28, 0.58);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
+  gap: 6px;
+  max-width: 82%;
   text-align: center;
-  color: rgba(45, 36, 28, 0.52);
-  padding: 8px;
-}
-.wrap-page-empty-doodle svg { width: 26px; height: 26px; opacity: 0.55; }
-.wrap-page-empty-title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
+  font-weight: 700;
   line-height: 1.35;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
+.wrap-board-empty-cue:active {
+  transform: translate(-50%, -50%) scale(0.95);
+  background: #FCF9F1;
+  border-color: rgba(155, 35, 35, 0.45);
+}
+.wrap-board-empty-ic {
+  width: 24px;
+  height: 24px;
+  color: #9B2323;
+  opacity: 0.72;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wrap-board-empty-ic svg { width: 22px; height: 22px; }
+
 .wrap-page-empty-btn {
   border: 1.3px dashed rgba(45, 36, 28, 0.32);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
   color: #2D241C;
   border-radius: 999px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
-/* ==================== 10 CURATED PENCIL-ILLUSTRATION STICKER TEMPLATES ==================== */
-.wrap-sticker {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  background: var(--stk-bg, #FDF5D8);
-  color: var(--stk-ink, #2D241C);
-  border: 1.6px solid var(--stk-border, #8E7441);
-  border-radius: 11px;
-  padding: 7px 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  text-align: left;
-  cursor: pointer;
-  transform: rotate(var(--stk-tilt, 0deg));
-  box-shadow: 1.5px 2.5px 0 rgba(45, 36, 28, 0.11);
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: visible;
+/* Freeform Placed Stamp Node */
+.wrap-placed-item {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--stk-rot, 0deg)) scale(var(--stk-scale, 1));
+  transform-origin: center center;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  filter: drop-shadow(0 2.5px 3.5px rgba(45, 36, 28, 0.22)) drop-shadow(0 0.6px 0.8px rgba(45, 36, 28, 0.18));
+  transition: opacity 0.15s ease;
 }
-.wrap-sticker:active {
-  transform: rotate(0deg) scale(0.96);
+.wrap-placed-item:active { cursor: grabbing; }
+.wrap-placed-item.is-selected {
+  filter:
+    drop-shadow(0 0 0 2px #9B2323)
+    drop-shadow(0 6px 14px rgba(45, 36, 28, 0.28));
 }
-.wrap-stk-top {
-  display: flex;
+.wrap-placed-item.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1.6px dashed rgba(155, 35, 35, 0.75);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.wrap-placed-item.is-dragging-origin {
+  opacity: 0.22;
+}
+.wrap-placed-item.is-just-stamped {
+  animation: wrapStampThump 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes wrapStampThump {
+  0%   { transform: translate(-50%, -50%) rotate(var(--stk-rot, 0deg)) scale(calc(var(--stk-scale, 1) * 1.18)); opacity: 0.7; }
+  65%  { transform: translate(-50%, -50%) rotate(var(--stk-rot, 0deg)) scale(calc(var(--stk-scale, 1) * 0.96)); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--stk-rot, 0deg)) scale(var(--stk-scale, 1)); opacity: 1; }
+}
+
+/* Floating Drag Ghost (follows finger inside stage coords!) */
+.wrap-drag-ghost {
+  position: absolute;
+  z-index: 65;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--stk-rot, 0deg)) scale(var(--stk-scale, 1.07));
+  transform-origin: center center;
+  will-change: left, top, transform;
+  filter: drop-shadow(0 14px 22px rgba(45, 36, 28, 0.34)) drop-shadow(0 2px 4px rgba(45, 36, 28, 0.20));
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.wrap-drag-ghost.is-over-return {
+  opacity: 0.72;
+  filter: drop-shadow(0 6px 14px rgba(155, 35, 35, 0.42));
+}
+
+/* Bottom Return-to-Basket Drop Zone */
+.wrap-return-zone {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translate(-50%, 16px) scale(0.94);
+  z-index: 42;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(155, 35, 35, 0.55);
+  background: rgba(252, 246, 240, 0.94);
+  color: #9B2323;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(45, 36, 28, 0.16);
+  transition: opacity 0.18s ease, transform 0.20s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, color 0.14s ease;
+}
+.wrap-return-zone svg { width: 15px; height: 15px; }
+.wrap-return-zone.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.wrap-return-zone.is-over {
+  background: #9B2323;
+  border-color: #9B2323;
+  border-style: solid;
+  color: #FCF9F1;
+  transform: translate(-50%, -2px) scale(1.06);
+}
+
+/* Live 2-Finger Pinch Scale Pill */
+.wrap-pinch-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translate(-50%, -6px) scale(0.92);
+  z-index: 48;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(45, 36, 28, 0.88);
+  color: #FCF9F1;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.wrap-pinch-pill.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Compact Floating Toolbar for Selected Placed Stamp */
+.wrap-sel-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 38;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-width: 0;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1.4px solid rgba(45, 36, 28, 0.22);
+  background: rgba(252, 249, 241, 0.96);
+  box-shadow: 0 8px 22px rgba(45, 36, 28, 0.20);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
-.wrap-stk-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--stk-accent, #9A744B);
+.wrap-sel-btn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 36, 28, 0.14);
+  background: #F4EFE3;
+  color: #2D241C;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.wrap-stk-icon svg { width: 16px; height: 16px; }
-.wrap-stk-kicker {
-  flex: 1;
-  min-width: 0;
+.wrap-sel-btn:active { transform: scale(0.92); }
+.wrap-sel-btn.is-txt {
+  font-size: 9.5px;
+  padding: 0 9px;
+}
+.wrap-sel-btn.is-danger {
+  background: #FDF0EE;
+  border-color: rgba(155, 35, 35, 0.25);
+  color: #9B2323;
+  font-size: 9.5px;
+  padding: 0 9px;
+}
+.wrap-sel-pct {
+  min-width: 34px;
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 9.5px;
   font-weight: 700;
+  color: #4A3A28;
+  font-variant-numeric: tabular-nums;
+}
+.wrap-sel-sep {
+  width: 1px;
+  height: 15px;
+  background: rgba(45, 36, 28, 0.16);
+  margin: 0 2px;
+}
+
+/* ==================== STAMP BASKET HUB OVERLAY (RETRACTS ON HOLD-AND-DRAG!) ==================== */
+.wrap-basket-hub {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  background: rgba(45, 36, 28, 0.24);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 16px 10px;
+  opacity: 1;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease;
+}
+.wrap-basket-hub.is-retracted {
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(45, 36, 28, 0);
+}
+.wrap-basket-panel {
+  width: 100%;
+  max-width: 720px;
+  max-height: 76%;
+  background: #FAF5EA;
+  border: 2px solid #4A3A28;
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(45, 36, 28, 0.30);
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translateY(0) scale(1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+.wrap-basket-hub.is-retracted .wrap-basket-panel {
+  transform: translateY(105%) scale(0.94);
+  opacity: 0;
+}
+.wrap-basket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1.2px dashed rgba(74, 58, 40, 0.24);
+  flex-shrink: 0;
+}
+.wrap-basket-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.wrap-basket-head-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #9B2323;
+  color: #FCF9F1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.wrap-basket-head-ic svg { width: 17px; height: 17px; }
+.wrap-basket-title {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2D241C;
+  line-height: 1.2;
+}
+.wrap-basket-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #8B6E4E;
+  margin-top: 2px;
+}
+.wrap-basket-head-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wrap-basket-tray {
+  flex: 1;
+  min-height: 112px;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  align-content: flex-start;
+  gap: 14px 12px;
+  padding: 6px 4px 8px;
+  touch-action: pan-x pan-y;
+}
+.wrap-basket-slot {
+  flex: 0 0 auto;
+  cursor: grab;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 3px 4px rgba(45, 36, 28, 0.18)) drop-shadow(0 0.5px 0.8px rgba(45, 36, 28, 0.16));
+}
+.wrap-basket-slot:active {
+  transform: scale(0.95);
+  cursor: grabbing;
+}
+.wrap-basket-empty {
+  width: 100%;
+  min-height: 98px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(45, 36, 28, 0.58);
+}
+
+/* ==================== 10 AUTHENTIC PERFORATED BRITISH POSTAGE STAMPS ==================== */
+.wrap-stamp-shell {
+  --st-paper: #FAF7EE;
+  position: relative;
+  padding: 6px;
+  background: var(--st-paper);
+  box-sizing: border-box;
+  /* True 4-sided scalloped philatelic perforations via 4-edge intersection mask */
+  -webkit-mask-image:
+    radial-gradient(circle 2.5px at 5px 0px, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 5px 100%, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 0px 5px, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 100% 5px, transparent 94%, #000 100%);
+  -webkit-mask-position: top left, bottom left, top left, top right;
+  -webkit-mask-size: 10px 100%, 10px 100%, 100% 10px, 100% 10px;
+  -webkit-mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  -webkit-mask-composite: source-in, source-in, source-in;
+  mask-image:
+    radial-gradient(circle 2.5px at 5px 0px, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 5px 100%, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 0px 5px, transparent 94%, #000 100%),
+    radial-gradient(circle 2.5px at 100% 5px, transparent 94%, #000 100%);
+  mask-position: top left, bottom left, top left, top right;
+  mask-size: 10px 100%, 10px 100%, 100% 10px, 100% 10px;
+  mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  mask-composite: intersect;
+}
+.wrap-stamp-shell.is-shape-tall {
+  width: 108px;
+}
+.wrap-stamp-shell.is-shape-square {
+  width: 114px;
+}
+.wrap-stamp-shell.is-shape-wide {
+  width: 148px;
+}
+
+.wrap-stamp-art {
+  position: relative;
+  width: 100%;
+  background: var(--st-bg, #FBF4F0);
+  color: var(--st-ink, #2B1212);
+  border: 1.5px solid var(--st-border, #8F1D1D);
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.wrap-stamp-shell.is-shape-tall .wrap-stamp-art {
+  min-height: 114px;
+  justify-content: space-between;
+}
+.wrap-stamp-shell.is-shape-square .wrap-stamp-art {
+  min-height: 98px;
+  justify-content: space-between;
+}
+.wrap-stamp-shell.is-shape-wide .wrap-stamp-art {
+  min-height: 80px;
+  justify-content: space-between;
+}
+
+/* Shared Inner Stamp Typography & Elements */
+.bst-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1;
+}
+.bst-crown {
+  width: 14px;
+  height: 10px;
+  color: var(--st-accent, #8F1D1D);
+  flex-shrink: 0;
+}
+.bst-micro-lbl {
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--stk-accent, #9A744B);
+  color: var(--st-accent, #8F1D1D);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.wrap-stk-badge {
-  font-family: var(--font-mono);
-  font-size: 8px;
+.bst-denom {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 10px;
   font-weight: 700;
-  padding: 1px 4.5px;
-  border-radius: 999px;
-  background: var(--stk-wash, #F5E4A8);
-  color: var(--stk-ink, #2D241C);
+  color: var(--st-accent, #8F1D1D);
+  letter-spacing: -0.02em;
   flex-shrink: 0;
 }
-.wrap-stk-title {
+.bst-denom.is-bold {
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+.bst-center-icon,
+.bst-cameo-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1px auto;
+  color: var(--st-accent, #8F1D1D);
+}
+.bst-center-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.bst-cameo-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--st-wash, #F3DDD7);
+  border: 1.3px solid var(--st-border, #8F1D1D);
+  box-shadow: inset 0 0 0 2px var(--st-bg, #FBF4F0);
+}
+.bst-cameo-ring .bst-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.bst-inline-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.bst-inline-body .bst-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--st-wash, #F3DDD7);
+  color: var(--st-accent, #8F1D1D);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bst-inline-body .bst-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.bst-inline-txt {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+.bst-title {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 700;
-  line-height: 1.24;
-  color: var(--stk-ink, #2D241C);
+  line-height: 1.22;
+  color: var(--st-ink, #2B1212);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.wrap-stk-detail {
+.bst-title.is-center {
+  text-align: center;
+}
+.bst-detail {
   font-family: var(--font-mono);
-  font-size: 8.5px;
-  line-height: 1.25;
-  color: var(--stk-ink, #2D241C);
+  font-size: 7.5px;
+  line-height: 1.2;
+  color: var(--st-ink, #2B1212);
   opacity: 0.68;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
-/* Template 1: Postage Stamp */
-.wrap-sticker.is-tpl-postage {
-  border-style: dashed;
-  border-width: 1.9px;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 2.5px #FCF9F1, 1.5px 2.5px 0 rgba(45, 36, 28, 0.12);
+.bst-detail.is-center {
+  text-align: center;
 }
-.wrap-stk-postmark {
+.bst-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding-top: 2px;
+  border-top: 0.8px solid rgba(45, 36, 28, 0.14);
+  font-family: var(--font-mono);
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--st-accent, #8F1D1D);
+}
+.bst-stat {
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: var(--st-wash, #F3DDD7);
+  color: var(--st-ink, #2B1212);
+  font-size: 6.5px;
+  flex-shrink: 0;
+}
+
+/* Variety 1: Machin 1ST Classic */
+.wrap-stamp-shell.is-var-machin_classic .wrap-stamp-art {
+  background: linear-gradient(180deg, var(--st-wash) 0%, var(--st-bg) 52%);
+  box-shadow: inset 0 0 0 1.5px var(--st-bg), inset 0 0 0 2.5px var(--st-border);
+  padding: 6px 7px;
+}
+
+/* Variety 2: 1840 Penny Black Engraved */
+.wrap-stamp-shell.is-var-penny_black .wrap-stamp-art {
+  background: #232024;
+  color: #F4EFE4;
+  border-color: #161418;
+  box-shadow: inset 0 0 0 1.5px #232024, inset 0 0 0 2.6px rgba(244, 239, 228, 0.55);
+  padding: 5px 6px;
+}
+.wrap-stamp-shell.is-var-penny_black .bst-title,
+.wrap-stamp-shell.is-var-penny_black .bst-detail,
+.wrap-stamp-shell.is-var-penny_black .bst-micro-lbl,
+.wrap-stamp-shell.is-var-penny_black .bst-foot-row,
+.wrap-stamp-shell.is-var-penny_black .bst-center-icon {
+  color: #F4EFE4;
+}
+.wrap-stamp-shell.is-var-penny_black .bst-foot-row {
+  border-top-color: rgba(244, 239, 228, 0.25);
+}
+.wrap-stamp-shell.is-var-penny_black .bst-stat {
+  background: rgba(244, 239, 228, 0.16);
+  color: #F4EFE4;
+}
+.bst-penny-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.bst-corner-sq {
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(244, 239, 228, 0.62);
+  font-family: Georgia, serif;
+  font-size: 7.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Variety 3: Royal Airmail (Par Avion) */
+.wrap-stamp-shell.is-var-royal_airmail .wrap-stamp-art {
+  border: 2.4px solid transparent;
+  background:
+    linear-gradient(var(--st-bg), var(--st-bg)) padding-box,
+    repeating-linear-gradient(135deg, #A31F24 0 5px, #FAF7EE 5px 9px, #1D3557 9px 14px, #FAF7EE 14px 18px) border-box;
+  padding: 5px 6px;
+}
+.bst-air-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.bst-air-tag {
+  background: #1D3557;
+  color: #FAF7EE;
+  padding: 1.5px 5px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* Variety 4: London SW1 Postmark */
+.wrap-stamp-shell.is-var-london_post .wrap-stamp-art {
+  border-style: double;
+  border-width: 3px;
+}
+.bst-postmark-ring {
   position: absolute;
-  right: 6px;
-  bottom: 3px;
-  font-size: 12px;
-  color: var(--stk-border);
-  opacity: 0.38;
-  pointer-events: none;
-}
-
-/* Template 2: Washi Tape Note */
-.wrap-sticker.is-tpl-washi {
-  border-radius: 6px;
-  padding-top: 9px;
-}
-.wrap-stk-washi-tape {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  width: 38px;
-  height: 10px;
-  transform: translateX(-50%) rotate(-3deg);
-  border: 1px solid;
-  opacity: 0.88;
-  pointer-events: none;
-}
-
-/* Template 3: Stub Ticket */
-.wrap-sticker.is-tpl-ticket {
-  border-radius: 7px;
-  border-left: 3.5px double var(--stk-border);
-  border-right: 3.5px double var(--stk-border);
-}
-
-/* Template 4: Mini Polaroid */
-.wrap-sticker.is-tpl-polaroid {
-  background: #FCF9F1;
-  border-radius: 5px;
-  padding: 6px 6px 10px;
-  box-shadow: inset 0 0 0 3px #FCF9F1, 1.5px 3px 0 rgba(45, 36, 28, 0.14);
-}
-.wrap-sticker.is-tpl-polaroid::before {
-  content: '';
-  position: absolute;
-  inset: 4px 4px 12px 4px;
-  background: var(--stk-bg);
-  border-radius: 3px;
-  z-index: 0;
-}
-.wrap-sticker.is-tpl-polaroid > * { position: relative; z-index: 1; }
-
-/* Template 5: Ribbon / Kraft Hang-Tag */
-.wrap-sticker.is-tpl-ribbon {
-  border-radius: 14px 6px 6px 14px;
-  padding-left: 16px;
-}
-.wrap-stk-eyelet {
-  position: absolute;
-  left: 5px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
+  right: -5px;
+  top: -5px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 1.4px solid var(--stk-border);
-  background: #FCF9F1;
+  border: 1.3px dashed var(--st-accent);
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px var(--st-accent);
+  color: var(--st-accent);
+  opacity: 0.24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.bst-postmark-ring small { font-size: 5.5px; }
+
+/* Variety 5: Kew Gardens Botanical */
+.wrap-stamp-shell.is-var-botanical_kew .wrap-stamp-art {
+  border-radius: 9px 9px 2px 2px;
+  box-shadow: inset 0 0 0 2px var(--st-bg), inset 0 0 0 3px rgba(46, 94, 62, 0.35);
+}
+.wrap-stamp-shell.is-var-botanical_kew .bst-center-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px 17px 6px 6px;
+  background: var(--st-wash);
+  border: 1px dashed var(--st-border);
 }
 
-/* Template 6: Hand-drawn Cloud */
-.wrap-sticker.is-tpl-cloud {
-  border-radius: 20px 14px 22px 15px / 15px 22px 14px 20px;
+/* Variety 6: Vintage Tea 2ND */
+.wrap-stamp-shell.is-var-tea_vintage .wrap-stamp-art {
+  border-style: dotted;
+  border-width: 2px;
+  background: radial-gradient(circle at 50% 44%, #FFFDF8 0%, var(--st-bg) 72%);
 }
 
-/* Template 7: Torn Lined Scrap */
-.wrap-sticker.is-tpl-scrap {
-  border-radius: 3px 3px 6px 6px;
-  border-bottom-style: dashed;
-  background-image: repeating-linear-gradient(transparent, transparent 13px, rgba(45, 36, 28, 0.08) 13px, rgba(45, 36, 28, 0.08) 14px);
-  padding-left: 11px;
-  border-left: 2.5px solid rgba(205, 86, 72, 0.42);
+/* Variety 7: Diamond Jubilee Commemorative */
+.wrap-stamp-shell.is-var-diamond_jubilee .wrap-stamp-art {
+  background-color: var(--st-bg);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(166, 124, 46, 0.08) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(166, 124, 46, 0.08) 0 1px, transparent 1px 7px);
+  box-shadow: inset 0 0 0 2px var(--st-wash), inset 0 0 0 3.2px var(--st-border);
 }
 
-/* Template 8: Round Botanical Seal */
-.wrap-sticker.is-tpl-seal {
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 2px var(--stk-bg), inset 0 0 0 3.2px var(--stk-border), 1.5px 2.5px 0 rgba(45, 36, 28, 0.10);
+/* Variety 8: British Railway / Underground Roundel */
+.wrap-stamp-shell.is-var-railway_poster .wrap-stamp-art {
+  border-width: 2px;
+  background: linear-gradient(180deg, var(--st-wash) 0 22px, var(--st-bg) 22px 100%);
 }
-
-/* Template 9: Folded-Corner Sticky */
-.wrap-sticker.is-tpl-sticky {
-  border-radius: 4px 4px 14px 4px;
+.bst-roundel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
 }
-.wrap-stk-dogear {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+.bst-roundel-dot {
+  position: relative;
   width: 11px;
   height: 11px;
-  background: linear-gradient(135deg, var(--stk-wash) 48%, #FCF9F1 52%);
-  border-top: 1.3px solid var(--stk-border);
-  border-left: 1.3px solid var(--stk-border);
-  border-radius: 3px 0 0 0;
+  border-radius: 50%;
+  border: 2.4px solid #C8252B;
+  background: #FAF7EE;
+  flex-shrink: 0;
+}
+.bst-roundel-dot::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  height: 2.6px;
+  margin-top: -1.3px;
+  background: #1C3F6E;
+  border-radius: 1px;
 }
 
-/* Template 10: Vintage Matchbox Label */
-.wrap-sticker.is-tpl-matchbox {
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 2.5px #FCF9F1, inset 0 0 0 3.7px var(--stk-border), 1.5px 2.5px 0 rgba(45, 36, 28, 0.12);
+/* Variety 9: Scottish Tartan Plaid */
+.wrap-stamp-shell.is-var-scottish_tartan .wrap-stamp-art {
+  background-color: var(--st-bg);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(139, 30, 30, 0.09) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(0deg, rgba(29, 70, 56, 0.09) 0 3px, transparent 3px 11px);
+  box-shadow: inset 0 0 0 2.5px var(--st-bg), inset 0 0 0 3.6px var(--st-border);
 }
 
-/* ==================== IN-BOOK MODALS (ROTATION-SAFE ACTION, EDITOR & SHARE STUDIO) ==================== */
+/* Variety 10: Royal Express Ribbon */
+.wrap-stamp-shell.is-var-wax_express .wrap-stamp-art {
+  padding-top: 0;
+  border-width: 1.8px;
+}
+.bst-express-ribbon {
+  margin: 0 -6px 2px;
+  padding: 2.5px 7px;
+  background: var(--st-accent, #8F1D1D);
+  color: #FAF7EE;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* ==================== IN-BOOK MODALS (ROTATION-SAFE EDITOR & SHARE STUDIO) ==================== */
 .wrap-inbook-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 46;
   background: rgba(45, 36, 28, 0.42);
   display: flex;
   align-items: center;
@@ -16492,41 +17072,6 @@ button.hub-mini-plus-sleeve:active {
   font-size: 10px;
   color: #9A744B;
   font-weight: 700;
-}
-.wrap-inbook-actions-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.wrap-inbook-row-btn {
-  width: 100%;
-  border: 1.2px solid rgba(45, 36, 28, 0.15);
-  background: #F4EFE3;
-  color: #2D241C;
-  border-radius: 10px;
-  padding: 8px 11px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-.wrap-inbook-row-btn.is-danger {
-  color: #C93B2B;
-  background: #FDF1EE;
-  border-color: rgba(201, 59, 43, 0.22);
-}
-.wrap-inbook-cancel {
-  border: none;
-  background: transparent;
-  color: rgba(45, 36, 28, 0.56);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 4px;
-  cursor: pointer;
 }
 .wrap-inbook-editor-split {
   display: grid;

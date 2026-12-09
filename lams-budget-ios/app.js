@@ -1,12 +1,14 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V136';
+  const APP_VERSION = 'V137';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
   const WRAP_STICKERS_KEY = 'lams_wrap_stickers_v1';
   const WRAP_OVERRIDES_KEY = 'lams_wrap_overrides_v1';
+  const WRAP_PLACED_KEY = 'lams_wrap_placed_v1';
+  const WRAP_EXTRA_PAGES_KEY = 'lams_wrap_extra_pages_v1';
   const WRAP_MIGRATED_KEY = 'lams_wrap_migrated_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -295,9 +297,9 @@
         en: 'Automatically wraps everything you did into hand-drawn pencil stickers across a flat 2-page horizontal sketchbook, auto-adding pages on busy days with instant share.'
       },
       features: {
-        bi: ['Mở sổ dàn ngang 2 trang · vuốt trái phải để lật trang', 'Tự gom To-do, ăn uống, cây tâm hồn thành 10 mẫu sticker bút chì ngẫu nhiên', 'Tóm gọn Ngày / Tuần / Tháng / Năm · chia sẻ tổng 2 trang hoặc từng trang lẻ'],
-        vi: ['Mở sổ dàn ngang 2 trang · vuốt trái phải để lật trang', 'Tự gom To-do, ăn uống, cây tâm hồn thành 10 mẫu sticker bút chì ngẫu nhiên', 'Tóm gọn Ngày / Tuần / Tháng / Năm · chia sẻ tổng 2 trang hoặc từng trang lẻ'],
-        en: ['Flat horizontal 2-page sketchbook with left/right page flip', 'Auto-collects tasks, meals & soul plant into 10 random pencil sticker templates', 'Day / Week / Month / Year wrap + export full spread or individual pages']
+        bi: ['Mở sổ dàn ngang 2 trang · vuốt trái phải để lật trang', 'Rổ tem bưu điện British (10 chủng loại) — nhấn giữ & kéo thả tự do lên sổ', 'Phóng to thu nhỏ tem bằng 2 ngón tay · chia sẻ tổng 2 trang hoặc từng trang'],
+        vi: ['Mở sổ dàn ngang 2 trang · vuốt trái phải để lật trang', 'Rổ tem bưu điện British (10 chủng loại) — nhấn giữ & kéo thả tự do lên sổ', 'Phóng to thu nhỏ tem bằng 2 ngón tay · chia sẻ tổng 2 trang hoặc từng trang'],
+        en: ['Flat horizontal 2-page sketchbook with left/right page flip', 'British postage stamp basket (10 styles) — hold & drag freely onto any page', 'Two-finger pinch to resize stamps · export full spread or individual pages']
       },
       keywords: ['sổ tay', 'wrap', 'nhật ký', 'sticker', 'tóm gọn', 'tổng kết', 'ngày', 'tuần', 'tháng', 'năm', 'journal', 'scrapbook', 'diary', 'recap', 'summary']
     }
@@ -1773,6 +1775,22 @@
     'Tuần': ['Tuần', 'Week', '周'],
     'Tháng': ['Tháng', 'Month', '月'],
     'Năm': ['Năm', 'Year', '年'],
+    'Rổ tem': ['Rổ tem', 'Stamp basket', '邮票篮'],
+    'Nhấn giữ & kéo tem ra sổ': ['Nhấn giữ & kéo tem ra sổ', 'Hold & drag a stamp onto the page', '长按并拖动邮票贴到页面上'],
+    'Kéo 2 ngón để phóng to / thu nhỏ': ['Kéo 2 ngón để phóng to / thu nhỏ', 'Pinch with 2 fingers to resize', '双指缩放调整邮票大小'],
+    'Trả về rổ': ['Trả về rổ', 'Return to basket', '放回邮票篮'],
+    'Thả vào đây để trả về rổ': ['Thả vào đây để trả về rổ', 'Drop here to return to basket', '拖到此处放回邮票篮'],
+    'Tự tạo tem': ['Tự tạo tem', 'Create stamp', '自制邮票'],
+    'Đổi mẫu tem': ['Đổi mẫu tem', 'Shuffle stamp style', '随机切换邮票款式'],
+    'Tất cả tem đã được dán lên sổ!': ['Tất cả tem đã được dán lên sổ!', 'All stamps are pasted in your journal!', '所有邮票都已贴到手账上了！'],
+    'Mở rổ tem để kéo dán lên trang': ['Mở rổ tem để kéo dán lên trang', 'Open stamp basket to drag & paste here', '打开邮票篮，拖动邮票贴在这里'],
+    'Đã thêm tem vào rổ': ['Đã thêm tem vào rổ', 'Added stamp to basket', '已将邮票放入篮中'],
+    'Đã dán tem lên sổ': ['Đã dán tem lên sổ', 'Stamp pasted on page', '已贴上手账页'],
+    'Đã trả tem về rổ': ['Đã trả tem về rổ', 'Returned stamp to basket', '已将邮票放回篮中'],
+    'Đã thêm trang mới': ['Đã thêm trang mới', 'Added a new page', '已添加新页面'],
+    'Thêm trang': ['Thêm trang', 'Add page', '加一页'],
+    'Chủng loại tem': ['Chủng loại tem', 'Stamp variety', '邮票款式'],
+    'Chạm rổ tem để dán kỷ niệm': ['Chạm rổ tem để dán kỷ niệm', 'Tap basket to paste stamps', '点击邮票篮贴上今日印记'],
     'Trong Deck': ['Trong Deck', 'In Deck', '卡组内'],
     'Explore · Tất cả Card': ['Explore · Tất cả Card', 'Explore · All Cards', 'Explore · 全部卡片'],
     'Cần tưới cây': ['Cần tưới cây', 'Time to water', '记得浇水'],
@@ -3488,6 +3506,9 @@
     defineMeta: { highlightId: '', rotatedAt: 0 },
     wrapStickers: [],
     wrapStyleOverrides: {},
+    wrapPlaced: [],
+    wrapExtraPages: {},
+    wrapSelectedPlacedId: null,
     wrapPeriod: 'day',
     wrapSpreadIdx: 0,
     wrapSelectedDateKey: getTodayKey(),
@@ -9722,6 +9743,8 @@
         defineMeta: state.defineMeta,
         wrapStickers: state.wrapStickers || [],
         wrapStyleOverrides: state.wrapStyleOverrides || {},
+        wrapPlaced: state.wrapPlaced || [],
+        wrapExtraPages: state.wrapExtraPages || {},
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
@@ -9947,6 +9970,14 @@
     if (data.wrapStyleOverrides && typeof data.wrapStyleOverrides === 'object' && !Array.isArray(data.wrapStyleOverrides)) {
       state.wrapStyleOverrides = { ...data.wrapStyleOverrides };
       saveWrapStyleOverrides();
+    }
+    if (Array.isArray(data.wrapPlaced)) {
+      state.wrapPlaced = normalizeWrapPlaced(data.wrapPlaced);
+      saveWrapPlaced();
+    }
+    if (data.wrapExtraPages && typeof data.wrapExtraPages === 'object' && !Array.isArray(data.wrapExtraPages)) {
+      state.wrapExtraPages = { ...data.wrapExtraPages };
+      saveWrapExtraPages();
     }
 
     if (data.places && typeof data.places === 'object') {
@@ -17415,18 +17446,18 @@
       wrap: {
         intro: {
           vi: [
-            'Sổ tay Wrap tự động gom mọi điều bạn làm trong ngày, tuần, tháng và năm thành những chiếc sticker nét vẽ bút chì.',
-            'Chạm vào cuốn sổ để mở dàn ngang 2 trang, vuốt lật từng trang và chia sẻ nhật ký của riêng bạn.'
+            'Sổ tay Wrap tự động gom mọi điều bạn làm trong ngày, tuần, tháng và năm thành những con tem bưu điện British cất gọn trong Rổ tem.',
+            'Mở sổ dàn ngang 2 trang, bấm Rổ tem để giữ kéo thả tem tới bất kỳ vị trí nào trên trang giấy và dùng 2 ngón tay phóng to thu nhỏ tùy thích.'
           ],
           en: [
-            'Wrap Journal automatically turns your daily, weekly, monthly & yearly highlights into hand-drawn pencil stickers.',
-            'Tap the notebook to open a flat 2-page spread, swipe to flip pages, and share full spreads or individual pages.'
+            'Wrap Journal gathers everything you did across your day, week, month & year as British postage stamps inside your Stamp Basket.',
+            'Open the horizontal 2-page sketchbook, hold & drag stamps freely onto any page, and pinch with two fingers to resize them.'
           ]
         },
         steps: [
-          { selector: '#btnOpenWrapBook', shape: 'rect', pad: 10, radius: 22, placement: 'bottom', arrowSpan: 60, text: { vi: 'Chạm vào cuốn sổ tay để mở rộng dàn ngang 2 trang và vuốt trái phải lật qua từng ngày.', en: 'Tap the sketchbook to open the horizontal 2-page view and swipe left or right to turn pages.' } },
-          { selector: '#btnAddWrapSticker', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để tự viết và dán thêm sticker nét bút chì cho bất kỳ khoảnh khắc nào trong ngày.', en: 'Tap + to create and paste your own pencil sticker onto today’s page.' } },
-          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để chuyển nhanh sang tổng kết Tuần / Tháng / Năm hoặc chia sẻ ảnh sổ tay.', en: 'Open Menu to jump to Week / Month / Year wraps or share journal spreads.' } }
+          { selector: '#btnOpenWrapBook', shape: 'rect', pad: 10, radius: 22, placement: 'bottom', arrowSpan: 60, text: { vi: 'Chạm vào cuốn sổ để mở dàn ngang 2 trang, mở Rổ tem, giữ kéo dán tự do và kéo 2 ngón để chỉnh cỡ tem.', en: 'Tap the sketchbook to open the horizontal 2-page view, open the Stamp Basket, hold & drag stamps, and pinch to resize.' } },
+          { selector: '#btnAddWrapSticker', shape: 'circle', pad: 11, placement: 'top', arrowSpan: 74, text: { vi: 'Bấm + để tự tạo thêm một con tem bưu điện British mới cho bất kỳ khoảnh khắc nào trong ngày.', en: 'Tap + to craft your own British postage stamp and add it to the basket.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để mở nhanh sổ dàn ngang, thêm tem mới hoặc chia sẻ tổng 2 trang / chọn từng trang lẻ.', en: 'Open Menu to launch the horizontal journal, create a stamp, or share full spreads & single pages.' } }
         ]
       }
     };
@@ -21562,31 +21593,31 @@
     showModal('Tổng hợp định nghĩa', 'define', { showDefineTools: true, preserveScroll: wasSame });
   }
 
-  /* ==================== CARD 13: SỔ TAY WRAP (PENCIL JOURNAL, STICKER ENGINE & 2-PAGE LANDSCAPE BOOK) ==================== */
-  const WRAP_STICKERS_PER_PAGE = 4;
-
-  const WRAP_STICKER_TEMPLATES = [
-    { id: 'postage',  label: { bi: 'Tem thư',       vi: 'Tem thư',       en: 'Postage stamp', zh: '邮票' } },
-    { id: 'washi',    label: { bi: 'Băng dính giấy', vi: 'Băng dính giấy', en: 'Washi note',    zh: '胶带贴纸' } },
-    { id: 'ticket',   label: { bi: 'Vé kỷ niệm',    vi: 'Vé kỷ niệm',    en: 'Stub ticket',   zh: '票根' } },
-    { id: 'polaroid', label: { bi: 'Khung ảnh nhỏ', vi: 'Khung ảnh nhỏ', en: 'Mini polaroid', zh: '迷你拍立得' } },
-    { id: 'ribbon',   label: { bi: 'Nhãn dây',      vi: 'Nhãn dây',      en: 'Kraft tag',     zh: '吊牌标签' } },
-    { id: 'cloud',    label: { bi: 'Mây bút chì',   vi: 'Mây bút chì',   en: 'Pencil cloud',  zh: '手绘云朵' } },
-    { id: 'scrap',    label: { bi: 'Giấy kẻ xé',    vi: 'Giấy kẻ xé',    en: 'Torn note',     zh: '手撕便签' } },
-    { id: 'seal',     label: { bi: 'Con dấu tròn',  vi: 'Con dấu tròn',  en: 'Round stamp',   zh: '圆形印章' } },
-    { id: 'sticky',   label: { bi: 'Giấy nhớ góc',  vi: 'Giấy nhớ góc',  en: 'Folded sticky', zh: '折角便利贴' } },
-    { id: 'matchbox', label: { bi: 'Nhãn cổ điển',  vi: 'Nhãn cổ điển',  en: 'Vintage label', zh: '复古火柴标' } }
+    /* ==================== CARD 13: SỔ TAY WRAP (V137: BRITISH POSTAGE STAMPS, STAMP BASKET HUB, HOLD-DRAG & 2-FINGER PINCH) ==================== */
+  const WRAP_STAMP_VARIETIES = [
+    { id: 'machin_classic',  shape: 'tall',   denom: '1ST',     sub: 'ROYAL POST',  label: { bi: 'Machin 1ST',     vi: 'Machin 1ST',     en: 'Machin 1ST',     zh: '经典1ST' } },
+    { id: 'penny_black',     shape: 'tall',   denom: '1D',      sub: 'ONE PENNY',   label: { bi: 'Penny Black',    vi: 'Penny Black',    en: 'Penny Black',    zh: '黑便士' } },
+    { id: 'royal_airmail',   shape: 'wide',   denom: 'AIR',     sub: 'PAR AVION',   label: { bi: 'British Air Mail', vi: 'Tem Hàng Không', en: 'British Air Mail', zh: '英国航空邮票' } },
+    { id: 'london_post',     shape: 'wide',   denom: '£1.50',   sub: 'LONDON SW1',  label: { bi: 'Dấu bưu điện SW1', vi: 'Dấu bưu điện SW1', en: 'London SW1 Post', zh: '伦敦邮戳' } },
+    { id: 'botanical_kew',   shape: 'tall',   denom: '85p',     sub: 'KEW GARDENS', label: { bi: 'Kew Botanical',  vi: 'Thực vật Kew',   en: 'Kew Botanical',  zh: '邱园植物' } },
+    { id: 'tea_vintage',     shape: 'tall',   denom: '2ND',     sub: 'GREAT BRITAIN', label: { bi: 'Vintage 2ND',  vi: 'Cổ điển 2ND',    en: 'Vintage 2ND',    zh: '复古2ND' } },
+    { id: 'diamond_jubilee', shape: 'square', denom: '£2.00',   sub: 'SPECIAL GB',  label: { bi: 'Kỷ niệm Jubilee', vi: 'Kỷ niệm Jubilee', en: 'Jubilee Crest', zh: '禧年纪念' } },
+    { id: 'railway_poster',  shape: 'wide',   denom: '50p',     sub: 'UNDERGROUND', label: { bi: 'London Roundel', vi: 'Tàu điện London', en: 'London Roundel', zh: '伦敦地铁标' } },
+    { id: 'scottish_tartan', shape: 'square', denom: '75p',     sub: 'HIGHLAND UK', label: { bi: 'Kẻ sọc Scotland', vi: 'Kẻ sọc Scotland', en: 'Highland Tartan', zh: '苏格兰格纹' } },
+    { id: 'wax_express',     shape: 'wide',   denom: '1ST',     sub: 'EXPRESS MAIL', label: { bi: 'Chuyển phát nhanh', vi: 'Chuyển phát nhanh', en: 'Royal Express', zh: '皇家特快' } }
   ];
 
-  const WRAP_STICKER_PALETTES = [
-    { id: 'butter',   bg: '#FDF5D8', wash: '#F5E4A8', border: '#8E7441', accent: '#C88D1E', ink: '#2F2414' },
-    { id: 'blush',    bg: '#FCEBE5', wash: '#F5D0C3', border: '#9E5C4E', accent: '#C95A48', ink: '#331C18' },
-    { id: 'sage',     bg: '#EBF3E4', wash: '#D3E5C4', border: '#5D7D4E', accent: '#4A8249', ink: '#1E2E1A' },
-    { id: 'sky',      bg: '#E8F3FB', wash: '#C8E2F5', border: '#4C7A9E', accent: '#2E7DB8', ink: '#162838' },
-    { id: 'lavender', bg: '#F1EBFA', wash: '#DDD0F4', border: '#755E9E', accent: '#7555C4', ink: '#261B3B' },
-    { id: 'apricot',  bg: '#FCECD9', wash: '#F5D5B2', border: '#9E6B42', accent: '#C86D2E', ink: '#362012' },
-    { id: 'mint',     bg: '#E6F4EC', wash: '#C4E6D3', border: '#4A7F66', accent: '#288C62', ink: '#152B21' },
-    { id: 'kraft',    bg: '#F2E9DA', wash: '#E2D2B8', border: '#826A4B', accent: '#8E673E', ink: '#2E2318' }
+  const WRAP_STAMP_PALETTES = [
+    { id: 'machin_crimson', bg: '#FBF0EC', wash: '#F2CFC6', border: '#9E322C', accent: '#B0342E', ink: '#361412' },
+    { id: 'penny_charcoal', bg: '#F3EFE7', wash: '#DDD6C8', border: '#38322B', accent: '#2D2722', ink: '#221E1A' },
+    { id: 'prussian_blue',  bg: '#ECF2F9', wash: '#C8DAEE', border: '#244C7C', accent: '#1F4B80', ink: '#14263D' },
+    { id: 'kew_sage',       bg: '#EDF4E9', wash: '#CFE2C5', border: '#3F6B43', accent: '#3B6E40', ink: '#1C2F1E' },
+    { id: 'mustard_gold',   bg: '#FDF6DF', wash: '#F2DF9F', border: '#9A6F18', accent: '#A67612', ink: '#33250B' },
+    { id: 'heather_plum',   bg: '#F4EEF8', wash: '#DDCBE9', border: '#664186', accent: '#6C438F', ink: '#291938' },
+    { id: 'teal_thames',    bg: '#EAF4F3', wash: '#C3E1DE', border: '#286A67', accent: '#246E6A', ink: '#142E2D' },
+    { id: 'terracotta',     bg: '#FBF0E8', wash: '#F1D0BC', border: '#AE5032', accent: '#BA5332', ink: '#381B12' },
+    { id: 'rose_tudor',     bg: '#FAF0F3', wash: '#EED0DA', border: '#9C4460', accent: '#A64665', ink: '#361722' },
+    { id: 'racing_green',   bg: '#EBF3ED', wash: '#C5DEC9', border: '#23533A', accent: '#1F573A', ink: '#122B1E' }
   ];
 
   const WRAP_ICON_KEYS = ['star', 'check', 'heart', 'soul', 'eat', 'drink', 'coin', 'watch', 'listen', 'read', 'remember', 'think', 'define', 'spark'];
@@ -21611,8 +21642,8 @@
         title: String(x.title || '').trim().slice(0, 80),
         detail: String(x.detail || '').trim().slice(0, 140),
         iconKey: WRAP_ICON_KEYS.includes(x.iconKey) ? x.iconKey : 'star',
-        templateId: WRAP_STICKER_TEMPLATES.some((t) => t.id === x.templateId) ? x.templateId : '',
-        paletteId: WRAP_STICKER_PALETTES.some((p) => p.id === x.paletteId) ? x.paletteId : '',
+        templateId: WRAP_STAMP_VARIETIES.some((t) => t.id === x.templateId) ? x.templateId : '',
+        paletteId: WRAP_STAMP_PALETTES.some((p) => p.id === x.paletteId) ? x.paletteId : '',
         seed: Number(x.seed) || wrapHashStr(x.id || x.title),
         createdAt: x.createdAt || new Date().toISOString()
       }));
@@ -21643,10 +21674,74 @@
     try { localStorage.setItem(WRAP_OVERRIDES_KEY, JSON.stringify(state.wrapStyleOverrides || {})); } catch {}
   }
 
+  function normalizeWrapPlaced(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    raw.forEach((x, idx) => {
+      if (!x || typeof x !== 'object' || !x.stickerId || !x.pageId) return;
+      const id = String(x.id || `wpl_${Date.now()}_${idx}`);
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push({
+        id,
+        stickerId: String(x.stickerId),
+        pageId: String(x.pageId),
+        x: Math.max(10, Math.min(90, Number(x.x) || 50)),
+        y: Math.max(12, Math.min(88, Number(x.y) || 50)),
+        scale: Math.max(0.55, Math.min(2.2, Number(x.scale) || 1)),
+        rot: Math.max(-24, Math.min(24, Number(x.rot) || 0)),
+        z: Number(x.z) || (idx + 1)
+      });
+    });
+    return out;
+  }
+
+  function loadWrapPlaced() {
+    try {
+      const raw = localStorage.getItem(WRAP_PLACED_KEY);
+      if (!raw) return [];
+      return normalizeWrapPlaced(JSON.parse(raw));
+    } catch { return []; }
+  }
+
+  function saveWrapPlaced() {
+    try { localStorage.setItem(WRAP_PLACED_KEY, JSON.stringify(state.wrapPlaced || [])); } catch {}
+  }
+
+  function loadWrapExtraPages() {
+    try {
+      const raw = localStorage.getItem(WRAP_EXTRA_PAGES_KEY);
+      if (!raw) return {};
+      const p = JSON.parse(raw);
+      return (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+    } catch { return {}; }
+  }
+
+  function saveWrapExtraPages() {
+    try { localStorage.setItem(WRAP_EXTRA_PAGES_KEY, JSON.stringify(state.wrapExtraPages || {})); } catch {}
+  }
+
+  function getWrapBasketIconSvg() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4.5 10.5H19.5L17.9 18.6C17.6 19.7 16.7 20.5 15.5 20.5H8.5C7.3 20.5 6.4 19.7 6.1 18.6L4.5 10.5Z"/>
+      <path d="M3.2 10.5H20.8"/>
+      <path d="M8.2 10.5L10.4 5.2M15.8 10.5L13.6 5.2"/>
+      <path d="M8.8 14.2V17.4M12 14.2V17.4M15.2 14.2V17.4" opacity="0.72"/>
+    </svg>`;
+  }
+
+  function getWrapCrownMiniSvg() {
+    return `<svg class="wrap-stamp-crown" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+      <path d="M3 13L5.2 4.5L9.5 8.5L12 2.8L14.5 8.5L18.8 4.5L21 13H3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M3.5 14.8H20.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   function getWrapDoodleSvg(iconKey) {
     const k = String(iconKey || 'star');
     const map = {
-      check: `<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="19" height="19" rx="4.2" stroke="currentColor" stroke-width="1.65" stroke-dasharray="1 0"/><path d="M9.2 14.3L12.6 17.7L19 10.6" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      check: `<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="19" height="19" rx="4.2" stroke="currentColor" stroke-width="1.65"/><path d="M9.2 14.3L12.6 17.7L19 10.6" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
       coin: `<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="9.6" stroke="currentColor" stroke-width="1.65"/><circle cx="14" cy="14" r="6.4" stroke="currentColor" stroke-width="1.05" stroke-dasharray="2.4 2" opacity="0.65"/><path d="M14 9.6V18.4M16.5 11.6C16.1 10.7 15.1 10.4 13.9 10.4C12.4 10.4 11.4 11.1 11.4 12.1C11.4 13.2 12.6 13.6 14 13.9C15.5 14.2 16.7 14.7 16.7 15.9C16.7 17.1 15.6 17.8 14 17.8C12.6 17.8 11.6 17.3 11.2 16.4" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>`,
       eat: `<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M5 14.4H23C22.8 19.3 19.2 22.5 14 22.5C8.8 22.5 5.2 19.3 5 14.4Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M10.8 22.6L10.3 24.4H17.7L17.2 22.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.4 11.5C9.8 10 11.1 9 10.4 7.4M14.2 11.2C13.6 9.6 14.9 8.6 14.2 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity="0.78"/><path d="M17.2 14L23.5 6.4M19.6 14L24.6 8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
       drink: `<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M8.5 11.2H19.5L18.1 22.6C17.9 23.6 17.2 24.2 16.2 24.2H11.8C10.8 24.2 10.1 23.6 9.9 22.6L8.5 11.2Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M7.4 11.2C7.4 10 8.3 9.2 9.5 9.2H18.5C19.7 9.2 20.6 10 20.6 11.2H7.4Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="M15.4 9.2L16.8 4.4L20 3.8" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -21691,59 +21786,56 @@
     const wVi = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const wEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const wd = isEn ? wEn[d.getDay()] : wVi[d.getDay()];
-    if (isEn) {
-      return `${wd} · ${pad2(d.getDate())} ${EN_MONTHS[d.getMonth()] || ''} ${d.getFullYear()}`;
-    }
+    if (isEn) return `${wd} · ${pad2(d.getDate())} ${EN_MONTHS[d.getMonth()] || ''} ${d.getFullYear()}`;
     return `${wd} · ${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
   }
 
   function getWrapWeekMeta(dateKey) {
     const d = parseDateKeyLocal(dateKey);
-    const dayOfWeek = d.getDay(); // 0=Sun..6=Sat
-    const diffToMon = (dayOfWeek + 6) % 7;
+    const diffToMon = (d.getDay() + 6) % 7;
     const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diffToMon);
     const days = [];
     for (let i = 0; i < 7; i++) {
       days.push(toDateKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
     }
-    const startKey = days[0];
-    const endKey = days[6];
     const isEn = state?.lang === 'en';
     return {
-      weekKey: startKey,
-      startKey,
-      endKey,
+      weekKey: days[0],
+      startKey: days[0],
+      endKey: days[6],
       days,
       label: isEn
-        ? `Week ${formatWrapShortDate(startKey)} – ${formatWrapShortDate(endKey)}`
-        : `Tuần ${formatWrapShortDate(startKey)} – ${formatWrapShortDate(endKey)}`
+        ? `Week ${formatWrapShortDate(days[0])} – ${formatWrapShortDate(days[6])}`
+        : `Tuần ${formatWrapShortDate(days[0])} – ${formatWrapShortDate(days[6])}`
     };
   }
 
   function resolveWrapStickerStyle(sticker) {
     const ov = (state.wrapStyleOverrides || {})[sticker.id];
     const h = wrapHashStr(`${sticker.id}|${sticker.seed || 0}`);
-    const tplId = (ov && ov.templateId) || sticker.templateId || WRAP_STICKER_TEMPLATES[h % WRAP_STICKER_TEMPLATES.length].id;
-    const palId = (ov && ov.paletteId) || sticker.paletteId || WRAP_STICKER_PALETTES[(h >>> 4) % WRAP_STICKER_PALETTES.length].id;
-    const rawTilt = (ov && typeof ov.tilt === 'number') ? ov.tilt : (((h >>> 9) % 7) - 3) * 0.95;
-    const pal = WRAP_STICKER_PALETTES.find((p) => p.id === palId) || WRAP_STICKER_PALETTES[0];
-    return { templateId: tplId, palette: pal, tilt: Number(rawTilt.toFixed(1)) };
+    const rawTpl = (ov && ov.templateId) || sticker.templateId || '';
+    const variety = WRAP_STAMP_VARIETIES.find((v) => v.id === rawTpl) || WRAP_STAMP_VARIETIES[h % WRAP_STAMP_VARIETIES.length];
+    const rawPal = (ov && ov.paletteId) || sticker.paletteId || '';
+    const pal = WRAP_STAMP_PALETTES.find((p) => p.id === rawPal) || WRAP_STAMP_PALETTES[(h >>> 4) % WRAP_STAMP_PALETTES.length];
+    const rawTilt = (ov && typeof ov.tilt === 'number') ? ov.tilt : (((h >>> 9) % 7) - 3) * 1.1;
+    return { templateId: variety.id, variety, palette: pal, tilt: Number(rawTilt.toFixed(1)) };
   }
 
   function shuffleWrapStickerStyle(stickerId) {
     const cur = (state.wrapStyleOverrides || {})[stickerId];
     const pickOther = (arr, curId) => {
       const pool = arr.filter((x) => x.id !== curId);
-      return (pool.length > 0 ? pool : arr)[Math.floor(Math.random() * (pool.length > 0 ? pool.length : arr.length))];
+      const src = pool.length > 0 ? pool : arr;
+      return src[Math.floor(Math.random() * src.length)];
     };
-    const nextTpl = pickOther(WRAP_STICKER_TEMPLATES, cur?.templateId);
-    const nextPal = pickOther(WRAP_STICKER_PALETTES, cur?.paletteId);
-    const nextTilt = Number((((Math.floor(Math.random() * 7)) - 3) * 1.05).toFixed(1));
-    state.wrapStyleOverrides[stickerId] = { templateId: nextTpl.id, paletteId: nextPal.id, tilt: nextTilt };
+    const nextVar = pickOther(WRAP_STAMP_VARIETIES, cur?.templateId);
+    const nextPal = pickOther(WRAP_STAMP_PALETTES, cur?.paletteId);
+    const nextTilt = Number((((Math.floor(Math.random() * 7)) - 3) * 1.2).toFixed(1));
+    state.wrapStyleOverrides[stickerId] = { templateId: nextVar.id, paletteId: nextPal.id, tilt: nextTilt };
     saveWrapStyleOverrides();
     const custom = (state.wrapStickers || []).find((s) => s.id === stickerId);
     if (custom) {
-      custom.templateId = nextTpl.id;
+      custom.templateId = nextVar.id;
       custom.paletteId = nextPal.id;
       saveWrapStickers();
     }
@@ -21754,7 +21846,6 @@
     const isEn = state?.lang === 'en';
     const todayKey = getTodayKey();
 
-    // 1. To-do completed on this date
     const doneTodos = (state.todoItems || []).filter((t) => {
       if (!t || !t.done) return false;
       const doneKey = extractLocalDateKey(t.doneAt || t.completedAt);
@@ -21770,19 +21861,13 @@
         source: 'todo',
         iconKey: 'check',
         kicker: getCardLabel('todo'),
-        title: isEn
-          ? `${doneTodos.length} ${doneTodos.length === 1 ? 'task' : 'tasks'} done`
-          : `Xong ${doneTodos.length} việc`,
+        title: isEn ? `${doneTodos.length} ${doneTodos.length === 1 ? 'task' : 'tasks'} done` : `Xong ${doneTodos.length} việc`,
         detail: sampleNames,
         statBadge: `${doneTodos.length}`
       });
     }
 
-    // 2. Budget logged on this date
-    const dayBudget = (state.budgetItems || []).filter((it) => {
-      if (!it) return false;
-      return extractLocalDateKey(it.createdAt || it.date) === dateKey;
-    });
+    const dayBudget = (state.budgetItems || []).filter((it) => it && extractLocalDateKey(it.createdAt || it.date) === dateKey);
     if (dayBudget.length > 0) {
       let spent = 0;
       let inc = 0;
@@ -21800,20 +21885,15 @@
         source: 'budget',
         iconKey: 'coin',
         kicker: getCardLabel('budget'),
-        title: isEn
-          ? `${dayBudget.length} ${dayBudget.length === 1 ? 'entry' : 'entries'}`
-          : `${dayBudget.length} khoản thu chi`,
+        title: isEn ? `${dayBudget.length} ${dayBudget.length === 1 ? 'entry' : 'entries'}` : `${dayBudget.length} khoản thu chi`,
         detail: detailParts.join(' · '),
         statBadge: spent > 0 ? `-${formatCompactBudgetNum(spent)}` : `+${formatCompactBudgetNum(inc)}`
       });
     }
 
-    // 3. Water My Soul moments & today's living plant status (NEVER reveal secret drop ratio!)
     const allPlants = [];
     if (state.soul?.currentPlant) allPlants.push(state.soul.currentPlant);
-    (state.soul?.gallery || []).forEach((g) => {
-      if (g && !allPlants.some((p) => p.id === g.id)) allPlants.push(g);
-    });
+    (state.soul?.gallery || []).forEach((g) => { if (g && !allPlants.some((p) => p.id === g.id)) allPlants.push(g); });
     const dayMoments = [];
     allPlants.forEach((pl) => {
       (pl.moments || []).forEach((m) => {
@@ -21835,19 +21915,18 @@
         title: dayMoments.length > 0
           ? (isEn ? `${dayMoments.length} happy ${dayMoments.length === 1 ? 'moment' : 'moments'}` : `${dayMoments.length} khoảnh khắc vui`)
           : stageLbl,
-        detail: snippet || (hasLivePlant ? `${isEn ? 'Stage' : 'Giai đoạn'}: ${stageLbl}` : ''),
+        detail: snippet || stageLbl,
         statBadge: stageLbl
       });
     }
 
-    // 4. All I Can Collection Cards (eat, drink, watch, listen, read, remember)
     const placeMeta = [
-      { kind: 'eat',      icon: 'eat',      vi: 'Quán ăn',  en: 'Food spot' },
-      { kind: 'drink',    icon: 'drink',    vi: 'Đồ uống',  en: 'Drink spot' },
-      { kind: 'watch',    icon: 'watch',    vi: 'Xem phim', en: 'Watched' },
-      { kind: 'listen',   icon: 'listen',   vi: 'Nghe nhạc', en: 'Listened' },
+      { kind: 'eat',      icon: 'eat',      vi: 'Quán ăn',       en: 'Food spot' },
+      { kind: 'drink',    icon: 'drink',    vi: 'Đồ uống',       en: 'Drink spot' },
+      { kind: 'watch',    icon: 'watch',    vi: 'Xem phim',      en: 'Watched' },
+      { kind: 'listen',   icon: 'listen',   vi: 'Nghe nhạc',     en: 'Listened' },
       { kind: 'read',     icon: 'read',     vi: 'Sách & câu hay', en: 'Reading' },
-      { kind: 'remember', icon: 'remember', vi: 'Kỷ niệm',  en: 'Memory' }
+      { kind: 'remember', icon: 'remember', vi: 'Kỷ niệm',       en: 'Memory' }
     ];
     placeMeta.forEach(({ kind, icon, vi, en }) => {
       const items = (state.places?.[kind] || []).filter((p) => p && extractLocalDateKey(p.createdAt) === dateKey);
@@ -21868,7 +21947,6 @@
       }
     });
 
-    // 5. All I Can Think
     const dayThinks = (state.thinkItems || []).filter((t) => t && extractLocalDateKey(t.createdAt) === dateKey);
     if (dayThinks.length > 0) {
       out.push({
@@ -21878,15 +21956,12 @@
         source: 'think',
         iconKey: 'think',
         kicker: getCardLabel('think'),
-        title: isEn
-          ? `${dayThinks.length} ${dayThinks.length === 1 ? 'thought' : 'thoughts'}`
-          : `${dayThinks.length} suy nghĩ mới`,
+        title: isEn ? `${dayThinks.length} ${dayThinks.length === 1 ? 'thought' : 'thoughts'}` : `${dayThinks.length} suy nghĩ mới`,
         detail: String(dayThinks[0].text || '').trim(),
         statBadge: `${dayThinks.length}`
       });
     }
 
-    // 6. Know Your Definition
     const dayDefs = (state.defineItems || []).filter((d) => d && extractLocalDateKey(d.createdAt) === dateKey);
     if (dayDefs.length > 0) {
       out.push({
@@ -21912,7 +21987,7 @@
       .map((s) => ({
         ...s,
         isAuto: false,
-        kicker: state?.lang === 'en' ? 'My sticker' : 'Sticker tự dán',
+        kicker: state?.lang === 'en' ? 'My stamp' : 'Tem tự tạo',
         statBadge: ''
       }));
     return [...autoList, ...customList];
@@ -21932,10 +22007,11 @@
     (state.thinkItems || []).forEach((t) => addKey(t?.createdAt));
     (state.defineItems || []).forEach((d) => addKey(d?.createdAt));
     (state.wrapStickers || []).forEach((s) => addKey(s?.dateKey));
+    Object.keys(state.wrapExtraPages || {}).forEach((k) => addKey(k));
     return Array.from(set).sort();
   }
 
-  function buildWrapAggregatePagesForRange(rangeId, rangeTitle, subBadge, dateKeys, showWeekDaysBar = false) {
+  function buildWrapAggregatePool(rangeId, dateKeys) {
     const isEn = state?.lang === 'en';
     const daySet = new Set(dateKeys);
     let todoDone = 0;
@@ -21948,12 +22024,6 @@
     let thinkCnt = 0;
     let defCnt = 0;
     const customItems = [];
-    const activeDayCounts = new Map();
-
-    dateKeys.forEach((dk) => {
-      const list = getWrapStickersForDate(dk);
-      if (list.length > 0) activeDayCounts.set(dk, list.length);
-    });
 
     (state.todoItems || []).forEach((t) => {
       if (!t || !t.done) return;
@@ -21991,113 +22061,82 @@
       }
     });
 
-    const summaryStickers = [];
+    const pool = [];
+    const anchorDate = dateKeys[dateKeys.length - 1] || getTodayKey();
     if (todoDone > 0) {
-      summaryStickers.push({
+      pool.push({
         id: `agg_todo_${rangeId}`,
-        dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
+        dateKey: anchorDate,
         isAuto: true,
         iconKey: 'check',
         kicker: getCardLabel('todo'),
-        title: isEn ? `${todoDone} tasks completed` : `Hoàn thành ${todoDone} việc`,
-        detail: isEn ? `${activeDayCounts.size} active days` : `${activeDayCounts.size} ngày ghi dấu`,
+        title: isEn ? `${todoDone} tasks done` : `Xong ${todoDone} việc`,
+        detail: isEn ? 'Completed milestone' : 'Thành tích tổng hợp',
         statBadge: `${todoDone}`
       });
     }
     if (budgetCnt > 0) {
-      summaryStickers.push({
+      pool.push({
         id: `agg_budget_${rangeId}`,
-        dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
+        dateKey: anchorDate,
         isAuto: true,
         iconKey: 'coin',
         kicker: getCardLabel('budget'),
         title: budgetSpent > 0
           ? `${isEn ? 'Spent' : 'Tổng chi'} ${formatCompactBudgetNum(budgetSpent)}`
           : `${isEn ? 'Income' : 'Tổng thu'} +${formatCompactBudgetNum(budgetInc)}`,
-        detail: `${budgetCnt} ${isEn ? 'entries' : 'giao dịch'}${budgetInc > 0 && budgetSpent > 0 ? ` · +${formatCompactBudgetNum(budgetInc)}` : ''}`,
+        detail: `${budgetCnt} ${isEn ? 'entries' : 'giao dịch'}`,
         statBadge: `${budgetCnt}`
       });
     }
     if (soulMoments > 0 || (state.soul?.currentPlant && Number(state.soul.currentPlant.waterCount) > 0)) {
       const stageLbl = state.soul?.currentPlant ? getSoulGrowthStageLabel(state.soul.currentPlant) : tr('Nở hoa');
-      summaryStickers.push({
+      pool.push({
         id: `agg_soul_${rangeId}`,
-        dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
+        dateKey: anchorDate,
         isAuto: true,
         iconKey: 'soul',
         kicker: state?.lang === 'en' ? 'Water My Soul' : 'Nuôi dưỡng Tâm hồn',
         title: soulMoments > 0
           ? (isEn ? `${soulMoments} happy moments` : `${soulMoments} khoảnh khắc vui`)
           : stageLbl,
-        detail: `${isEn ? 'Current plant' : 'Cây hiện tại'}: ${stageLbl}`,
+        detail: stageLbl,
         statBadge: stageLbl
       });
     }
     if (placeTotal > 0 || thinkCnt > 0 || defCnt > 0) {
       const bits = [...placeBreakdown.slice(0, 2)];
       if (thinkCnt > 0) bits.push(`${thinkCnt} ${isEn ? 'thoughts' : 'suy nghĩ'}`);
-      if (defCnt > 0) bits.push(`${defCnt} ${isEn ? 'definitions' : 'định nghĩa'}`);
-      summaryStickers.push({
+      if (defCnt > 0) bits.push(`${defCnt} ${isEn ? 'defs' : 'định nghĩa'}`);
+      pool.push({
         id: `agg_col_${rangeId}`,
-        dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
+        dateKey: anchorDate,
         isAuto: true,
         iconKey: 'spark',
-        kicker: isEn ? 'Collections & notes' : 'Sưu tập & ghi chép',
-        title: isEn ? `${placeTotal + thinkCnt + defCnt} saved highlights` : `${placeTotal + thinkCnt + defCnt} mục đã lưu`,
+        kicker: isEn ? 'Collections' : 'Sưu tập & ghi chép',
+        title: isEn ? `${placeTotal + thinkCnt + defCnt} highlights` : `${placeTotal + thinkCnt + defCnt} mục đã lưu`,
         detail: bits.join(' · '),
         statBadge: `${placeTotal + thinkCnt + defCnt}`
       });
     }
 
-    const pages = [];
-    const page1 = {
-      id: `pg_${rangeId}_1`,
-      dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
-      headerTitle: rangeTitle,
-      headerSub: subBadge,
-      stickers: summaryStickers.slice(0, WRAP_STICKERS_PER_PAGE),
-      weekBar: showWeekDaysBar ? dateKeys.map((dk, i) => ({
-        dateKey: dk,
-        lbl: isEn ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i],
-        count: activeDayCounts.get(dk) || 0
-      })) : null
-    };
-    pages.push(page1);
-
-    // Highlight / Custom Stickers Page(s)
-    const rightStickers = [...customItems];
-    if (rightStickers.length === 0) {
-      // Pull representative highlight stickers from active days in this range
-      const revDays = [...dateKeys].reverse();
-      for (const dk of revDays) {
-        const ds = collectAutoStickersForDate(dk);
-        for (const st of ds) {
-          if (rightStickers.length >= 4) break;
-          if (!rightStickers.some((x) => x.source === st.source && x.title === st.title)) {
-            rightStickers.push({ ...st, id: `hl_${rangeId}_${st.id}`, kicker: formatWrapShortDate(dk) });
-          }
+    // Add individual day auto highlights + custom stamps so the basket feels rich!
+    const seenIds = new Set(pool.map((x) => x.id));
+    [...dateKeys].reverse().forEach((dk) => {
+      collectAutoStickersForDate(dk).forEach((s) => {
+        if (pool.length < 14 && !seenIds.has(s.id)) {
+          seenIds.add(s.id);
+          pool.push(s);
         }
-        if (rightStickers.length >= 4) break;
-      }
-    }
-
-    const chunks = [];
-    for (let i = 0; i < rightStickers.length; i += WRAP_STICKERS_PER_PAGE) {
-      chunks.push(rightStickers.slice(i, i + WRAP_STICKERS_PER_PAGE));
-    }
-    if (chunks.length === 0) chunks.push([]);
-    chunks.forEach((chunk, idx) => {
-      pages.push({
-        id: `pg_${rangeId}_hl_${idx + 1}`,
-        dateKey: dateKeys[dateKeys.length - 1] || getTodayKey(),
-        headerTitle: isEn ? 'Highlights & Stickers' : 'Điểm nhấn & Sticker',
-        headerSub: chunks.length > 1 ? `${subBadge} · ${idx + 1}/${chunks.length}` : subBadge,
-        stickers: chunk,
-        weekBar: null
       });
     });
-
-    return pages;
+    customItems.forEach((c) => {
+      if (!seenIds.has(c.id)) {
+        seenIds.add(c.id);
+        pool.push(c);
+      }
+    });
+    return pool;
   }
 
   function buildWrapPages(period = state.wrapPeriod || 'day') {
@@ -22107,27 +22146,31 @@
 
     if (period === 'day') {
       const dates = [...allDates];
-      if (dates.length === 1) {
-        // Add yesterday so the 2-page notebook starts with a natural left/right open spread!
-        dates.unshift(addDaysToDateKey(todayKey, -1));
-      }
+      if (dates.length === 1) dates.unshift(addDaysToDateKey(todayKey, -1));
       const pages = [];
       dates.forEach((dk) => {
-        const stickers = getWrapStickersForDate(dk);
-        const totalSub = Math.max(1, Math.ceil(stickers.length / WRAP_STICKERS_PER_PAGE));
-        for (let p = 0; p < totalSub; p++) {
-          const slice = stickers.slice(p * WRAP_STICKERS_PER_PAGE, (p + 1) * WRAP_STICKERS_PER_PAGE);
+        const extraCnt = Math.max(1, Number((state.wrapExtraPages || {})[dk]) || 1);
+        // Also auto-add a page if user already placed >= 5 stamps on the latest page of this day
+        const placedForDay = (state.wrapPlaced || []).filter((p) => p.pageId.startsWith(`day_${dk}_`));
+        const maxPlacedSub = placedForDay.reduce((mx, p) => {
+          const n = parseInt(p.pageId.split('_').pop(), 10) || 1;
+          return Math.max(mx, n);
+        }, 1);
+        const lastPgPlacedCnt = placedForDay.filter((p) => p.pageId === `day_${dk}_${Math.max(extraCnt, maxPlacedSub)}`).length;
+        const totalSub = Math.max(extraCnt, maxPlacedSub) + (lastPgPlacedCnt >= 5 ? 1 : 0);
+
+        for (let p = 1; p <= totalSub; p++) {
           const isToday = dk === todayKey;
-          const pageBadge = totalSub > 1
-            ? `${isEn ? 'Page' : 'Trang'} ${p + 1}/${totalSub}`
+          const badge = totalSub > 1
+            ? `${isEn ? 'Page' : 'Trang'} ${p}/${totalSub}`
             : (isToday ? (isEn ? 'Today' : 'Hôm nay') : formatWrapShortDate(dk));
           pages.push({
-            id: `day_${dk}_${p + 1}`,
+            id: `day_${dk}_${p}`,
+            period: 'day',
             dateKey: dk,
             headerTitle: formatWrapFullDate(dk),
-            headerSub: pageBadge,
-            stickers: slice,
-            isToday,
+            headerSub: badge,
+            poolDateKeys: [dk],
             weekBar: null
           });
         }
@@ -22144,7 +22187,31 @@
       const weeks = Array.from(weekMap.values()).sort((a, b) => a.weekKey.localeCompare(b.weekKey));
       const pages = [];
       weeks.forEach((wm) => {
-        pages.push(...buildWrapAggregatePagesForRange(`wk_${wm.weekKey}`, wm.label, isEn ? 'Weekly wrap' : 'Tóm gọn tuần', wm.days, true));
+        const weekBar = wm.days.map((dk, i) => ({
+          dateKey: dk,
+          lbl: isEn ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i],
+          count: getWrapStickersForDate(dk).length
+        }));
+        pages.push({
+          id: `wk_${wm.weekKey}_1`,
+          period: 'week',
+          rangeId: `wk_${wm.weekKey}`,
+          dateKey: wm.endKey,
+          headerTitle: wm.label,
+          headerSub: isEn ? 'Weekly wrap' : 'Tóm gọn tuần',
+          poolDateKeys: wm.days,
+          weekBar
+        });
+        pages.push({
+          id: `wk_${wm.weekKey}_2`,
+          period: 'week',
+          rangeId: `wk_${wm.weekKey}`,
+          dateKey: wm.endKey,
+          headerTitle: isEn ? 'Highlights' : 'Điểm nhấn tuần',
+          headerSub: formatWrapShortDate(wm.endKey),
+          poolDateKeys: wm.days,
+          weekBar: null
+        });
       });
       return pages;
     }
@@ -22160,18 +22227,55 @@
         const mDays = [];
         for (let d = 1; d <= daysInM; d++) mDays.push(`${yStr}-${mStr}-${pad2(d)}`);
         const title = isEn ? `${EN_MONTHS[m - 1] || mStr} ${y}` : `Tháng ${m} · ${y}`;
-        pages.push(...buildWrapAggregatePagesForRange(`mo_${mk}`, title, isEn ? 'Monthly wrap' : 'Tóm gọn tháng', mDays, false));
+        pages.push({
+          id: `mo_${mk}_1`,
+          period: 'month',
+          rangeId: `mo_${mk}`,
+          dateKey: mDays[mDays.length - 1],
+          headerTitle: title,
+          headerSub: isEn ? 'Monthly wrap' : 'Tóm gọn tháng',
+          poolDateKeys: mDays,
+          weekBar: null
+        });
+        pages.push({
+          id: `mo_${mk}_2`,
+          period: 'month',
+          rangeId: `mo_${mk}`,
+          dateKey: mDays[mDays.length - 1],
+          headerTitle: isEn ? 'Memories & stamps' : 'Kỷ niệm tháng',
+          headerSub: `${mStr}/${yStr.slice(-2)}`,
+          poolDateKeys: mDays,
+          weekBar: null
+        });
       });
       return pages;
     }
 
-    // Year mode
     const yearKeys = Array.from(new Set(allDates.map((dk) => dk.slice(0, 4)))).sort();
     const pages = [];
     yearKeys.forEach((yk) => {
       const yDates = allDates.filter((dk) => dk.startsWith(`${yk}-`));
-      const title = isEn ? `${yk} Year Wrap` : `Tổng kết năm ${yk}`;
-      pages.push(...buildWrapAggregatePagesForRange(`yr_${yk}`, title, yk, yDates.length > 0 ? yDates : [todayKey], false));
+      const useDates = yDates.length > 0 ? yDates : [todayKey];
+      pages.push({
+        id: `yr_${yk}_1`,
+        period: 'year',
+        rangeId: `yr_${yk}`,
+        dateKey: useDates[useDates.length - 1],
+        headerTitle: isEn ? `${yk} Year Wrap` : `Tổng kết năm ${yk}`,
+        headerSub: yk,
+        poolDateKeys: useDates,
+        weekBar: null
+      });
+      pages.push({
+        id: `yr_${yk}_2`,
+        period: 'year',
+        rangeId: `yr_${yk}`,
+        dateKey: useDates[useDates.length - 1],
+        headerTitle: isEn ? 'Best of the year' : 'Dấu ấn trong năm',
+        headerSub: yk,
+        poolDateKeys: useDates,
+        weekBar: null
+      });
     });
     return pages;
   }
@@ -22179,7 +22283,6 @@
   function buildWrapSpreads(period = state.wrapPeriod || 'day') {
     const pages = buildWrapPages(period);
     const spreads = [];
-    // If odd number of pages in day mode, pair oldest page solo or shift so newest page sits cleanly on right!
     let cursor = 0;
     if (pages.length % 2 === 1 && period === 'day') {
       spreads.push({ left: null, right: pages[0] });
@@ -22188,43 +22291,190 @@
     for (let i = cursor; i < pages.length; i += 2) {
       spreads.push({ left: pages[i] || null, right: pages[i + 1] || null });
     }
-    if (spreads.length === 0) {
-      spreads.push({ left: null, right: null });
-    }
+    if (spreads.length === 0) spreads.push({ left: null, right: null });
     return { pages, spreads };
   }
 
-  function buildWrapStickerHtml(sticker) {
+  function buildWrapMasterStickerMap(spread, period) {
+    const map = new Map();
+    const register = (s) => { if (s && s.id && !map.has(s.id)) map.set(s.id, s); };
+
+    if (period === 'day') {
+      const dateSet = new Set([getTodayKey()]);
+      if (spread?.left?.dateKey) dateSet.add(spread.left.dateKey);
+      if (spread?.right?.dateKey) dateSet.add(spread.right.dateKey);
+      // Also resolve any placed stamp from another day if placed on these pages
+      const pageIds = new Set([spread?.left?.id, spread?.right?.id].filter(Boolean));
+      (state.wrapPlaced || []).forEach((pl) => {
+        if (pageIds.has(pl.pageId)) {
+          const m = pl.stickerId.match(/(\d{4}-\d{2}-\d{2})/);
+          if (m) dateSet.add(m[1]);
+        }
+      });
+      dateSet.forEach((dk) => getWrapStickersForDate(dk).forEach(register));
+    } else {
+      const refPage = spread?.left || spread?.right;
+      if (refPage && refPage.rangeId && Array.isArray(refPage.poolDateKeys)) {
+        buildWrapAggregatePool(refPage.rangeId, refPage.poolDateKeys).forEach(register);
+      }
+    }
+
+    // Ensure every custom user stamp is resolvable regardless of date
+    (state.wrapStickers || []).forEach((s) => {
+      if (!map.has(s.id)) {
+        register({ ...s, isAuto: false, kicker: formatWrapShortDate(s.dateKey), statBadge: '' });
+      }
+    });
+    return map;
+  }
+
+  function getBasketStickersForSpread(spread, period) {
+    const map = buildWrapMasterStickerMap(spread, period);
+    const placedIds = new Set((state.wrapPlaced || []).map((p) => p.stickerId));
+    const list = [];
+    const allowedDates = new Set();
+    if (period === 'day') {
+      if (spread?.left?.dateKey) allowedDates.add(spread.left.dateKey);
+      if (spread?.right?.dateKey) allowedDates.add(spread.right.dateKey);
+      if (allowedDates.size === 0) allowedDates.add(getTodayKey());
+    } else {
+      const refPage = spread?.left || spread?.right;
+      (refPage?.poolDateKeys || [getTodayKey()]).forEach((dk) => allowedDates.add(dk));
+    }
+    map.forEach((stk) => {
+      if (placedIds.has(stk.id)) return;
+      if (period === 'day' && !allowedDates.has(stk.dateKey)) return;
+      if (period !== 'day' && !stk.id.startsWith('agg_') && !allowedDates.has(stk.dateKey)) return;
+      list.push(stk);
+    });
+    return list;
+  }
+
+  /* --- British Postage Stamp HTML Builder (10 Diverse Royal Mail / Philatelic Styles) --- */
+  function buildBritishStampInnerHtml(sticker, { extraClass = '', dataAttrs = '', inlineStyle = '' } = {}) {
     const st = resolveWrapStickerStyle(sticker);
+    const v = st.variety;
     const p = st.palette;
-    const decorHtml = st.templateId === 'washi'
-      ? `<span class="wrap-stk-washi-tape" style="background:${p.wash};border-color:${p.border};" aria-hidden="true"></span>`
-      : (st.templateId === 'ribbon'
-          ? `<span class="wrap-stk-eyelet" aria-hidden="true"></span>`
-          : (st.templateId === 'sticky'
-              ? `<span class="wrap-stk-dogear" aria-hidden="true"></span>`
-              : (st.templateId === 'postage'
-                  ? `<span class="wrap-stk-postmark" aria-hidden="true">〰</span>`
-                  : '')));
-    return `
-      <button type="button" class="wrap-sticker is-tpl-${st.templateId}" data-wrap-sticker-id="${escapeHtml(sticker.id)}" data-wrap-custom="${sticker.isAuto ? '0' : '1'}" style="--stk-bg:${p.bg};--stk-wash:${p.wash};--stk-border:${p.border};--stk-accent:${p.accent};--stk-ink:${p.ink};--stk-tilt:${st.tilt}deg;">
-        ${decorHtml}
-        <div class="wrap-stk-top">
-          <span class="wrap-stk-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
-          <span class="wrap-stk-kicker">${escapeHtml(sticker.kicker || '')}</span>
-          ${sticker.statBadge ? `<span class="wrap-stk-badge">${escapeHtml(sticker.statBadge)}</span>` : ''}
+    const denom = v.denom;
+    const sub = v.sub;
+
+    let ornamentHtml = '';
+    if (v.id === 'machin_classic') {
+      ornamentHtml = `
+        <div class="bst-top-row">
+          ${getWrapCrownMiniSvg()}
+          <span class="bst-denom is-bold">${denom}</span>
         </div>
-        <div class="wrap-stk-title">${escapeHtml(sticker.title)}</div>
-        ${sticker.detail ? `<div class="wrap-stk-detail">${escapeHtml(sticker.detail)}</div>` : ''}
-      </button>
+        <div class="bst-cameo-ring">
+          <span class="bst-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
+        </div>
+      `;
+    } else if (v.id === 'penny_black') {
+      ornamentHtml = `
+        <div class="bst-penny-head">
+          <span class="bst-corner-sq">L</span>
+          <span class="bst-micro-lbl">POSTAGE</span>
+          <span class="bst-corner-sq">W</span>
+        </div>
+        <div class="bst-center-icon">${getWrapDoodleSvg(sticker.iconKey)}</div>
+      `;
+    } else if (v.id === 'royal_airmail') {
+      ornamentHtml = `
+        <div class="bst-air-head">
+          <span class="bst-air-tag">BY AIR MAIL · PAR AVION</span>
+          <span class="bst-denom">${denom}</span>
+        </div>
+        <div class="bst-inline-body">
+          <span class="bst-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
+          <div class="bst-inline-txt">
+            <div class="bst-title">${escapeHtml(sticker.title)}</div>
+            ${sticker.detail ? `<div class="bst-detail">${escapeHtml(sticker.detail)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (v.id === 'london_post') {
+      ornamentHtml = `
+        <span class="bst-postmark-ring" aria-hidden="true"><span>LONDON</span><small>SW1</small></span>
+        <div class="bst-top-row">
+          <span class="bst-micro-lbl">${sub}</span>
+          <span class="bst-denom">${denom}</span>
+        </div>
+        <div class="bst-inline-body">
+          <span class="bst-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
+          <div class="bst-inline-txt">
+            <div class="bst-title">${escapeHtml(sticker.title)}</div>
+            ${sticker.detail ? `<div class="bst-detail">${escapeHtml(sticker.detail)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (v.id === 'railway_poster') {
+      ornamentHtml = `
+        <div class="bst-roundel-bar">
+          <span class="bst-roundel-dot" aria-hidden="true"></span>
+          <span class="bst-micro-lbl">${sub}</span>
+          <span class="bst-denom">${denom}</span>
+        </div>
+        <div class="bst-inline-body">
+          <span class="bst-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
+          <div class="bst-inline-txt">
+            <div class="bst-title">${escapeHtml(sticker.title)}</div>
+            ${sticker.detail ? `<div class="bst-detail">${escapeHtml(sticker.detail)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (v.id === 'wax_express') {
+      ornamentHtml = `
+        <div class="bst-express-ribbon">
+          <span>EXPRESS</span>
+          <span>${denom}</span>
+        </div>
+        <div class="bst-inline-body">
+          <span class="bst-icon">${getWrapDoodleSvg(sticker.iconKey)}</span>
+          <div class="bst-inline-txt">
+            <div class="bst-title">${escapeHtml(sticker.title)}</div>
+            ${sticker.detail ? `<div class="bst-detail">${escapeHtml(sticker.detail)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    } else {
+      // botanical_kew, tea_vintage, diamond_jubilee, scottish_tartan
+      ornamentHtml = `
+        <div class="bst-top-row">
+          <span class="bst-micro-lbl">${sub}</span>
+          <span class="bst-denom">${denom}</span>
+        </div>
+        <div class="bst-center-icon">${getWrapDoodleSvg(sticker.iconKey)}</div>
+      `;
+    }
+
+    const isWideLayout = v.shape === 'wide';
+    const footerHtml = isWideLayout ? '' : `
+      <div class="bst-title is-center">${escapeHtml(sticker.title)}</div>
+      ${sticker.detail ? `<div class="bst-detail is-center">${escapeHtml(sticker.detail)}</div>` : ''}
+      <div class="bst-foot-row">
+        <span>${escapeHtml(v.id === 'penny_black' ? 'ONE PENNY' : (sticker.kicker || sub))}</span>
+        ${sticker.statBadge ? `<span class="bst-stat">${escapeHtml(sticker.statBadge)}</span>` : ''}
+      </div>
+    `;
+
+    return `
+      <div class="wrap-stamp-shell is-shape-${v.shape} is-var-${v.id} ${extraClass}" ${dataAttrs} style="--st-bg:${p.bg};--st-wash:${p.wash};--st-border:${p.border};--st-accent:${p.accent};--st-ink:${p.ink};${inlineStyle}">
+        <div class="wrap-stamp-art">
+          ${ornamentHtml}
+          ${footerHtml}
+        </div>
+      </div>
     `;
   }
 
+  /* --- Portrait Card #13 Front Cover --- */
   function renderWrapCard() {
     if (!els.wrapStage) return;
     const isEn = state?.lang === 'en';
     const todayKey = getTodayKey();
     const todayStickers = getWrapStickersForDate(todayKey);
+    const placedIds = new Set((state.wrapPlaced || []).map((p) => p.stickerId));
+    const inBasketToday = todayStickers.filter((s) => !placedIds.has(s.id)).length;
     const period = state.wrapPeriod || 'day';
     const periodTabs = [
       { id: 'day',   label: tr('Ngày') },
@@ -22233,9 +22483,11 @@
       { id: 'year',  label: tr('Năm') }
     ];
     const previewBadges = todayStickers.slice(0, 3);
-    const countCopy = todayStickers.length > 0
-      ? `${todayStickers.length} ${isEn ? (todayStickers.length === 1 ? 'sticker today' : 'stickers today') : 'sticker hôm nay'}`
-      : tr('Chưa có sticker nào hôm nay');
+    const countCopy = inBasketToday > 0
+      ? (isEn ? `${inBasketToday} ${inBasketToday === 1 ? 'stamp' : 'stamps'} in basket` : `${inBasketToday} tem trong rổ hôm nay`)
+      : (todayStickers.length > 0
+          ? (isEn ? `${todayStickers.length} stamps collected` : `${todayStickers.length} tem đã dán hôm nay`)
+          : tr('Chạm rổ tem để dán kỷ niệm'));
 
     els.wrapStage.innerHTML = `
       <div class="wrap-period-bar" role="tablist" aria-label="${escapeHtml(tr('Sổ tay Wrap'))}">
@@ -22258,7 +22510,7 @@
             <span class="wrap-nb-cover-inner">
               <span class="wrap-nb-date-pill">${escapeHtml(formatWrapFullDate(todayKey))}</span>
               <span class="wrap-nb-label-box">
-                <span class="wrap-nb-label-kicker">LAM'S SKETCHBOOK</span>
+                <span class="wrap-nb-label-kicker">ROYAL WRAP POST</span>
                 <span class="wrap-nb-label-title">${escapeHtml(tr('Sổ tay Wrap'))}</span>
                 <span class="wrap-nb-label-sub">${escapeHtml(countCopy)}</span>
               </span>
@@ -22266,7 +22518,7 @@
                 ${previewBadges.length > 0
                   ? previewBadges.map((s) => {
                       const st = resolveWrapStickerStyle(s);
-                      return `<span class="wrap-nb-mini-chip" style="background:${st.palette.bg};border-color:${st.palette.border};color:${st.palette.ink};transform:rotate(${st.tilt}deg);">${getWrapDoodleSvg(s.iconKey)}</span>`;
+                      return `<span class="wrap-nb-mini-chip is-stamp-chip" style="background:${st.palette.bg};border-color:${st.palette.border};color:${st.palette.accent};transform:rotate(${st.tilt}deg);">${getWrapDoodleSvg(s.iconKey)}</span>`;
                     }).join('')
                   : `<span class="wrap-nb-mini-chip is-empty">${getWrapDoodleSvg('spark')}</span><span class="wrap-nb-mini-chip is-empty">${getWrapDoodleSvg('heart')}</span>`
                 }
@@ -22285,7 +22537,7 @@
       </div>
 
       <div class="wrap-card-actions">
-        <button id="btnAddWrapSticker" type="button" class="tactile-circle-btn is-wrap-circle" aria-label="${escapeHtml(tr('Thêm sticker hôm nay'))}">
+        <button id="btnAddWrapSticker" type="button" class="tactile-circle-btn is-wrap-circle" aria-label="${escapeHtml(tr('Tự tạo tem'))}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -22299,15 +22551,8 @@
         renderWrapCard();
       });
     });
-
-    document.getElementById('btnOpenWrapBook')?.addEventListener('click', () => {
-      openWrapBook(state.wrapPeriod || 'day');
-    });
-
-    document.getElementById('btnAddWrapSticker')?.addEventListener('click', () => {
-      openSheet('wrap-sticker', { dateKey: getTodayKey() });
-    });
-
+    document.getElementById('btnOpenWrapBook')?.addEventListener('click', () => openWrapBook(state.wrapPeriod || 'day'));
+    document.getElementById('btnAddWrapSticker')?.addEventListener('click', () => openSheet('wrap-sticker', { dateKey: getTodayKey() }));
     if (CARDS[state.activeCard]?.id === 'wrap') updateBottomStamp();
   }
 
@@ -22318,21 +22563,18 @@
           <span class="menu-item-name">${escapeHtml(tr('Mở sổ dàn ngang'))}</span>
         </button>
         <button type="button" id="menuWrapAddSticker" class="menu-item is-wrap-menu">
-          <span class="menu-item-name">${escapeHtml(tr('Thêm sticker hôm nay'))}</span>
+          <span class="menu-item-name">${escapeHtml(tr('Tự tạo tem'))}</span>
         </button>
         <button type="button" id="menuWrapShare" class="menu-item is-wrap-menu">
           <span class="menu-item-name">${escapeHtml(tr('Chia sẻ Sổ tay Wrap'))}</span>
         </button>
       </div>
     `;
-
     document.getElementById('menuWrapOpenBook')?.addEventListener('click', () => {
       closeSheet();
       setTimeout(() => openWrapBook(state.wrapPeriod || 'day'), 140);
     });
-    document.getElementById('menuWrapAddSticker')?.addEventListener('click', () => {
-      openSheet('wrap-sticker', { dateKey: getTodayKey() });
-    });
+    document.getElementById('menuWrapAddSticker')?.addEventListener('click', () => openSheet('wrap-sticker', { dateKey: getTodayKey() }));
     document.getElementById('menuWrapShare')?.addEventListener('click', () => {
       closeSheet();
       setTimeout(() => openWrapBook(state.wrapPeriod || 'day', { openShareImmediately: true }), 160);
@@ -22344,13 +22586,13 @@
     const targetDateKey = editing ? editing.dateKey : (payload?.dateKey || getTodayKey());
     const lang = state?.lang || 'bi';
     let draftIcon = editing ? editing.iconKey : WRAP_ICON_KEYS[Math.floor(Math.random() * WRAP_ICON_KEYS.length)];
-    let draftTpl = editing ? editing.templateId : WRAP_STICKER_TEMPLATES[Math.floor(Math.random() * WRAP_STICKER_TEMPLATES.length)].id;
-    let draftPal = editing ? editing.paletteId : WRAP_STICKER_PALETTES[Math.floor(Math.random() * WRAP_STICKER_PALETTES.length)].id;
+    let draftTpl = editing ? editing.templateId : WRAP_STAMP_VARIETIES[Math.floor(Math.random() * WRAP_STAMP_VARIETIES.length)].id;
+    let draftPal = editing ? editing.paletteId : WRAP_STAMP_PALETTES[Math.floor(Math.random() * WRAP_STAMP_PALETTES.length)].id;
 
     els.sheetBody.innerHTML = `
       <div class="wrap-form-sheet">
         <div class="cat-mgr-head" style="color:var(--ink-wrap);">
-          <h3 class="cat-mgr-title">${escapeHtml(editing ? tr('Chỉnh sửa sticker') : tr('Tạo sticker mới'))}</h3>
+          <h3 class="cat-mgr-title">${escapeHtml(editing ? tr('Chỉnh sửa sticker') : tr('Tự tạo tem'))}</h3>
           <div class="cat-mgr-sub">${escapeHtml(formatWrapFullDate(targetDateKey))}</div>
         </div>
         <input id="wrapStickerTitleInp" class="field-text" type="text" maxlength="80" placeholder="${escapeHtml(tr('Hôm nay bạn đã làm gì?'))}" value="${escapeHtml(editing?.title || '')}" autocomplete="off" />
@@ -22362,11 +22604,11 @@
           `).join('')}
         </div>
         <div class="wrap-form-sec-row">
-          <span class="wrap-form-sec-lbl">${escapeHtml(tr('Kiểu sticker'))}</span>
+          <span class="wrap-form-sec-lbl">${escapeHtml(tr('Chủng loại tem'))}</span>
           <button type="button" id="btnWrapFormRandom" class="deck-style-random-btn">${escapeHtml(tr('Ngẫu nhiên'))}</button>
         </div>
         <div class="wrap-tpl-pick-row">
-          ${WRAP_STICKER_TEMPLATES.map((tp) => `
+          ${WRAP_STAMP_VARIETIES.map((tp) => `
             <button type="button" class="wrap-tpl-pill ${tp.id === draftTpl ? 'is-selected' : ''}" data-wrap-pick-tpl="${tp.id}">${escapeHtml(tp.label[lang] || tp.label.bi)}</button>
           `).join('')}
         </div>
@@ -22381,29 +22623,20 @@
       els.sheetBody.querySelectorAll('[data-wrap-pick-icon]').forEach((b) => b.classList.toggle('is-selected', b.dataset.wrapPickIcon === draftIcon));
       els.sheetBody.querySelectorAll('[data-wrap-pick-tpl]').forEach((b) => b.classList.toggle('is-selected', b.dataset.wrapPickTpl === draftTpl));
     };
-
-    els.sheetBody.querySelectorAll('[data-wrap-pick-icon]').forEach((b) => {
-      b.addEventListener('click', () => { draftIcon = b.dataset.wrapPickIcon; syncPicks(); });
-    });
-    els.sheetBody.querySelectorAll('[data-wrap-pick-tpl]').forEach((b) => {
-      b.addEventListener('click', () => { draftTpl = b.dataset.wrapPickTpl; syncPicks(); });
-    });
+    els.sheetBody.querySelectorAll('[data-wrap-pick-icon]').forEach((b) => b.addEventListener('click', () => { draftIcon = b.dataset.wrapPickIcon; syncPicks(); }));
+    els.sheetBody.querySelectorAll('[data-wrap-pick-tpl]').forEach((b) => b.addEventListener('click', () => { draftTpl = b.dataset.wrapPickTpl; syncPicks(); }));
     document.getElementById('btnWrapFormRandom')?.addEventListener('click', () => {
       draftIcon = WRAP_ICON_KEYS[Math.floor(Math.random() * WRAP_ICON_KEYS.length)];
-      draftTpl = WRAP_STICKER_TEMPLATES[Math.floor(Math.random() * WRAP_STICKER_TEMPLATES.length)].id;
-      draftPal = WRAP_STICKER_PALETTES[Math.floor(Math.random() * WRAP_STICKER_PALETTES.length)].id;
+      draftTpl = WRAP_STAMP_VARIETIES[Math.floor(Math.random() * WRAP_STAMP_VARIETIES.length)].id;
+      draftPal = WRAP_STAMP_PALETTES[Math.floor(Math.random() * WRAP_STAMP_PALETTES.length)].id;
       syncPicks();
       try { navigator.vibrate?.(8); } catch {}
     });
-
     document.getElementById('btnWrapStickerCancel')?.addEventListener('click', closeSheet);
     document.getElementById('btnWrapStickerSave')?.addEventListener('click', () => {
       const title = (document.getElementById('wrapStickerTitleInp')?.value || '').trim();
       const detail = (document.getElementById('wrapStickerDetailInp')?.value || '').trim();
-      if (!title) {
-        document.getElementById('wrapStickerTitleInp')?.focus();
-        return;
-      }
+      if (!title) { document.getElementById('wrapStickerTitleInp')?.focus(); return; }
       if (editing) {
         editing.title = title.slice(0, 80);
         editing.detail = detail.slice(0, 140);
@@ -22428,36 +22661,43 @@
       if (state.isWrapBookOpen) renderWrapBook();
       if (state.isOverviewOpen) renderDeckHub();
       closeSheet();
-      showToast(editing ? 'Đã cập nhật sticker' : 'Đã dán sticker vào sổ');
+      showToast(editing ? 'Đã cập nhật sticker' : 'Đã thêm tem vào rổ');
     });
   }
 
-  /* --- Full-Screen Horizontal 2-Page Open Book Controller --- */
-  let wrapBookInModal = null; // null | { type: 'add' | 'edit' | 'sticker-menu' | 'share', ... }
+  /* ==================== FULL-SCREEN HORIZONTAL 2-PAGE BOOK + STAMP BASKET + FREEFORM DRAG & 2-FINGER PINCH ==================== */
+  let wrapBookInModal = null;
+  let wrapBasketOpen = false;
   let wrapFlipDir = '';
-  let wrapSwipeCleanup = null;
+  let wrapJustStampedId = null;
+  let wrapGesturesCleanup = null;
 
   function openWrapBook(period = state.wrapPeriod || 'day', { openShareImmediately = false } = {}) {
     if (!els.wrapBookOverlay || !els.wrapBookStage) return;
     state.wrapPeriod = ['day', 'week', 'month', 'year'].includes(period) ? period : 'day';
     const { spreads } = buildWrapSpreads(state.wrapPeriod);
     state.wrapSpreadIdx = Math.max(0, spreads.length - 1);
+    state.wrapSelectedPlacedId = null;
     state.isWrapBookOpen = true;
+    wrapBasketOpen = false;
     wrapBookInModal = openShareImmediately ? { type: 'share', mode: 'spread', pageIndex: 0 } : null;
     wrapFlipDir = '';
+    wrapJustStampedId = null;
     renderWrapBook();
     openFixedLayer(els.wrapBookOverlay);
     setIosStatusBarColor('#EDE6D6', false);
-    bindWrapBookGestures();
+    bindWrapBookInteractiveEngine();
   }
 
   function closeWrapBook() {
     if (!state.isWrapBookOpen) return;
     state.isWrapBookOpen = false;
+    state.wrapSelectedPlacedId = null;
+    wrapBasketOpen = false;
     wrapBookInModal = null;
-    if (typeof wrapSwipeCleanup === 'function') {
-      wrapSwipeCleanup();
-      wrapSwipeCleanup = null;
+    if (typeof wrapGesturesCleanup === 'function') {
+      wrapGesturesCleanup();
+      wrapGesturesCleanup = null;
     }
     closeFixedLayer(els.wrapBookOverlay, 260, () => {
       resyncActiveCardStatusBar(true);
@@ -22465,13 +22705,13 @@
     renderWrapCard();
   }
 
-  function buildWrapPageHtml(page, sideClass) {
+  function buildWrapPageHtml(page, sideClass, stickerMap) {
     if (!page) {
       return `
         <div class="wrap-page ${sideClass} is-blank-page">
           <div class="wrap-page-blank-mark">
             <span class="wrap-page-blank-icon">${getWrapDoodleSvg('spark')}</span>
-            <span class="wrap-page-blank-txt">Lam's Wrap Journal</span>
+            <span class="wrap-page-blank-txt">Royal Wrap Journal</span>
           </div>
         </div>
       `;
@@ -22487,24 +22727,96 @@
       </div>
     ` : '';
 
-    const stickersHtml = page.stickers.length > 0
-      ? `<div class="wrap-sticker-grid is-cnt-${page.stickers.length}">${page.stickers.map((s) => buildWrapStickerHtml(s)).join('')}</div>`
-      : `
-        <div class="wrap-page-empty">
-          <div class="wrap-page-empty-doodle">${getWrapDoodleSvg('spark')}</div>
-          <div class="wrap-page-empty-title">${escapeHtml(tr('Chưa có sticker nào hôm nay'))}</div>
-          <button type="button" class="wrap-page-empty-btn" data-wrap-quick-add="${escapeHtml(page.dateKey)}">+ ${escapeHtml(tr('Thêm sticker'))}</button>
+    const placedOnPage = (state.wrapPlaced || [])
+      .filter((pl) => pl.pageId === page.id && stickerMap.has(pl.stickerId))
+      .sort((a, b) => (a.z || 0) - (b.z || 0));
+
+    const placedHtml = placedOnPage.map((pl) => {
+      const stk = stickerMap.get(pl.stickerId);
+      const isSel = state.wrapSelectedPlacedId === pl.id;
+      const isFresh = wrapJustStampedId === pl.id;
+      return `
+        <div class="wrap-placed-item ${isSel ? 'is-selected' : ''} ${isFresh ? 'is-just-stamped' : ''}" data-placed-id="${escapeHtml(pl.id)}" data-placed-sticker="${escapeHtml(pl.stickerId)}" style="left:${pl.x.toFixed(1)}%;top:${pl.y.toFixed(1)}%;z-index:${Math.max(2, pl.z || 2)};--stk-scale:${pl.scale.toFixed(3)};--stk-rot:${pl.rot.toFixed(1)}deg;">
+          ${buildBritishStampInnerHtml(stk)}
         </div>
       `;
+    }).join('');
 
     return `
-      <div class="wrap-page ${sideClass}">
+      <div class="wrap-page ${sideClass}" data-wrap-page-id="${escapeHtml(page.id)}" data-wrap-page-date="${escapeHtml(page.dateKey)}">
         <div class="wrap-page-head">
           <div class="wrap-page-title">${escapeHtml(page.headerTitle)}</div>
           <span class="wrap-page-badge">${escapeHtml(page.headerSub || '')}</span>
         </div>
         ${weekBarHtml}
-        <div class="wrap-sticker-board">${stickersHtml}</div>
+        <div class="wrap-sticker-board is-freeform" data-wrap-board="${escapeHtml(page.id)}">
+          ${placedHtml}
+          ${placedOnPage.length === 0 ? `
+            <button type="button" class="wrap-board-empty-cue" data-wrap-open-basket>
+              <span class="wrap-board-empty-ic">${getWrapBasketIconSvg()}</span>
+              <span>${escapeHtml(tr('Mở rổ tem để kéo dán lên trang'))}</span>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWrapBasketHubHtml(basketStickers) {
+    if (!wrapBasketOpen) return '';
+    return `
+      <div id="wrapBasketHub" class="wrap-basket-hub" role="dialog" aria-modal="false" aria-label="${escapeHtml(tr('Rổ tem'))}">
+        <div class="wrap-basket-panel">
+          <div class="wrap-basket-head">
+            <div class="wrap-basket-head-left">
+              <span class="wrap-basket-head-ic">${getWrapBasketIconSvg()}</span>
+              <div>
+                <div class="wrap-basket-title">${escapeHtml(tr('Rổ tem'))} (${basketStickers.length})</div>
+                <div class="wrap-basket-sub">${escapeHtml(tr('Nhấn giữ & kéo tem ra sổ'))}</div>
+              </div>
+            </div>
+            <div class="wrap-basket-head-acts">
+              <button type="button" id="btnWrapBasketCreate" class="wrap-book-pill-btn">+ ${escapeHtml(tr('Tự tạo tem'))}</button>
+              <button type="button" id="btnWrapBasketClose" class="wrap-book-icon-btn" aria-label="${escapeHtml(tr('Đóng'))}">${ICON_CLOSE}</button>
+            </div>
+          </div>
+          <div class="wrap-basket-tray">
+            ${basketStickers.length > 0
+              ? basketStickers.map((stk) => `
+                  <div class="wrap-basket-slot" data-basket-stamp="${escapeHtml(stk.id)}" data-basket-custom="${stk.isAuto ? '0' : '1'}">
+                    ${buildBritishStampInnerHtml(stk, { extraClass: 'is-in-basket' })}
+                  </div>
+                `).join('')
+              : `
+                <div class="wrap-basket-empty">
+                  <span>${escapeHtml(tr('Tất cả tem đã được dán lên sổ!'))}</span>
+                  <button type="button" id="btnWrapBasketEmptyAdd" class="wrap-page-empty-btn">+ ${escapeHtml(tr('Tự tạo tem'))}</button>
+                </div>
+              `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWrapSelectedBarHtml(stickerMap) {
+    if (!state.wrapSelectedPlacedId || wrapBasketOpen || wrapBookInModal) return '';
+    const pl = (state.wrapPlaced || []).find((p) => p.id === state.wrapSelectedPlacedId);
+    if (!pl) return '';
+    const stk = stickerMap.get(pl.stickerId);
+    if (!stk) return '';
+    const pct = Math.round((pl.scale || 1) * 100);
+    return `
+      <div class="wrap-sel-bar" role="toolbar" aria-label="${escapeHtml(tr('Kéo 2 ngón để phóng to / thu nhỏ'))}">
+        <button type="button" class="wrap-sel-btn" data-sel-scale-step="-0.15" aria-label="${escapeHtml(state?.lang === 'en' ? 'Zoom out' : 'Thu nhỏ')}">−</button>
+        <span id="wrapSelScaleVal" class="wrap-sel-pct">${pct}%</span>
+        <button type="button" class="wrap-sel-btn" data-sel-scale-step="0.15" aria-label="${escapeHtml(state?.lang === 'en' ? 'Zoom in' : 'Phóng to')}">+</button>
+        <span class="wrap-sel-sep" aria-hidden="true"></span>
+        <button type="button" class="wrap-sel-btn is-txt" data-sel-shuffle="${escapeHtml(stk.id)}">🎲 ${escapeHtml(tr('Đổi mẫu tem'))}</button>
+        <button type="button" class="wrap-sel-btn" data-sel-tilt="${escapeHtml(pl.id)}" aria-label="${escapeHtml(state?.lang === 'en' ? 'Rotate slightly' : 'Xoay nhẹ')}">↺</button>
+        ${!stk.isAuto ? `<button type="button" class="wrap-sel-btn" data-sel-edit="${escapeHtml(stk.id)}" aria-label="${escapeHtml(tr('Chỉnh sửa'))}">✎</button>` : ''}
+        <button type="button" class="wrap-sel-btn is-danger" data-sel-return="${escapeHtml(pl.id)}">${escapeHtml(tr('Trả về rổ'))}</button>
       </div>
     `;
   }
@@ -22513,37 +22825,13 @@
     if (!wrapBookInModal) return '';
     const lang = state?.lang || 'bi';
 
-    if (wrapBookInModal.type === 'sticker-menu') {
-      const { stickerId, isCustom } = wrapBookInModal;
-      return `
-        <div class="wrap-inbook-backdrop" data-wrap-modal-close>
-          <div class="wrap-inbook-card is-compact" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
-            <div class="wrap-inbook-actions-col">
-              <button type="button" class="wrap-inbook-row-btn" data-wrap-act-shuffle="${escapeHtml(stickerId)}">
-                <span>🎲</span><span>${escapeHtml(tr('Đổi mẫu sticker'))}</span>
-              </button>
-              ${isCustom ? `
-                <button type="button" class="wrap-inbook-row-btn" data-wrap-act-edit="${escapeHtml(stickerId)}">
-                  <span>✎</span><span>${escapeHtml(tr('Chỉnh sửa sticker'))}</span>
-                </button>
-                <button type="button" class="wrap-inbook-row-btn is-danger" data-wrap-act-del="${escapeHtml(stickerId)}">
-                  <span>✕</span><span>${escapeHtml(tr('xóa'))}</span>
-                </button>
-              ` : ''}
-            </div>
-            <button type="button" class="wrap-inbook-cancel" data-wrap-modal-close>${escapeHtml(tr('Đóng'))}</button>
-          </div>
-        </div>
-      `;
-    }
-
     if (wrapBookInModal.type === 'add' || wrapBookInModal.type === 'edit') {
       const m = wrapBookInModal;
       return `
         <div class="wrap-inbook-backdrop" data-wrap-modal-close>
           <div class="wrap-inbook-card is-editor" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
             <div class="wrap-inbook-head">
-              <strong>${escapeHtml(m.type === 'edit' ? tr('Chỉnh sửa sticker') : tr('Tạo sticker mới'))}</strong>
+              <strong>${escapeHtml(m.type === 'edit' ? tr('Chỉnh sửa sticker') : tr('Tự tạo tem'))}</strong>
               <span class="wrap-inbook-date">${escapeHtml(formatWrapShortDate(m.dateKey))}</span>
             </div>
             <div class="wrap-inbook-editor-split">
@@ -22558,11 +22846,11 @@
               </div>
               <div class="wrap-inbook-editor-right">
                 <div class="wrap-inbook-tpl-head">
-                  <span>${escapeHtml(tr('Kiểu sticker'))}</span>
+                  <span>${escapeHtml(tr('Chủng loại tem'))}</span>
                   <button type="button" id="btnWrapInRand" class="wrap-inbook-rand-btn">${escapeHtml(tr('Ngẫu nhiên'))}</button>
                 </div>
                 <div class="wrap-inbook-tpls">
-                  ${WRAP_STICKER_TEMPLATES.map((tp) => `
+                  ${WRAP_STAMP_VARIETIES.map((tp) => `
                     <button type="button" class="wrap-tpl-pill is-mini ${tp.id === m.templateId ? 'is-selected' : ''}" data-wrap-in-tpl="${tp.id}">${escapeHtml(tp.label[lang] || tp.label.bi)}</button>
                   `).join('')}
                 </div>
@@ -22621,133 +22909,142 @@
         </div>
       `;
     }
-
     return '';
   }
 
-  /* --- High-Resolution Pencil-Illustration Canvas Exporter (Full 2-Page Spread 1600x1040 & Single 4:5 Page 1080x1350) --- */
-  function drawCanvasPencilSticker(ctx, sticker, x, y, w, h) {
+  /* --- High-Resolution Canvas Exporter for Authentic Perforated British Postage Stamps --- */
+  function drawCanvasBritishStamp(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.15) {
     const st = resolveWrapStickerStyle(sticker);
+    const v = st.variety;
     const p = st.palette;
     const mono = 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace';
 
+    const baseW = v.shape === 'wide' ? 136 : (v.shape === 'square' ? 114 : 104);
+    const baseH = v.shape === 'wide' ? 94 : (v.shape === 'square' ? 114 : 122);
+    const w = baseW * boardScaleFactor * scale;
+    const h = baseH * boardScaleFactor * scale;
+    const perfPad = Math.max(8, 5 * boardScaleFactor * scale);
+
     ctx.save();
-    ctx.translate(x + w / 2, y + h / 2);
-    ctx.rotate((st.tilt * Math.PI) / 180);
-    ctx.translate(-w / 2, -h / 2);
+    ctx.translate(cx, cy);
+    ctx.rotate((rotDeg * Math.PI) / 180);
 
-    // Subtle paper drop shadow
-    ctx.shadowColor = 'rgba(45, 36, 28, 0.12)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 5;
+    // Build authentic perforated stamp silhouette path using evenodd punch-outs
+    const hw = w / 2;
+    const hh = h / 2;
+    const toothPitch = Math.max(14, 11 * boardScaleFactor * scale);
+    const toothR = toothPitch * 0.30;
 
-    const r = st.templateId === 'cloud' ? 32 : (st.templateId === 'seal' ? 28 : 16);
-    drawRoundedRectPath(ctx, 0, 0, w, h, r);
-    ctx.fillStyle = p.bg;
-    ctx.fill();
+    ctx.shadowColor = 'rgba(45, 36, 28, 0.20)';
+    ctx.shadowBlur = 14 * scale;
+    ctx.shadowOffsetY = 5 * scale;
+
+    ctx.beginPath();
+    ctx.rect(-hw, -hh, w, h);
+    for (let x = -hw + toothPitch * 0.5; x < hw; x += toothPitch) {
+      ctx.moveTo(x + toothR, -hh);
+      ctx.arc(x, -hh, toothR, 0, Math.PI * 2, true);
+      ctx.moveTo(x + toothR, hh);
+      ctx.arc(x, hh, toothR, 0, Math.PI * 2, true);
+    }
+    for (let y = -hh + toothPitch * 0.5; y < hh; y += toothPitch) {
+      ctx.moveTo(-hw + toothR, y);
+      ctx.arc(-hw, y, toothR, 0, Math.PI * 2, true);
+      ctx.moveTo(hw + toothR, y);
+      ctx.arc(hw, y, toothR, 0, Math.PI * 2, true);
+    }
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fill('evenodd');
 
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
 
-    // Template-specific hand-drawn pencil accents
-    if (st.templateId === 'scrap') {
-      ctx.strokeStyle = 'rgba(45, 36, 28, 0.08)';
-      ctx.lineWidth = 1.5;
-      for (let ly = 44; ly < h - 14; ly += 26) {
-        ctx.beginPath();
-        ctx.moveTo(14, ly);
-        ctx.lineTo(w - 14, ly);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(205, 86, 72, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(30, 8);
-      ctx.lineTo(30, h - 8);
-      ctx.stroke();
-    } else if (st.templateId === 'polaroid') {
-      drawRoundedRectPath(ctx, 12, 12, w - 24, h - 42, 8);
-      ctx.fillStyle = p.wash;
-      ctx.globalAlpha = 0.45;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    } else if (st.templateId === 'matchbox' || st.templateId === 'seal') {
-      drawRoundedRectPath(ctx, 8, 8, w - 16, h - 16, Math.max(8, r - 6));
-      ctx.strokeStyle = p.border;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2;
-      ctx.setLineDash(st.templateId === 'seal' ? [6, 5] : []);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-    }
+    // Colored inner postage stamp artwork
+    const ax = -hw + perfPad;
+    const ay = -hh + perfPad;
+    const aw = w - perfPad * 2;
+    const ah = h - perfPad * 2;
+    ctx.fillStyle = p.bg;
+    ctx.fillRect(ax, ay, aw, ah);
 
-    // Outer pencil stroke
-    drawRoundedRectPath(ctx, 0, 0, w, h, r);
+    // Style-specific British decorative frame
     ctx.strokeStyle = p.border;
-    ctx.lineWidth = 2.6;
-    if (st.templateId === 'postage') ctx.setLineDash([7, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.lineWidth = Math.max(1.8, 1.4 * boardScaleFactor * scale);
+    ctx.strokeRect(ax, ay, aw, ah);
+    ctx.strokeStyle = p.border;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = Math.max(1, 0.8 * boardScaleFactor * scale);
+    ctx.strokeRect(ax + 5 * scale, ay + 5 * scale, aw - 10 * scale, ah - 10 * scale);
+    ctx.globalAlpha = 1;
 
-    // Washi tape across top
-    if (st.templateId === 'washi') {
+    if (v.id === 'royal_airmail') {
+      ctx.fillStyle = '#B0342E';
+      ctx.fillRect(ax, ay, aw, 14 * scale);
+      ctx.fillStyle = '#1F4B80';
+      ctx.fillRect(ax, ay + ah - 10 * scale, aw, 10 * scale);
+    } else if (v.id === 'london_post') {
       ctx.save();
-      ctx.translate(w / 2, 0);
-      ctx.rotate(-0.07);
-      ctx.fillStyle = p.wash;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(-46, -12, 92, 22);
-      ctx.strokeStyle = p.border;
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(-46, -12, 92, 22);
+      ctx.strokeStyle = p.ink;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.arc(ax + aw - 22 * scale, ay + 24 * scale, 22 * scale, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
+    } else if (v.id === 'scottish_tartan') {
+      ctx.fillStyle = p.wash;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(ax, ay, aw, 12 * scale);
+      ctx.fillRect(ax, ay, 12 * scale, ah);
+      ctx.globalAlpha = 1;
     }
 
-    // Kicker + Stat badge
+    // Denomination + subtext header
+    const padIn = 12 * scale;
+    const fsMicro = Math.max(10, Math.round(11 * scale));
+    const fsDenom = Math.max(13, Math.round(17 * scale));
+    const fsTitle = Math.max(13, Math.round(18 * scale));
+    const fsDetail = Math.max(10, Math.round(13 * scale));
+
     ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
-    ctx.font = `700 17px ${mono}`;
     ctx.fillStyle = p.accent;
-    ctx.fillText(String(sticker.kicker || '').slice(0, 26).toUpperCase(), 20, 20);
+    ctx.font = `700 ${fsMicro}px ${mono}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(v.sub, ax + padIn, ay + padIn + (v.id === 'royal_airmail' ? 12 * scale : 0));
 
-    if (sticker.statBadge) {
-      ctx.font = `700 17px ${mono}`;
-      ctx.textAlign = 'right';
-      ctx.fillStyle = p.ink;
-      ctx.fillText(String(sticker.statBadge), w - 20, 20);
-      ctx.textAlign = 'left';
-    }
+    ctx.font = `700 ${fsDenom}px ${mono}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(v.denom, ax + aw - padIn, ay + padIn - 2 + (v.id === 'royal_airmail' ? 12 * scale : 0));
 
-    // Title (up to 2 lines)
-    ctx.font = `700 24px ${mono}`;
+    // Title
     ctx.fillStyle = p.ink;
-    const tLines = wrapCanvasText(ctx, String(sticker.title || ''), w - 40).slice(0, 2);
-    let ty = 52;
+    ctx.font = `700 ${fsTitle}px ${mono}`;
+    ctx.textAlign = 'center';
+    const tLines = wrapCanvasText(ctx, String(sticker.title || ''), aw - padIn * 2).slice(0, 2);
+    let ty = ay + ah * 0.38;
     tLines.forEach((ln) => {
-      ctx.fillText(ln, 20, ty);
-      ty += 30;
+      ctx.fillText(ln, 0, ty);
+      ty += fsTitle * 1.24;
     });
 
-    // Detail (up to 2 lines)
     if (sticker.detail) {
-      ctx.font = `500 17px ${mono}`;
-      ctx.fillStyle = p.ink;
-      ctx.globalAlpha = 0.68;
-      const dLines = wrapCanvasText(ctx, String(sticker.detail), w - 40).slice(0, 2);
+      ctx.font = `500 ${fsDetail}px ${mono}`;
+      ctx.globalAlpha = 0.72;
+      const dLines = wrapCanvasText(ctx, String(sticker.detail), aw - padIn * 2).slice(0, 2);
       dLines.forEach((ln) => {
-        ctx.fillText(ln, 20, ty + 4);
-        ty += 23;
+        ctx.fillText(ln, 0, ty + 2);
+        ty += fsDetail * 1.25;
       });
       ctx.globalAlpha = 1;
     }
 
+    ctx.textAlign = 'left';
     ctx.restore();
   }
 
-  function drawCanvasJournalPage(ctx, page, px, py, pw, ph) {
+  function drawCanvasJournalPage(ctx, page, px, py, pw, ph, stickerMap) {
     const mono = 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace';
-    // Dot-grid sketchbook texture
     ctx.fillStyle = 'rgba(45, 36, 28, 0.11)';
     for (let gx = px + 26; gx < px + pw - 20; gx += 28) {
       for (let gy = py + 26; gy < py + ph - 20; gy += 28) {
@@ -22762,12 +23059,11 @@
       ctx.fillStyle = 'rgba(45, 36, 28, 0.28)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText("Lam's Wrap Journal", px + pw / 2, py + ph / 2);
+      ctx.fillText("Royal Wrap Journal", px + pw / 2, py + ph / 2);
       ctx.textAlign = 'left';
       return;
     }
 
-    // Page header
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
     ctx.font = `700 26px ${mono}`;
@@ -22782,7 +23078,6 @@
       ctx.textAlign = 'left';
     }
 
-    // Hand-drawn pencil underline
     ctx.strokeStyle = 'rgba(45, 36, 28, 0.18)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -22790,37 +23085,25 @@
     ctx.lineTo(px + pw - 34, py + 72);
     ctx.stroke();
 
-    const stickers = page.stickers || [];
-    if (stickers.length === 0) {
-      ctx.font = `500 20px ${mono}`;
-      ctx.fillStyle = 'rgba(45, 36, 28, 0.42)';
-      ctx.textAlign = 'center';
-      ctx.fillText(tr('Chưa có sticker nào hôm nay'), px + pw / 2, py + ph / 2);
-      ctx.textAlign = 'left';
-      return;
-    }
+    const placedOnPage = (state.wrapPlaced || [])
+      .filter((pl) => pl.pageId === page.id && stickerMap.has(pl.stickerId))
+      .sort((a, b) => (a.z || 0) - (b.z || 0));
 
-    const innerX = px + 32;
-    const innerY = py + 94;
-    const innerW = pw - 64;
-    const innerH = ph - 130;
-    const cols = stickers.length === 1 ? 1 : 2;
-    const rows = Math.ceil(stickers.length / cols);
-    const gap = 22;
-    const cellW = (innerW - gap * (cols - 1)) / cols;
-    const cellH = Math.min(280, (innerH - gap * (rows - 1)) / rows);
-    const startY = innerY + Math.max(0, (innerH - (rows * cellH + gap * (rows - 1))) / 2);
+    const boardX = px + 24;
+    const boardY = py + 84;
+    const boardW = pw - 48;
+    const boardH = ph - 104;
+    const scaleFactor = boardW / 320;
 
-    stickers.forEach((stk, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const sx = innerX + col * (cellW + gap);
-      const sy = startY + row * (cellH + gap);
-      drawCanvasPencilSticker(ctx, stk, sx, sy, cellW, cellH);
+    placedOnPage.forEach((pl) => {
+      const stk = stickerMap.get(pl.stickerId);
+      const sx = boardX + (pl.x / 100) * boardW;
+      const sy = boardY + (pl.y / 100) * boardH;
+      drawCanvasBritishStamp(ctx, stk, sx, sy, pl.scale || 1, pl.rot || 0, scaleFactor);
     });
   }
 
-  async function renderWrapExportImage(mode, spread, singlePage) {
+  async function renderWrapExportImage(mode, spread, singlePage, stickerMap) {
     const mono = 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace';
     const canvas = document.createElement('canvas');
     if (mode === 'page') {
@@ -22835,7 +23118,7 @@
       ctx.strokeStyle = '#8C7456';
       ctx.lineWidth = 3;
       ctx.stroke();
-      drawCanvasJournalPage(ctx, singlePage, 56, 56, 968, 1188);
+      drawCanvasJournalPage(ctx, singlePage, 56, 56, 968, 1188, stickerMap);
       ctx.font = `700 18px ${mono}`;
       ctx.fillStyle = 'rgba(45, 36, 28, 0.42)';
       ctx.textAlign = 'right';
@@ -22846,18 +23129,15 @@
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#E8DFCC';
       ctx.fillRect(0, 0, 1600, 1040);
-      // Hardcover outer backing
       drawRoundedRectPath(ctx, 42, 46, 1516, 932, 34);
       ctx.fillStyle = '#7F6547';
       ctx.fill();
-      // Open double-page paper
       drawRoundedRectPath(ctx, 56, 58, 1488, 908, 26);
       ctx.fillStyle = '#FCF9F1';
       ctx.fill();
       ctx.strokeStyle = 'rgba(45, 36, 28, 0.16)';
       ctx.lineWidth = 2;
       ctx.stroke();
-      // Center spine shadow & stitched thread
       const sg = ctx.createLinearGradient(760, 0, 840, 0);
       sg.addColorStop(0, 'rgba(45,36,28,0)');
       sg.addColorStop(0.5, 'rgba(45,36,28,0.13)');
@@ -22873,8 +23153,8 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      drawCanvasJournalPage(ctx, spread?.left, 64, 66, 728, 892);
-      drawCanvasJournalPage(ctx, spread?.right, 808, 66, 728, 892);
+      drawCanvasJournalPage(ctx, spread?.left, 64, 66, 728, 892, stickerMap);
+      drawCanvasJournalPage(ctx, spread?.right, 808, 66, 728, 892, stickerMap);
 
       ctx.font = `700 18px ${mono}`;
       ctx.fillStyle = 'rgba(45, 36, 28, 0.48)';
@@ -22893,9 +23173,11 @@
     const { pages, spreads } = buildWrapSpreads(period);
     state.wrapSpreadIdx = Math.max(0, Math.min(spreads.length - 1, state.wrapSpreadIdx));
     const spread = spreads[state.wrapSpreadIdx] || { left: null, right: null };
+    const stickerMap = buildWrapMasterStickerMap(spread, period);
+    const basketStickers = getBasketStickersForSpread(spread, period);
     const canPrev = state.wrapSpreadIdx > 0;
     const canNext = state.wrapSpreadIdx < spreads.length - 1;
-    const defaultAddDate = spread.right?.dateKey || spread.left?.dateKey || getTodayKey();
+    const activeDate = spread.right?.dateKey || spread.left?.dateKey || getTodayKey();
 
     const periodTabs = [
       { id: 'day',   label: tr('Ngày') },
@@ -22917,10 +23199,15 @@
             `).join('')}
           </div>
         </div>
-        <div class="wrap-book-counter">${state.wrapSpreadIdx + 1} / ${spreads.length}</div>
+        <div class="wrap-book-mid-info">
+          <span class="wrap-book-counter">${state.wrapSpreadIdx + 1} / ${spreads.length}</span>
+          ${period === 'day' ? `<button type="button" id="btnWrapAddPage" class="wrap-add-page-btn" title="${escapeHtml(tr('Thêm trang'))}">+ ${escapeHtml(tr('Thêm trang'))}</button>` : ''}
+        </div>
         <div class="wrap-book-top-right">
-          <button type="button" id="btnWrapBookAdd" class="wrap-book-pill-btn" aria-label="${escapeHtml(tr('Thêm sticker'))}">
-            <span>+</span><span>Sticker</span>
+          <button type="button" id="btnWrapBasket" class="wrap-basket-btn ${wrapBasketOpen ? 'is-open' : ''}" aria-label="${escapeHtml(tr('Rổ tem'))}" title="${escapeHtml(tr('Rổ tem'))}">
+            ${getWrapBasketIconSvg()}
+            <span>${escapeHtml(tr('Rổ tem'))}</span>
+            ${basketStickers.length > 0 ? `<span class="wrap-basket-badge">${basketStickers.length}</span>` : ''}
           </button>
           <button type="button" id="btnWrapBookShare" class="wrap-book-icon-btn" aria-label="${escapeHtml(tr('Chia sẻ Sổ tay Wrap'))}" title="${escapeHtml(tr('Chia sẻ Sổ tay Wrap'))}">
             ${ICON_SHARE_MINI}
@@ -22932,16 +23219,25 @@
         <button type="button" id="btnWrapPrev" class="wrap-page-arrow is-prev" ${canPrev ? '' : 'disabled'} aria-label="${escapeHtml(tr('Trang trước'))}">‹</button>
         <div id="wrapSpreadBook" class="wrap-spread-book ${flipCls}">
           <div class="wrap-spread-pages">
-            ${buildWrapPageHtml(spread.left, 'is-left')}
+            ${buildWrapPageHtml(spread.left, 'is-left', stickerMap)}
             <div class="wrap-spine-crease" aria-hidden="true"></div>
-            ${buildWrapPageHtml(spread.right, 'is-right')}
+            ${buildWrapPageHtml(spread.right, 'is-right', stickerMap)}
           </div>
         </div>
         <button type="button" id="btnWrapNext" class="wrap-page-arrow is-next" ${canNext ? '' : 'disabled'} aria-label="${escapeHtml(tr('Trang sau'))}">›</button>
+
+        <div id="wrapReturnBasketZone" class="wrap-return-zone" aria-hidden="true">
+          ${getWrapBasketIconSvg()}
+          <span>${escapeHtml(tr('Thả vào đây để trả về rổ'))}</span>
+        </div>
+        <div id="wrapPinchLivePill" class="wrap-pinch-pill" aria-hidden="true">100%</div>
+        ${renderWrapSelectedBarHtml(stickerMap)}
       </div>
 
+      ${renderWrapBasketHubHtml(basketStickers)}
       ${renderWrapInBookModalHtml(spread, pages)}
     `;
+    wrapJustStampedId = null;
 
     document.getElementById('btnWrapBookClose')?.addEventListener('click', closeWrapBook);
     els.wrapBookStage.querySelectorAll('[data-wrap-book-period]').forEach((btn) => {
@@ -22949,14 +23245,32 @@
         state.wrapPeriod = btn.dataset.wrapBookPeriod || 'day';
         const next = buildWrapSpreads(state.wrapPeriod);
         state.wrapSpreadIdx = Math.max(0, next.spreads.length - 1);
+        state.wrapSelectedPlacedId = null;
+        wrapBasketOpen = false;
         wrapBookInModal = null;
         renderWrapBook();
       });
     });
 
+    document.getElementById('btnWrapAddPage')?.addEventListener('click', () => {
+      const curExtra = Math.max(1, Number((state.wrapExtraPages || {})[activeDate]) || 1);
+      state.wrapExtraPages[activeDate] = curExtra + 1;
+      saveWrapExtraPages();
+      const next = buildWrapSpreads('day');
+      for (let k = next.spreads.length - 1; k >= 0; k--) {
+        if (next.spreads[k].right?.dateKey === activeDate || next.spreads[k].left?.dateKey === activeDate) {
+          state.wrapSpreadIdx = k;
+          break;
+        }
+      }
+      renderWrapBook();
+      showToast('Đã thêm trang mới');
+    });
+
     document.getElementById('btnWrapPrev')?.addEventListener('click', () => {
       if (state.wrapSpreadIdx > 0) {
         state.wrapSpreadIdx -= 1;
+        state.wrapSelectedPlacedId = null;
         wrapFlipDir = 'prev';
         try { navigator.vibrate?.(6); } catch {}
         renderWrapBook();
@@ -22965,68 +23279,85 @@
     document.getElementById('btnWrapNext')?.addEventListener('click', () => {
       if (state.wrapSpreadIdx < spreads.length - 1) {
         state.wrapSpreadIdx += 1;
+        state.wrapSelectedPlacedId = null;
         wrapFlipDir = 'next';
         try { navigator.vibrate?.(6); } catch {}
         renderWrapBook();
       }
     });
 
-    const openInBookAdd = (dk) => {
+    const toggleBasket = (forceVal = null) => {
+      wrapBasketOpen = forceVal === null ? !wrapBasketOpen : Boolean(forceVal);
+      if (wrapBasketOpen) state.wrapSelectedPlacedId = null;
+      renderWrapBook();
+    };
+    document.getElementById('btnWrapBasket')?.addEventListener('click', () => toggleBasket());
+    document.getElementById('btnWrapBasketClose')?.addEventListener('click', () => toggleBasket(false));
+    els.wrapBookStage.querySelectorAll('[data-wrap-open-basket]').forEach((b) => {
+      b.addEventListener('click', () => toggleBasket(true));
+    });
+
+    const openCreateStampModal = () => {
+      wrapBasketOpen = false;
       wrapBookInModal = {
         type: 'add',
-        dateKey: dk || defaultAddDate,
+        dateKey: activeDate,
         title: '',
         detail: '',
         iconKey: WRAP_ICON_KEYS[Math.floor(Math.random() * WRAP_ICON_KEYS.length)],
-        templateId: WRAP_STICKER_TEMPLATES[Math.floor(Math.random() * WRAP_STICKER_TEMPLATES.length)].id,
-        paletteId: WRAP_STICKER_PALETTES[Math.floor(Math.random() * WRAP_STICKER_PALETTES.length)].id
+        templateId: WRAP_STAMP_VARIETIES[Math.floor(Math.random() * WRAP_STAMP_VARIETIES.length)].id,
+        paletteId: WRAP_STAMP_PALETTES[Math.floor(Math.random() * WRAP_STAMP_PALETTES.length)].id
       };
       renderWrapBook();
     };
-
-    document.getElementById('btnWrapBookAdd')?.addEventListener('click', () => openInBookAdd(defaultAddDate));
-    els.wrapBookStage.querySelectorAll('[data-wrap-quick-add]').forEach((btn) => {
-      btn.addEventListener('click', () => openInBookAdd(btn.dataset.wrapQuickAdd));
-    });
+    document.getElementById('btnWrapBasketCreate')?.addEventListener('click', openCreateStampModal);
+    document.getElementById('btnWrapBasketEmptyAdd')?.addEventListener('click', openCreateStampModal);
 
     document.getElementById('btnWrapBookShare')?.addEventListener('click', () => {
+      wrapBasketOpen = false;
+      state.wrapSelectedPlacedId = null;
       const pickable = pages.slice(-10);
       wrapBookInModal = { type: 'share', mode: 'spread', pageIndex: Math.max(0, pickable.length - 1) };
       renderWrapBook();
     });
 
-    els.wrapBookStage.querySelectorAll('[data-wrap-sticker-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        wrapBookInModal = {
-          type: 'sticker-menu',
-          stickerId: btn.dataset.wrapStickerId,
-          isCustom: btn.dataset.wrapCustom === '1'
-        };
+    // Selected stamp toolbar actions
+    els.wrapBookStage.querySelectorAll('[data-sel-scale-step]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delta = parseFloat(btn.dataset.selScaleStep) || 0;
+        const pl = (state.wrapPlaced || []).find((p) => p.id === state.wrapSelectedPlacedId);
+        if (!pl) return;
+        pl.scale = Math.max(0.55, Math.min(2.2, Number(((pl.scale || 1) + delta).toFixed(2))));
+        saveWrapPlaced();
         renderWrapBook();
       });
     });
-
-    // In-book modal event handlers
-    els.wrapBookStage.querySelectorAll('[data-wrap-modal-close]').forEach((el) => {
-      el.addEventListener('click', () => {
-        wrapBookInModal = null;
-        renderWrapBook();
-      });
-    });
-
-    els.wrapBookStage.querySelectorAll('[data-wrap-act-shuffle]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        shuffleWrapStickerStyle(btn.dataset.wrapActShuffle);
-        wrapBookInModal = null;
+    els.wrapBookStage.querySelectorAll('[data-sel-shuffle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shuffleWrapStickerStyle(btn.dataset.selShuffle);
         try { navigator.vibrate?.(8); } catch {}
         renderWrapBook();
         showToast('Đã đổi kiểu sticker');
       });
     });
-
-    els.wrapBookStage.querySelectorAll('[data-wrap-act-edit]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const found = (state.wrapStickers || []).find((s) => s.id === btn.dataset.wrapActEdit);
+    els.wrapBookStage.querySelectorAll('[data-sel-tilt]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pl = (state.wrapPlaced || []).find((p) => p.id === btn.dataset.selTilt);
+        if (!pl) return;
+        const steps = [-5, -2.2, 0, 2.5, 5.2];
+        const curIdx = steps.findIndex((v) => Math.abs(v - (pl.rot || 0)) < 1.2);
+        pl.rot = steps[(curIdx + 1) % steps.length];
+        saveWrapPlaced();
+        renderWrapBook();
+      });
+    });
+    els.wrapBookStage.querySelectorAll('[data-sel-edit]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const found = (state.wrapStickers || []).find((s) => s.id === btn.dataset.selEdit);
         if (!found) return;
         wrapBookInModal = {
           type: 'edit',
@@ -23035,23 +23366,30 @@
           title: found.title,
           detail: found.detail,
           iconKey: found.iconKey,
-          templateId: found.templateId || WRAP_STICKER_TEMPLATES[0].id,
-          paletteId: found.paletteId || WRAP_STICKER_PALETTES[0].id
+          templateId: found.templateId || WRAP_STAMP_VARIETIES[0].id,
+          paletteId: found.paletteId || WRAP_STAMP_PALETTES[0].id
         };
         renderWrapBook();
       });
     });
-
-    els.wrapBookStage.querySelectorAll('[data-wrap-act-del]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.wrapActDel;
-        state.wrapStickers = (state.wrapStickers || []).filter((s) => s.id !== id);
-        saveWrapStickers();
-        wrapBookInModal = null;
+    els.wrapBookStage.querySelectorAll('[data-sel-return]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pid = btn.dataset.selReturn;
+        state.wrapPlaced = (state.wrapPlaced || []).filter((p) => p.id !== pid);
+        state.wrapSelectedPlacedId = null;
+        saveWrapPlaced();
         renderWrapBook();
         renderWrapCard();
-        if (state.isOverviewOpen) renderDeckHub();
-        showToast('Đã gỡ sticker');
+        showToast('Đã trả tem về rổ');
+      });
+    });
+
+    // Modal handlers
+    els.wrapBookStage.querySelectorAll('[data-wrap-modal-close]').forEach((el) => {
+      el.addEventListener('click', () => {
+        wrapBookInModal = null;
+        renderWrapBook();
       });
     });
 
@@ -23061,17 +23399,12 @@
       const dInp = document.getElementById('wrapInDetail');
       tInp?.addEventListener('input', () => { m.title = tInp.value; });
       dInp?.addEventListener('input', () => { m.detail = dInp.value; });
-
-      els.wrapBookStage.querySelectorAll('[data-wrap-in-icon]').forEach((b) => {
-        b.addEventListener('click', () => { m.iconKey = b.dataset.wrapInIcon; renderWrapBook(); });
-      });
-      els.wrapBookStage.querySelectorAll('[data-wrap-in-tpl]').forEach((b) => {
-        b.addEventListener('click', () => { m.templateId = b.dataset.wrapInTpl; renderWrapBook(); });
-      });
+      els.wrapBookStage.querySelectorAll('[data-wrap-in-icon]').forEach((b) => b.addEventListener('click', () => { m.iconKey = b.dataset.wrapInIcon; renderWrapBook(); }));
+      els.wrapBookStage.querySelectorAll('[data-wrap-in-tpl]').forEach((b) => b.addEventListener('click', () => { m.templateId = b.dataset.wrapInTpl; renderWrapBook(); }));
       document.getElementById('btnWrapInRand')?.addEventListener('click', () => {
         m.iconKey = WRAP_ICON_KEYS[Math.floor(Math.random() * WRAP_ICON_KEYS.length)];
-        m.templateId = WRAP_STICKER_TEMPLATES[Math.floor(Math.random() * WRAP_STICKER_TEMPLATES.length)].id;
-        m.paletteId = WRAP_STICKER_PALETTES[Math.floor(Math.random() * WRAP_STICKER_PALETTES.length)].id;
+        m.templateId = WRAP_STAMP_VARIETIES[Math.floor(Math.random() * WRAP_STAMP_VARIETIES.length)].id;
+        m.paletteId = WRAP_STAMP_PALETTES[Math.floor(Math.random() * WRAP_STAMP_PALETTES.length)].id;
         try { navigator.vibrate?.(8); } catch {}
         renderWrapBook();
       });
@@ -23088,6 +23421,7 @@
             found.templateId = m.templateId;
             found.paletteId = m.paletteId;
           }
+          wrapBookInModal = null;
         } else {
           state.wrapStickers.push({
             id: `ws_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -23100,25 +23434,14 @@
             seed: Math.floor(Math.random() * 999999),
             createdAt: new Date().toISOString()
           });
+          wrapBookInModal = null;
+          wrapBasketOpen = true; // Re-open basket immediately so user can hold & drag their brand-new British stamp onto the page!
         }
         saveWrapStickers();
-        wrapBookInModal = null;
-        // Jump to latest spread of that day if a new continuation page was auto-created!
-        const rebuilt = buildWrapSpreads(state.wrapPeriod);
-        const matchSpreadIdx = rebuilt.spreads.findIndex((sp) => sp.right?.dateKey === m.dateKey || sp.left?.dateKey === m.dateKey);
-        if (matchSpreadIdx !== -1 && state.wrapPeriod === 'day') {
-          // Find the LAST spread containing this dateKey so user sees the newly pasted sticker
-          for (let k = rebuilt.spreads.length - 1; k >= 0; k--) {
-            if (rebuilt.spreads[k].right?.dateKey === m.dateKey || rebuilt.spreads[k].left?.dateKey === m.dateKey) {
-              state.wrapSpreadIdx = k;
-              break;
-            }
-          }
-        }
         renderWrapBook();
         renderWrapCard();
         if (state.isOverviewOpen) renderDeckHub();
-        showToast(m.type === 'edit' ? 'Đã cập nhật sticker' : 'Đã dán sticker vào sổ');
+        showToast(m.type === 'edit' ? 'Đã cập nhật sticker' : 'Đã thêm tem vào rổ');
       });
     }
 
@@ -23126,37 +23449,33 @@
       const m = wrapBookInModal;
       const pickablePages = pages.slice(-10);
       const selectedPage = pickablePages[Math.min(m.pageIndex || 0, Math.max(0, pickablePages.length - 1))] || spread.right || spread.left;
+      const exportStickerMap = buildWrapMasterStickerMap({ left: spread.left, right: spread.right }, period);
+      if (selectedPage) {
+        (selectedPage.poolDateKeys || [selectedPage.dateKey]).forEach((dk) => {
+          getWrapStickersForDate(dk).forEach((s) => { if (!exportStickerMap.has(s.id)) exportStickerMap.set(s.id, s); });
+        });
+      }
       let latestExport = null;
-
-      renderWrapExportImage(m.mode, spread, selectedPage).then((res) => {
+      renderWrapExportImage(m.mode, spread, selectedPage, exportStickerMap).then((res) => {
         latestExport = res;
         const imgEl = document.getElementById('wrapSharePreviewImg');
         if (imgEl) imgEl.src = res.dataUrl;
       }).catch(() => {});
 
       els.wrapBookStage.querySelectorAll('[data-wrap-share-mode]').forEach((b) => {
-        b.addEventListener('click', () => {
-          m.mode = b.dataset.wrapShareMode === 'page' ? 'page' : 'spread';
-          renderWrapBook();
-        });
+        b.addEventListener('click', () => { m.mode = b.dataset.wrapShareMode === 'page' ? 'page' : 'spread'; renderWrapBook(); });
       });
       els.wrapBookStage.querySelectorAll('[data-wrap-share-page]').forEach((b) => {
-        b.addEventListener('click', () => {
-          m.pageIndex = parseInt(b.dataset.wrapSharePage, 10) || 0;
-          renderWrapBook();
-        });
+        b.addEventListener('click', () => { m.pageIndex = parseInt(b.dataset.wrapSharePage, 10) || 0; renderWrapBook(); });
       });
       document.getElementById('btnWrapDoShare')?.addEventListener('click', async () => {
         try {
-          const out = latestExport || await renderWrapExportImage(m.mode, spread, selectedPage);
+          const out = latestExport || await renderWrapExportImage(m.mode, spread, selectedPage, exportStickerMap);
           const filename = buildPhotoFileName(`wrap-${state.wrapPeriod}-${m.mode}`, 'png');
           if (out.blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
             try {
               const file = new File([out.blob], filename, { type: 'image/png' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file] });
-                return;
-              }
+              if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
             } catch (err) {
               if (err && err.name === 'AbortError') return;
             }
@@ -23175,30 +23494,275 @@
     }
   }
 
-  function bindWrapBookGestures() {
-    if (typeof wrapSwipeCleanup === 'function') {
-      wrapSwipeCleanup();
-      wrapSwipeCleanup = null;
+  /* --- Unified Gesture Engine: Hold-and-Drag from Basket (Hub Retracts!), Freeform Reposition, 2-Finger Pinch-to-Zoom & Swipe Page-Flip --- */
+  function bindWrapBookInteractiveEngine() {
+    if (typeof wrapGesturesCleanup === 'function') {
+      wrapGesturesCleanup();
+      wrapGesturesCleanup = null;
     }
-    const host = els.wrapBookStage;
-    if (!host) return;
-    let tStart = null;
+    const stage = els.wrapBookStage;
+    if (!stage) return;
 
-    const handleSwipeDelta = (rawDx, rawDy) => {
-      if (wrapBookInModal) return;
-      const isRotated = window.innerHeight > window.innerWidth;
-      // When CSS rotates stage +90deg clockwise, visual +X (right) is physical +Y (down)!
-      const visualDx = isRotated ? rawDy : rawDx;
-      const visualDy = isRotated ? -rawDx : rawDy;
-      if (Math.abs(visualDx) > 34 && Math.abs(visualDx) >= Math.abs(visualDy) * 1.1) {
+    const isRotatedStage = () => window.innerHeight > window.innerWidth;
+    const viewportToStagePt = (vx, vy) => {
+      const sr = stage.getBoundingClientRect();
+      return isRotatedStage()
+        ? { x: vy - sr.top, y: sr.right - vx }
+        : { x: vx - sr.left, y: vy - sr.top };
+    };
+
+    const hitTestBoard = (vx, vy) => {
+      const boards = stage.querySelectorAll('[data-wrap-board]');
+      const rotated = isRotatedStage();
+      for (const b of boards) {
+        const r = b.getBoundingClientRect();
+        if (vx >= r.left && vx <= r.right && vy >= r.top && vy <= r.bottom) {
+          const rawPctX = rotated ? ((vy - r.top) / Math.max(1, r.height)) * 100 : ((vx - r.left) / Math.max(1, r.width)) * 100;
+          const rawPctY = rotated ? ((r.right - vx) / Math.max(1, r.width)) * 100 : ((vy - r.top) / Math.max(1, r.height)) * 100;
+          return {
+            boardEl: b,
+            pageId: b.dataset.wrapBoard,
+            pctX: Math.max(11, Math.min(89, rawPctX)),
+            pctY: Math.max(13, Math.min(87, rawPctY))
+          };
+        }
+      }
+      return null;
+    };
+
+    const hitTestReturnZone = (vx, vy) => {
+      const rz = document.getElementById('wrapReturnBasketZone');
+      if (!rz) return false;
+      const r = rz.getBoundingClientRect();
+      return vx >= r.left - 18 && vx <= r.right + 18 && vy >= r.top - 18 && vy <= r.bottom + 18;
+    };
+
+    let holdTimer = 0;
+    let pendingHold = null; // { kind: 'basket'|'placed', stickerId, placedId, sourceEl, startX, startY, pointerType }
+    let dragCtx = null;     // { kind: 'basket'|'placed', stickerId, placedId, ghostEl, sourceEl, scale, rot }
+    let pinchCtx = null;    // { placedId, el, startDist, startScale, liveScale }
+    let swipeStart = null;  // { x, y }
+    let suppressTapUntil = 0;
+
+    const clearHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+      pendingHold = null;
+    };
+
+    const clearHoverClasses = () => {
+      stage.querySelectorAll('.wrap-page.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+      const rz = document.getElementById('wrapReturnBasketZone');
+      if (rz) rz.classList.remove('is-visible', 'is-over');
+    };
+
+    const startStampDrag = (h, curVx, curVy) => {
+      const { spreads } = buildWrapSpreads(state.wrapPeriod || 'day');
+      const spread = spreads[state.wrapSpreadIdx] || { left: null, right: null };
+      const map = buildWrapMasterStickerMap(spread, state.wrapPeriod || 'day');
+      const stk = map.get(h.stickerId);
+      if (!stk) return;
+
+      const existingPl = h.kind === 'placed' ? (state.wrapPlaced || []).find((p) => p.id === h.placedId) : null;
+      const st = resolveWrapStickerStyle(stk);
+      const useScale = existingPl ? (existingPl.scale || 1) : 1;
+      const useRot = existingPl ? (existingPl.rot || 0) : st.tilt;
+
+      const ghost = document.createElement('div');
+      ghost.className = 'wrap-drag-ghost';
+      ghost.innerHTML = buildBritishStampInnerHtml(stk);
+      const pt = viewportToStagePt(curVx, curVy);
+      ghost.style.left = `${pt.x}px`;
+      ghost.style.top = `${pt.y}px`;
+      ghost.style.setProperty('--stk-scale', String(useScale * 1.07));
+      ghost.style.setProperty('--stk-rot', `${useRot}deg`);
+      stage.appendChild(ghost);
+
+      if (h.kind === 'basket') {
+        // Smoothly retract the Basket Hub so the 2-page open journal immediately appears underneath!
+        const hub = document.getElementById('wrapBasketHub');
+        if (hub) hub.classList.add('is-retracted');
+      } else if (h.sourceEl) {
+        h.sourceEl.classList.add('is-dragging-origin');
+        const rz = document.getElementById('wrapReturnBasketZone');
+        if (rz) rz.classList.add('is-visible');
+      }
+
+      try { navigator.vibrate?.(14); } catch {}
+      dragCtx = {
+        kind: h.kind,
+        stickerId: h.stickerId,
+        placedId: h.placedId || null,
+        ghostEl: ghost,
+        sourceEl: h.sourceEl || null,
+        scale: useScale,
+        rot: useRot
+      };
+    };
+
+    const moveStampDrag = (vx, vy) => {
+      if (!dragCtx) return;
+      const pt = viewportToStagePt(vx, vy);
+      dragCtx.ghostEl.style.left = `${pt.x}px`;
+      dragCtx.ghostEl.style.top = `${pt.y}px`;
+
+      stage.querySelectorAll('.wrap-page.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+      const overReturn = dragCtx.kind === 'placed' && hitTestReturnZone(vx, vy);
+      const rz = document.getElementById('wrapReturnBasketZone');
+      if (rz) rz.classList.toggle('is-over', overReturn);
+      dragCtx.ghostEl.classList.toggle('is-over-return', overReturn);
+
+      if (!overReturn) {
+        const hit = hitTestBoard(vx, vy);
+        if (hit && hit.boardEl) {
+          const pg = hit.boardEl.closest('.wrap-page');
+          if (pg) pg.classList.add('is-drop-hover');
+        }
+      }
+    };
+
+    const endStampDrag = (vx, vy, commit = true) => {
+      if (!dragCtx) return;
+      const ctx = dragCtx;
+      dragCtx = null;
+      suppressTapUntil = Date.now() + 360;
+      if (ctx.ghostEl) ctx.ghostEl.remove();
+      if (ctx.sourceEl) ctx.sourceEl.classList.remove('is-dragging-origin');
+      clearHoverClasses();
+
+      if (!commit) {
+        const hub = document.getElementById('wrapBasketHub');
+        if (hub) hub.classList.remove('is-retracted');
+        return;
+      }
+
+      if (ctx.kind === 'placed' && hitTestReturnZone(vx, vy)) {
+        state.wrapPlaced = (state.wrapPlaced || []).filter((p) => p.id !== ctx.placedId);
+        if (state.wrapSelectedPlacedId === ctx.placedId) state.wrapSelectedPlacedId = null;
+        saveWrapPlaced();
+        try { navigator.vibrate?.(12); } catch {}
+        renderWrapBook();
+        renderWrapCard();
+        showToast('Đã trả tem về rổ');
+        return;
+      }
+
+      const hit = hitTestBoard(vx, vy);
+      if (hit) {
+        const maxZ = (state.wrapPlaced || []).reduce((mx, p) => Math.max(mx, Number(p.z) || 0), 1);
+        if (ctx.kind === 'basket') {
+          const newId = `wpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          state.wrapPlaced.push({
+            id: newId,
+            stickerId: ctx.stickerId,
+            pageId: hit.pageId,
+            x: Number(hit.pctX.toFixed(1)),
+            y: Number(hit.pctY.toFixed(1)),
+            scale: 1,
+            rot: ctx.rot,
+            z: maxZ + 1
+          });
+          wrapBasketOpen = false;
+          state.wrapSelectedPlacedId = newId;
+          wrapJustStampedId = newId;
+          saveWrapPlaced();
+          try { navigator.vibrate?.(12); } catch {}
+          renderWrapBook();
+          renderWrapCard();
+          showToast('Kéo 2 ngón để phóng to / thu nhỏ');
+        } else {
+          const found = (state.wrapPlaced || []).find((p) => p.id === ctx.placedId);
+          if (found) {
+            found.pageId = hit.pageId;
+            found.x = Number(hit.pctX.toFixed(1));
+            found.y = Number(hit.pctY.toFixed(1));
+            found.z = maxZ + 1;
+            state.wrapSelectedPlacedId = found.id;
+            saveWrapPlaced();
+            renderWrapBook();
+          }
+        }
+        return;
+      }
+
+      // Dropped outside pages -> restore Basket Hub cleanly if dragging from basket
+      if (ctx.kind === 'basket') {
+        const hub = document.getElementById('wrapBasketHub');
+        if (hub) hub.classList.remove('is-retracted');
+      }
+    };
+
+    const beginPinchResize = (t1, t2) => {
+      clearHold();
+      if (dragCtx) endStampDrag(0, 0, false);
+      swipeStart = null;
+      if (wrapBasketOpen || wrapBookInModal) return;
+
+      const el1 = t1.target?.closest?.('[data-placed-id]');
+      const el2 = t2.target?.closest?.('[data-placed-id]');
+      let targetEl = el1 || el2 || (state.wrapSelectedPlacedId ? stage.querySelector(`[data-placed-id="${CSS.escape(state.wrapSelectedPlacedId)}"]`) : null);
+      if (!targetEl) {
+        const board = t1.target?.closest?.('[data-wrap-board]') || t2.target?.closest?.('[data-wrap-board]');
+        const items = board ? board.querySelectorAll('[data-placed-id]') : [];
+        if (items.length > 0) targetEl = items[items.length - 1];
+      }
+      if (!targetEl) return;
+
+      const pid = targetEl.dataset.placedId;
+      const pl = (state.wrapPlaced || []).find((p) => p.id === pid);
+      if (!pl) return;
+
+      state.wrapSelectedPlacedId = pid;
+      targetEl.classList.add('is-selected');
+      const dist = Math.max(10, Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY));
+      pinchCtx = { placedId: pid, el: targetEl, startDist: dist, startScale: pl.scale || 1, liveScale: pl.scale || 1 };
+    };
+
+    const updatePinchResize = (t1, t2) => {
+      if (!pinchCtx) return;
+      const dist = Math.max(10, Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY));
+      const nextScale = Math.max(0.55, Math.min(2.2, pinchCtx.startScale * (dist / pinchCtx.startDist)));
+      pinchCtx.liveScale = Number(nextScale.toFixed(3));
+      pinchCtx.el.style.setProperty('--stk-scale', String(pinchCtx.liveScale));
+      const pctStr = `${Math.round(pinchCtx.liveScale * 100)}%`;
+      const livePill = document.getElementById('wrapPinchLivePill');
+      if (livePill) {
+        livePill.textContent = pctStr;
+        livePill.classList.add('is-visible');
+      }
+      const barPct = document.getElementById('wrapSelScaleVal');
+      if (barPct) barPct.textContent = pctStr;
+    };
+
+    const endPinchResize = () => {
+      if (!pinchCtx) return;
+      const ctx = pinchCtx;
+      pinchCtx = null;
+      suppressTapUntil = Date.now() + 260;
+      const livePill = document.getElementById('wrapPinchLivePill');
+      if (livePill) livePill.classList.remove('is-visible');
+      const pl = (state.wrapPlaced || []).find((p) => p.id === ctx.placedId);
+      if (pl) {
+        pl.scale = ctx.liveScale;
+        saveWrapPlaced();
+      }
+    };
+
+    const handlePageSwipe = (rawDx, rawDy) => {
+      if (wrapBasketOpen || wrapBookInModal || dragCtx || pinchCtx) return;
+      const rotated = isRotatedStage();
+      const visualDx = rotated ? rawDy : rawDx;
+      const visualDy = rotated ? -rawDx : rawDy;
+      if (Math.abs(visualDx) > 42 && Math.abs(visualDx) >= Math.abs(visualDy) * 1.25) {
         const { spreads } = buildWrapSpreads(state.wrapPeriod || 'day');
         if (visualDx < 0 && state.wrapSpreadIdx < spreads.length - 1) {
           state.wrapSpreadIdx += 1;
+          state.wrapSelectedPlacedId = null;
           wrapFlipDir = 'next';
           try { navigator.vibrate?.(6); } catch {}
           renderWrapBook();
         } else if (visualDx > 0 && state.wrapSpreadIdx > 0) {
           state.wrapSpreadIdx -= 1;
+          state.wrapSelectedPlacedId = null;
           wrapFlipDir = 'prev';
           try { navigator.vibrate?.(6); } catch {}
           renderWrapBook();
@@ -23207,39 +23771,208 @@
     };
 
     const onTouchStart = (e) => {
-      if (wrapBookInModal || e.touches.length !== 1) { tStart = null; return; }
-      tStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (wrapBookInModal) return;
+      if (e.touches.length === 2) {
+        beginPinchResize(e.touches[0], e.touches[1]);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const basketSlot = e.target?.closest?.('[data-basket-stamp]');
+      if (basketSlot) {
+        clearHold();
+        pendingHold = { kind: 'basket', stickerId: basketSlot.dataset.basketStamp, placedId: null, sourceEl: basketSlot, startX: t.clientX, startY: t.clientY, pointerType: 'touch' };
+        holdTimer = setTimeout(() => {
+          if (!pendingHold) return;
+          const h = pendingHold;
+          clearHold();
+          startStampDrag(h, h.startX, h.startY);
+        }, 185);
+        return;
+      }
+      const placedEl = e.target?.closest?.('[data-placed-id]');
+      if (placedEl && !wrapBasketOpen) {
+        clearHold();
+        pendingHold = { kind: 'placed', stickerId: placedEl.dataset.placedSticker, placedId: placedEl.dataset.placedId, sourceEl: placedEl, startX: t.clientX, startY: t.clientY, pointerType: 'touch' };
+        holdTimer = setTimeout(() => {
+          if (!pendingHold) return;
+          const h = pendingHold;
+          clearHold();
+          startStampDrag(h, h.startX, h.startY);
+        }, 190);
+        return;
+      }
+      if (!wrapBasketOpen && !e.target?.closest?.('button, input, .wrap-sel-bar')) {
+        swipeStart = { x: t.clientX, y: t.clientY };
+      }
     };
+
+    const onTouchMove = (e) => {
+      if (pinchCtx && e.touches.length === 2) {
+        if (e.cancelable) e.preventDefault();
+        updatePinchResize(e.touches[0], e.touches[1]);
+        return;
+      }
+      if (dragCtx && e.touches.length === 1) {
+        if (e.cancelable) e.preventDefault();
+        moveStampDrag(e.touches[0].clientX, e.touches[0].clientY);
+        return;
+      }
+      if (pendingHold && pendingHold.pointerType === 'touch' && e.touches.length === 1) {
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - pendingHold.startX, t.clientY - pendingHold.startY) > 12) {
+          clearHold();
+        }
+      }
+    };
+
     const onTouchEnd = (e) => {
-      if (!tStart || e.changedTouches.length !== 1) { tStart = null; return; }
-      const rawDx = e.changedTouches[0].clientX - tStart.x;
-      const rawDy = e.changedTouches[0].clientY - tStart.y;
-      tStart = null;
-      handleSwipeDelta(rawDx, rawDy);
+      if (pinchCtx && e.touches.length < 2) {
+        endPinchResize();
+        return;
+      }
+      if (dragCtx && e.touches.length === 0) {
+        const t = e.changedTouches[0];
+        endStampDrag(t ? t.clientX : 0, t ? t.clientY : 0, true);
+        return;
+      }
+      if (pendingHold && pendingHold.pointerType === 'touch') {
+        clearHold();
+      }
+      if (swipeStart && e.changedTouches.length === 1) {
+        const t = e.changedTouches[0];
+        const dx = t.clientX - swipeStart.x;
+        const dy = t.clientY - swipeStart.y;
+        swipeStart = null;
+        handlePageSwipe(dx, dy);
+      }
     };
-    let mStart = null;
+
+    const onTouchCancel = () => {
+      clearHold();
+      if (dragCtx) endStampDrag(0, 0, false);
+      if (pinchCtx) endPinchResize();
+      swipeStart = null;
+    };
+
+    // Desktop Mouse Support (Hold-and-drag + Swipe + Wheel Zoom on Selected Stamp)
+    let mSwipe = null;
     const onMouseDown = (e) => {
-      if (wrapBookInModal || e.button !== 0) return;
-      mStart = { x: e.clientX, y: e.clientY };
+      if (e.button !== 0 || wrapBookInModal) return;
+      const basketSlot = e.target?.closest?.('[data-basket-stamp]');
+      if (basketSlot) {
+        clearHold();
+        pendingHold = { kind: 'basket', stickerId: basketSlot.dataset.basketStamp, placedId: null, sourceEl: basketSlot, startX: e.clientX, startY: e.clientY, pointerType: 'mouse' };
+        holdTimer = setTimeout(() => {
+          if (!pendingHold) return;
+          const h = pendingHold;
+          clearHold();
+          startStampDrag(h, h.startX, h.startY);
+        }, 160);
+        return;
+      }
+      const placedEl = e.target?.closest?.('[data-placed-id]');
+      if (placedEl && !wrapBasketOpen) {
+        clearHold();
+        pendingHold = { kind: 'placed', stickerId: placedEl.dataset.placedSticker, placedId: placedEl.dataset.placedId, sourceEl: placedEl, startX: e.clientX, startY: e.clientY, pointerType: 'mouse' };
+        holdTimer = setTimeout(() => {
+          if (!pendingHold) return;
+          const h = pendingHold;
+          clearHold();
+          startStampDrag(h, h.startX, h.startY);
+        }, 160);
+        return;
+      }
+      if (!wrapBasketOpen && !e.target?.closest?.('button, input, .wrap-sel-bar')) {
+        mSwipe = { x: e.clientX, y: e.clientY };
+      }
     };
+
+    const onMouseMove = (e) => {
+      if (dragCtx) {
+        e.preventDefault();
+        moveStampDrag(e.clientX, e.clientY);
+        return;
+      }
+      if (pendingHold && pendingHold.pointerType === 'mouse') {
+        if (Math.hypot(e.clientX - pendingHold.startX, e.clientY - pendingHold.startY) > 10) {
+          const h = pendingHold;
+          clearHold();
+          startStampDrag(h, e.clientX, e.clientY);
+        }
+      }
+    };
+
     const onMouseUp = (e) => {
-      if (!mStart) return;
-      const rawDx = e.clientX - mStart.x;
-      const rawDy = e.clientY - mStart.y;
-      mStart = null;
-      handleSwipeDelta(rawDx, rawDy);
+      if (dragCtx) {
+        endStampDrag(e.clientX, e.clientY, true);
+        return;
+      }
+      if (pendingHold && pendingHold.pointerType === 'mouse') clearHold();
+      if (mSwipe) {
+        const dx = e.clientX - mSwipe.x;
+        const dy = e.clientY - mSwipe.y;
+        mSwipe = null;
+        handlePageSwipe(dx, dy);
+      }
     };
 
-    host.addEventListener('touchstart', onTouchStart, { passive: true });
-    host.addEventListener('touchend', onTouchEnd, { passive: true });
-    host.addEventListener('mousedown', onMouseDown);
-    host.addEventListener('mouseup', onMouseUp);
+    const onClick = (e) => {
+      if (Date.now() < suppressTapUntil || wrapBookInModal) return;
+      if (e.target?.closest?.('.wrap-sel-bar, .wrap-book-topbar, .wrap-page-arrow')) return;
+      const basketSlot = e.target?.closest?.('[data-basket-stamp]');
+      if (basketSlot && wrapBasketOpen) {
+        // Quick tap inside Basket Hub shuffles that stamp's British variety/ink!
+        shuffleWrapStickerStyle(basketSlot.dataset.basketStamp);
+        try { navigator.vibrate?.(6); } catch {}
+        renderWrapBook();
+        return;
+      }
+      if (wrapBasketOpen && !e.target?.closest?.('.wrap-basket-panel')) {
+        wrapBasketOpen = false;
+        renderWrapBook();
+        return;
+      }
+      const placedEl = e.target?.closest?.('[data-placed-id]');
+      if (placedEl) {
+        const pid = placedEl.dataset.placedId;
+        state.wrapSelectedPlacedId = state.wrapSelectedPlacedId === pid ? null : pid;
+        renderWrapBook();
+        return;
+      }
+      if (state.wrapSelectedPlacedId && e.target?.closest?.('.wrap-spread-book')) {
+        state.wrapSelectedPlacedId = null;
+        renderWrapBook();
+      }
+    };
 
-    wrapSwipeCleanup = () => {
-      host.removeEventListener('touchstart', onTouchStart);
-      host.removeEventListener('touchend', onTouchEnd);
-      host.removeEventListener('mousedown', onMouseDown);
-      host.removeEventListener('mouseup', onMouseUp);
+    const onContextMenu = (e) => {
+      if (e.target?.closest?.('[data-basket-stamp], [data-placed-id]')) e.preventDefault();
+    };
+
+    stage.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    stage.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    stage.addEventListener('click', onClick);
+    stage.addEventListener('contextmenu', onContextMenu);
+
+    wrapGesturesCleanup = () => {
+      clearHold();
+      if (dragCtx) endStampDrag(0, 0, false);
+      if (pinchCtx) endPinchResize();
+      stage.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
+      stage.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      stage.removeEventListener('click', onClick);
+      stage.removeEventListener('contextmenu', onContextMenu);
     };
   }
 
@@ -30208,6 +30941,8 @@
   renderDefines();
   state.wrapStickers = loadWrapStickers();
   state.wrapStyleOverrides = loadWrapStyleOverrides();
+  state.wrapPlaced = loadWrapPlaced();
+  state.wrapExtraPages = loadWrapExtraPages();
   renderWrapCard();
   startGardenScheduler();
   initPlacesStorage();
