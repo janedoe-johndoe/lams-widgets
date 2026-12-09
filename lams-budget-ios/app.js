@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V123';
+  const APP_VERSION = 'V124';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
@@ -10,6 +10,7 @@
   const CARD_GUIDES_SEEN_KEY = 'lams_card_guides_seen_v1';
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
+  const BUDGET_PLANS_KEY = 'lams_budget_plans_v1';
   const BUDGET_HISTORY_MAX = 60;
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_TRASH_KEY = 'lams_todo_trash_v1';
@@ -96,9 +97,9 @@
         en: 'Log income and expenses in one tap or with your voice, keeping monthly cashflow crystal clear.'
       },
       features: {
-        bi: ['Nhập số tiền + ghi chú bằng giọng nói 1 lần', 'Hoàn tác (Undo / Redo) tức thì', 'Thống kê thu – chi trực quan theo từng tháng'],
-        vi: ['Nhập số tiền + ghi chú bằng giọng nói 1 lần', 'Hoàn tác (Undo / Redo) tức thì', 'Thống kê thu – chi trực quan theo từng tháng'],
-        en: ['Single-shot voice entry for amount + note', 'Instant Undo & Redo history', 'Clean monthly spending breakdown']
+        bi: ['Nhập thu – chi 1 chạm hoặc giọng nói + Hoàn tác tức thì', 'Thống kê biểu đồ Pie trực quan theo 4 hạng mục chi', 'Plan your Money: lên lịch thu chi cố định & nhắc nhở định kỳ'],
+        vi: ['Nhập thu – chi 1 chạm hoặc giọng nói + Hoàn tác tức thì', 'Thống kê biểu đồ Pie trực quan theo 4 hạng mục chi', 'Plan your Money: lên lịch thu chi cố định & nhắc nhở định kỳ'],
+        en: ['One-tap or voice logging with instant Undo & Redo', 'Visual spending Donut Pie Chart across 4 categories', 'Plan your Money: fixed recurring cashflow calendar & reminders']
       },
       keywords: ['tiền', 'chi tiêu', 'thu chi', 'ngân sách', 'tài chính', 'money', 'finance', 'spend', 'expense', 'income', 'budget']
     },
@@ -883,10 +884,36 @@
     // Budget
     'Thêm budget': ['Thêm ngân sách', 'Add budget', '添加预算'],
     'Đồ ăn': ['Đồ ăn', 'Food', '餐饮'],
-    'Xăng xe': ['Xăng xe', 'Fuel', '交通'],
+    'Xăng xe': ['Di chuyển', 'Transport', '交通'],
+    'Di chuyển': ['Di chuyển', 'Transport', '交通'],
     'Mua sắm': ['Mua sắm', 'Shopping', '购物'],
     'Khác': ['Khác', 'Other', '其他'],
     'Thêm quỹ': ['Thêm quỹ', 'Income', '收入'],
+    'Plan your Money': ['Plan your Money', 'Plan your Money', '固定收支计划'],
+    'what u spend': ['chi tiêu của bạn', 'what u spend', '你的支出'],
+    'Thu cố định': ['Thu cố định', 'Fixed Income', '固定收入'],
+    'Chi cố định': ['Chi cố định', 'Fixed Expense', '固定支出'],
+    'Thêm khoản cố định': ['Thêm khoản cố định', 'Add Fixed Plan', '添加固定收支'],
+    'Sửa khoản cố định': ['Sửa khoản cố định', 'Edit Fixed Plan', '编辑固定收支'],
+    'Xóa khoản cố định': ['Xóa khoản cố định', 'Delete Fixed Plan', '删除固定项'],
+    'Tất cả trong tháng': ['Tất cả trong tháng', 'All this month', '本月全部'],
+    'Chưa có khoản cố định nào': ['Chưa có khoản cố định nào', 'No fixed plans yet', '暂无固定收支计划'],
+    'Không có khoản cố định trong ngày này': ['Không có khoản cố định trong ngày này', 'No fixed items on this day', '这一天无固定收支'],
+    'Chu kỳ lặp': ['Chu kỳ lặp', 'Repeat', '重复周期'],
+    'Hàng ngày': ['Hàng ngày', 'Daily', '每天'],
+    'Hàng tuần': ['Hàng tuần', 'Weekly', '每周'],
+    'Hàng tháng': ['Hàng tháng', 'Monthly', '每月'],
+    'Hàng năm': ['Hàng năm', 'Yearly', '每年'],
+    '1 ngày cụ thể': ['1 ngày cụ thể', 'Specific date', '指定日期'],
+    'Nhắc nhở': ['Nhắc nhở', 'Reminder', '提醒'],
+    'Trước 7 ngày': ['Trước 7 ngày', '7 days before', '提前 7 天'],
+    'Trước 3 ngày': ['Trước 3 ngày', '3 days before', '提前 3 天'],
+    'Trước 1 ngày': ['Trước 1 ngày', '1 day before', '提前 1 天'],
+    'Đến ngày': ['Đến ngày', 'On the day', '当天'],
+    'Ghi vào quỹ': ['Ghi vào quỹ', 'Log now', '立即记账'],
+    'Đã lưu kế hoạch cố định': ['Đã lưu kế hoạch cố định', 'Fixed plan saved', '已保存固定计划'],
+    'Đã xóa kế hoạch cố định': ['Đã xóa kế hoạch cố định', 'Fixed plan deleted', '已删除固定计划'],
+    'Đã ghi vào ngân sách': ['Đã ghi vào ngân sách', 'Logged to Budget', '已记入预算'],
     'note': ['ghi chú', 'note', '备注'],
     'Reset': ['Đặt lại', 'Reset', '重置'],
     'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0', '将本月预算归零'],
@@ -1482,7 +1509,7 @@
         .replace(/^xuất lúc (.+)$/, 'exported $1')
         .replace(/^(\S+) · làm mới ngay$/, '$1 · refresh now')
         .replace(/^\[Đồ ăn\](.*)$/, '[Food]$1')
-        .replace(/^\[Xăng xe\](.*)$/, '[Fuel]$1')
+        .replace(/^\[(?:Xăng xe|Di chuyển)\](.*)$/, '[Transport]$1')
         .replace(/^\[Mua sắm\](.*)$/, '[Shopping]$1')
         .replace(/^\[Khác\](.*)$/, '[Other]$1')
         .replace(/^\[Thêm quỹ\](.*)$/, '[Income]$1')
@@ -1554,7 +1581,7 @@
         .replace(/^xuất lúc (.+)$/, '导出于 $1')
         .replace(/^(\S+) · làm mới ngay$/, '$1 · 立即更新')
         .replace(/^\[Đồ ăn\](.*)$/, '[餐饮]$1')
-        .replace(/^\[Xăng xe\](.*)$/, '[交通]$1')
+        .replace(/^\[(?:Xăng xe|Di chuyển)\](.*)$/, '[交通]$1')
         .replace(/^\[Mua sắm\](.*)$/, '[购物]$1')
         .replace(/^\[Khác\](.*)$/, '[其他]$1')
         .replace(/^\[Thêm quỹ\](.*)$/, '[收入]$1')
@@ -1892,12 +1919,18 @@
 
   const CATEGORIES = {
     food: 'Đồ ăn',
-    fuel: 'Xăng xe',
+    fuel: 'Di chuyển',
     shopping: 'Mua sắm',
     other: 'Khác',
     income: 'Thêm quỹ'
   };
   const SPEND_CATS = ['food', 'fuel', 'shopping', 'other'];
+  const BUDGET_CAT_COLORS = {
+    food: '#F08A24',
+    fuel: '#3B82C4',
+    shopping: '#E85B9C',
+    other: '#8C6244'
+  };
 
   /* ==================== DATE HELPERS ==================== */
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -2989,6 +3022,10 @@
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
+    budgetPlans: loadBudgetPlans(),
+    budgetPlanYear: new Date().getFullYear(),
+    budgetPlanMonth: new Date().getMonth() + 1,
+    budgetPlanSelectedDay: null,
     todoProjects: loadTodoProjects(),
     todoItems: loadTodoItems(),
     todoTrash: loadTodoTrash(),
@@ -3413,6 +3450,241 @@
 
   function saveBudgetItems() {
     try { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(state.budgetItems)); } catch {}
+  }
+
+  function normalizeBudgetPlans(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    const validRepeats = ['daily', 'weekly', 'monthly', 'yearly', 'once'];
+    raw.forEach((p) => {
+      if (!p || typeof p !== 'object') return;
+      const id = String(p.id || `bp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`).trim();
+      const title = String(p.title || '').trim().slice(0, 80);
+      const amount = Math.max(0, Math.round(Number(p.amount) || 0));
+      if (!id || !title || amount <= 0 || seen.has(id)) return;
+      seen.add(id);
+      const repeat = validRepeats.includes(p.repeat) ? p.repeat : 'monthly';
+      const advRaw = Array.isArray(p.advanceDays) ? p.advanceDays : [];
+      const advClean = Array.from(new Set(advRaw.map((n) => parseInt(n, 10)).filter((n) => [0, 1, 3, 7].includes(n)))).sort((a, b) => b - a);
+      out.push({
+        id,
+        type: p.type === 'income' ? 'income' : 'expense',
+        title,
+        amount,
+        cat: SPEND_CATS.includes(p.cat) ? p.cat : 'other',
+        repeat,
+        weekday: Math.max(1, Math.min(7, parseInt(p.weekday, 10) || 1)),
+        dayOfMonth: Math.max(1, Math.min(31, parseInt(p.dayOfMonth, 10) || 1)),
+        month: Math.max(1, Math.min(12, parseInt(p.month, 10) || (new Date().getMonth() + 1))),
+        dateKey: /^\d{4}-\d{2}-\d{2}$/.test(String(p.dateKey || '')) ? String(p.dateKey) : getTodayKey(),
+        time: /^\d{2}:\d{2}$/.test(String(p.time || '')) ? String(p.time) : '09:00',
+        advanceDays: advClean,
+        enabled: p.enabled !== false,
+        firedKeys: Array.isArray(p.firedKeys) ? p.firedKeys.slice(-40) : [],
+        createdAt: p.createdAt || new Date().toISOString()
+      });
+    });
+    return out;
+  }
+
+  function loadBudgetPlans() {
+    try {
+      const raw = localStorage.getItem(BUDGET_PLANS_KEY);
+      if (!raw) return [];
+      return normalizeBudgetPlans(JSON.parse(raw));
+    } catch { return []; }
+  }
+
+  function saveBudgetPlans() {
+    try { localStorage.setItem(BUDGET_PLANS_KEY, JSON.stringify(state.budgetPlans || [])); } catch {}
+  }
+
+  function getBudgetPlanOccurrencesInMonth(plan, year, month1to12) {
+    if (!plan) return [];
+    const daysInMonth = new Date(year, month1to12, 0).getDate();
+    if (plan.repeat === 'daily') {
+      const arr = [];
+      for (let d = 1; d <= daysInMonth; d++) arr.push(d);
+      return arr;
+    }
+    if (plan.repeat === 'weekly') {
+      const arr = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const jsWd = new Date(year, month1to12 - 1, d).getDay();
+        const mon1 = jsWd === 0 ? 7 : jsWd;
+        if (mon1 === (plan.weekday || 1)) arr.push(d);
+      }
+      return arr;
+    }
+    if (plan.repeat === 'monthly') {
+      return [Math.min(Math.max(1, plan.dayOfMonth || 1), daysInMonth)];
+    }
+    if (plan.repeat === 'yearly') {
+      if ((plan.month || 1) !== month1to12) return [];
+      return [Math.min(Math.max(1, plan.dayOfMonth || 1), daysInMonth)];
+    }
+    if (plan.repeat === 'once') {
+      const prefix = `${year}-${pad2(month1to12)}-`;
+      if (String(plan.dateKey || '').startsWith(prefix)) {
+        const d = parseInt(String(plan.dateKey).slice(8, 10), 10);
+        if (d >= 1 && d <= daysInMonth) return [d];
+      }
+      return [];
+    }
+    return [];
+  }
+
+  function doesBudgetPlanOccurOnDate(plan, dateObj) {
+    if (!plan || !dateObj) return false;
+    const y = dateObj.getFullYear();
+    const m = dateObj.getMonth() + 1;
+    const d = dateObj.getDate();
+    return getBudgetPlanOccurrencesInMonth(plan, y, m).includes(d);
+  }
+
+  function formatBudgetPlanSchedule(plan) {
+    const isEn = state?.lang === 'en';
+    const wdMap = isEn
+      ? ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      : ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    if (plan.repeat === 'daily') return tr('Hàng ngày');
+    if (plan.repeat === 'weekly') return `${tr('Hàng tuần')} · ${wdMap[plan.weekday || 1]}`;
+    if (plan.repeat === 'monthly') return isEn ? `Monthly · Day ${plan.dayOfMonth}` : `Hàng tháng · ngày ${plan.dayOfMonth}`;
+    if (plan.repeat === 'yearly') return isEn ? `Yearly · ${pad2(plan.dayOfMonth)}/${pad2(plan.month)}` : `Hàng năm · ${pad2(plan.dayOfMonth)}/${pad2(plan.month)}`;
+    const parts = String(plan.dateKey || '').split('-');
+    const dStr = parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : plan.dateKey;
+    return `${tr('1 ngày cụ thể')} · ${dStr}`;
+  }
+
+  async function fireBudgetPlanNotification(plan, advDay, occDateKey) {
+    const isEn = state?.lang === 'en';
+    const title = 'Plan your Money';
+    const sign = plan.type === 'income' ? '+' : '-';
+    const amtStr = `${sign}${formatVND(plan.amount)}`;
+    const prefix = advDay === 0
+      ? (isEn ? '[Due today]' : '[Đến ngày]')
+      : (isEn ? `[In ${advDay} ${advDay === 1 ? 'day' : 'days'}]` : `[Nhắc trước ${advDay} ngày]`);
+    const body = `${prefix} ${plan.title} (${amtStr})`;
+    const perm = getNotifPermissionState();
+    if (perm === 'granted') {
+      const opts = {
+        body,
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: `bp-${plan.id}-${occDateKey}-${advDay}`,
+        renotify: true,
+        data: { cardId: 'budget', card: 'budget', planId: plan.id }
+      };
+      try {
+        const reg = activeSwReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, opts);
+          return true;
+        }
+      } catch {}
+      try {
+        new Notification(title, opts);
+        return true;
+      } catch {}
+    }
+    if (!document.hidden) {
+      showToast(body.length > 46 ? `${body.slice(0, 46)}…` : body);
+    }
+    return false;
+  }
+
+  function checkDueBudgetPlanReminders() {
+    const plans = state?.budgetPlans || [];
+    if (plans.length === 0) return;
+    const now = new Date();
+    const curHM = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    let changed = false;
+
+    plans.forEach((plan) => {
+      if (!plan.enabled || !Array.isArray(plan.advanceDays) || plan.advanceDays.length === 0) return;
+      const planTime = plan.time || '09:00';
+      if (curHM < planTime) return;
+      if (!Array.isArray(plan.firedKeys)) plan.firedKeys = [];
+
+      plan.advanceDays.forEach((advDay) => {
+        const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + advDay);
+        if (!doesBudgetPlanOccurOnDate(plan, targetDate)) return;
+        const occKey = toDateKey(targetDate);
+        const fireKey = `${occKey}:${advDay}`;
+        if (plan.firedKeys.includes(fireKey)) return;
+        plan.firedKeys.push(fireKey);
+        if (plan.firedKeys.length > 40) plan.firedKeys = plan.firedKeys.slice(-40);
+        changed = true;
+        fireBudgetPlanNotification(plan, advDay, occKey);
+      });
+    });
+
+    if (changed) saveBudgetPlans();
+  }
+
+  function exportBudgetPlansIcs() {
+    const active = (state.budgetPlans || []).filter((p) => p.enabled);
+    if (active.length === 0) {
+      showToast(tr('Chưa có khoản cố định nào'));
+      return;
+    }
+    const padIcs = (d, hm) => {
+      const [hh, mm] = String(hm || '09:00').split(':');
+      return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(hh || 9)}${pad2(mm || 0)}00`;
+    };
+    const wdIcs = ['', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+    const now = new Date();
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Lams Widgets//Plan your Money//VI',
+      'CALSCALE:GREGORIAN'
+    ];
+    active.forEach((p) => {
+      let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let rrule = '';
+      if (p.repeat === 'daily') {
+        rrule = 'RRULE:FREQ=DAILY';
+      } else if (p.repeat === 'weekly') {
+        rrule = `RRULE:FREQ=WEEKLY;BYDAY=${wdIcs[p.weekday || 1]}`;
+      } else if (p.repeat === 'monthly') {
+        const dom = Math.min(p.dayOfMonth || 1, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+        start = new Date(now.getFullYear(), now.getMonth(), dom);
+        rrule = `RRULE:FREQ=MONTHLY;BYMONTHDAY=${p.dayOfMonth || 1}`;
+      } else if (p.repeat === 'yearly') {
+        start = new Date(now.getFullYear(), (p.month || 1) - 1, Math.min(p.dayOfMonth || 1, 28));
+        rrule = `RRULE:FREQ=YEARLY;BYMONTH=${p.month || 1};BYMONTHDAY=${p.dayOfMonth || 1}`;
+      } else if (p.repeat === 'once' && p.dateKey) {
+        start = parseDateKeyLocal(p.dateKey);
+      }
+      const sign = p.type === 'income' ? '+' : '-';
+      const summary = `${p.title} (${sign}${formatVND(p.amount)})`.replace(/[,;\n\r]/g, ' ');
+      lines.push('BEGIN:VEVENT');
+      lines.push(`UID:${p.id}@lamswidgets`);
+      lines.push(`DTSTART:${padIcs(start, p.time)}`);
+      lines.push(`SUMMARY:${summary}`);
+      if (rrule) lines.push(rrule);
+      (p.advanceDays || [0]).forEach((d) => {
+        lines.push('BEGIN:VALARM');
+        lines.push('ACTION:DISPLAY');
+        lines.push(`DESCRIPTION:${summary}`);
+        lines.push(d === 0 ? 'TRIGGER:PT0M' : `TRIGGER:-P${d}D`);
+        lines.push('END:VALARM');
+      });
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lams-plan-your-money.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Đã tạo tệp Lịch (.ics)');
   }
 
   function computeProjectPaletteFromHex(hex) {
@@ -7295,6 +7567,8 @@
       bindEditTodoSheetEvents(payload, curScope);
     } else if (mode === 'todo-project-form') {
       renderTodoProjectFormSheet(payload || null);
+    } else if (mode === 'budget-plan-form') {
+      renderBudgetPlanFormSheet(payload || null);
     } else if (mode.startsWith('place-') && PLACE_THEMES[mode.slice(6)]) {
       renderPlaceFormSheet(mode.slice(6), payload);
     } else if (mode === 'manage-cats' && payload?.kind && PLACE_THEMES[payload.kind]) {
@@ -8128,6 +8402,7 @@
       data: {
         budgetItems: state.budgetItems,
         budgetHistory: state.budgetHistory,
+        budgetPlans: state.budgetPlans || [],
         todoProjects: state.todoProjects || [],
         todoItems: state.todoItems,
         todoTrash: state.todoTrash || [],
@@ -8244,6 +8519,11 @@
       } else {
         recordBudgetHistorySnapshot('Khôi phục');
       }
+    }
+
+    if (Array.isArray(data.budgetPlans)) {
+      state.budgetPlans = normalizeBudgetPlans(data.budgetPlans);
+      saveBudgetPlans();
     }
 
     if (Array.isArray(data.todoProjects)) {
@@ -8963,21 +9243,23 @@
     const { month } = getCurrentMonthInfo();
     els.sheetBody.innerHTML = `
       <div class="menu-list">
-        <button type="button" id="menuReset" class="menu-item">
-          <span class="menu-item-name">Reset</span>
-          <span class="menu-item-desc">đặt lại budget về 0</span>
-        </button>
-        <button type="button" id="menuOblivion" class="menu-item is-danger">
-          <span class="menu-item-name">Oblivion</span>
-          <span class="menu-item-desc">xóa toàn bộ tháng ${month}</span>
+        <button type="button" id="menuBudgetPlan" class="menu-item">
+          <span class="menu-item-name">Plan your Money</span>
         </button>
         <button type="button" id="menuStats" class="menu-item">
           <span class="menu-item-name">Thống kê</span>
-          <span class="menu-item-desc">thu - chi theo tháng</span>
+        </button>
+        <button type="button" id="menuReset" class="menu-item">
+          <span class="menu-item-name">Reset</span>
+        </button>
+        <button type="button" id="menuOblivion" class="menu-item is-danger">
+          <span class="menu-item-name">Oblivion</span>
         </button>
       </div>
     `;
 
+    document.getElementById('menuBudgetPlan').addEventListener('click', () => { closeSheet(); openBudgetPlanModal(); });
+    document.getElementById('menuStats').addEventListener('click', () => { closeSheet(); openBudgetStats(); });
     document.getElementById('menuReset').addEventListener('click', () => {
       closeSheet();
       openConfirmPopup({
@@ -9011,7 +9293,6 @@
         }
       });
     });
-    document.getElementById('menuStats').addEventListener('click', () => { closeSheet(); openBudgetStats(); });
   }
 
   function renderTodoProjectFormSheet(existingProject = null) {
@@ -11461,6 +11742,85 @@
     showModal('Thống kê', 'budget');
   }
 
+  function buildBudgetDonutPieHtml(catTotals, totalOut) {
+    const cx = 110;
+    const cy = 110;
+    const R = 98;
+    const r = 50;
+    const midR = (R + r) / 2;
+    const centerPhrase = state?.lang === 'vi' ? ['chi tiêu', 'của bạn'] : ['what u', 'spend'];
+
+    const ordered = SPEND_CATS
+      .map((k) => ({ key: k, val: catTotals[k] || 0, color: BUDGET_CAT_COLORS[k] || '#8C6244', label: tr(CATEGORIES[k]) }))
+      .filter((s) => s.val > 0)
+      .sort((a, b) => b.val - a.val);
+
+    let slicesSvg = '';
+    if (totalOut <= 0 || ordered.length === 0) {
+      slicesSvg = `<circle cx="${cx}" cy="${cy}" r="${midR}" fill="none" stroke="rgba(20, 20, 22, 0.08)" stroke-width="${R - r}" />`;
+    } else if (ordered.length === 1) {
+      const only = ordered[0];
+      slicesSvg = `
+        <circle cx="${cx}" cy="${cy}" r="${midR}" fill="none" stroke="${only.color}" stroke-width="${R - r}" />
+        <text class="budget-pie-slice-lbl" x="${cx}" y="${cy + midR}" text-anchor="middle" dominant-baseline="central">${escapeHtml(only.label)}</text>
+      `;
+    } else {
+      let curAng = -Math.PI / 2;
+      ordered.forEach((s) => {
+        const frac = s.val / totalOut;
+        const sweep = frac * Math.PI * 2;
+        const endAng = curAng + sweep;
+        const largeArc = sweep > Math.PI ? 1 : 0;
+
+        const ox1 = cx + R * Math.cos(curAng);
+        const oy1 = cy + R * Math.sin(curAng);
+        const ox2 = cx + R * Math.cos(endAng);
+        const oy2 = cy + R * Math.sin(endAng);
+        const ix2 = cx + r * Math.cos(endAng);
+        const iy2 = cy + r * Math.sin(endAng);
+        const ix1 = cx + r * Math.cos(curAng);
+        const iy1 = cy + r * Math.sin(curAng);
+
+        const dPath = `M ${ox1.toFixed(2)} ${oy1.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${ox2.toFixed(2)} ${oy2.toFixed(2)} L ${ix2.toFixed(2)} ${iy2.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${ix1.toFixed(2)} ${iy1.toFixed(2)} Z`;
+        slicesSvg += `<path d="${dPath}" fill="${s.color}" />`;
+
+        if (frac >= 0.13) {
+          const midAng = curAng + sweep / 2;
+          const lx = cx + midR * Math.cos(midAng);
+          const ly = cy + midR * Math.sin(midAng);
+          slicesSvg += `<text class="budget-pie-slice-lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escapeHtml(s.label)}</text>`;
+        }
+        curAng = endAng;
+      });
+    }
+
+    const legendHtml = ordered.length > 0 ? `
+      <div class="budget-pie-legend">
+        ${ordered.map((s) => {
+          const pct = totalOut > 0 ? ((s.val / totalOut) * 100).toFixed(1).replace(/\.0$/, '') : '0';
+          return `
+            <span class="budget-pie-leg-item">
+              <span class="budget-pie-dot" style="background:${s.color};"></span>
+              <span>${escapeHtml(s.label)}</span>
+              <strong>${pct}%</strong>
+            </span>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="budget-pie-wrap">
+        <svg class="budget-pie-svg" viewBox="0 0 220 220" role="img" aria-label="${escapeHtml(tr('what u spend'))}">
+          ${slicesSvg}
+          <text class="budget-pie-center-txt" x="${cx}" y="${cy - 7}" text-anchor="middle" dominant-baseline="central">${escapeHtml(centerPhrase[0])}</text>
+          <text class="budget-pie-center-txt" x="${cx}" y="${cy + 9}" text-anchor="middle" dominant-baseline="central">${escapeHtml(centerPhrase[1])}</text>
+        </svg>
+        ${legendHtml}
+      </div>
+    `;
+  }
+
   function renderBudgetStatsBody() {
     const months = getAvailableBudgetMonths();
     if (months.length === 0) {
@@ -11486,19 +11846,26 @@
     const netSign = net > 0 ? '+' : (net < 0 ? '-' : '');
     const netColor = net < 0 ? 'var(--red)' : 'var(--green)';
 
+    const pieHtml = buildBudgetDonutPieHtml(catTotals, totalOut);
+
     const catRowsHtml = SPEND_CATS
       .filter((k) => catTotals[k] > 0)
       .sort((a, b) => catTotals[b] - catTotals[a])
       .map((k) => {
         const val = catTotals[k];
-        const pct = totalOut > 0 ? Math.round((val / totalOut) * 100) : 0;
+        const pctNum = totalOut > 0 ? (val / totalOut) * 100 : 0;
+        const pctLabel = pctNum.toFixed(1).replace(/\.0$/, '');
+        const barColor = BUDGET_CAT_COLORS[k] || '#141416';
         return `
           <div class="cat-stat-row">
             <div class="cat-stat-top">
-              <span class="cat-stat-name">${CATEGORIES[k]}</span>
-              <span class="cat-stat-meta">${pct}% · <strong>-${formatVND(val)}</strong></span>
+              <span class="cat-stat-name-wrap">
+                <span class="budget-pie-dot" style="background:${barColor};"></span>
+                <span class="cat-stat-name">${escapeHtml(tr(CATEGORIES[k]))}</span>
+              </span>
+              <span class="cat-stat-meta">${pctLabel}% · <strong>-${formatVND(val)}</strong></span>
             </div>
-            <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+            <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.round(pctNum)}%;background:${barColor};"></div></div>
           </div>
         `;
       }).join('');
@@ -11519,6 +11886,7 @@
       <div class="month-tabs">
         ${months.map((mk) => `<button type="button" class="month-tab ${mk === activeMonth ? 'is-active' : ''}" data-month="${mk}">${formatMonthLabel(mk)}</button>`).join('')}
       </div>
+      ${pieHtml}
       <div class="stats-summary">
         <div><div class="stat-col-label">Thu</div><div class="stat-col-val is-in">+${formatVND(totalIn)}</div></div>
         <div><div class="stat-col-label">Chi</div><div class="stat-col-val is-out">-${formatVND(totalOut)}</div></div>
@@ -11535,6 +11903,464 @@
     els.modalBody.querySelectorAll('.month-tab').forEach((btn) => {
       btn.addEventListener('click', () => { state.statsMonthKey = btn.dataset.month; renderBudgetStatsBody(); });
     });
+  }
+
+  /* --- Plan your Money (Fixed Recurring Income/Expense Planner + Calendar + Reminders) --- */
+  function openBudgetPlanModal() {
+    const now = new Date();
+    state.budgetPlanYear = now.getFullYear();
+    state.budgetPlanMonth = now.getMonth() + 1;
+    state.budgetPlanSelectedDay = null;
+    state.activeModalType = 'budget-plan';
+    renderBudgetPlanBody();
+    showModal('Plan your Money', 'budget');
+  }
+
+  function renderBudgetPlanBody() {
+    const y = state.budgetPlanYear || new Date().getFullYear();
+    const m = state.budgetPlanMonth || (new Date().getMonth() + 1);
+    const selDay = state.budgetPlanSelectedDay;
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const firstDay = new Date(y, m - 1, 1);
+    const leadBlanks = (firstDay.getDay() + 6) % 7;
+    const todayKey = getTodayKey();
+    const isEn = state?.lang === 'en';
+    const plans = state.budgetPlans || [];
+
+    // Compute monthly occurrences & cashflow summary
+    const dayIncomeFlags = new Set();
+    const dayExpenseFlags = new Set();
+    let monthIn = 0;
+    let monthOut = 0;
+    const occByPlanId = new Map();
+
+    plans.forEach((p) => {
+      const occs = getBudgetPlanOccurrencesInMonth(p, y, m);
+      occByPlanId.set(p.id, occs);
+      if (!p.enabled || occs.length === 0) return;
+      if (p.type === 'income') {
+        monthIn += p.amount * occs.length;
+        occs.forEach((d) => dayIncomeFlags.add(d));
+      } else {
+        monthOut += p.amount * occs.length;
+        occs.forEach((d) => dayExpenseFlags.add(d));
+      }
+    });
+
+    const net = monthIn - monthOut;
+    const netSign = net > 0 ? '+' : (net < 0 ? '-' : '');
+    const netColor = net < 0 ? 'var(--red)' : 'var(--green)';
+
+    const calCells = [];
+    for (let b = 0; b < leadBlanks; b++) {
+      calCells.push('<div class="bp-cal-cell is-empty"></div>');
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dk = `${y}-${pad2(m)}-${pad2(d)}`;
+      const isToday = dk === todayKey;
+      const isSel = selDay === d;
+      const hasIn = dayIncomeFlags.has(d);
+      const hasOut = dayExpenseFlags.has(d);
+      calCells.push(`
+        <button type="button" class="bp-cal-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-bp-day="${d}">
+          <span>${d}</span>
+          <span class="bp-cal-dots">
+            ${hasIn ? '<span class="bp-cal-dot is-in"></span>' : ''}
+            ${hasOut ? '<span class="bp-cal-dot is-out"></span>' : ''}
+          </span>
+        </button>
+      `);
+    }
+
+    const filteredPlans = selDay
+      ? plans.filter((p) => (occByPlanId.get(p.id) || []).includes(selDay))
+      : plans.filter((p) => (occByPlanId.get(p.id) || []).length > 0 || !p.enabled);
+    const displayPlans = (!selDay && filteredPlans.length === 0) ? plans : filteredPlans;
+
+    const perm = getNotifPermissionState();
+    const listTitleText = selDay
+      ? (isEn ? `${pad2(selDay)}/${pad2(m)}/${y}` : `Ngày ${pad2(selDay)}.${pad2(m)}.${y}`)
+      : `${tr('Tất cả trong tháng')} (${displayPlans.length})`;
+
+    const cardsHtml = displayPlans.length === 0
+      ? `<div class="stats-empty" style="padding:26px 0;">${escapeHtml(tr(selDay ? 'Không có khoản cố định trong ngày này' : 'Chưa có khoản cố định nào'))}</div>`
+      : displayPlans.map((p) => {
+          const occs = occByPlanId.get(p.id) || [];
+          const isIn = p.type === 'income';
+          const advBadges = (p.advanceDays || []).map((d) => (d === 0 ? tr('Đến ngày') : (isEn ? `-${d}d` : `-${d}n`))).join(' · ');
+          return `
+            <div class="bp-card ${isIn ? 'is-income' : ''} ${p.enabled ? '' : 'is-paused'}">
+              <div class="bp-card-top">
+                <div class="bp-card-info">
+                  <div class="bp-card-name">${escapeHtml(p.title)}</div>
+                  <div class="bp-card-meta">
+                    <span class="bp-pill">${escapeHtml(formatBudgetPlanSchedule(p))}</span>
+                    ${!isIn && CATEGORIES[p.cat] ? `<span class="bp-pill">${escapeHtml(tr(CATEGORIES[p.cat]))}</span>` : ''}
+                    ${advBadges ? `<span class="bp-pill is-remind">🔔 ${escapeHtml(advBadges)} · ${escapeHtml(p.time || '09:00')}</span>` : ''}
+                  </div>
+                </div>
+                <div class="bp-card-amt-col">
+                  <div class="bp-card-amt ${isIn ? 'is-in' : 'is-out'}">${isIn ? '+' : '-'}${formatVND(p.amount)}</div>
+                  ${occs.length > 1 ? `<div class="bp-card-occ">×${occs.length} = ${isIn ? '+' : '-'}${formatVND(p.amount * occs.length)}</div>` : ''}
+                </div>
+              </div>
+              <div class="bp-card-actions">
+                <div class="bp-card-btns">
+                  <button type="button" class="bp-mini-btn is-log" data-bp-log="${escapeHtml(p.id)}">+ ${escapeHtml(tr('Ghi vào quỹ'))}</button>
+                  <button type="button" class="bp-mini-btn" data-bp-edit="${escapeHtml(p.id)}">${ICON_PENCIL}</button>
+                </div>
+                <div class="bp-card-btns">
+                  <button type="button" class="bp-mini-btn" data-bp-toggle="${escapeHtml(p.id)}">${escapeHtml(p.enabled ? (isEn ? 'On' : 'Bật') : (isEn ? 'Paused' : 'Tắt'))}</button>
+                  <button type="button" class="bp-mini-btn is-del" data-bp-del="${escapeHtml(p.id)}" aria-label="Xóa">×</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    els.modalBody.innerHTML = `
+      <div class="bp-month-bar">
+        <button type="button" id="bpPrevMonth" class="bp-nav-btn" aria-label="Tháng trước">‹</button>
+        <div class="bp-month-title">${escapeHtml(tr(`Tháng ${m} · ${y}`))}</div>
+        <button type="button" id="bpNextMonth" class="bp-nav-btn" aria-label="Tháng sau">›</button>
+      </div>
+
+      <div class="bp-summary-grid">
+        <div class="bp-sum-box">
+          <span class="bp-sum-lbl">${escapeHtml(tr('Thu cố định'))}</span>
+          <span class="bp-sum-val is-in">+${formatVND(monthIn)}</span>
+        </div>
+        <div class="bp-sum-box">
+          <span class="bp-sum-lbl">${escapeHtml(tr('Chi cố định'))}</span>
+          <span class="bp-sum-val is-out">-${formatVND(monthOut)}</span>
+        </div>
+        <div class="bp-sum-box">
+          <span class="bp-sum-lbl">${escapeHtml(tr('Chênh lệch'))}</span>
+          <span class="bp-sum-val" style="color:${netColor};">${netSign}${formatVND(Math.abs(net))}</span>
+        </div>
+      </div>
+
+      <div class="bp-cal-card">
+        <div class="bp-cal-weekdays">
+          ${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="bp-cal-wd">${escapeHtml(tr(w))}</div>`).join('')}
+        </div>
+        <div class="bp-cal-grid">${calCells.join('')}</div>
+      </div>
+
+      <div class="bp-toolbar">
+        <button type="button" id="btnAddBudgetPlan" class="bp-add-btn">+ ${escapeHtml(tr('Thêm khoản cố định'))}</button>
+        <button type="button" id="btnBpNotif" class="bp-tool-icon-btn ${perm === 'granted' ? 'is-granted' : ''}" aria-label="Thông báo">${perm === 'granted' ? '🔔 ✓' : '🔔'}</button>
+        <button type="button" id="btnBpIcs" class="bp-tool-icon-btn" aria-label=".ics">.ics</button>
+      </div>
+
+      <div class="bp-list-head">
+        <span class="bp-list-title">${escapeHtml(listTitleText)}</span>
+        ${selDay ? `<button type="button" id="btnBpClearDay" class="bp-clear-day-btn">${escapeHtml(tr('Tất cả trong tháng'))} ×</button>` : ''}
+      </div>
+
+      <div class="bp-list">${cardsHtml}</div>
+    `;
+
+    document.getElementById('bpPrevMonth')?.addEventListener('click', () => {
+      state.budgetPlanMonth -= 1;
+      if (state.budgetPlanMonth < 1) { state.budgetPlanMonth = 12; state.budgetPlanYear -= 1; }
+      state.budgetPlanSelectedDay = null;
+      renderBudgetPlanBody();
+    });
+    document.getElementById('bpNextMonth')?.addEventListener('click', () => {
+      state.budgetPlanMonth += 1;
+      if (state.budgetPlanMonth > 12) { state.budgetPlanMonth = 1; state.budgetPlanYear += 1; }
+      state.budgetPlanSelectedDay = null;
+      renderBudgetPlanBody();
+    });
+    els.modalBody.querySelectorAll('[data-bp-day]').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        const d = parseInt(cell.dataset.bpDay, 10);
+        state.budgetPlanSelectedDay = state.budgetPlanSelectedDay === d ? null : d;
+        renderBudgetPlanBody();
+      });
+    });
+    document.getElementById('btnBpClearDay')?.addEventListener('click', () => {
+      state.budgetPlanSelectedDay = null;
+      renderBudgetPlanBody();
+    });
+    document.getElementById('btnAddBudgetPlan')?.addEventListener('click', () => {
+      const presetDay = state.budgetPlanSelectedDay || new Date().getDate();
+      openSheet('budget-plan-form', { presetDay, presetMonth: m, presetYear: y });
+    });
+    document.getElementById('btnBpNotif')?.addEventListener('click', async () => {
+      await requestGardenNotificationPermission();
+      renderBudgetPlanBody();
+    });
+    document.getElementById('btnBpIcs')?.addEventListener('click', exportBudgetPlansIcs);
+
+    els.modalBody.querySelectorAll('[data-bp-log]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const plan = (state.budgetPlans || []).find((x) => x.id === btn.dataset.bpLog);
+        if (!plan) return;
+        const { key: mk } = getCurrentMonthInfo();
+        const now = new Date();
+        const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}`;
+        const catPrefix = plan.type === 'income' ? '' : `[${CATEGORIES[plan.cat] || CATEGORIES.other}] `;
+        const entry = {
+          id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          type: plan.type,
+          amount: plan.amount,
+          cat: plan.type === 'income' ? 'income' : plan.cat,
+          note: `${catPrefix}${plan.title}`,
+          date: dateStr,
+          monthKey: mk,
+          countsTowardBudget: true
+        };
+        state.budgetItems.unshift(entry);
+        saveBudgetItems();
+        recordBudgetHistorySnapshot(plan.title);
+        renderBudget();
+        showToast('Đã ghi vào ngân sách');
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-bp-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const plan = (state.budgetPlans || []).find((x) => x.id === btn.dataset.bpEdit);
+        if (plan) openSheet('budget-plan-form', plan);
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-bp-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const plan = (state.budgetPlans || []).find((x) => x.id === btn.dataset.bpToggle);
+        if (!plan) return;
+        plan.enabled = !plan.enabled;
+        saveBudgetPlans();
+        renderBudgetPlanBody();
+      });
+    });
+
+    els.modalBody.querySelectorAll('[data-bp-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.bpDel;
+        state.budgetPlans = (state.budgetPlans || []).filter((x) => x.id !== id);
+        saveBudgetPlans();
+        renderBudgetPlanBody();
+        showToast('Đã xóa kế hoạch cố định');
+      });
+    });
+  }
+
+  function renderBudgetPlanFormSheet(payload = null) {
+    const existing = (payload && payload.id) ? payload : null;
+    const today = new Date();
+    const initDay = existing ? existing.dayOfMonth : (payload?.presetDay || today.getDate());
+    const initMonth = existing ? existing.month : (payload?.presetMonth || (today.getMonth() + 1));
+    const initYear = payload?.presetYear || today.getFullYear();
+    const initDateKey = existing ? existing.dateKey : `${initYear}-${pad2(initMonth)}-${pad2(Math.min(initDay, new Date(initYear, initMonth, 0).getDate()))}`;
+
+    const draft = {
+      type: existing ? existing.type : 'expense',
+      amount: existing ? existing.amount : 0,
+      title: existing ? existing.title : '',
+      cat: existing ? existing.cat : 'other',
+      repeat: existing ? existing.repeat : 'monthly',
+      weekday: existing ? existing.weekday : (today.getDay() === 0 ? 7 : today.getDay()),
+      dayOfMonth: initDay,
+      month: initMonth,
+      dateKey: initDateKey,
+      time: existing ? (existing.time || '09:00') : '09:00',
+      advanceDays: existing ? [...(existing.advanceDays || [])] : [3, 1, 0]
+    };
+
+    const repeatOpts = [
+      { id: 'daily', label: 'Hàng ngày' },
+      { id: 'weekly', label: 'Hàng tuần' },
+      { id: 'monthly', label: 'Hàng tháng' },
+      { id: 'yearly', label: 'Hàng năm' },
+      { id: 'once', label: '1 ngày cụ thể' }
+    ];
+    const advOpts = [
+      { d: 7, label: 'Trước 7 ngày' },
+      { d: 3, label: 'Trước 3 ngày' },
+      { d: 1, label: 'Trước 1 ngày' },
+      { d: 0, label: 'Đến ngày' }
+    ];
+    const wdLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+    function drawForm() {
+      const catSectionHtml = draft.type === 'expense' ? `
+        <div class="cat-grid" style="margin-top:8px;">
+          ${SPEND_CATS.map((k) => `<button type="button" class="cat-pill ${draft.cat === k ? 'is-selected' : ''}" data-bp-cat="${k}">${escapeHtml(tr(CATEGORIES[k]))}</button>`).join('')}
+        </div>
+      ` : '';
+
+      let repeatExtraHtml = '';
+      if (draft.repeat === 'weekly') {
+        repeatExtraHtml = `
+          <div class="bp-wd-row" style="margin-top:8px;">
+            ${wdLabels.map((lbl, idx) => `<button type="button" class="bp-chip-btn ${draft.weekday === (idx + 1) ? 'is-selected' : ''}" data-bp-wd="${idx + 1}">${escapeHtml(tr(lbl))}</button>`).join('')}
+          </div>
+        `;
+      } else if (draft.repeat === 'monthly') {
+        repeatExtraHtml = `
+          <div class="bp-inline-inputs">
+            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Day of month' : 'Ngày trong tháng')}</span>
+            <input id="bpDayInput" class="bp-small-field" type="number" min="1" max="31" value="${draft.dayOfMonth}" style="width:74px;text-align:center;" />
+          </div>
+        `;
+      } else if (draft.repeat === 'yearly') {
+        repeatExtraHtml = `
+          <div class="bp-inline-inputs">
+            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Day' : 'Ngày')}</span>
+            <input id="bpDayInput" class="bp-small-field" type="number" min="1" max="31" value="${draft.dayOfMonth}" style="width:68px;text-align:center;" />
+            <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Month' : 'Tháng')}</span>
+            <input id="bpMonthInput" class="bp-small-field" type="number" min="1" max="12" value="${draft.month}" style="width:68px;text-align:center;" />
+          </div>
+        `;
+      } else if (draft.repeat === 'once') {
+        repeatExtraHtml = `
+          <div class="bp-inline-inputs">
+            <input id="bpDateInput" class="bp-small-field" type="date" value="${escapeHtml(draft.dateKey)}" />
+          </div>
+        `;
+      }
+
+      els.sheetBody.innerHTML = `
+        <div class="proj-form-head">
+          <h3 class="proj-form-title" style="color:var(--ink);">${escapeHtml(tr(existing ? 'Sửa khoản cố định' : 'Thêm khoản cố định'))}</h3>
+        </div>
+        <div class="bp-type-row">
+          <button type="button" class="bp-type-btn is-expense ${draft.type === 'expense' ? 'is-selected' : ''}" data-bp-type="expense">${escapeHtml(tr('Chi cố định'))}</button>
+          <button type="button" class="bp-type-btn is-income ${draft.type === 'income' ? 'is-selected' : ''}" data-bp-type="income">${escapeHtml(tr('Thu cố định'))}</button>
+        </div>
+        <input id="bpAmtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${draft.amount > 0 ? formatVND(draft.amount) : ''}" autocomplete="off" />
+        <input id="bpTitleInput" class="field-note" type="text" maxlength="80" placeholder="${escapeHtml(state.lang === 'en' ? 'e.g. Salary, Credit Card, Rent...' : 'VD: Nhận lương, Trả thẻ tín dụng, Tiền nhà...')}" value="${escapeHtml(draft.title)}" autocomplete="off" />
+        ${catSectionHtml}
+
+        <div class="bp-form-sec-lbl">${escapeHtml(tr('Chu kỳ lặp'))}</div>
+        <div class="bp-repeat-row">
+          ${repeatOpts.map((r) => `<button type="button" class="bp-chip-btn ${draft.repeat === r.id ? 'is-selected' : ''}" data-bp-rep="${r.id}">${escapeHtml(tr(r.label))}</button>`).join('')}
+        </div>
+        ${repeatExtraHtml}
+
+        <div class="bp-form-sec-lbl">${escapeHtml(tr('Nhắc nhở'))}</div>
+        <div class="bp-adv-row">
+          ${advOpts.map((a) => `<button type="button" class="bp-chip-btn ${draft.advanceDays.includes(a.d) ? 'is-selected' : ''}" data-bp-adv="${a.d}">${escapeHtml(tr(a.label))}</button>`).join('')}
+        </div>
+        <div class="bp-inline-inputs">
+          <span class="bp-form-sec-lbl" style="margin:0;">${escapeHtml(state.lang === 'en' ? 'Reminder time' : 'Giờ nhắc')}</span>
+          <input id="bpTimeInput" class="bp-small-field" type="time" value="${escapeHtml(draft.time)}" />
+        </div>
+
+        <div class="sheet-actions" style="margin-top:16px;">
+          <button type="button" id="bpCancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
+          <button type="button" id="bpSaveBtn" class="btn-icon-save ${draft.type === 'income' ? 'is-income' : 'is-expense'}" aria-label="Lưu">${existing ? ICON_CHECK : ICON_PLUS}</button>
+        </div>
+      `;
+
+      const amtInp = document.getElementById('bpAmtInput');
+      const titleInp = document.getElementById('bpTitleInput');
+      amtInp?.addEventListener('input', () => {
+        draft.amount = parseDigits(amtInp.value);
+        amtInp.value = draft.amount > 0 ? formatVND(draft.amount) : '';
+      });
+      titleInp?.addEventListener('input', () => { draft.title = titleInp.value; });
+
+      document.getElementById('bpDayInput')?.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        if (!Number.isNaN(v)) draft.dayOfMonth = Math.max(1, Math.min(31, v));
+      });
+      document.getElementById('bpMonthInput')?.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        if (!Number.isNaN(v)) draft.month = Math.max(1, Math.min(12, v));
+      });
+      document.getElementById('bpDateInput')?.addEventListener('change', (e) => {
+        if (e.target.value) draft.dateKey = e.target.value;
+      });
+      document.getElementById('bpTimeInput')?.addEventListener('change', (e) => {
+        if (e.target.value) draft.time = e.target.value;
+      });
+
+      els.sheetBody.querySelectorAll('[data-bp-type]').forEach((b) => {
+        b.addEventListener('click', () => { draft.type = b.dataset.bpType; drawForm(); });
+      });
+      els.sheetBody.querySelectorAll('[data-bp-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draft.cat = b.dataset.bpCat;
+          els.sheetBody.querySelectorAll('[data-bp-cat]').forEach((el) => el.classList.toggle('is-selected', el.dataset.bpCat === draft.cat));
+        });
+      });
+      els.sheetBody.querySelectorAll('[data-bp-rep]').forEach((b) => {
+        b.addEventListener('click', () => { draft.repeat = b.dataset.bpRep; drawForm(); });
+      });
+      els.sheetBody.querySelectorAll('[data-bp-wd]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draft.weekday = parseInt(b.dataset.bpWd, 10) || 1;
+          els.sheetBody.querySelectorAll('[data-bp-wd]').forEach((el) => el.classList.toggle('is-selected', parseInt(el.dataset.bpWd, 10) === draft.weekday));
+        });
+      });
+      els.sheetBody.querySelectorAll('[data-bp-adv]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const d = parseInt(b.dataset.bpAdv, 10);
+          if (draft.advanceDays.includes(d)) draft.advanceDays = draft.advanceDays.filter((x) => x !== d);
+          else draft.advanceDays = [...draft.advanceDays, d].sort((x, y) => y - x);
+          b.classList.toggle('is-selected', draft.advanceDays.includes(d));
+        });
+      });
+
+      document.getElementById('bpCancelBtn')?.addEventListener('click', closeSheet);
+      document.getElementById('bpSaveBtn')?.addEventListener('click', async () => {
+        const amt = parseDigits(amtInp?.value || '');
+        const title = (titleInp?.value || '').trim().slice(0, 80);
+        if (amt <= 0) { amtInp?.focus(); return; }
+        if (!title) { titleInp?.focus(); return; }
+
+        if (draft.advanceDays.length > 0 && getNotifPermissionState() === 'default') {
+          await requestGardenNotificationPermission().catch(() => {});
+        }
+
+        if (existing) {
+          existing.type = draft.type;
+          existing.amount = amt;
+          existing.title = title;
+          existing.cat = draft.cat;
+          existing.repeat = draft.repeat;
+          existing.weekday = draft.weekday;
+          existing.dayOfMonth = draft.dayOfMonth;
+          existing.month = draft.month;
+          existing.dateKey = draft.dateKey;
+          existing.time = draft.time;
+          existing.advanceDays = [...draft.advanceDays].sort((a, b) => b - a);
+          existing.firedKeys = [];
+        } else {
+          if (!Array.isArray(state.budgetPlans)) state.budgetPlans = [];
+          state.budgetPlans.push({
+            id: `bp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            type: draft.type,
+            amount: amt,
+            title,
+            cat: draft.cat,
+            repeat: draft.repeat,
+            weekday: draft.weekday,
+            dayOfMonth: draft.dayOfMonth,
+            month: draft.month,
+            dateKey: draft.dateKey,
+            time: draft.time,
+            advanceDays: [...draft.advanceDays].sort((a, b) => b - a),
+            enabled: true,
+            firedKeys: [],
+            createdAt: new Date().toISOString()
+          });
+        }
+        saveBudgetPlans();
+        closeSheet();
+        if (els.modalView.classList.contains('is-open') && state.activeModalType === 'budget-plan') {
+          renderBudgetPlanBody();
+        }
+        checkDueBudgetPlanReminders();
+        showToast('Đã lưu kế hoạch cố định');
+      });
+    }
+
+    drawForm();
   }
 
   /* --- To-do Stats (to-done) --- */
@@ -14871,19 +15697,19 @@
         intro: {
           vi: [
             'Quản lý thu chi hàng tháng trong một không gian tối giản tuyệt đối.',
-            'Mọi khoản vào ra đều được ghi lại trong hai chạm — rõ ràng, nhẹ nhàng, không rườm rà.'
+            'Theo dõi cơ cấu chi tiêu bằng biểu đồ Pie và lên kế hoạch các khoản thu chi cố định kèm nhắc nhở qua Plan your Money.'
           ],
           en: [
             'Track your monthly income and spending in one ultra-clean space.',
-            'Log every transaction in two taps — clear, calm, and clutter-free.'
+            'See spending ratios with the Donut Pie Chart and schedule fixed income, bills, and reminders in Plan your Money.'
           ]
         },
         steps: [
           { selector: '#budgetAmount', tightText: true, shape: 'rect', pad: 12, radius: 18, placement: 'bottom', arrowSpan: 64, text: { vi: 'Số dư thực tế còn lại trong tháng hiện tại, tự động cập nhật ngay khi bạn ghi thu chi.', en: 'Your live remaining monthly balance, updated automatically as you log entries.' } },
           { selector: '#btnPlus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu + để nạp thêm ngân sách hoặc ghi lại một khoản thu mới.', en: 'Tap + to add income or top up your monthly budget.' } },
-          { selector: '#btnMinus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu − để ghi khoản chi tiêu kèm ghi chú và phân loại hạng mục.', en: 'Tap − to log an expense with a quick note and spending category.' } },
+          { selector: '#btnMinus', shape: 'circle', pad: 10, placement: 'bottom', arrowSpan: 68, text: { vi: 'Bấm dấu − để ghi khoản chi tiêu theo hạng mục Đồ ăn, Di chuyển, Mua sắm hoặc Khác.', en: 'Tap − to log expenses across Food, Transport, Shopping, or Other.' } },
           { selector: '.budget-history-bar', shape: 'rect', pad: 8, radius: 16, placement: 'bottom', arrowSpan: 60, text: { vi: 'Hoàn tác hoặc làm lại nhanh nếu bạn vừa nhập nhầm thao tác.', en: 'Undo or redo recent entries anytime in one tap.' } },
-          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để xem Thống kê thu chi theo tháng, Reset số dư hoặc xóa dữ liệu tháng.', en: 'Open Menu for monthly charts & stats, Reset balance, or Oblivion.' } }
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 76, text: { vi: 'Mở Menu để dùng Plan your Money (lịch thu chi cố định & nhắc nhở), xem Thống kê biểu đồ Pie, Reset hoặc xóa dữ liệu tháng.', en: 'Open Menu for Plan your Money (recurring bills & reminders), Donut Pie Statistics, Reset, or Oblivion.' } }
         ]
       },
       todo: {
@@ -15301,7 +16127,6 @@
         </button>
         <button type="button" id="soulMenuCurrent" class="menu-item is-soul-menu">
           <span class="menu-item-name">Check on My Plant</span>
-          <span class="menu-item-desc">${state.soul.currentPlant.moments.length} khoảnh khắc</span>
         </button>
       </div>
     `;
@@ -16588,7 +17413,6 @@
       <div class="menu-list">
         <button type="button" id="thinkMenuGallery" class="menu-item is-think-menu">
           <span class="menu-item-name">All My Thoughts</span>
-          <span class="menu-item-desc">${state.thinkItems.length} ghi chú</span>
         </button>
       </div>
     `;
@@ -17116,12 +17940,14 @@
   function startGardenScheduler() {
     clearInterval(gardenSchedulerTimer);
     checkDueGardenReminders();
+    checkDueBudgetPlanReminders();
     gardenSchedulerTimer = setInterval(() => {
       if (state.lastTodoRolloverDateKey !== getTodayKey()) {
         if (ensureDailyTodosForToday()) renderTodos();
         else renderTodoDateNav();
       }
       checkDueGardenReminders();
+      checkDueBudgetPlanReminders();
       checkSoulWateringReminder();
       if (checkHourlyDefineRotation()) renderDefines();
     }, 15000);
@@ -17924,11 +18750,9 @@
         </button>
         <button type="button" id="gardenMenuNotif" class="menu-item is-garden-menu">
           <span class="menu-item-name">Thông báo điện thoại</span>
-          <span class="menu-item-desc">${permDesc}</span>
         </button>
         <button type="button" id="gardenMenuTest" class="menu-item is-garden-menu">
           <span class="menu-item-name">Thử gửi thông báo ngay</span>
-          <span class="menu-item-desc">kiểm tra thông báo trên điện thoại</span>
         </button>
       </div>
     `;
@@ -19000,12 +19824,10 @@
       <div class="menu-list">
         <button type="button" id="defineMenuSynthesis" class="menu-item is-define-menu">
           <span class="menu-item-name">${escapeHtml(tr('Tổng hợp định nghĩa'))}</span>
-          <span class="menu-item-desc">${escapeHtml(tr(`${cnt} định nghĩa`))}</span>
         </button>
         ${cnt > 1 ? `
           <button type="button" id="defineMenuShuffle" class="menu-item is-define-menu">
             <span class="menu-item-name">${escapeHtml(tr('Randomize highlight ngay'))}</span>
-            <span class="menu-item-desc">${escapeHtml(tr('tự động đổi ngẫu nhiên mỗi 1 tiếng'))}</span>
           </button>
         ` : ''}
       </div>
