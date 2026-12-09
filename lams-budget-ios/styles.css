@@ -19481,3 +19481,220 @@ body.theme-wrap .bottom-bar {
 .wrap-book-stage > .wrap-desk-clock-btn.is-mid-right:active {
   transform: translateY(-50%) scale(0.93) rotate(-6deg);
 }
+
+/* ==================== V144: CENTERED COVER + PENCIL CURVED ARROW, CLEAN LANDSCAPE KEYBOARD UI & 100% LOCKED-HORIZONTAL WRAP BOXES ==================== */
+
+/* 1. Centered Closed Notebook Cover + Hand-Drawn Pencil Loop Arrow ("open the notebook") */
+.wrap-cover-center.is-centered-only {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.wrap-pencil-cue {
+  position: absolute;
+  left: calc(50% + 144px);
+  top: 50%;
+  transform: translateY(-54%);
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: rgba(45, 36, 28, 0.72);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.wrap-pencil-cue:active {
+  transform: translateY(-54%) scale(0.95);
+  opacity: 0.95;
+}
+.wrap-pencil-cue-txt {
+  font-family: 'Dancing Script', 'Lora', Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #3D3022;
+  white-space: nowrap;
+  padding-left: 16px;
+  transform: rotate(-4deg);
+}
+.wrap-pencil-cue-arrow {
+  width: 112px;
+  height: 62px;
+  color: rgba(61, 48, 34, 0.78);
+  margin-top: -6px;
+  margin-left: -18px;
+  overflow: visible;
+}
+
+/* 2. Full-Screen Keyboard-Safe Backdrop (No Awkward Exposed Gap Behind iOS ^ v Check Toolbar!) */
+.wrap-editor-overlay {
+  top: 0;
+  bottom: 0;
+  height: 100dvh;
+}
+.wrap-editor-overlay.is-kb-active {
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: calc(var(--wed-top, 0px) + 6px);
+  padding-bottom: 6px;
+}
+.wrap-editor-overlay.is-kb-active .wrap-editor-stage {
+  height: calc(var(--wed-h, 100dvh) - 12px);
+  max-height: calc(var(--wed-h, 100dvh) - 12px);
+  align-items: stretch;
+}
+.wrap-editor-overlay.is-kb-active .wed-card.is-split {
+  height: 100%;
+  max-height: 100%;
+  padding: 8px 12px;
+  gap: 6px;
+}
+.wrap-editor-overlay.is-kb-active .wed-head {
+  display: none;
+}
+.wrap-editor-overlay.is-kb-active .wed-split-grid {
+  gap: 10px;
+}
+.wrap-editor-overlay.is-kb-active .wed-textarea {
+  min-height: 44px;
+  max-height: 64px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.wrap-editor-overlay.is-kb-active .wrap-inbook-inp {
+  height: 32px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+.wrap-editor-overlay.is-kb-active .wed-foot {
+  padding-top: 3px;
+  border-top: none;
+}
+.wrap-editor-overlay.is-kb-active .wrap-inbook-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+/* 3. Compact Centered Bottom Sheet on Landscape for Sổ tay Wrap */
+body.is-wrap-horiz-locked .sheet {
+  max-width: min(420px, 84%);
+  margin: 0 auto;
+  border-radius: 22px 22px 0 0;
+}
+
+/* 4. HARD-LOCK EVERY WRAP BOX, MODAL, CALENDAR, SHARE, MENU SHEET & TOAST TO HORIZONTAL EVEN WHEN PHONE IS HELD PORTRAIT! */
+@media (orientation: portrait) {
+  .wrap-editor-overlay {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    padding:
+      8px
+      max(env(safe-area-inset-top), env(safe-area-inset-bottom), 18px)
+      8px
+      max(env(safe-area-inset-top), env(safe-area-inset-bottom), 18px);
+  }
+  .wrap-editor-stage {
+    max-width: min(812px, 100%);
+    height: 100%;
+  }
+  .wed-card {
+    max-height: calc(100vw - 16px);
+  }
+  .wed-card.is-split {
+    width: 100%;
+    height: min(378px, calc(100vw - 16px));
+    max-height: calc(100vw - 16px);
+    padding: 11px 15px 12px;
+    gap: 9px;
+  }
+  .wed-split-grid {
+    display: grid;
+    grid-template-columns: 48% minmax(0, 1fr);
+    gap: 14px;
+    overflow: hidden;
+    align-items: stretch;
+  }
+  .wed-split-left,
+  .wed-split-right {
+    min-height: 0;
+    height: 100%;
+  }
+  .wed-split-right {
+    overflow: hidden;
+    gap: 8px;
+  }
+  .wed-split-controls {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 3px;
+    gap: 8px;
+  }
+  .wed-preview-band.is-fill {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    padding: 10px 10px 8px;
+  }
+  .wed-share-preview-box {
+    flex: 1;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px;
+  }
+  .wed-share-preview-img {
+    max-height: 100%;
+  }
+  .wed-card.is-calendar {
+    max-width: 440px;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .wed-card.is-calendar .wcal-cell {
+    height: 31px;
+    font-size: 11px;
+  }
+
+  /* Lock Bottom Sheet (Menu & Guide Confirm) Horizontal ONLY When Inside Sổ tay Wrap */
+  body.is-wrap-horiz-locked .overlay {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  body.is-wrap-horiz-locked .sheet {
+    max-width: min(430px, 82%);
+    max-height: calc(100vw - 24px);
+    margin: 0 auto;
+    padding-bottom: 18px;
+  }
+
+  /* Lock Toast Horizontal When Inside Sổ tay Wrap */
+  body.is-wrap-horiz-locked .toast {
+    top: 50%;
+    left: 34px;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%) rotate(90deg) scale(0.96);
+  }
+  body.is-wrap-horiz-locked .toast.is-open {
+    transform: translate(-50%, -50%) rotate(90deg) scale(1);
+  }
+}

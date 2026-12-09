@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V143';
+  const APP_VERSION = 'V144';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -4698,6 +4698,7 @@
     if (els.overviewScreen) {
       els.overviewScreen.classList.toggle('is-under-subview', subOpen);
     }
+    if (typeof syncWrapHorizLockClass === 'function') syncWrapHorizLockClass();
   }
 
   function openFixedLayer(el) {
@@ -5369,6 +5370,7 @@
     if (card && card.themeClass) {
       document.body.classList.add(card.themeClass);
     }
+    syncWrapHorizLockClass();
   }
 
   function switchCard(targetIndex, direction = 1, forceStatusBar = true, instant = false) {
@@ -5524,6 +5526,7 @@
     // 2) Now safely unmount Overview & Deck Cards Overview underneath the opaque #FFFFFF splash veil
     state.isOverviewOpen = false;
     state.isDeckCardsOpen = false;
+    syncWrapHorizLockClass();
     resetOverviewSearch();
     resetKeyboardViewportState();
     [els.overviewScreen, els.deckCardsScreen].forEach((layerEl) => {
@@ -5719,6 +5722,7 @@
     cancelAutoCardGuideTimer();
     state.pendingTrialGuideCardId = null;
     state.isDeckCardsOpen = true;
+    syncWrapHorizLockClass();
     renderDeckCardsOverview();
     if (els.deckCardsInner) els.deckCardsInner.scrollTop = 0;
     els.deckCardsScreen.style.backgroundColor = '#FFFFFF';
@@ -6329,6 +6333,7 @@
     cancelAutoCardGuideTimer();
     state.pendingTrialGuideCardId = null;
     state.isOverviewOpen = true;
+    syncWrapHorizLockClass();
     resetOverviewSearch();
     renderDeckHub();
     els.overviewScreen.style.backgroundColor = '#FFFFFF';
@@ -23508,7 +23513,7 @@
           </button>
         </div>
 
-        <div class="wrap-cover-center is-forced-horiz">
+        <div class="wrap-cover-center is-forced-horiz is-centered-only">
           <button type="button" id="btnOpenWrapBook" class="wrap-notebook-btn is-horiz-cover" aria-label="${escapeHtml(tr('Mở sổ dàn ngang'))}">
             <span class="wrap-nb-tabs" aria-hidden="true">
               <span class="wrap-nb-tab is-t1"></span>
@@ -23539,20 +23544,33 @@
             </span>
           </button>
 
-          <div class="wrap-preopen-side">
-            <div class="wrap-open-hint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M12 6v12"/>
-              </svg>
-              <span>${escapeHtml(tr('Chạm vào sổ để mở dàn ngang'))}</span>
-            </div>
-            <button id="btnAddWrapSticker" type="button" class="wrap-preopen-cta">
-              + ${escapeHtml(tr('Thêm tem'))}
-            </button>
-          </div>
+          <button type="button" id="btnOpenWrapCue" class="wrap-pencil-cue" aria-label="open the notebook">
+            <span class="wrap-pencil-cue-txt">open the notebook</span>
+            <svg class="wrap-pencil-cue-arrow" viewBox="0 0 116 64" fill="none" aria-hidden="true">
+              <defs>
+                <filter id="wrapCuePencil" x="-20%" y="-20%" width="140%" height="140%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="5" result="n" />
+                  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+              </defs>
+              <g filter="url(#wrapCuePencil)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M98 10 C106 30, 86 50, 62 44 C46 40, 44 26, 56 24 C67 22, 68 38, 48 45 C32 50, 18 44, 10 38" />
+                <path d="M18 32 L8 37 L15 47" />
+              </g>
+            </svg>
+          </button>
         </div>
       </div>
     `;
+
+    const handleCoverOpenBook = () => {
+      state.pendingTrialGuideCardId = null;
+      if (!hasSeenCardGuide('wrap')) {
+        openCardGuideIntroSequence('wrap');
+      } else {
+        openWrapBook();
+      }
+    };
 
     document.getElementById('btnWrapCoverBack')?.addEventListener('click', () => {
       tryUnlockOrientation();
@@ -23563,38 +23581,13 @@
       document.getElementById('btnTrialAddToDeck')?.click();
     });
     document.getElementById('btnWrapCoverMenu')?.addEventListener('click', () => openSheet('menu'));
-    document.getElementById('btnOpenWrapBook')?.addEventListener('click', () => {
-      state.pendingTrialGuideCardId = null;
-      if (!hasSeenCardGuide('wrap')) {
-        openCardGuideIntroSequence('wrap');
-      } else {
-        openWrapBook();
-      }
-    });
-    document.getElementById('btnAddWrapSticker')?.addEventListener('click', () => {
-      state.pendingTrialGuideCardId = null;
-      openWrapBook({ openCreateImmediately: true });
-    });
+    document.getElementById('btnOpenWrapBook')?.addEventListener('click', handleCoverOpenBook);
+    document.getElementById('btnOpenWrapCue')?.addEventListener('click', handleCoverOpenBook);
     if (CARDS[state.activeCard]?.id === 'wrap') updateBottomStamp();
   }
 
   function renderWrapMenuSheet() {
-    els.sheetBody.innerHTML = `
-      <div class="menu-list">
-        <button type="button" class="menu-item" id="wrapMenuOpenBook"><span class="menu-item-title">${escapeHtml(tr('Mở sổ dàn ngang'))}</span></button>
-        <button type="button" class="menu-item" id="wrapMenuAddSticker"><span class="menu-item-title">${escapeHtml(tr('Thêm tem'))}</span></button>
-        <button type="button" class="menu-item" id="wrapMenuAddPhoto"><span class="menu-item-title">${escapeHtml(tr('Thêm ảnh'))}</span></button>
-        <button type="button" class="menu-item" id="wrapMenuAddText"><span class="menu-item-title">${escapeHtml(tr('Thêm chữ'))}</span></button>
-        <button type="button" class="menu-item" id="wrapMenuShare"><span class="menu-item-title">${escapeHtml(tr('Chia sẻ Sổ tay Wrap'))}</span></button>
-        <button type="button" class="menu-item" id="wrapMenuGuide"><span class="menu-item-title">${escapeHtml(tr('How this works'))}</span></button>
-      </div>
-    `;
-    document.getElementById('wrapMenuOpenBook')?.addEventListener('click', () => { closeSheet(); openWrapBook(); });
-    document.getElementById('wrapMenuAddSticker')?.addEventListener('click', () => { closeSheet(); openWrapBook({ openCreateImmediately: true }); });
-    document.getElementById('wrapMenuAddPhoto')?.addEventListener('click', () => { closeSheet(); openWrapBook({ openPhotoImmediately: true }); });
-    document.getElementById('wrapMenuAddText')?.addEventListener('click', () => { closeSheet(); openWrapBook({ openTextImmediately: true }); });
-    document.getElementById('wrapMenuShare')?.addEventListener('click', () => { closeSheet(); openWrapBook({ openShareImmediately: true }); });
-    document.getElementById('wrapMenuGuide')?.addEventListener('click', () => { closeSheet(); openCardGuideIntroSequence('wrap'); });
+    els.sheetBody.innerHTML = `<div class="menu-list"></div>`;
   }
 
   function renderWrapStickerFormSheet(payload = null) {
@@ -23614,6 +23607,18 @@
 
   function armWrapBookAutoOpen() {
     wrapAutoOpenArmed = true;
+  }
+
+  function syncWrapHorizLockClass() {
+    const isWrapStageActive = (
+      (CARDS[state.activeCard]?.id === 'wrap' &&
+        !state.isOverviewOpen &&
+        !state.isDeckCardsOpen &&
+        !state.isOnboardingOpen &&
+        !els.deckSubView?.classList.contains('is-open')) ||
+      Boolean(state.isWrapBookOpen)
+    );
+    document.body.classList.toggle('is-wrap-horiz-locked', isWrapStageActive);
   }
 
   function tryLockLandscapeOrientation() {
@@ -23721,14 +23726,15 @@
 
   function syncWrapEditorVisualViewport() {
     if (!els.wrapEditorOverlay) return;
+    const isPortraitRot = window.innerHeight > window.innerWidth;
     const vv = window.visualViewport;
-    if (!vv) {
+    if (!vv || isPortraitRot) {
       els.wrapEditorOverlay.style.removeProperty('--wed-h');
       els.wrapEditorOverlay.style.removeProperty('--wed-top');
       els.wrapEditorOverlay.classList.remove('is-kb-active');
       return;
     }
-    const kbOpen = (window.innerHeight - vv.height) > 100;
+    const kbOpen = (window.innerHeight - vv.height) > 95;
     els.wrapEditorOverlay.style.setProperty('--wed-h', `${Math.round(vv.height)}px`);
     els.wrapEditorOverlay.style.setProperty('--wed-top', `${Math.round(vv.offsetTop)}px`);
     els.wrapEditorOverlay.classList.toggle('is-kb-active', kbOpen);
@@ -23804,6 +23810,7 @@
       wrapBookInModal = null;
     }
     state.isWrapBookOpen = true;
+    syncWrapHorizLockClass();
     tryLockLandscapeOrientation();
     renderWrapBook();
     openFixedLayer(els.wrapBookOverlay);
@@ -23819,6 +23826,7 @@
     wrapAutoOpenArmed = false;
     closeWrapEditorOverlay();
     if (openHubAfter) tryUnlockOrientation();
+    syncWrapHorizLockClass();
     if (typeof wrapGesturesCleanup === 'function') {
       wrapGesturesCleanup();
       wrapGesturesCleanup = null;
@@ -24163,7 +24171,7 @@
             </div>
             <div class="wed-split-right">
               <div class="wed-split-controls">
-                <textarea id="wedTextInput" class="wed-textarea" rows="2" maxlength="120" placeholder="${escapeHtml(tr('Viết chữ vào sổ...'))}">${escapeHtml(m.title || '')}</textarea>
+                <textarea id="wedTextInput" class="wed-textarea" rows="2" maxlength="120" enterkeyhint="done" placeholder="${escapeHtml(tr('Viết chữ vào sổ...'))}">${escapeHtml(m.title || '')}</textarea>
                 <div class="wed-row-scroll">
                   ${WRAP_TEXT_FONTS.map((f) => `
                     <button type="button" class="wed-chip is-font-${f.id} ${m.textFont === f.id ? 'is-active' : ''}" data-wtxt-font="${f.id}">${escapeHtml(f.label)}</button>
@@ -24568,8 +24576,8 @@
                   <button type="button" id="wrapStudioFromCardBtn" class="wed-chip is-pri">${escapeHtml(tr('Lấy từ thẻ khác'))}</button>
                   ${(m.photo || m.plantSnap) ? `<button type="button" id="wrapStudioClearMedia" class="wed-chip is-danger">${escapeHtml(tr('Xóa ảnh'))}</button>` : ''}
                 </div>
-                <input id="wrapInTitle" class="wrap-inbook-inp" type="text" maxlength="80" placeholder="${escapeHtml(tr('Tiêu đề tem (hoặc chỉ dán ảnh)...'))}" value="${escapeHtml(m.title || '')}" />
-                <input id="wrapInDetail" class="wrap-inbook-inp is-sub" type="text" maxlength="140" placeholder="${escapeHtml(tr('Ghi chú thêm (tùy chọn)...'))}" value="${escapeHtml(m.detail || '')}" />
+                <input id="wrapInTitle" class="wrap-inbook-inp" type="text" maxlength="80" enterkeyhint="done" placeholder="${escapeHtml(tr('Tiêu đề tem (hoặc chỉ dán ảnh)...'))}" value="${escapeHtml(m.title || '')}" />
+                <input id="wrapInDetail" class="wrap-inbook-inp is-sub" type="text" maxlength="140" enterkeyhint="done" placeholder="${escapeHtml(tr('Ghi chú thêm (tùy chọn)...'))}" value="${escapeHtml(m.detail || '')}" />
                 <div class="wed-row-scroll">
                   ${WRAP_STAMP_VARIETIES.map((t) => `
                     <button type="button" class="wrap-tpl-pill is-mini ${t.id === m.template ? 'is-selected' : ''}" data-wrap-in-tpl="${t.id}">${escapeHtml(isEn ? t.en : t.name)}</button>
@@ -24820,13 +24828,49 @@
     return imgMap;
   }
 
-  function drawCanvasWrapItem(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.0, mediaImg = null) {
+  function captureLiveWrapMetrics() {
+    const rot = window.innerHeight > window.innerWidth;
+    const pageEl = els.wrapBookStage?.querySelector('.wrap-page:not(.is-blank-page)');
+    const boardEl = els.wrapBookStage?.querySelector('[data-wrap-board]');
+    const headEl = pageEl?.querySelector('.wrap-page-head');
+    let pageW = 356, pageH = 304, boardW = 334, boardH = 260, headH = 21;
+    if (pageEl) {
+      const pr = pageEl.getBoundingClientRect();
+      const pw = rot ? pr.height : pr.width;
+      const ph = rot ? pr.width : pr.height;
+      if (pw > 80 && ph > 80) { pageW = pw; pageH = ph; }
+    }
+    if (boardEl) {
+      const br = boardEl.getBoundingClientRect();
+      const bw = rot ? br.height : br.width;
+      const bh = rot ? br.width : br.height;
+      if (bw > 80 && bh > 80) { boardW = bw; boardH = bh; }
+    }
+    if (headEl) {
+      const hr = headEl.getBoundingClientRect();
+      const hh = rot ? hr.width : hr.height;
+      if (hh > 8 && hh < 60) headH = hh;
+    }
+    const domDims = new Map();
+    els.wrapBookStage?.querySelectorAll('[data-placed-id]').forEach((el) => {
+      const pid = el.dataset.placedId;
+      const inner = el.firstElementChild || el;
+      const ow = inner.offsetWidth || el.offsetWidth;
+      const oh = inner.offsetHeight || el.offsetHeight;
+      if (pid && ow > 8 && oh > 8) {
+        domDims.set(pid, { w: ow, h: oh });
+      }
+    });
+    return { pageW, pageH, boardW, boardH, headH, domDims };
+  }
+
+  function drawCanvasWrapItem(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.0, mediaImg = null, domDim = null) {
     if (sticker.itemKind === 'text') {
-      const dim = getWrapStampBaseDim(sticker);
+      const dim = domDim || getWrapStampBaseDim(sticker);
       const sw = dim.w * scale * boardScaleFactor;
       const sh = dim.h * scale * boardScaleFactor;
       const fontDef = WRAP_TEXT_FONTS.find((f) => f.id === sticker.textFont) || WRAP_TEXT_FONTS[0];
-      const basePx = (fontDef.id === 'hand' ? 17 : 13) * scale * boardScaleFactor;
+      const basePx = (fontDef.id === 'hand' ? 18 : 14) * scale * boardScaleFactor;
       const fw = sticker.textBold ? '700' : '400';
       const fs = sticker.textItalic ? 'italic' : 'normal';
       const col = sanitizeWrapHexColor(sticker.textColor);
@@ -24835,17 +24879,20 @@
       ctx.rotate((rotDeg * Math.PI) / 180);
 
       if (sticker.textBoxStyle === 'stamp') {
-        const teethStep = Math.max(10, 10 * scale * boardScaleFactor);
+        const teethStep = Math.max(8, 10 * scale * boardScaleFactor);
         const teethR = teethStep * 0.25;
         const tmp = document.createElement('canvas');
-        const g = 14;
+        const g = 16;
         tmp.width = Math.ceil(sw + g * 2); tmp.height = Math.ceil(sh + g * 2);
         const tc = tmp.getContext('2d');
         tc.fillStyle = '#FAF7EE'; tc.fillRect(g, g, sw, sh);
-        const inset = Math.max(6, 5.5 * scale * boardScaleFactor);
-        tc.strokeStyle = col; tc.lineWidth = 2;
+        const inset = Math.max(5, 6 * scale * boardScaleFactor);
+        tc.fillStyle = '#FCF9F1';
+        tc.fillRect(g + inset, g + inset, sw - inset * 2, sh - inset * 2);
+        tc.strokeStyle = col; tc.lineWidth = Math.max(1.5, 1.4 * scale * boardScaleFactor);
         tc.strokeRect(g + inset, g + inset, sw - inset * 2, sh - inset * 2);
-        drawCanvasWrapLinesCustomFont(tc, sticker.title || '', g + sw / 2, g + sh / 2, sw - inset * 2 - 10, basePx, col, `${fs} ${fw} ${Math.round(basePx)}px ${fontDef.css}`, 5);
+        const padInner = Math.max(8, 10 * scale * boardScaleFactor);
+        drawCanvasWrapLinesCustomFont(tc, sticker.title || '', g + sw / 2, g + sh / 2, Math.max(20, sw - inset * 2 - padInner * 1.4), basePx, col, `${fs} ${fw} ${Math.round(basePx)}px ${fontDef.css}`, 6);
         tc.globalCompositeOperation = 'destination-out';
         for (let x = g + teethStep / 2; x < g + sw - teethR; x += teethStep) {
           tc.beginPath(); tc.arc(x, g, teethR, 0, Math.PI * 2); tc.fill();
@@ -24860,15 +24907,19 @@
         ctx.drawImage(tmp, -tmp.width / 2, -tmp.height / 2);
       } else {
         if (sticker.textBoxStyle === 'tape') {
-          ctx.fillStyle = 'rgba(245, 228, 168, 0.84)';
+          ctx.fillStyle = 'rgba(245, 228, 168, 0.88)';
           ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+          ctx.strokeStyle = 'rgba(154, 116, 75, 0.30)';
+          ctx.lineWidth = Math.max(1, 1 * scale * boardScaleFactor);
+          ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
         } else if (sticker.textBoxStyle === 'note') {
           ctx.fillStyle = '#FCF9F1';
-          ctx.strokeStyle = 'rgba(74, 58, 40, 0.40)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(-sw / 2, -sh / 2, sw, sh, 8); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(74, 58, 40, 0.36)';
+          ctx.lineWidth = Math.max(1.5, 1.3 * scale * boardScaleFactor);
+          ctx.beginPath(); ctx.roundRect(-sw / 2, -sh / 2, sw, sh, Math.max(5, 7 * scale * boardScaleFactor)); ctx.fill(); ctx.stroke();
         }
-        drawCanvasWrapLinesCustomFont(ctx, sticker.title || '', 0, 0, sw - 14, basePx, col, `${fs} ${fw} ${Math.round(basePx)}px ${fontDef.css}`, 5);
+        const padX = (sticker.textBoxStyle === 'plain' ? 5 : 9) * scale * boardScaleFactor;
+        drawCanvasWrapLinesCustomFont(ctx, sticker.title || '', 0, 0, Math.max(20, sw - padX * 1.6), basePx, col, `${fs} ${fw} ${Math.round(basePx)}px ${fontDef.css}`, 6);
       }
       ctx.restore();
       return;
@@ -24884,7 +24935,7 @@
       if (sticker.photoFrame === 'stamp') {
         const pad = Math.max(8, 9 * scale * boardScaleFactor);
         const sw = iw + pad * 2; const sh = ih + pad * 2;
-        const teethStep = Math.max(10, 10 * scale * boardScaleFactor);
+        const teethStep = Math.max(8, 10 * scale * boardScaleFactor);
         const teethR = teethStep * 0.25;
         const tmp = document.createElement('canvas');
         const g = 18;
@@ -24906,7 +24957,7 @@
         ctx.drawImage(tmp, -tmp.width / 2, -tmp.height / 2);
       } else {
         const padSide = Math.max(6, (sticker.photoFrame === 'polaroid' ? 7 : 6) * scale * boardScaleFactor);
-        const padBot = sticker.photoFrame === 'polaroid' ? Math.max(18, 25 * scale * boardScaleFactor) : padSide;
+        const padBot = sticker.photoFrame === 'polaroid' ? Math.max(18, 22 * scale * boardScaleFactor) : padSide;
         const fw = iw + padSide * 2; const fh = ih + padSide + padBot;
         ctx.shadowColor = 'rgba(45, 36, 28, 0.22)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
@@ -24917,18 +24968,19 @@
       return;
     }
 
-    drawCanvasBritishStamp(ctx, sticker, cx, cy, scale, rotDeg, boardScaleFactor, mediaImg);
+    drawCanvasBritishStamp(ctx, sticker, cx, cy, scale, rotDeg, boardScaleFactor, mediaImg, domDim);
   }
 
-  function drawCanvasBritishStamp(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.0, mediaImg = null) {
+  function drawCanvasBritishStamp(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.0, mediaImg = null, domDim = null) {
     const st = resolveWrapStickerStyle(sticker);
     const v = st.variety;
     const p = st.palette;
-    const baseDim = getWrapStampBaseDim(sticker);
-    const sw = baseDim.w * scale * boardScaleFactor;
-    const sh = baseDim.h * scale * boardScaleFactor;
-    const pad = Math.max(8, 6 * scale * boardScaleFactor);
-    const teethStep = Math.max(10, 10 * scale * boardScaleFactor);
+    const baseDim = domDim || getWrapStampBaseDim(sticker);
+    const unit = scale * boardScaleFactor;
+    const sw = baseDim.w * unit;
+    const sh = baseDim.h * unit;
+    const pad = Math.max(6, 6 * unit);
+    const teethStep = Math.max(8, 10 * unit);
     const teethR = teethStep * 0.25;
 
     ctx.save();
@@ -24952,64 +25004,136 @@
     tc.fillStyle = isPenny ? '#232024' : p.bg;
     tc.fillRect(ax, ay, aw, ah);
 
+    const borderW = Math.max(1.5, 1.5 * unit);
     if (v.id === 'royal_airmail') {
       tc.save();
       tc.strokeStyle = '#A31F24';
-      tc.lineWidth = Math.max(3, 3.2 * scale * boardScaleFactor * 0.55);
-      tc.strokeRect(ax + 1, ay + 1, aw - 2, ah - 2);
-      tc.strokeStyle = '#1D3557'; tc.setLineDash([8, 8]);
-      tc.strokeRect(ax + 1, ay + 1, aw - 2, ah - 2);
+      tc.lineWidth = Math.max(2.6, 3 * unit);
+      tc.strokeRect(ax + borderW / 2, ay + borderW / 2, aw - borderW, ah - borderW);
+      tc.strokeStyle = '#1D3557'; tc.setLineDash([7 * unit, 7 * unit]);
+      tc.strokeRect(ax + borderW / 2, ay + borderW / 2, aw - borderW, ah - borderW);
       tc.restore();
     } else {
-      tc.strokeStyle = isPenny ? 'rgba(244,239,228,0.55)' : p.border;
-      tc.lineWidth = Math.max(1.8, 1.6 * scale * boardScaleFactor * 0.55);
+      tc.strokeStyle = isPenny ? 'rgba(244,239,228,0.58)' : p.border;
+      tc.lineWidth = borderW;
       tc.strokeRect(ax, ay, aw, ah);
       if (v.id === 'machin_classic' || v.id === 'diamond_jubilee' || v.id === 'scottish_tartan') {
-        tc.strokeRect(ax + 4, ay + 4, aw - 8, ah - 8);
+        const inGap = Math.max(3, 3.5 * unit);
+        tc.lineWidth = Math.max(1.1, 1.0 * unit);
+        tc.strokeRect(ax + inGap, ay + inGap, aw - inGap * 2, ah - inGap * 2);
       }
     }
 
     const inkCol = isPenny ? '#F4EFE4' : p.ink;
     const accCol = isPenny ? '#F4EFE4' : p.accent;
-    const headH = Math.max(18, 17 * scale * boardScaleFactor * 0.65);
+    const innerPad = Math.max(5, 6 * unit);
+    const headH = Math.max(14, 15 * unit);
 
-    if (v.id === 'wax_express') {
+    if (v.id === 'penny_black') {
+      const sq = Math.max(11, 12.5 * unit);
+      const hy = ay + innerPad * 0.7;
+      tc.strokeStyle = 'rgba(244,239,228,0.72)';
+      tc.lineWidth = Math.max(1, 1 * unit);
+      tc.strokeRect(ax + innerPad, hy, sq, sq);
+      tc.strokeRect(ax + aw - innerPad - sq, hy, sq, sq);
+      tc.fillStyle = '#F4EFE4';
+      tc.textAlign = 'center';
+      tc.textBaseline = 'middle';
+      tc.font = `700 ${Math.round(sq * 0.68)}px ui-monospace, Menlo, monospace`;
+      tc.fillText('L', ax + innerPad + sq / 2, hy + sq / 2 + 0.5);
+      tc.fillText('W', ax + aw - innerPad - sq / 2, hy + sq / 2 + 0.5);
+      tc.font = `700 ${Math.round(Math.max(8, 6.8 * unit))}px ui-monospace, Menlo, monospace`;
+      tc.fillText('POSTAGE', ax + aw / 2, hy + sq / 2 + 0.5);
+      tc.textAlign = 'left';
+      tc.textBaseline = 'alphabetic';
+    } else if (v.id === 'machin_classic') {
+      // Draw crisp Royal Crown outline on top-left + bold serif denom on top-right
+      const cw = 15 * unit;
+      const ch = 10 * unit;
+      const cx0 = ax + innerPad + 1;
+      const cy0 = ay + innerPad + 1;
+      tc.save();
+      tc.strokeStyle = accCol;
+      tc.lineWidth = Math.max(1.4, 1.35 * unit);
+      tc.lineCap = 'round';
+      tc.lineJoin = 'round';
+      tc.beginPath();
+      tc.moveTo(cx0 + cw * 0.10, cy0 + ch * 0.78);
+      tc.lineTo(cx0 + cw * 0.17, cy0 + ch * 0.34);
+      tc.lineTo(cx0 + cw * 0.35, cy0 + ch * 0.56);
+      tc.lineTo(cx0 + cw * 0.50, cy0 + ch * 0.18);
+      tc.lineTo(cx0 + cw * 0.65, cy0 + ch * 0.56);
+      tc.lineTo(cx0 + cw * 0.83, cy0 + ch * 0.34);
+      tc.lineTo(cx0 + cw * 0.90, cy0 + ch * 0.78);
+      tc.closePath();
+      tc.stroke();
+      tc.beginPath();
+      tc.moveTo(cx0 + cw * 0.12, cy0 + ch * 0.92);
+      tc.lineTo(cx0 + cw * 0.88, cy0 + ch * 0.92);
+      tc.stroke();
+      tc.restore();
+      tc.fillStyle = accCol;
+      tc.font = `700 ${Math.round(11.5 * unit)}px Georgia, serif`;
+      tc.textAlign = 'right';
+      tc.fillText(v.denom, ax + aw - innerPad - 1, ay + innerPad + 10.5 * unit);
+      tc.textAlign = 'left';
+    } else if (v.id === 'wax_express') {
       tc.fillStyle = accCol; tc.fillRect(ax, ay, aw, headH);
       tc.fillStyle = '#FAF7EE'; tc.font = `700 ${Math.round(headH * 0.54)}px ui-monospace, monospace`;
-      tc.fillText('EXPRESS', ax + 8, ay + headH * 0.72);
-      tc.textAlign = 'right'; tc.fillText(v.denom, ax + aw - 8, ay + headH * 0.72); tc.textAlign = 'left';
+      tc.fillText('EXPRESS', ax + innerPad, ay + headH * 0.72);
+      tc.textAlign = 'right'; tc.fillText(v.denom, ax + aw - innerPad, ay + headH * 0.72); tc.textAlign = 'left';
     } else {
-      tc.fillStyle = accCol; tc.font = `700 ${Math.round(headH * 0.48)}px ui-monospace, monospace`;
-      tc.fillText(v.sub.slice(0, 14), ax + 8, ay + headH * 0.72);
-      tc.font = `700 ${Math.round(headH * 0.66)}px Georgia, serif`;
-      tc.textAlign = 'right'; tc.fillText(v.denom, ax + aw - 8, ay + headH * 0.78); tc.textAlign = 'left';
+      tc.fillStyle = accCol; tc.font = `700 ${Math.round(Math.max(8, 6.8 * unit))}px ui-monospace, monospace`;
+      tc.fillText(v.sub.slice(0, 14), ax + innerPad, ay + innerPad + 9 * unit);
+      tc.font = `700 ${Math.round(10.5 * unit)}px Georgia, serif`;
+      tc.textAlign = 'right'; tc.fillText(v.denom, ax + aw - innerPad, ay + innerPad + 10 * unit); tc.textAlign = 'left';
     }
 
-    const bodyTop = ay + headH + 4;
-    const bodyH = ah - headH - 10;
+    const bodyTop = ay + innerPad + headH + 2 * unit;
+    const bodyBot = ay + ah - innerPad;
+    const bodyH = Math.max(20, bodyBot - bodyTop);
 
     if (mediaImg) {
       const hasCaption = Boolean((sticker.title || '').trim());
+      const hasDetail = Boolean((sticker.detail || '').trim());
+      const titlePx = Math.max(10, 8.8 * unit);
+      const detPx = Math.max(8, 7.2 * unit);
       if (v.shape === 'wide' && hasCaption) {
-        const imgW = Math.round((aw - 18) * 0.44);
-        const imgH = Math.max(20, bodyH - 4);
-        drawCanvasCoverOrContain(tc, mediaImg, ax + 7, bodyTop, imgW, imgH, Boolean(sticker.photo));
-        drawCanvasWrapLines(tc, sticker.title, ax + 14 + imgW, bodyTop + Math.round(bodyH * 0.36), aw - imgW - 22, Math.round(13 * scale * boardScaleFactor * 0.55), inkCol, 'left', 2);
+        const imgW = Math.round((aw - innerPad * 2.4) * 0.44);
+        const imgH = Math.max(20, bodyH - 2 * unit);
+        drawCanvasCoverOrContain(tc, mediaImg, ax + innerPad, bodyTop, imgW, imgH, Boolean(sticker.photo));
+        const txtX = ax + innerPad * 1.6 + imgW;
+        const txtW = Math.max(24, aw - imgW - innerPad * 2.6);
+        drawCanvasWrapLines(tc, sticker.title, txtX, bodyTop + bodyH * (hasDetail ? 0.34 : 0.50), txtW, titlePx, inkCol, 'left', 2);
+        if (hasDetail) {
+          tc.globalAlpha = 0.64;
+          drawCanvasWrapLines(tc, sticker.detail, txtX, bodyTop + bodyH * 0.72, txtW, detPx, inkCol, 'left', 2, '400');
+          tc.globalAlpha = 1;
+        }
       } else {
-        const capH = hasCaption ? Math.round(24 * scale * boardScaleFactor * 0.62) : 0;
-        const imgH = Math.max(24, bodyH - capH - 2);
-        drawCanvasCoverOrContain(tc, mediaImg, ax + 7, bodyTop, aw - 14, imgH, Boolean(sticker.photo));
+        const titleBlockH = hasCaption ? (titlePx * 2.6) : 0;
+        const detBlockH = (hasCaption && hasDetail) ? (detPx * 2.5) : 0;
+        const capTotalH = titleBlockH + detBlockH;
+        const imgH = Math.max(24, bodyH - capTotalH - (hasCaption ? 4 * unit : 0));
+        drawCanvasCoverOrContain(tc, mediaImg, ax + innerPad, bodyTop, aw - innerPad * 2, imgH, Boolean(sticker.photo));
         if (hasCaption) {
-          drawCanvasWrapLines(tc, sticker.title, ax + aw / 2, bodyTop + imgH + Math.round(capH * 0.62), aw - 16, Math.round(12 * scale * boardScaleFactor * 0.55), inkCol, 'center', 2);
+          const titleY = bodyTop + imgH + titleBlockH * 0.55 + 2 * unit;
+          drawCanvasWrapLines(tc, sticker.title, ax + aw / 2, titleY, aw - innerPad * 2.2, titlePx, inkCol, 'center', 2);
+          if (hasDetail) {
+            tc.globalAlpha = 0.62;
+            const detY = bodyTop + imgH + titleBlockH + detBlockH * 0.52 + 2 * unit;
+            drawCanvasWrapLines(tc, sticker.detail, ax + aw / 2, detY, aw - innerPad * 2.2, detPx, inkCol, 'center', 2, '400');
+            tc.globalAlpha = 1;
+          }
         }
       }
     } else {
-      const titleFontPx = Math.max(12, Math.round(13 * scale * boardScaleFactor * 0.58));
-      const detFontPx = Math.max(10, Math.round(10.5 * scale * boardScaleFactor * 0.55));
-      drawCanvasWrapLines(tc, sticker.title || '', ax + aw / 2, bodyTop + bodyH * 0.38, aw - 18, titleFontPx, inkCol, 'center', 2);
+      const titleFontPx = Math.max(10, 9.2 * unit);
+      const detFontPx = Math.max(8, 7.6 * unit);
+      drawCanvasWrapLines(tc, sticker.title || '', ax + aw / 2, bodyTop + bodyH * 0.40, aw - innerPad * 2.2, titleFontPx, inkCol, 'center', 2);
       if (sticker.detail) {
-        tc.globalAlpha = 0.70;
-        drawCanvasWrapLines(tc, sticker.detail, ax + aw / 2, bodyTop + bodyH * 0.74, aw - 18, detFontPx, inkCol, 'center', 2);
+        tc.globalAlpha = 0.66;
+        drawCanvasWrapLines(tc, sticker.detail, ax + aw / 2, bodyTop + bodyH * 0.74, aw - innerPad * 2.2, detFontPx, inkCol, 'center', 2, '400');
         tc.globalAlpha = 1;
       }
     }
@@ -25026,8 +25150,8 @@
     }
     tc.globalCompositeOperation = 'source-over';
 
-    ctx.shadowColor = 'rgba(45, 36, 28, 0.24)';
-    ctx.shadowBlur = 10; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 4;
+    ctx.shadowColor = 'rgba(45, 36, 28, 0.22)';
+    ctx.shadowBlur = 9; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 3;
     ctx.drawImage(tmp, -tmp.width / 2, -tmp.height / 2);
     ctx.restore();
   }
@@ -25043,7 +25167,7 @@
     ctx.restore();
   }
 
-  function drawCanvasWrapLinesCustomFont(ctx, text, x, y, maxW, fontPx, color, fontSpec, maxLines = 5) {
+  function drawCanvasWrapLinesCustomFont(ctx, text, x, y, maxW, fontPx, color, fontSpec, maxLines = 6) {
     const str = String(text || '').trim();
     if (!str) return;
     ctx.save();
@@ -25070,13 +25194,14 @@
     ctx.restore();
   }
 
-  function drawCanvasWrapLines(ctx, text, x, y, maxW, fontPx, color, align = 'center', maxLines = 2) {
+  function drawCanvasWrapLines(ctx, text, x, y, maxW, fontPx, color, align = 'center', maxLines = 2, weight = '700') {
     const str = String(text || '').trim();
     if (!str) return;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.font = `700 ${fontPx}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.font = `${weight} ${Math.round(fontPx)}px ui-monospace, "SF Mono", Menlo, monospace`;
     ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
     const words = str.split(/\s+/);
     const lines = [];
     let cur = '';
@@ -25086,35 +25211,42 @@
       else { if (cur) lines.push(cur); cur = w; if (lines.length >= maxLines - 1) break; }
     }
     if (cur && lines.length < maxLines) lines.push(cur);
-    const lineH = fontPx * 1.24;
+    const lineH = fontPx * 1.22;
     const startY = y - ((lines.length - 1) * lineH) / 2;
     lines.forEach((ln, idx) => ctx.fillText(ln, x, startY + idx * lineH, maxW));
     ctx.restore();
   }
 
-  function drawCanvasJournalPage(ctx, page, px, py, pw, ph, stickerMap, mediaMap) {
+  function drawCanvasJournalPage(ctx, page, px, py, pw, ph, stickerMap, mediaMap, live) {
     ctx.save();
     ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-    ctx.fillStyle = 'rgba(45, 36, 28, 0.14)';
-    const dotStep = 24;
-    for (let gx = px + 18; gx < px + pw - 10; gx += dotStep) {
-      for (let gy = py + 18; gy < py + ph - 10; gy += dotStep) {
-        ctx.beginPath(); ctx.arc(gx, gy, 1.3, 0, Math.PI * 2); ctx.fill();
+    const sf = pw / Math.max(120, live.pageW || 356);
+    ctx.fillStyle = 'rgba(45, 36, 28, 0.13)';
+    const dotStep = Math.max(16, 13 * sf);
+    const dotR = Math.max(1.0, 0.85 * sf);
+    for (let gx = px + dotStep * 0.7; gx < px + pw - 6; gx += dotStep) {
+      for (let gy = py + dotStep * 0.7; gy < py + ph - 6; gy += dotStep) {
+        ctx.beginPath(); ctx.arc(gx, gy, dotR, 0, Math.PI * 2); ctx.fill();
       }
     }
     if (!page) { ctx.restore(); return; }
-    const padX = Math.round(pw * 0.048);
-    const headTop = py + 42;
+    const padX = 11 * sf;
+    const padY = 9 * sf;
+    const headFontPx = Math.round(10.5 * sf);
+    const headBaseY = py + padY + headFontPx * 1.05;
     ctx.fillStyle = '#2D241C';
-    ctx.font = '700 22px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.font = `700 ${headFontPx}px ui-monospace, "SF Mono", Menlo, monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText(page.headerTitle || '', px + padX, headTop);
-    ctx.strokeStyle = 'rgba(45, 36, 28, 0.18)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(px + padX, headTop + 14); ctx.lineTo(px + pw - padX, headTop + 14); ctx.stroke();
+    ctx.fillText(page.headerTitle || '', px + padX, headBaseY);
+    const headLineY = py + padY + (live.headH || 21) * sf;
+    ctx.strokeStyle = 'rgba(45, 36, 28, 0.16)'; ctx.lineWidth = Math.max(1.5, 1.3 * sf);
+    ctx.beginPath(); ctx.moveTo(px + padX, headLineY); ctx.lineTo(px + pw - padX, headLineY); ctx.stroke();
 
-    const boardX = px + 12; const boardY = headTop + 26;
-    const boardW = pw - 24; const boardH = ph - (boardY - py) - 14;
-    const scaleFactor = Math.min(boardW / 320, boardH / 260);
+    const boardX = px + padX;
+    const boardY = headLineY + 6 * sf;
+    const boardW = pw - padX * 2;
+    const boardH = Math.max(60, ph - (boardY - py) - padY);
+    const itemSf = boardW / Math.max(120, live.boardW || 334);
 
     ctx.save();
     ctx.beginPath(); ctx.rect(boardX, boardY, boardW, boardH); ctx.clip();
@@ -25123,10 +25255,10 @@
       .sort((a, b) => (a.z || 0) - (b.z || 0));
     placedOnPage.forEach((pl) => {
       const stk = stickerMap.get(pl.stickerId);
-      const safe = clampWrapStampToSafeArea(stk, pl.x, pl.y, pl.scale, pl.rot, boardW / scaleFactor, boardH / scaleFactor, 8);
-      const cx = boardX + (safe.x / 100) * boardW;
-      const cy = boardY + (safe.y / 100) * boardH;
-      drawCanvasWrapItem(ctx, stk, cx, cy, safe.scale, safe.rot, scaleFactor, mediaMap.get(stk.id) || null);
+      const cx = boardX + (pl.x / 100) * boardW;
+      const cy = boardY + (pl.y / 100) * boardH;
+      const domDim = live.domDims ? (live.domDims.get(pl.id) || null) : null;
+      drawCanvasWrapItem(ctx, stk, cx, cy, pl.scale || 1, pl.rot || 0, itemSf, mediaMap.get(stk.id) || null, domDim);
     });
     ctx.restore();
     ctx.restore();
@@ -25134,66 +25266,86 @@
 
   async function renderWrapShareCanvasAsync(mode, spread, targetPage, stickerMap) {
     const pagesToLoad = mode === 'page' ? [targetPage] : [spread?.left, spread?.right];
+    try { await document.fonts.ready; } catch {}
     const mediaMap = await preloadWrapShareMediaMap(pagesToLoad, stickerMap);
+    const live = captureLiveWrapMetrics();
+    const pageAspect = Math.max(0.75, Math.min(1.55, (live.pageW || 356) / Math.max(100, live.pageH || 304)));
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
     if (mode === 'vertical') {
-      const W = 1080; const H = 1920;
+      const W = 1080;
+      const bx = 46; const by = 52;
+      const bw = W - bx * 2;
+      const pw = bw - 28;
+      const creaseH = 26;
+      const halfH = Math.round(pw / pageAspect);
+      const ph = halfH * 2 + creaseH;
+      const bh = ph + 28;
+      const H = by + bh + 68;
       canvas.width = W; canvas.height = H;
       ctx.fillStyle = '#EAE2D0'; ctx.fillRect(0, 0, W, H);
-      const bx = 46; const by = 64; const bw = W - 92; const bh = H - 154;
       ctx.fillStyle = '#8B6E4E'; ctx.strokeStyle = '#4A3A28'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 32); ctx.fill(); ctx.stroke();
-      const px = bx + 14; const py = by + 14; const pw = bw - 28; const ph = bh - 28;
+      const px = bx + 14; const py = by + 14;
       ctx.fillStyle = '#FCF9F1'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 22); ctx.fill();
-      const creaseH = 26; const halfH = Math.floor((ph - creaseH) / 2);
-      drawCanvasJournalPage(ctx, spread?.left, px, py, pw, halfH, stickerMap, mediaMap);
+      drawCanvasJournalPage(ctx, spread?.left, px, py, pw, halfH, stickerMap, mediaMap, live);
       const cy = py + halfH;
       const grad = ctx.createLinearGradient(0, cy, 0, cy + creaseH);
       grad.addColorStop(0, 'rgba(45, 36, 28, 0)'); grad.addColorStop(0.5, 'rgba(45, 36, 28, 0.14)'); grad.addColorStop(1, 'rgba(45, 36, 28, 0)');
       ctx.fillStyle = grad; ctx.fillRect(px, cy, pw, creaseH);
       ctx.save(); ctx.strokeStyle = 'rgba(74, 58, 40, 0.36)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.moveTo(px + 22, cy + creaseH / 2); ctx.lineTo(px + pw - 22, cy + creaseH / 2); ctx.stroke(); ctx.restore();
-      drawCanvasJournalPage(ctx, spread?.right, px, cy + creaseH, pw, ph - halfH - creaseH, stickerMap, mediaMap);
+      drawCanvasJournalPage(ctx, spread?.right, px, cy + creaseH, pw, halfH, stickerMap, mediaMap, live);
       ctx.fillStyle = 'rgba(45, 36, 28, 0.56)'; ctx.font = '700 20px ui-monospace, "SF Mono", Menlo, monospace'; ctx.textAlign = 'center';
-      ctx.fillText(`Sổ tay Wrap · ${spread?.left?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 34);
+      ctx.fillText(`Sổ tay Wrap · ${spread?.left?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 26);
       return canvas;
     }
 
     if (mode === 'spread') {
-      const W = 1600; const H = 1040;
+      const W = 1600;
+      const bx = 50; const by = 46;
+      const bw = W - bx * 2;
+      const pw = bw - 28;
+      const spineW = 28;
+      const halfW = Math.floor((pw - spineW) / 2);
+      const ph = Math.round(halfW / pageAspect);
+      const bh = ph + 28;
+      const H = by + bh + 66;
       canvas.width = W; canvas.height = H;
       ctx.fillStyle = '#EAE2D0'; ctx.fillRect(0, 0, W, H);
-      const bx = 56; const by = 52; const bw = W - 112; const bh = H - 134;
       ctx.fillStyle = '#8B6E4E'; ctx.strokeStyle = '#4A3A28'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 32); ctx.fill(); ctx.stroke();
-      const px = bx + 16; const py = by + 14; const pw = bw - 32; const ph = bh - 28;
+      const px = bx + 14; const py = by + 14;
       ctx.fillStyle = '#FCF9F1'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 20); ctx.fill();
-      const spineW = 28; const halfW = Math.floor((pw - spineW) / 2);
-      drawCanvasJournalPage(ctx, spread?.left, px, py, halfW, ph, stickerMap, mediaMap);
+      drawCanvasJournalPage(ctx, spread?.left, px, py, halfW, ph, stickerMap, mediaMap, live);
       const sx = px + halfW;
       const grad = ctx.createLinearGradient(sx, 0, sx + spineW, 0);
       grad.addColorStop(0, 'rgba(45, 36, 28, 0)'); grad.addColorStop(0.5, 'rgba(45, 36, 28, 0.16)'); grad.addColorStop(1, 'rgba(45, 36, 28, 0)');
       ctx.fillStyle = grad; ctx.fillRect(sx, py, spineW, ph);
       ctx.save(); ctx.strokeStyle = 'rgba(74, 58, 40, 0.36)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.moveTo(sx + spineW / 2, py + 20); ctx.lineTo(sx + spineW / 2, py + ph - 20); ctx.stroke(); ctx.restore();
-      drawCanvasJournalPage(ctx, spread?.right, sx + spineW, py, pw - halfW - spineW, ph, stickerMap, mediaMap);
+      drawCanvasJournalPage(ctx, spread?.right, sx + spineW, py, pw - halfW - spineW, ph, stickerMap, mediaMap, live);
       ctx.fillStyle = 'rgba(45, 36, 28, 0.56)'; ctx.font = '700 20px ui-monospace, "SF Mono", Menlo, monospace'; ctx.textAlign = 'center';
-      ctx.fillText(`Sổ tay Wrap · ${spread?.left?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 30);
+      ctx.fillText(`Sổ tay Wrap · ${spread?.left?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 24);
       return canvas;
     }
 
-    const W = 1080; const H = 1350;
+    const W = 1080;
+    const bx = 50; const by = 50;
+    const bw = W - bx * 2;
+    const pw = bw - 28;
+    const ph = Math.round(pw / pageAspect);
+    const bh = ph + 28;
+    const H = by + bh + 68;
     canvas.width = W; canvas.height = H;
     ctx.fillStyle = '#EAE2D0'; ctx.fillRect(0, 0, W, H);
-    const bx = 56; const by = 56; const bw = W - 112; const bh = H - 142;
     ctx.fillStyle = '#8B6E4E'; ctx.strokeStyle = '#4A3A28'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 30); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FCF9F1'; ctx.beginPath(); ctx.roundRect(bx + 14, by + 14, bw - 28, bh - 28, 20); ctx.fill();
-    drawCanvasJournalPage(ctx, targetPage || spread?.left, bx + 14, by + 14, bw - 28, bh - 28, stickerMap, mediaMap);
+    ctx.fillStyle = '#FCF9F1'; ctx.beginPath(); ctx.roundRect(bx + 14, by + 14, pw, ph, 20); ctx.fill();
+    drawCanvasJournalPage(ctx, targetPage || spread?.left, bx + 14, by + 14, pw, ph, stickerMap, mediaMap, live);
     ctx.fillStyle = 'rgba(45, 36, 28, 0.56)'; ctx.font = '700 20px ui-monospace, "SF Mono", Menlo, monospace'; ctx.textAlign = 'center';
-    ctx.fillText(`Sổ tay Wrap · ${targetPage?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 34);
+    ctx.fillText(`Sổ tay Wrap · ${targetPage?.headerTitle || ''} · Lam's Widgets`, W / 2, H - 26);
     return canvas;
   }
 
