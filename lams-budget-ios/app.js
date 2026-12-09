@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V133';
+  const APP_VERSION = 'V134';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1705,6 +1705,12 @@
     'Chạm để ghi suy nghĩ mới': ['Chạm để ghi suy nghĩ mới', 'Tap to capture a thought', '点击记录新想法'],
     'Chạm để tạo lời nhắc mới': ['Chạm để tạo lời nhắc mới', 'Tap to create a reminder', '点击创建新提醒'],
     'Chạm để viết định nghĩa mới': ['Chạm để viết định nghĩa mới', 'Tap to write a definition', '点击写下新定义'],
+    'Nuôi dưỡng Tâm hồn': ['Nuôi dưỡng Tâm hồn', 'Water My Soul', '滋养心灵'],
+    'Nảy mầm': ['Nảy mầm', 'Sprouting', '发芽'],
+    'Cây non': ['Cây non', 'Young plant', '幼苗'],
+    'Nở hoa': ['Nở hoa', 'Blooming', '绽放'],
+    'Hãy luôn nhớ để ý tới đời sống tâm hồn của mình nha': ['Hãy luôn nhớ để ý tới đời sống tâm hồn của mình nha', 'Always remember to tend to your inner soul', '记得时常关照自己的内心世界呀'],
+    'Hãy bắt đầu quá trình nuôi dưỡng tâm hồn!': ['Hãy bắt đầu quá trình nuôi dưỡng tâm hồn!', 'Start nurturing your soul today!', '开始滋养你的心灵之旅吧！'],
     'Trong Deck': ['Trong Deck', 'In Deck', '卡组内'],
     'Explore · Tất cả Card': ['Explore · Tất cả Card', 'Explore · All Cards', 'Explore · 全部卡片'],
     'Cần tưới cây': ['Cần tưới cây', 'Time to water', '记得浇水'],
@@ -3401,6 +3407,7 @@
     placeTrash: { eat: [], drink: [], watch: [], listen: [], read: [], remember: [] },
     loveRankings: loadLoveRankings(),
     soul: null,
+    hubSoulShowcaseDna: null,
     soulDetailFromGallery: false,
     thinkItems: [],
     thinkSearchQuery: '',
@@ -14456,6 +14463,16 @@
     };
   }
 
+  function getSoulGrowthStageLabel(plant) {
+    if (!plant) return tr('Nảy mầm');
+    const wc = Number(plant.waterCount) || 0;
+    const tw = Math.max(1, Number(plant.targetWaters) || 1);
+    const ratio = Math.min(1, wc / tw);
+    if (plant.grownAt || ratio >= 1) return tr('Nở hoa');
+    if (ratio >= 0.36) return tr('Cây non');
+    return tr('Nảy mầm');
+  }
+
   function buildSoulPlantSvg(rawDna, waterCount, targetWaters, uid = 'main', opts = {}) {
     const dna = resolveSoulDna(rawDna);
     const rng = makeSeededRand(dna.seed);
@@ -14463,6 +14480,23 @@
     const layer = opts.layer || 'all';
     const ratio = Math.min(1, waterCount / Math.max(1, targetWaters));
     const stage = waterCount === 0 ? 0 : (ratio >= 1 ? 4 : (ratio >= 0.68 ? 3 : (ratio >= 0.36 ? 2 : 1)));
+    const swayOn = !opts.noSway && stage > 0;
+    let swaySeq = 0;
+    const nextSwayStyle = (baseDur = 3.1, spread = 1.15) => {
+      const idx = swaySeq++;
+      const delay = (-(((idx * 0.71) + ((dna.seed % 11) * 0.19)) % 4.4)).toFixed(2);
+      const dur = (baseDur + (((idx * 0.43) + ((dna.seed % 5) * 0.11)) % spread)).toFixed(2);
+      return `--sw-delay:${delay}s;--sw-dur:${dur}s;`;
+    };
+    const drawBudDot = (x, y, rx, ry, col, sw = 2.0) => {
+      const shape = rx === ry
+        ? `<circle cx="0" cy="0" r="${rx}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" />`
+        : `<ellipse cx="0" cy="0" rx="${rx}" ry="${ry}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" />`;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.65, 1.1)}">${shape}</g>`
+        : shape;
+      return `<g transform="translate(${x},${y})">${body}</g>`;
+    };
     const tilt = (rng() - 0.5) * 14;
     const leaf = dna.leafColor;
     const leaf2 = dna.leafColor2;
@@ -14675,7 +14709,10 @@
         inner = `<path d="M 0 0 C -11 -6 -11 -20 0 -25 C 11 -20 11 -6 0 0 Z" fill="${col}" stroke="${stroke}" stroke-width="2.1" />
                  <path d="M 0 -3 L 0 -19" stroke="rgba(45,42,36,0.28)" stroke-width="1.3" stroke-linecap="round" />`;
       }
-      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
+      const leafBody = swayOn
+        ? `<g class="soul-leaf-flutter" style="${nextSwayStyle(3.0, 1.25)}">${inner}</g>`
+        : inner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(2)})">${leafBody}</g>`;
     };
 
     const drawBellCorolla = (ox, oy, bCol = bloom, bCol2 = bloom2) => `
@@ -14858,14 +14895,18 @@
         ).join('');
         inner = `${p}<circle cx="0" cy="0" r="4.8" fill="${col2}" stroke="${stroke}" stroke-width="1.7" />`;
       }
-      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})">${inner}</g>`;
+      const bloomBody = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.65, 1.15)}">${inner}</g>`
+        : inner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})">${bloomBody}</g>`;
     };
 
     // 4) Finishing magical accents for fully grown Stage 4 plants (6 styles!)
+    const wrapFloatAccent = (markup) => (swayOn ? `<g class="soul-accent-float" style="${nextSwayStyle(3.6, 0.9)}">${markup}</g>` : markup);
     const drawAccent = () => {
       if (dna.accent === 'none') return '';
       if (dna.accent === 'butterflies') {
-        return `
+        return wrapFloatAccent(`
           <g transform="translate(152,52) rotate(-14)">
             <ellipse cx="-6" cy="-4" rx="6.5" ry="4.5" fill="${bloom2}" stroke="${stroke}" stroke-width="1.5" />
             <ellipse cx="6" cy="-4" rx="6.5" ry="4.5" fill="${bloom2}" stroke="${stroke}" stroke-width="1.5" />
@@ -14873,21 +14914,21 @@
             <ellipse cx="4.5" cy="3" rx="4.5" ry="3.2" fill="${bloom}" stroke="${stroke}" stroke-width="1.4" />
             <line x1="0" y1="-6" x2="0" y2="6" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
           </g>
-        `;
+        `);
       }
       if (dna.accent === 'fireflies') {
-        return `
+        return wrapFloatAccent(`
           <circle cx="48" cy="64" r="5" fill="#F4D35E" opacity="0.32" /><circle cx="48" cy="64" r="2.3" fill="#FFF7C2" stroke="${stroke}" stroke-width="0.9" />
           <circle cx="154" cy="48" r="5.5" fill="#F4D35E" opacity="0.30" /><circle cx="154" cy="48" r="2.4" fill="#FFF7C2" stroke="${stroke}" stroke-width="0.9" />
           <circle cx="144" cy="96" r="4" fill="#F4D35E" opacity="0.28" /><circle cx="144" cy="96" r="1.9" fill="#FFF7C2" />
-        `;
+        `);
       }
       if (dna.accent === 'floating_petals') {
-        return `
+        return wrapFloatAccent(`
           <ellipse cx="48" cy="72" rx="4.5" ry="2.6" transform="rotate(-32 48 72)" fill="${bloom}" stroke="${stroke}" stroke-width="1.2" opacity="0.88" />
           <ellipse cx="152" cy="62" rx="4.2" ry="2.4" transform="rotate(28 152 62)" fill="${bloom2}" stroke="${stroke}" stroke-width="1.2" opacity="0.88" />
           <ellipse cx="60" cy="40" rx="3.4" ry="2" transform="rotate(18 60 40)" fill="${bloom}" opacity="0.78" />
-        `;
+        `);
       }
       if (dna.accent === 'mini_mushroom') {
         return `
@@ -14900,16 +14941,18 @@
       }
       if (dna.accent === 'dew_drops') {
         return `
-          <path d="M 46 54 L 49 48 L 52 54 L 58 57 L 52 60 L 49 66 L 46 60 L 40 57 Z" fill="#89C9F2" stroke="${stroke}" stroke-width="1.1" opacity="0.85" />
           <ellipse cx="80" cy="151" rx="5.5" ry="3.2" fill="#C7C2B6" stroke="${stroke}" stroke-width="1.5" />
-          <circle cx="152" cy="54" r="3" fill="${bloom2}" opacity="0.72" />
+          ${wrapFloatAccent(`
+            <path d="M 46 54 L 49 48 L 52 54 L 58 57 L 52 60 L 49 66 L 46 60 L 40 57 Z" fill="#89C9F2" stroke="${stroke}" stroke-width="1.1" opacity="0.85" />
+            <circle cx="152" cy="54" r="3" fill="${bloom2}" opacity="0.72" />
+          `)}
         `;
       }
-      return `
+      return wrapFloatAccent(`
         <path d="M 46 56 L 50 48 L 54 56 L 62 60 L 54 64 L 50 72 L 46 64 L 38 60 Z" fill="#F4D35E" stroke="${stroke}" stroke-width="1.3" opacity="0.88" />
         <circle cx="152" cy="52" r="3.5" fill="${bloom}" opacity="0.72" />
         <circle cx="144" cy="36" r="2.2" fill="#F4D35E" opacity="0.85" />
-      `;
+      `);
     };
 
     // 4b) Artistic Hand-Drawn Bonsai Primitives (Cloud foliage pads, blossom buds, tapered woody trunks & all 3 styles!)
@@ -14920,23 +14963,29 @@
       const hi = `M ${px(-0.66)} ${py(-0.20)} C ${px(-0.54)} ${py(-0.72)} ${px(-0.10)} ${py(-0.88)} ${px(0.13)} ${py(-0.64)} C ${px(0.35)} ${py(-0.80)} ${px(0.64)} ${py(-0.58)} ${px(0.60)} ${py(-0.24)} C ${px(0.32)} ${py(-0.36)} ${px(-0.28)} ${py(-0.36)} ${px(-0.66)} ${py(-0.20)} Z`;
       const shade = `M ${px(-0.82)} ${py(0.24)} C ${px(-0.46)} ${py(0.16)} ${px(0.44)} ${py(0.16)} ${px(0.78)} ${py(0.26)} C ${px(0.50)} ${py(0.48)} ${px(-0.50)} ${py(0.48)} ${px(-0.82)} ${py(0.24)} Z`;
       const tex = `<path d="M ${px(-0.48)} ${py(-0.08)} Q ${px(-0.34)} ${py(-0.26)} ${px(-0.19)} ${py(-0.08)} M ${px(0.08)} ${py(-0.22)} Q ${px(0.24)} ${py(-0.40)} ${px(0.40)} ${py(-0.20)} M ${px(-0.14)} ${py(0.12)} Q ${px(0.02)} ${py(-0.04)} ${px(0.18)} ${py(0.12)}" fill="none" stroke="rgba(30,46,26,0.28)" stroke-width="1.35" stroke-linecap="round" />`;
-      return `
-        <g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot})">
+      const cloudInner = `
           <path d="${outer}" fill="${colMain}" stroke="${stroke}" stroke-width="2.15" stroke-linejoin="round" />
           <path d="${hi}" fill="${colLight}" opacity="0.58" />
           <path d="${shade}" fill="rgba(24,42,24,0.18)" />
           ${tex}
           <path d="${outer}" fill="none" stroke="${stroke}" stroke-width="2.15" stroke-linejoin="round" />
-        </g>
       `;
+      const cloudBody = swayOn
+        ? `<g class="soul-cloud-rustle" style="${nextSwayStyle(3.4, 1.3)}">${cloudInner}</g>`
+        : cloudInner;
+      return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot})">${cloudBody}</g>`;
     };
 
-    const drawBonsaiBud = (x, y, ang = 0, col = bloom) => `
-      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">
+    const drawBonsaiBud = (x, y, ang = 0, col = bloom) => {
+      const budInner = `
         <path d="M 0 3 C -3.6 0.8 -3.6 -5.2 0 -8.2 C 3.6 -5.2 3.6 0.8 0 3 Z" fill="${col}" stroke="${stroke}" stroke-width="1.45" stroke-linejoin="round" />
         <path d="M -2.5 2.4 Q 0 0.5 2.5 2.4" fill="none" stroke="${leaf}" stroke-width="1.5" stroke-linecap="round" />
-      </g>
-    `;
+      `;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.6, 1.1)}">${budInner}</g>`
+        : budInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">${body}</g>`;
+    };
 
     const buildBonsaiStageMarkup = (st) => {
       const bark = '#8D6445';
@@ -15145,7 +15194,10 @@
         }
       }
 
-      return `<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+      const wrappedBonsai = swayOn
+        ? `<g class="soul-plant-stem is-woody" style="transform-origin:100px 156px;">${inner}</g>`
+        : inner;
+      return `<g transform="translate(0,${dy.toFixed(1)})">${wrappedBonsai}</g>`;
     };
 
     // 4c) True-to-life Sacred Lotus, Sakura Tree & Arching Bellflower Stage Builders + Bezier helper
@@ -15174,13 +15226,17 @@
       }
     };
 
-    const drawSakuraBud = (x, y, ang = 0, col = bloom) => `
-      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">
+    const drawSakuraBud = (x, y, ang = 0, col = bloom) => {
+      const budInner = `
         <line x1="0" y1="0" x2="0" y2="-4.2" stroke="#5E4039" stroke-width="1.6" stroke-linecap="round" />
         <path d="M -2.2 -3.6 L 0 -5.8 L 2.2 -3.6 Q 0 -2.5 -2.2 -3.6 Z" fill="#783D4A" stroke="${stroke}" stroke-width="1.15" stroke-linejoin="round" />
         <path d="M 0 -4.0 C -3.4 -5.0 -3.5 -9.5 0 -11.8 C 3.5 -9.5 3.4 -5.0 0 -4.0 Z" fill="${col}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
-      </g>
-    `;
+      `;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.6, 1.1)}">${budInner}</g>`
+        : budInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang})">${body}</g>`;
+    };
 
     const buildSakuraTreeStageMarkup = (st) => {
       const bark = '#5E4039';
@@ -15274,7 +15330,10 @@
           <ellipse cx="119" cy="155.5" rx="3.2" ry="1.8" transform="rotate(16 119 155.5)" fill="${bloom2}" stroke="${stroke}" stroke-width="0.95" />
         `;
       }
-      return `<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+      const wrappedSakura = swayOn
+        ? `<g class="soul-plant-stem is-woody" style="transform-origin:100px 156px;">${inner}</g>`
+        : inner;
+      return `<g transform="translate(0,${dy.toFixed(1)})">${wrappedSakura}</g>`;
     };
 
     const drawLotusPad = (cx, cy, rx, ry, rotDeg, colMain, colLight) => {
@@ -15285,32 +15344,42 @@
       const py = (v) => (v * ry).toFixed(1);
       const rim = `M ${px(-1.0)} ${py(0.05)} C ${px(-1.04)} ${py(-0.36)} ${px(-0.78)} ${py(-0.76)} ${px(-0.42)} ${py(-0.84)} C ${px(-0.20)} ${py(-1.06)} ${px(0.20)} ${py(-1.06)} ${px(0.42)} ${py(-0.84)} C ${px(0.78)} ${py(-0.76)} ${px(1.04)} ${py(-0.36)} ${px(1.0)} ${py(0.05)} C ${px(0.98)} ${py(0.48)} ${px(0.68)} ${py(0.86)} ${px(0.32)} ${py(0.92)} C ${px(0.10)} ${py(1.06)} ${px(-0.14)} ${py(1.04)} ${px(-0.34)} ${py(0.90)} C ${px(-0.70)} ${py(0.86)} ${px(-0.98)} ${py(0.48)} ${px(-1.0)} ${py(0.05)} Z`;
       const veins = `M 0 ${py(0.08)} L ${px(-0.78)} ${py(-0.14)} M 0 ${py(0.08)} L ${px(0.78)} ${py(-0.14)} M 0 ${py(0.08)} L ${px(-0.44)} ${py(-0.68)} M 0 ${py(0.08)} L ${px(0.44)} ${py(-0.68)} M 0 ${py(0.08)} L 0 ${py(-0.82)} M 0 ${py(0.08)} L ${px(-0.46)} ${py(0.66)} M 0 ${py(0.08)} L ${px(0.46)} ${py(0.66)}`;
-      return `
-        <g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rotDeg})">
+      const padInner = `
           <path d="${rim}" fill="${colMain}" stroke="${stroke}" stroke-width="1.95" stroke-linejoin="round" />
           <path d="M ${px(-0.66)} ${py(-0.36)} C ${px(-0.34)} ${py(-0.86)} ${px(0.34)} ${py(-0.86)} ${px(0.66)} ${py(-0.36)} C ${px(0.28)} ${py(-0.52)} ${px(-0.28)} ${py(-0.52)} ${px(-0.66)} ${py(-0.36)} Z" fill="${colLight}" opacity="0.45" />
           <path d="${veins}" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.05" stroke-linecap="round" />
           <ellipse cx="0" cy="${py(0.08)}" rx="2.0" ry="1.15" fill="#E3EDA8" stroke="${stroke}" stroke-width="0.85" />
-        </g>
       `;
+      const body = swayOn
+        ? `<g class="soul-leaf-flutter" style="${nextSwayStyle(3.2, 1.2)}">${padInner}</g>`
+        : padInner;
+      return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rotDeg})">${body}</g>`;
     };
 
-    const drawLotusBud = (x, y, sc = 1, rotDeg = 0, colMain = bloom, colLight = bloom2) => `
-      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+    const drawLotusBud = (x, y, sc = 1, rotDeg = 0, colMain = bloom, colLight = bloom2) => {
+      const budInner = `
         <path d="M 0 6 C -7.8 4.8 -9.2 -4.8 0 -16.5 C 9.2 -4.8 7.8 4.8 0 6 Z" fill="${colLight}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" />
         <path d="M 0 6 C -8.2 4.2 -8.2 -5.5 -1.6 -14.2 C -1.0 -5.5 -0.8 1.2 0 6 Z" fill="${colMain}" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round" />
         <path d="M 0 6 C 8.2 4.2 8.2 -5.5 1.6 -14.2 C 1.0 -5.5 0.8 1.2 0 6 Z" fill="${colMain}" fill-opacity="0.88" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round" />
         <path d="M -4.2 5.2 Q 0 8.2 4.2 5.2 L 2.2 2.6 Q 0 4.2 -2.2 2.6 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
-      </g>
-    `;
+      `;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.7, 1.1)}">${budInner}</g>`
+        : budInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${body}</g>`;
+    };
 
-    const drawLotusPod = (x, y, sc = 1, rotDeg = 0) => `
-      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+    const drawLotusPod = (x, y, sc = 1, rotDeg = 0) => {
+      const podInner = `
         <path d="M 0 6.5 C -2.8 5.4 -7.5 -0.6 -9.4 -5.0 L 9.4 -5.0 C 7.5 -0.6 2.8 5.4 0 6.5 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
         <ellipse cx="0" cy="-5.2" rx="9.4" ry="3.5" fill="#CEDE82" stroke="${stroke}" stroke-width="1.65" />
         <circle cx="-4.4" cy="-5.2" r="0.95" fill="#5D6E2E" /><circle cx="0" cy="-6.1" r="0.95" fill="#5D6E2E" /><circle cx="4.4" cy="-5.2" r="0.95" fill="#5D6E2E" /><circle cx="-2.0" cy="-4.1" r="0.9" fill="#5D6E2E" /><circle cx="2.2" cy="-4.1" r="0.9" fill="#5D6E2E" />
-      </g>
-    `;
+      `;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.9, 1.1)}">${podInner}</g>`
+        : podInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${body}</g>`;
+    };
 
     const buildLotusPondStageMarkup = (st) => {
       const openSpec = getPotOpeningSpec();
@@ -15368,22 +15437,33 @@
           ${drawBloom(100, 50, 1.08, 0, bloom, bloom2)}
         `;
       }
-      return `${waterSurface}<g transform="translate(0,${dy.toFixed(1)})">${inner}</g>`;
+      const wrappedLotus = swayOn
+        ? `<g class="soul-plant-stem is-soft" style="transform-origin:100px 156px;">${inner}</g>`
+        : inner;
+      return `${waterSurface}<g transform="translate(0,${dy.toFixed(1)})">${wrappedLotus}</g>`;
     };
 
     const drawHangingBellAt = (x, y, sc = 1, rotDeg = 0, c1 = bloom, c2 = bloom2) => {
       if (dna.bloomStyle !== 'bell') {
         return drawBloom(x, y + 4, sc * 0.84, rotDeg, c1, c2);
       }
-      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${drawBellCorolla(0, 0, c1, c2)}</g>`;
+      const bellInner = drawBellCorolla(0, 0, c1, c2);
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.55, 1.1)}">${bellInner}</g>`
+        : bellInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${body}</g>`;
     };
 
-    const drawBellBudAt = (x, y, sc = 1, rotDeg = 0, c1 = bloom) => `
-      <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">
+    const drawBellBudAt = (x, y, sc = 1, rotDeg = 0, c1 = bloom) => {
+      const budInner = `
         <path d="M -3.5 -0.4 Q 0 -3.8 3.5 -0.4 L 2.2 1.8 L 0 0.6 L -2.2 1.8 Z" fill="${leaf}" stroke="${stroke}" stroke-width="1.35" stroke-linejoin="round" />
         <path d="M -3.2 1.0 C -4.6 5.5 -4.2 10.5 0 12.2 C 4.2 10.5 4.6 5.5 3.2 1.0 Z" fill="${c1}" stroke="${stroke}" stroke-width="1.75" stroke-linejoin="round" />
-      </g>
-    `;
+      `;
+      const body = swayOn
+        ? `<g class="soul-bloom-flutter" style="${nextSwayStyle(2.6, 1.1)}">${budInner}</g>`
+        : budInner;
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg}) scale(${sc.toFixed(2)})">${body}</g>`;
+    };
 
     const buildBellArchStageMarkup = (st) => {
       if (st === 1) {
@@ -15502,7 +15582,7 @@
           ${drawLeaf(100, 148, -32, 0.95, leaf, rLeaf)}
           ${drawLeaf(100, 148, 32, 0.95, leaf, rLeaf)}
           ${drawLeaf(100, 148, 0, 1.0, leaf, rLeaf)}
-          <circle cx="100" cy="116" r="6" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          ${drawBudDot(100, 116, 6, 6, bloom, 2)}
         `;
       } else {
         const p1 = qBezPt(100, 150, 100 + tilt, 122, 100, 96, 0.32);
@@ -15513,7 +15593,7 @@
           ${drawLeaf(p1.x, p1.y, -62, 0.85, leaf)}
           ${drawLeaf(p2.x, p2.y, 60, 0.85, leaf2)}
           ${drawLeaf(p3.x, p3.y, -48, 0.78, leaf)}
-          <circle cx="100" cy="94" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
+          ${drawBudDot(100, 94, 7, 7, bloom, 2.1)}
         `;
       }
     } else if (stage === 3) {
@@ -15521,8 +15601,8 @@
         plantMarkup = `
           <rect x="83" y="76" width="34" height="76" rx="17" fill="${leaf}" stroke="${stroke}" stroke-width="2.5" />
           <path d="M 83 114 L 71 114 C 65 114 65 98 71 98 L 76 98 L 76 107 L 83 107" fill="${leaf2}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
-          <circle cx="96" cy="72" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
-          <circle cx="108" cy="74" r="6" fill="${bloom2}" stroke="${stroke}" stroke-width="1.8" />
+          ${drawBudDot(96, 72, 8, 8, bloom, 2)}
+          ${drawBudDot(108, 74, 6, 6, bloom2, 1.8)}
         `;
       } else if (dna.form === 'bamboo_stalks') {
         const bLeaf = dna.isCanonical ? 'needle' : dna.leafStyle;
@@ -15533,7 +15613,7 @@
           <path d="M 94.5 96 L 107 96 M 94.5 118 L 107 118 M 94.5 138 L 107 138" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
           ${drawLeaf(81, 96, -54, 0.78, leaf, bLeaf)}
           ${drawLeaf(104, 80, 48, 0.80, leaf2, bLeaf)}
-          <circle cx="101" cy="70" r="6.2" fill="${bloom}" stroke="${stroke}" stroke-width="1.9" />
+          ${drawBudDot(101, 70, 6.2, 6.2, bloom, 1.9)}
         `;
       } else if (dna.form === 'fern_fountain') {
         const fLeaf = dna.isCanonical ? 'fern' : dna.leafStyle;
@@ -15543,7 +15623,7 @@
           ${drawLeaf(98, 148, -26, 1.18, leaf, fLeaf)}
           ${drawLeaf(102, 148, 26, 1.18, leaf, fLeaf)}
           <path d="M 100 148 Q 92 110 88 86" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" />
-          <circle cx="88" cy="84" r="6.5" fill="${bloom}" stroke="${stroke}" stroke-width="1.9" />
+          ${drawBudDot(88, 84, 6.5, 6.5, bloom, 1.9)}
         `;
       } else if (dna.form === 'umbrella_tree') {
         plantMarkup = `
@@ -15551,9 +15631,9 @@
           <path d="M 100 152 C 92 132 110 112 98 92" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
           <path d="M 98 95 L 82 92 M 98 93 L 116 86 M 98 92 L 98 78" fill="none" stroke="#7A563C" stroke-width="4.2" stroke-linecap="round" />
           <path d="M 98 95 L 82 92 M 98 93 L 116 86 M 98 92 L 98 78" fill="none" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round" />
-          <ellipse cx="82" cy="92" rx="18" ry="12" fill="${leaf}" stroke="${stroke}" stroke-width="2.2" />
-          <ellipse cx="116" cy="86" rx="18" ry="12" fill="${leaf2}" stroke="${stroke}" stroke-width="2.2" />
-          <circle cx="98" cy="78" r="8" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          ${drawBonsaiCloud(82, 92, 18, 11.5, leaf, leaf2, -4)}
+          ${drawBonsaiCloud(116, 86, 18, 11.5, leaf2, leaf, 4)}
+          ${drawBudDot(98, 78, 8, 8, bloom, 2)}
         `;
       } else if (dna.form === 'iris_fan' || dna.form === 'gerbera_crown') {
         plantMarkup = `
@@ -15562,8 +15642,8 @@
           ${drawLeaf(96, 151, -24, 1.04, leaf)}
           ${drawLeaf(104, 151, 24, 1.04, leaf)}
           <path d="M 100 150 Q 98 112 100 74 M 98 150 Q 82 118 76 90" fill="none" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round" />
-          <ellipse cx="100" cy="72" rx="8.2" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.1" />
-          <ellipse cx="76" cy="89" rx="6.5" ry="9.2" fill="${bloom2}" stroke="${stroke}" stroke-width="1.9" />
+          ${drawBudDot(100, 72, 8.2, 11.5, bloom, 2.1)}
+          ${drawBudDot(76, 89, 6.5, 9.2, bloom2, 1.9)}
         `;
       } else {
         const b1 = qBezPt(100, 150, 100 + tilt, 112, 100, 72, 0.31);
@@ -15580,9 +15660,9 @@
           ${drawLeaf(l2.x, l2.y, 66, 0.92, leaf2)}
           ${drawLeaf(sl1.x, sl1.y, -56, 0.84, leaf2)}
           ${drawLeaf(sl2.x, sl2.y, 54, 0.84, leaf)}
-          <ellipse cx="100" cy="69" rx="9.5" ry="11.5" fill="${bloom}" stroke="${stroke}" stroke-width="2.2" />
-          <circle cx="74" cy="94" r="7" fill="${bloom2}" stroke="${stroke}" stroke-width="2" />
-          <circle cx="126" cy="86" r="7" fill="${bloom}" stroke="${stroke}" stroke-width="2" />
+          ${drawBudDot(100, 69, 9.5, 11.5, bloom, 2.2)}
+          ${drawBudDot(74, 94, 7, 7, bloom2, 2)}
+          ${drawBudDot(126, 86, 7, 7, bloom, 2)}
         `;
       }
     } else {
@@ -15829,8 +15909,13 @@
 
     const shadowRx = dna.potShape === 'bonsai_tray' ? 54 : 46;
     const shadowMarkup = `<ellipse cx="100" cy="211" rx="${shadowRx}" ry="5.5" fill="rgba(34,48,28,0.11)" />`;
+    const isSelfStemWrapped = isBonsaiForm || dna.form === 'sakura_tree' || dna.form === 'lotus_pond';
+    const isWoodyStem = dna.form === 'cactus_family' || dna.form === 'umbrella_tree' || dna.form === 'bamboo_stalks';
+    const stemPivotY = getPotOpeningSpec().y;
     const foliageMarkup = plantMarkup
-      ? (opts.noSway ? plantMarkup : `<g class="soul-plant-foliage">${plantMarkup}</g>`)
+      ? (!swayOn || isSelfStemWrapped
+          ? plantMarkup
+          : `<g class="soul-plant-stem ${isWoodyStem ? 'is-woody' : 'is-soft'}" style="transform-origin:100px ${stemPivotY}px;">${plantMarkup}</g>`)
       : '';
     let bodyContent = '';
     if (layer === 'pot') {
@@ -18108,7 +18193,7 @@
           <button type="button" class="soul-gal-tile" data-soul-plant="${pl.id}">
             <div class="soul-gal-svg-box">${buildSoulPlantSvg(pl.dna, pl.waterCount, pl.targetWaters, `gal_${idx}`)}</div>
             <div class="soul-gal-tile-name">${pl.customName ? escapeHtml(pl.customName) : '&nbsp;'}</div>
-            <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : `${pl.moments?.length || 0} giọt`}</div>
+            <div class="soul-gal-tile-date">${pl.grownAt ? formatIsoStamp(pl.grownAt).slice(0, 10) : escapeHtml(getSoulGrowthStageLabel(pl))}</div>
           </button>
         `).join('')}
       </div>
@@ -22101,35 +22186,46 @@
     if (cardId === 'soul') {
       if (!state.soul) state.soul = loadSoulState();
       const plant = state.soul?.currentPlant;
-      if (!plant) return '';
-      const wc = Number(plant.waterCount) || 0;
-      const tw = Math.max(1, Number(plant.targetWaters) || 1);
-      const ratio = Math.min(1, wc / tw);
-      const stageLbl = ratio >= 1 ? tr('Trưởng thành') : (ratio >= 0.45 ? tr('Kết nụ') : tr('Mầm non'));
-      const customName = String(plant.customName || '').trim();
-      const titleText = customName || stageLbl;
-      const progressText = `${wc}/${tw} ${isEn ? (tw === 1 ? 'drop' : 'drops') : 'giọt'}`;
-      const metaText = customName ? `${stageLbl} · ${progressText}` : progressText;
+      const wc = Number(plant?.waterCount) || 0;
+      const tw = Math.max(1, Number(plant?.targetWaters) || 1);
+      const hasStartedPlant = Boolean(plant && wc > 0);
+      const soulHubTitle = state?.lang === 'en'
+        ? 'Water My Soul'
+        : (state?.lang === 'zh' ? '滋养心灵' : 'Nuôi dưỡng Tâm hồn');
+
+      if (!hasStartedPlant) {
+        if (!state.hubSoulShowcaseDna) {
+          state.hubSoulShowcaseDna = generateUniquePlantDna([]);
+        }
+        return `
+          <button type="button" class="hub-soul-card hub-pinned-card" data-hub-pin-open="soul" aria-label="${escapeHtml(soulHubTitle)}">
+            <div class="hub-soul-pot-thumb" aria-hidden="true">
+              ${buildSoulPlantSvg(state.hubSoulShowcaseDna, 8, 8, 'hub_showcase')}
+            </div>
+            <div class="hub-soul-info">
+              <div class="hub-soul-title">${escapeHtml(soulHubTitle)}</div>
+              <div class="hub-soul-note is-invite">${escapeHtml(tr('Hãy bắt đầu quá trình nuôi dưỡng tâm hồn!'))}</div>
+            </div>
+            <span class="hub-area-arrow hub-soul-arrow" aria-hidden="true">→</span>
+          </button>
+        `;
+      }
+
+      const stageLbl = getSoulGrowthStageLabel(plant);
       const dueFlag = isSoulWateringDue();
-      const canDrops = Number(plant.canWater) || 0;
-      const statusChip = dueFlag
-        ? `<span class="hub-soul-pill is-due">${escapeHtml(tr('Cần tưới cây'))}</span>`
-        : (canDrops > 0
-            ? `<span class="hub-soul-pill">+${canDrops} ${escapeHtml(isEn ? (canDrops === 1 ? 'drop' : 'drops') : 'giọt')}</span>`
-            : '');
 
       return `
-        <button type="button" class="hub-soul-card hub-pinned-card" data-hub-pin-open="soul" aria-label="${escapeHtml(kicker)}">
+        <button type="button" class="hub-soul-card hub-pinned-card" data-hub-pin-open="soul" aria-label="${escapeHtml(soulHubTitle)}">
           <div class="hub-soul-pot-thumb" aria-hidden="true">
             ${buildSoulPlantSvg(plant.dna, wc, tw, 'hub_live')}
           </div>
           <div class="hub-soul-info">
-            <div class="hub-soul-kicker">${escapeHtml(kicker)}</div>
-            <div class="hub-soul-title">${escapeHtml(titleText)}</div>
+            <div class="hub-soul-title">${escapeHtml(soulHubTitle)}</div>
             <div class="hub-soul-meta-row">
-              <span class="hub-soul-meta">${escapeHtml(metaText)}</span>
-              ${statusChip}
+              <span class="hub-soul-pill">${escapeHtml(stageLbl)}</span>
+              ${dueFlag ? `<span class="hub-soul-pill is-due">${escapeHtml(tr('Cần tưới cây'))}</span>` : ''}
             </div>
+            <div class="hub-soul-note">${escapeHtml(tr('Hãy luôn nhớ để ý tới đời sống tâm hồn của mình nha'))}</div>
           </div>
           <span class="hub-area-arrow hub-soul-arrow" aria-hidden="true">→</span>
         </button>
