@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=135" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=135" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=135" />
+  <link rel="manifest" href="./manifest.json?v=136" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=136" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=136" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=135" />
+  <link rel="stylesheet" href="./styles.css?v=136" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -337,6 +337,15 @@
         <div id="defineStage" class="define-stage" aria-label="Kho định nghĩa"></div>
       </section>
 
+      <!-- ==================== CARD 13: SỔ TAY WRAP ==================== -->
+      <section id="cardWrap" class="card-pane is-hidden-right" data-card-index="12" aria-label="Sổ tay Wrap">
+        <div class="hero is-wrap-hero">
+          <h1 class="hero-title is-wrap-title">Sổ tay Wrap</h1>
+        </div>
+
+        <div id="wrapStage" class="wrap-stage" aria-label="Sổ tay Wrap"></div>
+      </section>
+
     </div>
 
     <!-- Shared Bottom Bar: Stamp -> 3-Line Menu -> Pagination Dots -->
@@ -628,6 +637,11 @@
     </div>
   </div>
 
+  <!-- Sổ tay Wrap: Full-Screen Horizontal 2-Page Illustrated Journal Overlay -->
+  <section id="wrapBookOverlay" class="wrap-book-overlay is-gone" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Sổ tay Wrap">
+    <div id="wrapBookStage" class="wrap-book-stage"></div>
+  </section>
+
   <!-- Photo Long-Press Save to Photo Library Option Popup -->
   <div id="photoSaveMenuOverlay" class="winner-overlay photo-save-overlay is-gone" aria-hidden="true">
     <div id="photoSaveMenuCard" class="winner-card photo-save-card" role="dialog" aria-modal="true"></div>
@@ -636,6 +650,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=135"></script>
+  <script src="./app.js?v=136"></script>
 </body>
 </html>
