@@ -8648,7 +8648,7 @@ textarea.field-note.is-autogrow {
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 16px;
-  background: var(--vk-bg, #F4EFE4);
+  background: var(--vk-bg-css, var(--vk-bg, #F4EFE4));
   color: var(--vk-ink, #231F1A);
   border: 1px solid var(--vk-border, rgba(35, 31, 26, 0.13));
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
@@ -11718,7 +11718,7 @@ textarea.field-note.is-autogrow {
 
 /* 5. DOUBLE SEAL FRAME (adapts cleanly to any chosen Color Palette!) */
 .vinyl-cover.is-layout-kraft {
-  background: var(--vk-bg);
+  background: var(--vk-bg-css, var(--vk-bg));
   padding: 13px 13px;
 }
 .vinyl-cover.is-layout-kraft.is-size-thumb {

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V131';
+  const APP_VERSION = 'V132';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
@@ -498,8 +498,18 @@
     { id: 'slate',     name: { bi: 'Xám Đá',         vi: 'Xám Đá',         en: 'Slate',       zh: '岩灰色' }, bg: '#E8EDF4', surface: '#DCE3EE', ink: '#1A2230', muted: 'rgba(26, 34, 48, 0.52)',    accent: '#4C6287', accent2: '#89A1C7', border: 'rgba(26, 34, 48, 0.13)',    disc: '#1B2332', discInner: '#6D85AD' },
     { id: 'noir',      name: { bi: 'Phim Bạc',       vi: 'Phim Bạc',       en: 'Silver Noir', zh: '银幕黑' }, bg: '#101012', surface: '#1E1F23', ink: '#F5F5F7', muted: 'rgba(245, 245, 247, 0.56)', accent: '#E6E7EC', accent2: '#7A7E88', border: 'rgba(255, 255, 255, 0.14)', disc: '#09090B', discInner: '#E6E7EC' },
     { id: 'acid',      name: { bi: 'Chanh Neon',     vi: 'Chanh Neon',     en: 'Acid Poster', zh: '酸性柠' }, bg: '#D8D6CE', surface: '#C6C4BC', ink: '#141416', muted: 'rgba(20, 20, 22, 0.56)',    accent: '#E4FC54', accent2: '#141416', border: 'rgba(20, 20, 22, 0.16)',    disc: '#141416', discInner: '#E4FC54' },
-    { id: 'horizon',   name: { bi: 'Biển Mây',       vi: 'Biển Mây',       en: 'Dayburn Sky', zh: '海天雾' }, bg: '#A6CEE3', surface: '#F8EED3', ink: '#142A3A', muted: 'rgba(20, 42, 58, 0.56)',    accent: '#236486', accent2: '#F4C998', border: 'rgba(20, 42, 58, 0.16)',    disc: '#142A3A', discInner: '#F4C998' },
-    { id: 'ash',       name: { bi: 'Xám Tranh',      vi: 'Xám Tranh',      en: 'Gallery Ash', zh: '展馆灰' }, bg: '#EFEFEF', surface: '#B4B6BB', ink: '#161618', muted: 'rgba(22, 22, 24, 0.52)',    accent: '#2C2D30', accent2: '#8B8D93', border: 'rgba(22, 22, 24, 0.14)',    disc: '#161618', discInner: '#B4B6BB' }
+    { id: 'horizon',   name: { bi: 'Biển Mây',       vi: 'Biển Mây',       en: 'Dayburn Sky',  zh: '海天雾' }, bg: '#A6CEE3', surface: '#F8EED3', ink: '#142A3A', muted: 'rgba(20, 42, 58, 0.56)',     accent: '#236486', accent2: '#F4C998', border: 'rgba(20, 42, 58, 0.16)',     disc: '#142A3A', discInner: '#F4C998' },
+    { id: 'ash',       name: { bi: 'Xám Tranh',      vi: 'Xám Tranh',      en: 'Gallery Ash',  zh: '展馆灰' }, bg: '#EFEFEF', surface: '#B4B6BB', ink: '#161618', muted: 'rgba(22, 22, 24, 0.52)',     accent: '#2C2D30', accent2: '#8B8D93', border: 'rgba(22, 22, 24, 0.14)',     disc: '#161618', discInner: '#B4B6BB' },
+    // Vibrant High-Contrast Album Color-Scenes (V132)
+    { id: 'starboy',   name: { bi: 'Starboy',        vi: 'Starboy',        en: 'Starboy',      zh: '星耀红' }, bg: '#D90736', surface: '#071E62', ink: '#E1B919', muted: 'rgba(255, 240, 175, 0.80)',  accent: '#E1B919', accent2: '#071E62', border: 'rgba(225, 185, 25, 0.30)',   disc: '#071E62', discInner: '#E1B919' },
+    { id: 'currents',  name: { bi: 'Currents',       vi: 'Currents',       en: 'Currents',     zh: '迷幻紫' }, bg: '#2F2236', surface: '#3F2E48', ink: '#F5EEF8', muted: 'rgba(245, 238, 248, 0.64)',  accent: '#AD1E32', accent2: '#6B6F72', border: 'rgba(255, 255, 255, 0.15)',  disc: '#1A1120', discInner: '#AD1E32' },
+    { id: 'klein',     name: { bi: 'Klein Blue',     vi: 'Klein Blue',     en: 'Klein Blue',   zh: '克莱因蓝' }, bg: '#4100F5', surface: '#2F00B8', ink: '#CDF564', muted: 'rgba(205, 245, 100, 0.78)',  accent: '#CDF564', accent2: '#9BF0E1', border: 'rgba(205, 245, 100, 0.26)',  disc: '#1B006E', discInner: '#CDF564' },
+    { id: 'citric',    name: { bi: 'Citric',         vi: 'Citric',         en: 'Citric',       zh: '柠光绿' }, bg: '#CDF564', surface: '#B8E348', ink: '#4100F5', muted: 'rgba(65, 0, 245, 0.66)',     accent: '#4100F5', accent2: '#191414', border: 'rgba(65, 0, 245, 0.20)',     disc: '#191414', discInner: '#4100F5' },
+    { id: 'aqua',      name: { bi: 'Aquamarine',     vi: 'Aquamarine',     en: 'Aquamarine',   zh: '海蓝青' }, bg: '#9BF0E1', surface: '#7ADFCC', ink: '#142926', muted: 'rgba(20, 41, 38, 0.58)',     accent: '#F037A5', accent2: '#4100F5', border: 'rgba(240, 55, 165, 0.22)',   disc: '#142926', discInner: '#F037A5' },
+    { id: 'fuchsia',   name: { bi: 'Fuchsia',        vi: 'Fuchsia',        en: 'Fuchsia',      zh: '电光玫' }, bg: '#F037A5', surface: '#D1248B', ink: '#9BF0E1', muted: 'rgba(155, 240, 225, 0.82)',  accent: '#9BF0E1', accent2: '#CDF564', border: 'rgba(155, 240, 225, 0.28)',  disc: '#2A081E', discInner: '#9BF0E1' },
+    { id: 'tangerine', name: { bi: 'Tangerine',      vi: 'Tangerine',      en: 'Tangerine',    zh: '炽烈橘' }, bg: '#FF4632', surface: '#DE3421', ink: '#191414', muted: 'rgba(25, 20, 20, 0.64)',     accent: '#191414', accent2: '#FFE347', border: 'rgba(25, 20, 20, 0.20)',     disc: '#191414', discInner: '#FFE347' },
+    { id: 'carbon',    name: { bi: 'Đen Cháy',       vi: 'Đen Cháy',       en: 'Carbon Flame', zh: '炭黑焰' }, bg: '#191414', surface: '#2B2222', ink: '#FF4632', muted: 'rgba(255, 118, 102, 0.78)',  accent: '#FF4632', accent2: '#9BF0E1', border: 'rgba(255, 70, 50, 0.24)',    disc: '#0C0909', discInner: '#FF4632' },
+    { id: 'prismwave', name: { bi: 'Dải Phổ',        vi: 'Dải Phổ',        en: 'Spectrum',     zh: '电光渐变' }, bg: '#191414', bgCss: 'linear-gradient(180deg, #9BF0E1 0%, #FFE45E 23%, #FF4632 47%, #191414 68%, #4100F5 89%, #9BF0E1 100%)', bgGradStops: [[0, '#9BF0E1'], [0.23, '#FFE45E'], [0.47, '#FF4632'], [0.68, '#191414'], [0.89, '#4100F5'], [1, '#9BF0E1']], surface: '#191414', ink: '#FFFFFF', muted: 'rgba(255, 255, 255, 0.78)', accent: '#9BF0E1', accent2: '#FFE45E', border: 'rgba(255, 255, 255, 0.22)', disc: '#191414', discInner: '#9BF0E1' }
   ];
 
   const DECK_PATTERNS = [
@@ -21248,7 +21258,7 @@
     }).join('') + (ids.length > 7 ? `<span class="vinyl-card-dot-more" style="color:${skin.muted};">+${ids.length - 7}</span>` : '');
 
     const topTag = catalogTag || (deck?.isRecommend ? '' : (deck?.isOriginal ? 'ORIG' : 'DECK'));
-    const styleVars = `--vk-bg:${skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
+    const styleVars = `--vk-bg:${skin.bg};--vk-bg-css:${skin.bgCss || skin.bg};--vk-surface:${skin.surface};--vk-ink:${skin.ink};--vk-muted:${skin.muted};--vk-accent:${skin.accent};--vk-accent2:${skin.accent2 || skin.accent};--vk-border:${skin.border};--vk-title-font:${skin.fontDef.css};--vk-title-weight:${skin.fontDef.weight};`;
     const isSwatch = size === 'swatch';
     const uid = ++vinylSvgUid;
 
@@ -23751,7 +23761,7 @@
       const toggleAcc = document.getElementById('deckStyleToggleAccent');
       const toggleSum = document.getElementById('deckStyleToggleSummary');
       if (toggleOrb) {
-        toggleOrb.style.background = pal.bg;
+        toggleOrb.style.background = pal.bgCss || pal.bg;
         toggleOrb.style.borderColor = pal.border;
       }
       if (toggleAcc) toggleAcc.style.background = pal.accent;
@@ -23790,7 +23800,7 @@
           <div class="deck-skin-strip">
             ${DECK_COLOR_PALETTES.map((pal) => `
               <button type="button" class="deck-color-opt ${pal.id === draftColorId ? 'is-selected' : ''}" data-pick-color="${pal.id}">
-                <span class="deck-color-orb" style="background:${pal.bg};border-color:${pal.border};">
+                <span class="deck-color-orb" style="background:${pal.bgCss || pal.bg};border-color:${pal.border};">
                   <span class="deck-color-orb-accent" style="background:${pal.accent};"></span>
                 </span>
                 <span class="deck-skin-name">${escapeHtml(pal.name[lang] || pal.name.bi)}</span>
@@ -23859,7 +23869,7 @@
             <div class="deck-style-toggle-wrap">
               <button type="button" id="btnToggleDeckStyle" class="deck-style-toggle-btn" aria-expanded="false">
                 <span class="deck-style-toggle-left">
-                  <span id="deckStyleToggleOrb" class="deck-style-toggle-orb" style="background:${initPal.bg};border-color:${initPal.border};">
+                  <span id="deckStyleToggleOrb" class="deck-style-toggle-orb" style="background:${initPal.bgCss || initPal.bg};border-color:${initPal.border};">
                     <span id="deckStyleToggleAccent" class="deck-style-toggle-orb-accent" style="background:${initPal.accent};"></span>
                   </span>
                   <span class="deck-style-toggle-copy">
@@ -24520,7 +24530,13 @@
 
     // 1:1 Vinyl Album Sleeve Surface
     drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
-    ctx.fillStyle = skin.bg;
+    if (Array.isArray(skin.bgGradStops) && skin.bgGradStops.length >= 2) {
+      const bgGrad = ctx.createLinearGradient(0, pad, 0, pad + cardH);
+      skin.bgGradStops.forEach(([stop, col]) => bgGrad.addColorStop(stop, col));
+      ctx.fillStyle = bgGrad;
+    } else {
+      ctx.fillStyle = skin.bg;
+    }
     ctx.fill();
 
     drawRoundedRectPath(ctx, pad, pad, cardW, cardH, 48);
