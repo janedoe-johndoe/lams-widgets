@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V146';
+  const APP_VERSION = 'V147';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -21,6 +21,7 @@
   const BUDGET_STORAGE_KEY = 'lams_budget_v1';
   const BUDGET_HISTORY_KEY = 'lams_budget_history_v1';
   const BUDGET_PLANS_KEY = 'lams_budget_plans_v1';
+  const BUDGET_CATS_KEY = 'lams_budget_cats_v1';
   const BUDGET_HISTORY_MAX = 60;
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_TRASH_KEY = 'lams_todo_trash_v1';
@@ -1123,12 +1124,19 @@
 
     // Budget
     'Thêm budget': ['Thêm ngân sách', 'Add budget', '添加预算'],
-    'Đồ ăn': ['Đồ ăn', 'Food', '餐饮'],
+    'Đồ ăn': ['Ăn uống', 'Food & Drink', '餐饮'],
+    'Ăn uống': ['Ăn uống', 'Food & Drink', '餐饮'],
     'Xăng xe': ['Di chuyển', 'Transport', '交通'],
     'Di chuyển': ['Di chuyển', 'Transport', '交通'],
     'Mua sắm': ['Mua sắm', 'Shopping', '购物'],
+    'Giải trí': ['Giải trí', 'Entertainment', '娱乐'],
     'Khác': ['Khác', 'Other', '其他'],
     'Thêm quỹ': ['Thêm quỹ', 'Income', '收入'],
+    'Chỉnh sửa hạng mục': ['Chỉnh sửa hạng mục', 'Edit categories', '编辑分类'],
+    'Đã thêm hạng mục': ['Đã thêm hạng mục', 'Category added', '已添加分类'],
+    'Đã xóa hạng mục': ['Đã xóa hạng mục', 'Category deleted', '已删除分类'],
+    'Kéo vào đây để xóa': ['Kéo vào đây để xóa', 'Drop here to delete', '拖到此处删除'],
+    'Đổi tên hạng mục...': ['Đổi tên hạng mục...', 'Rename category...', '重命名分类...'],
     'Plan your Money': ['Plan your Money', 'Plan your Money', '固定收支计划'],
     'what u spend': ['chi tiêu của bạn', 'what u spend', '你的支出'],
     'Thêm': ['Thêm', 'Add', '添加'],
@@ -2447,19 +2455,198 @@
   };
 
   const CATEGORIES = {
-    food: 'Đồ ăn',
+    food: 'Ăn uống',
     fuel: 'Di chuyển',
     shopping: 'Mua sắm',
+    entertainment: 'Giải trí',
     other: 'Khác',
     income: 'Thêm quỹ'
   };
-  const SPEND_CATS = ['food', 'fuel', 'shopping', 'other'];
+  const CORE_SPEND_CATS = ['food', 'fuel', 'shopping', 'entertainment', 'other'];
+  const SPEND_CATS = CORE_SPEND_CATS;
   const BUDGET_CAT_COLORS = {
     food: '#F08A24',
     fuel: '#3B82C4',
     shopping: '#E85B9C',
+    entertainment: '#7C5CE6',
     other: '#8C6244'
   };
+  const BUDGET_CUSTOM_CAT_PALETTE = [
+    '#1FA866', '#E25B64', '#0EA5A4', '#D97706', '#4F46E5',
+    '#DB2777', '#2563EB', '#65A30D', '#9333EA', '#C2410C'
+  ];
+
+  function normalizeBudgetCatConfig(raw) {
+    const customMap = new Map();
+    const customList = [];
+    if (raw && Array.isArray(raw.custom)) {
+      raw.custom.forEach((c, idx) => {
+        if (!c || typeof c !== 'object') return;
+        const id = String(c.id || '').trim();
+        const label = String(c.label || '').trim().slice(0, 28);
+        if (!id || !label || CORE_SPEND_CATS.includes(id) || id === 'income' || customMap.has(id)) return;
+        const color = /^#[0-9a-fA-F]{6}$/.test(String(c.color || ''))
+          ? String(c.color)
+          : BUDGET_CUSTOM_CAT_PALETTE[idx % BUDGET_CUSTOM_CAT_PALETTE.length];
+        const entry = { id, label, color };
+        customMap.set(id, entry);
+        customList.push(entry);
+      });
+    }
+    const validIds = new Set([...CORE_SPEND_CATS, ...customList.map((c) => c.id)]);
+    const seen = new Set();
+    const order = [];
+    if (raw && Array.isArray(raw.order)) {
+      raw.order.forEach((id) => {
+        if (validIds.has(id) && !seen.has(id)) {
+          seen.add(id);
+          order.push(id);
+        }
+      });
+    }
+    // Ensure all core categories are present (insert 'entertainment' before 'other' for upgraded users)
+    CORE_SPEND_CATS.forEach((coreId) => {
+      if (!seen.has(coreId)) {
+        seen.add(coreId);
+        if (coreId === 'entertainment') {
+          const otherIdx = order.indexOf('other');
+          if (otherIdx !== -1) order.splice(otherIdx, 0, coreId);
+          else order.push(coreId);
+        } else {
+          order.push(coreId);
+        }
+      }
+    });
+    customList.forEach((c) => {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        order.push(c.id);
+      }
+    });
+    return { custom: customList, order };
+  }
+
+  function loadBudgetCatConfig() {
+    try {
+      const raw = localStorage.getItem(BUDGET_CATS_KEY);
+      if (!raw) return normalizeBudgetCatConfig(null);
+      return normalizeBudgetCatConfig(JSON.parse(raw));
+    } catch {
+      return normalizeBudgetCatConfig(null);
+    }
+  }
+
+  function saveBudgetCatConfig() {
+    try {
+      localStorage.setItem(BUDGET_CATS_KEY, JSON.stringify(state.budgetCatConfig || normalizeBudgetCatConfig(null)));
+    } catch {}
+  }
+
+  function isCoreSpendCat(catId) {
+    return CORE_SPEND_CATS.includes(catId);
+  }
+
+  function getOrderedSpendCats() {
+    const cfg = (typeof state !== 'undefined' && state?.budgetCatConfig) ? state.budgetCatConfig : normalizeBudgetCatConfig(null);
+    const customMap = new Map((cfg.custom || []).map((c) => [c.id, c]));
+    return (cfg.order || CORE_SPEND_CATS).map((id) => {
+      if (CORE_SPEND_CATS.includes(id)) {
+        return { id, label: tr(CATEGORIES[id]), color: BUDGET_CAT_COLORS[id] || '#8C6244', isCore: true };
+      }
+      const custom = customMap.get(id);
+      if (custom) {
+        return { id: custom.id, label: custom.label, color: custom.color, isCore: false };
+      }
+      return null;
+    }).filter(Boolean);
+  }
+
+  function isValidSpendCat(catId) {
+    if (!catId) return false;
+    if (CORE_SPEND_CATS.includes(catId)) return true;
+    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    return list.some((c) => c.id === catId);
+  }
+
+  function getBudgetCatLabel(catId) {
+    if (!catId) return tr(CATEGORIES.other);
+    if (CATEGORIES[catId]) return tr(CATEGORIES[catId]);
+    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    const found = list.find((c) => c.id === catId);
+    return found ? found.label : tr(CATEGORIES.other);
+  }
+
+  function getBudgetCatColor(catId) {
+    if (BUDGET_CAT_COLORS[catId]) return BUDGET_CAT_COLORS[catId];
+    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    const found = list.find((c) => c.id === catId);
+    return found ? found.color : '#8C6244';
+  }
+
+  function addCustomBudgetCat(rawName) {
+    const clean = String(rawName || '').trim().slice(0, 28);
+    if (!clean) return { error: 'empty' };
+    const norm = clean.toLowerCase();
+    const existing = getOrderedSpendCats();
+    if (existing.some((c) => c.label.toLowerCase() === norm)) {
+      return { error: 'duplicate' };
+    }
+    if (!state.budgetCatConfig) state.budgetCatConfig = normalizeBudgetCatConfig(null);
+    const usedColors = new Set(state.budgetCatConfig.custom.map((c) => c.color));
+    const color = BUDGET_CUSTOM_CAT_PALETTE.find((hex) => !usedColors.has(hex))
+      || BUDGET_CUSTOM_CAT_PALETTE[state.budgetCatConfig.custom.length % BUDGET_CUSTOM_CAT_PALETTE.length];
+    const entry = {
+      id: `bcat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: clean,
+      color
+    };
+    state.budgetCatConfig.custom.push(entry);
+    state.budgetCatConfig.order.push(entry.id);
+    saveBudgetCatConfig();
+    return { cat: entry };
+  }
+
+  function renameCustomBudgetCat(catId, rawName) {
+    if (isCoreSpendCat(catId)) return { error: 'core' };
+    const clean = String(rawName || '').trim().slice(0, 28);
+    if (!clean) return { error: 'empty' };
+    const norm = clean.toLowerCase();
+    const existing = getOrderedSpendCats();
+    if (existing.some((c) => c.id !== catId && c.label.toLowerCase() === norm)) {
+      return { error: 'duplicate' };
+    }
+    const target = (state.budgetCatConfig?.custom || []).find((c) => c.id === catId);
+    if (!target) return { error: 'missing' };
+    target.label = clean;
+    saveBudgetCatConfig();
+    return { cat: target };
+  }
+
+  function deleteCustomBudgetCat(catId) {
+    if (isCoreSpendCat(catId)) return false;
+    if (!state.budgetCatConfig) return false;
+    const before = state.budgetCatConfig.custom.length;
+    state.budgetCatConfig.custom = state.budgetCatConfig.custom.filter((c) => c.id !== catId);
+    state.budgetCatConfig.order = state.budgetCatConfig.order.filter((id) => id !== catId);
+    if (state.budgetCatConfig.custom.length === before) return false;
+    saveBudgetCatConfig();
+    if (state.selectedCat === catId) {
+      state.selectedCat = 'food';
+    }
+    return true;
+  }
+
+  function reorderBudgetCat(fromId, toId) {
+    if (!fromId || !toId || fromId === toId || !state.budgetCatConfig) return false;
+    const order = state.budgetCatConfig.order;
+    const fromIdx = order.indexOf(fromId);
+    const toIdx = order.indexOf(toId);
+    if (fromIdx === -1 || toIdx === -1) return false;
+    order.splice(fromIdx, 1);
+    order.splice(toIdx, 0, fromId);
+    saveBudgetCatConfig();
+    return true;
+  }
 
   /* ==================== DATE HELPERS ==================== */
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -3574,6 +3761,7 @@
     activeCard: 0,
     budgetItems: loadBudgetItems(),
     budgetHistory: null,
+    budgetCatConfig: loadBudgetCatConfig(),
     budgetPlans: loadBudgetPlans(),
     budgetPlanYear: new Date().getFullYear(),
     budgetPlanMonth: new Date().getMonth() + 1,
@@ -4071,7 +4259,7 @@
         type: p.type === 'income' ? 'income' : 'expense',
         title,
         amount,
-        cat: SPEND_CATS.includes(p.cat) ? p.cat : 'other',
+        cat: (typeof p.cat === 'string' && p.cat.trim()) ? p.cat.trim() : 'other',
         repeat,
         repeatCount,
         startAnchored: Boolean(p.startAnchored || rawRep === 'once' || repeatCount > 0),
@@ -5098,7 +5286,7 @@
         : ['Cà phê sáng', 'Bún bò trưa', 'Bánh mì ốp la', 'Trà đào cam sả', 'Ăn trưa văn phòng'];
       sample = {
         title: pick(titles),
-        meta: lang === 'en' ? 'Food' : 'Đồ ăn',
+        meta: lang === 'en' ? 'Food & Drink' : 'Ăn uống',
         price: `-${pickRandomEmptyPrice(lang)}`,
         hint: lang === 'en' ? 'Tap + or - above to log your first entry' : 'Bấm + hoặc - ở trên để ghi khoản đầu tiên'
       };
@@ -6626,7 +6814,7 @@
       const isIncome = item.type === 'income';
       const sign = isIncome ? '+' : '-';
       const amtClass = isIncome ? 'is-income' : 'is-expense';
-      const catLabel = CATEGORIES[item.cat] || CATEGORIES.other;
+      const catLabel = getBudgetCatLabel(item.cat);
       const isExpanded = state.expandedBudgetId === item.id;
 
       return `
@@ -8852,11 +9040,7 @@
       els.sheetBody.innerHTML = `
         <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" />
         <textarea id="noteInput" class="field-note is-autogrow" rows="1" placeholder="note"></textarea>
-        <div class="cat-grid">
-          ${SPEND_CATS.map((key) => `
-            <button type="button" class="cat-pill ${key === state.selectedCat ? 'is-selected' : ''}" data-cat="${key}">${CATEGORIES[key]}</button>
-          `).join('')}
-        </div>
+        <div id="budgetCatSection" class="budget-cat-section"></div>
         <div class="sheet-actions">
           <button type="button" id="cancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveBtn" class="btn-icon-save is-expense" aria-label="Lưu chi tiêu">${ICON_CHECK}</button>
@@ -8866,18 +9050,12 @@
     } else if (mode === 'edit-budget' && payload) {
       const isExpense = payload.type !== 'income';
       state.selectedCat = isExpense
-        ? (SPEND_CATS.includes(payload.cat) ? payload.cat : 'other')
+        ? (isValidSpendCat(payload.cat) ? payload.cat : 'other')
         : 'income';
       els.sheetBody.innerHTML = `
         <input id="amtInput" class="field-amount" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${formatVND(payload.amount)}" autocomplete="off" />
         <textarea id="noteInput" class="field-note is-autogrow" rows="1" placeholder="note">${escapeHtml(payload.note)}</textarea>
-        ${isExpense ? `
-          <div class="cat-grid">
-            ${SPEND_CATS.map((key) => `
-              <button type="button" class="cat-pill ${key === state.selectedCat ? 'is-selected' : ''}" data-cat="${key}">${CATEGORIES[key]}</button>
-            `).join('')}
-          </div>
-        ` : ''}
+        ${isExpense ? `<div id="budgetCatSection" class="budget-cat-section"></div>` : ''}
         <div class="sheet-actions">
           <button type="button" id="cancelBtn" class="btn-icon-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveBtn" class="btn-icon-save ${isExpense ? 'is-expense' : 'is-income'}" aria-label="Lưu thay đổi">${buildMorphSaveIconHtml(false)}</button>
@@ -10095,6 +10273,7 @@
       data: {
         budgetItems: state.budgetItems,
         budgetHistory: state.budgetHistory,
+        budgetCatConfig: state.budgetCatConfig || normalizeBudgetCatConfig(null),
         budgetPlans: state.budgetPlans || [],
         todoProjects: state.todoProjects || [],
         todoItems: state.todoItems,
@@ -10220,6 +10399,11 @@
       } else {
         recordBudgetHistorySnapshot('Khôi phục');
       }
+    }
+
+    if (data.budgetCatConfig && typeof data.budgetCatConfig === 'object') {
+      state.budgetCatConfig = normalizeBudgetCatConfig(data.budgetCatConfig);
+      saveBudgetCatConfig();
     }
 
     if (Array.isArray(data.budgetPlans)) {
@@ -10623,6 +10807,313 @@
     });
   }
 
+  function mountBudgetCategoryPicker(onCatChange = () => {}) {
+    const host = document.getElementById('budgetCatSection');
+    if (!host) return;
+
+    let isEditing = false;
+    let inlineMode = null; // null | 'add' | 'rename'
+    let renamingId = null;
+    let activeGhost = null;
+
+    const cleanupGhost = () => {
+      if (activeGhost) {
+        activeGhost.remove();
+        activeGhost = null;
+      }
+      document.body.classList.remove('is-cat-dragging');
+    };
+    const prevCleanup = activeSheetCleanup;
+    activeSheetCleanup = () => {
+      cleanupGhost();
+      if (typeof prevCleanup === 'function') prevCleanup();
+    };
+
+    const drawSection = ({ focusInline = false } = {}) => {
+      const cats = getOrderedSpendCats();
+      if (!isValidSpendCat(state.selectedCat)) {
+        state.selectedCat = 'food';
+      }
+      const renameTarget = inlineMode === 'rename' ? cats.find((c) => c.id === renamingId && !c.isCore) : null;
+      if (inlineMode === 'rename' && !renameTarget) {
+        inlineMode = null;
+        renamingId = null;
+      }
+
+      const pillsHtml = cats.map((c, idx) => {
+        const isSel = c.id === state.selectedCat;
+        const jiggleDelay = ((idx % 4) * -0.07).toFixed(2);
+        return `
+          <div class="cat-pill-wrap ${isEditing ? 'is-jiggling' : ''}" data-cat-wrap="${escapeHtml(c.id)}" style="--jiggle-delay:${jiggleDelay}s;">
+            <button type="button" class="cat-pill ${isSel ? 'is-selected' : ''} ${!c.isCore ? 'is-custom' : ''}" data-cat="${escapeHtml(c.id)}" data-core="${c.isCore ? '1' : '0'}">${escapeHtml(c.label)}</button>
+            ${isEditing && !c.isCore ? `<button type="button" class="cat-del-badge" data-cat-del="${escapeHtml(c.id)}" aria-label="${escapeHtml(tr('Xóa'))}">×</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const inlineBarHtml = inlineMode ? `
+        <div id="budgetCatInlineForm" class="budget-cat-inline">
+          <input id="budgetCatInlineInput" class="budget-cat-inline-inp" type="text" maxlength="28" value="${renameTarget ? escapeHtml(renameTarget.label) : ''}" placeholder="${escapeHtml(tr(inlineMode === 'rename' ? 'Đổi tên hạng mục...' : 'tên hạng mục mới...'))}" autocomplete="off" />
+          <button type="button" id="btnBudgetCatInlineCancel" class="budget-cat-inline-btn is-cancel" aria-label="${escapeHtml(tr('Hủy'))}">${ICON_CLOSE}</button>
+          <button type="button" id="btnBudgetCatInlineSave" class="budget-cat-inline-btn is-save" aria-label="${escapeHtml(tr('Lưu'))}">${ICON_CHECK}</button>
+        </div>
+      ` : '';
+
+      host.innerHTML = `
+        <div class="budget-cat-head">
+          <button type="button" id="btnBudgetCatEdit" class="budget-cat-edit-btn ${isEditing ? 'is-active' : ''}" aria-label="${escapeHtml(tr('Chỉnh sửa hạng mục'))}">${isEditing ? ICON_CHECK : ICON_PENCIL}</button>
+        </div>
+        <div id="budgetCatGrid" class="cat-grid ${isEditing ? 'is-editing' : ''}">
+          ${pillsHtml}
+          <div class="cat-pill-wrap is-add-wrap">
+            <button type="button" id="btnBudgetCatAdd" class="cat-pill is-add-cat" aria-label="${escapeHtml(tr('Thêm'))}">+</button>
+          </div>
+        </div>
+        ${inlineBarHtml}
+        <div id="budgetCatTrashZone" class="budget-cat-trash" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          <span>${escapeHtml(tr('Kéo vào đây để xóa'))}</span>
+        </div>
+      `;
+
+      // Toggle Edit Mode (jiggle / reorder / rename / delete)
+      document.getElementById('btnBudgetCatEdit')?.addEventListener('click', () => {
+        isEditing = !isEditing;
+        if (!isEditing && inlineMode === 'rename') {
+          inlineMode = null;
+          renamingId = null;
+        }
+        try { navigator.vibrate?.(10); } catch {}
+        drawSection();
+      });
+
+      // Dashed "+" button -> inline Add Category form
+      document.getElementById('btnBudgetCatAdd')?.addEventListener('click', () => {
+        isEditing = false;
+        inlineMode = inlineMode === 'add' ? null : 'add';
+        renamingId = null;
+        drawSection({ focusInline: inlineMode === 'add' });
+      });
+
+      // Inline Add / Rename form events
+      if (inlineMode) {
+        const inp = document.getElementById('budgetCatInlineInput');
+        const submitInline = () => {
+          const val = (inp?.value || '').trim();
+          if (!val) { inp?.focus(); return; }
+          if (inlineMode === 'add') {
+            const res = addCustomBudgetCat(val);
+            if (res.error === 'duplicate') {
+              showToast('Hạng mục đã tồn tại');
+              inp?.focus();
+              return;
+            }
+            if (res.cat) {
+              state.selectedCat = res.cat.id;
+              inlineMode = null;
+              renamingId = null;
+              onCatChange();
+              showToast('Đã thêm hạng mục');
+              drawSection();
+            }
+          } else if (inlineMode === 'rename' && renamingId) {
+            const res = renameCustomBudgetCat(renamingId, val);
+            if (res.error === 'duplicate') {
+              showToast('Hạng mục đã tồn tại');
+              inp?.focus();
+              return;
+            }
+            if (res.cat) {
+              inlineMode = null;
+              renamingId = null;
+              onCatChange();
+              renderBudget();
+              showToast('Đã đổi tên hạng mục');
+              drawSection();
+            }
+          }
+        };
+        document.getElementById('btnBudgetCatInlineSave')?.addEventListener('click', submitInline);
+        document.getElementById('btnBudgetCatInlineCancel')?.addEventListener('click', () => {
+          inlineMode = null;
+          renamingId = null;
+          drawSection();
+        });
+        inp?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); submitInline(); }
+          else if (e.key === 'Escape') { e.preventDefault(); inlineMode = null; renamingId = null; drawSection(); }
+        });
+        if (focusInline && inp) {
+          setTimeout(() => {
+            inp.focus({ preventScroll: true });
+            try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {}
+          }, 40);
+        }
+      }
+
+      // Corner "×" delete button on custom categories in Edit Mode
+      host.querySelectorAll('[data-cat-del]').forEach((delBtn) => {
+        delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cid = delBtn.dataset.catDel;
+          if (!cid || isCoreSpendCat(cid)) return;
+          if (deleteCustomBudgetCat(cid)) {
+            if (renamingId === cid) { inlineMode = null; renamingId = null; }
+            try { navigator.vibrate?.(12); } catch {}
+            onCatChange();
+            showToast('Đã xóa hạng mục');
+            drawSection();
+          }
+        });
+      });
+
+      // Pill click (normal mode) & Hold-and-Drag / Tap-to-Rename (Edit Mode)
+      const gridEl = document.getElementById('budgetCatGrid');
+      const trashEl = document.getElementById('budgetCatTrashZone');
+
+      host.querySelectorAll('.cat-pill[data-cat]').forEach((pill) => {
+        const cid = pill.dataset.cat;
+        const isCore = pill.dataset.core === '1';
+
+        if (!isEditing) {
+          pill.addEventListener('click', () => {
+            state.selectedCat = cid;
+            host.querySelectorAll('.cat-pill[data-cat]').forEach((p) => {
+              p.classList.toggle('is-selected', p.dataset.cat === state.selectedCat);
+            });
+            onCatChange();
+          });
+          return;
+        }
+
+        // Edit Mode: Pointer Hold & Drag (reorder all pills, drag-to-trash custom pills) + Tap (rename custom pills)
+        pill.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          e.preventDefault();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const wrapEl = pill.closest('[data-cat-wrap]');
+          if (!wrapEl) return;
+
+          let dragging = false;
+          let overTrash = false;
+          let holdTimer = null;
+
+          const startDrag = (cx, cy) => {
+            if (dragging) return;
+            dragging = true;
+            const rect = pill.getBoundingClientRect();
+            const ghost = document.createElement('div');
+            ghost.className = `cat-drag-ghost ${pill.classList.contains('is-selected') ? 'is-selected' : ''}`;
+            ghost.textContent = pill.textContent;
+            ghost.style.width = `${rect.width}px`;
+            ghost.style.height = `${rect.height}px`;
+            ghost.style.left = `${cx - rect.width / 2}px`;
+            ghost.style.top = `${cy - rect.height / 2}px`;
+            document.body.appendChild(ghost);
+            activeGhost = ghost;
+            document.body.classList.add('is-cat-dragging');
+            wrapEl.classList.add('is-drag-origin');
+            if (!isCore && trashEl) {
+              trashEl.classList.add('is-visible');
+              trashEl.setAttribute('aria-hidden', 'false');
+            }
+            try { navigator.vibrate?.(12); } catch {}
+          };
+
+          holdTimer = setTimeout(() => startDrag(startX, startY), 150);
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+            if (!dragging && Math.hypot(dx, dy) > 7) {
+              clearTimeout(holdTimer);
+              startDrag(ev.clientX, ev.clientY);
+            }
+            if (!dragging || !activeGhost) return;
+            ev.preventDefault();
+            const gw = activeGhost.offsetWidth;
+            const gh = activeGhost.offsetHeight;
+            activeGhost.style.left = `${ev.clientX - gw / 2}px`;
+            activeGhost.style.top = `${ev.clientY - gh / 2}px`;
+
+            // Check Trash Drop Zone (custom categories ONLY!)
+            if (!isCore && trashEl) {
+              const trRect = trashEl.getBoundingClientRect();
+              const insideTrash = (
+                ev.clientX >= trRect.left - 8 &&
+                ev.clientX <= trRect.right + 8 &&
+                ev.clientY >= trRect.top - 10 &&
+                ev.clientY <= trRect.bottom + 14
+              );
+              overTrash = insideTrash;
+              trashEl.classList.toggle('is-over', insideTrash);
+              if (insideTrash) return;
+            }
+
+            // Live reorder over sibling category pills
+            const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetWrap = hit?.closest?.('[data-cat-wrap]');
+            const targetId = targetWrap?.dataset?.catWrap;
+            if (targetWrap && targetId && targetId !== cid && gridEl) {
+              const allWraps = Array.from(gridEl.querySelectorAll('[data-cat-wrap]'));
+              const curIdx = allWraps.indexOf(wrapEl);
+              const tgtIdx = allWraps.indexOf(targetWrap);
+              if (curIdx !== -1 && tgtIdx !== -1 && curIdx !== tgtIdx) {
+                if (curIdx < tgtIdx) {
+                  targetWrap.insertAdjacentElement('afterend', wrapEl);
+                } else {
+                  targetWrap.insertAdjacentElement('beforebegin', wrapEl);
+                }
+                reorderBudgetCat(cid, targetId);
+                try { navigator.vibrate?.(6); } catch {}
+              }
+            }
+          };
+
+          const onUp = () => {
+            clearTimeout(holdTimer);
+            window.removeEventListener('pointermove', onMove, { passive: false });
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+
+            if (dragging) {
+              wrapEl.classList.remove('is-drag-origin');
+              cleanupGhost();
+              if (trashEl) {
+                trashEl.classList.remove('is-visible', 'is-over');
+                trashEl.setAttribute('aria-hidden', 'true');
+              }
+              if (overTrash && !isCore) {
+                if (deleteCustomBudgetCat(cid)) {
+                  if (renamingId === cid) { inlineMode = null; renamingId = null; }
+                  try { navigator.vibrate?.(16); } catch {}
+                  onCatChange();
+                  showToast('Đã xóa hạng mục');
+                }
+              }
+              drawSection();
+            } else {
+              // Tap in Edit Mode -> Rename custom category (protected core categories cannot be renamed)
+              if (!isCore) {
+                inlineMode = 'rename';
+                renamingId = cid;
+                drawSection({ focusInline: true });
+              }
+            }
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+      });
+    };
+
+    drawSection();
+  }
+
   /* --- Budget Sheet Events --- */
   function bindBudgetSheetEvents(editingItem = null) {
     const amtInput = document.getElementById('amtInput');
@@ -10654,15 +11145,7 @@
     noteInput.addEventListener('input', syncBudgetDirty);
 
     if (state.sheetMode === 'expense' || (state.sheetMode === 'edit-budget' && editingItem && editingItem.type !== 'income')) {
-      els.sheetBody.querySelectorAll('.cat-pill').forEach((pill) => {
-        pill.addEventListener('click', () => {
-          state.selectedCat = pill.dataset.cat;
-          els.sheetBody.querySelectorAll('.cat-pill').forEach((p) => {
-            p.classList.toggle('is-selected', p.dataset.cat === state.selectedCat);
-          });
-          syncBudgetDirty();
-        });
-      });
+      mountBudgetCategoryPicker(syncBudgetDirty);
     }
 
     document.getElementById('cancelBtn').addEventListener('click', closeSheet);
@@ -10684,7 +11167,7 @@
         editingItem.note = noteInput.value.trim() || 'Thêm budget';
       } else {
         editingItem.cat = state.selectedCat;
-        editingItem.note = noteInput.value.trim() || CATEGORIES[state.selectedCat];
+        editingItem.note = noteInput.value.trim() || getBudgetCatLabel(state.selectedCat);
       }
       saveBudgetItems();
       recordBudgetHistorySnapshot('Sửa');
@@ -10708,7 +11191,7 @@
       showToast(`+${formatVND(amount)}`);
     } else {
       state.budgetItems.unshift({
-        id, type: 'expense', amount, note: noteInput.value.trim() || CATEGORIES[state.selectedCat],
+        id, type: 'expense', amount, note: noteInput.value.trim() || getBudgetCatLabel(state.selectedCat),
         cat: state.selectedCat, date, time, monthKey, countsTowardBudget: true
       });
       showToast(`-${formatVND(amount)}`);
@@ -13993,8 +14476,8 @@
     const midR = (R + r) / 2;
     const centerPhrase = state?.lang === 'vi' ? ['chi tiêu', 'của bạn'] : ['what u', 'spend'];
 
-    const ordered = SPEND_CATS
-      .map((k) => ({ key: k, val: catTotals[k] || 0, color: BUDGET_CAT_COLORS[k] || '#8C6244', label: tr(CATEGORIES[k]) }))
+    const ordered = getOrderedSpendCats()
+      .map((c) => ({ key: c.id, val: catTotals[c.id] || 0, color: c.color || getBudgetCatColor(c.id), label: c.label }))
       .filter((s) => s.val > 0)
       .sort((a, b) => b.val - a.val);
 
@@ -14076,12 +14559,15 @@
 
     let totalIn = 0;
     let totalOut = 0;
-    const catTotals = { food: 0, fuel: 0, shopping: 0, other: 0 };
+    const allSpendCats = getOrderedSpendCats();
+    const catTotals = {};
+    allSpendCats.forEach((c) => { catTotals[c.id] = 0; });
     items.forEach((it) => {
       if (it.type === 'income') totalIn += it.amount;
       else {
         totalOut += it.amount;
-        catTotals[SPEND_CATS.includes(it.cat) ? it.cat : 'other'] += it.amount;
+        const k = Object.prototype.hasOwnProperty.call(catTotals, it.cat) ? it.cat : 'other';
+        catTotals[k] = (catTotals[k] || 0) + it.amount;
       }
     });
 
@@ -14091,20 +14577,20 @@
 
     const pieHtml = buildBudgetDonutPieHtml(catTotals, totalOut);
 
-    const catRowsHtml = SPEND_CATS
-      .filter((k) => catTotals[k] > 0)
-      .sort((a, b) => catTotals[b] - catTotals[a])
-      .map((k) => {
-        const val = catTotals[k];
+    const catRowsHtml = allSpendCats
+      .filter((c) => (catTotals[c.id] || 0) > 0)
+      .sort((a, b) => (catTotals[b.id] || 0) - (catTotals[a.id] || 0))
+      .map((c) => {
+        const val = catTotals[c.id] || 0;
         const pctNum = totalOut > 0 ? (val / totalOut) * 100 : 0;
         const pctLabel = pctNum.toFixed(1).replace(/\.0$/, '');
-        const barColor = BUDGET_CAT_COLORS[k] || '#141416';
+        const barColor = c.color || getBudgetCatColor(c.id);
         return `
           <div class="cat-stat-row">
             <div class="cat-stat-top">
               <span class="cat-stat-name-wrap">
                 <span class="budget-pie-dot" style="background:${barColor};"></span>
-                <span class="cat-stat-name">${escapeHtml(tr(CATEGORIES[k]))}</span>
+                <span class="cat-stat-name">${escapeHtml(c.label)}</span>
               </span>
               <span class="cat-stat-meta">${pctLabel}% · <strong>-${formatVND(val)}</strong></span>
             </div>
@@ -14234,7 +14720,7 @@
                   <div class="bp-card-name">${escapeHtml(p.title)}</div>
                   <div class="bp-card-meta">
                     <span class="bp-pill">${escapeHtml(formatBudgetPlanSchedule(p))}</span>
-                    ${!isIn && CATEGORIES[p.cat] ? `<span class="bp-pill">${escapeHtml(tr(CATEGORIES[p.cat]))}</span>` : ''}
+                    ${!isIn && p.cat ? `<span class="bp-pill">${escapeHtml(getBudgetCatLabel(p.cat))}</span>` : ''}
                     ${advBadges ? `<span class="bp-pill is-remind">🔔 ${escapeHtml(advBadges)} · ${escapeHtml(p.time || '09:00')}</span>` : ''}
                   </div>
                 </div>
@@ -14337,7 +14823,7 @@
         const { key: mk } = getCurrentMonthInfo();
         const now = new Date();
         const dateStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}`;
-        const catPrefix = plan.type === 'income' ? '' : `[${CATEGORIES[plan.cat] || CATEGORIES.other}] `;
+        const catPrefix = plan.type === 'income' ? '' : `[${getBudgetCatLabel(plan.cat)}] `;
         const entry = {
           id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           type: plan.type,
@@ -14445,7 +14931,7 @@
       const isEn = state?.lang === 'en';
       const catSectionHtml = draft.type === 'expense' ? `
         <div class="cat-grid" style="margin-top:8px;">
-          ${SPEND_CATS.map((k) => `<button type="button" class="cat-pill ${draft.cat === k ? 'is-selected' : ''}" data-bp-cat="${k}">${escapeHtml(tr(CATEGORIES[k]))}</button>`).join('')}
+          ${getOrderedSpendCats().map((c) => `<button type="button" class="cat-pill ${draft.cat === c.id ? 'is-selected' : ''}" data-bp-cat="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`).join('')}
         </div>
       ` : '';
 
