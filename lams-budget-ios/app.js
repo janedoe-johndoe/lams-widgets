@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V165';
+  const APP_VERSION = 'V166';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -15177,7 +15177,39 @@
     const filteredPlans = selDay
       ? plans.filter((p) => (occByPlanId.get(p.id) || []).includes(selDay))
       : plans.filter((p) => (occByPlanId.get(p.id) || []).length > 0 || !p.enabled);
-    const displayPlans = (!selDay && filteredPlans.length === 0) ? plans : filteredPlans;
+    const rawDisplayPlans = (!selDay && filteredPlans.length === 0) ? plans : filteredPlans;
+    /* V166: Paid expenses move to bottom; all items sorted chronologically (day -> time) */
+    const isPlanDisplayPaid = (p) => {
+      if (p.type === 'income') return false;
+      const occs = occByPlanId.get(p.id) || [];
+      const targetDays = selDay ? (occs.includes(selDay) ? [selDay] : []) : occs;
+      return targetDays.length > 0 && targetDays.every((d) => isPlanOccPaid(p, d));
+    };
+    const getPlanSortDay = (p, paid) => {
+      const occs = occByPlanId.get(p.id) || [];
+      if (selDay && occs.includes(selDay)) return selDay;
+      if (occs.length > 0) {
+        if (!paid && p.type !== 'income') {
+          const nextUnpaid = occs.find((d) => !isPlanOccPaid(p, d));
+          if (nextUnpaid !== undefined) return nextUnpaid;
+        }
+        return occs[0];
+      }
+      const fallbackDay = Number(p.dayOfMonth) || Number(String(p.startDate || '').slice(8, 10)) || 99;
+      return 100 + fallbackDay;
+    };
+    const displayPlans = [...rawDisplayPlans].sort((a, b) => {
+      const paidA = isPlanDisplayPaid(a);
+      const paidB = isPlanDisplayPaid(b);
+      if (paidA !== paidB) return paidA ? 1 : -1;
+      const dayDiff = getPlanSortDay(a, paidA) - getPlanSortDay(b, paidB);
+      if (dayDiff !== 0) return dayDiff;
+      const timeDiff = String(a.time || '09:00').localeCompare(String(b.time || '09:00'));
+      if (timeDiff !== 0) return timeDiff;
+      const startDiff = String(a.startDate || '').localeCompare(String(b.startDate || ''));
+      if (startDiff !== 0) return startDiff;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
 
     const perm = getNotifPermissionState();
     const listTitleText = selDay
