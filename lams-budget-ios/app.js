@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V163';
+  const APP_VERSION = 'V164';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -15201,7 +15201,7 @@
                 ${!isIn && targetDays.length > 0 ? `
                   <button type="button" class="bp-paid-check ${isFullyPaid ? 'is-checked' : ''}" data-bp-paid="${escapeHtml(p.id)}" aria-label="${escapeHtml(tr(isFullyPaid ? 'Đã chi' : 'Chưa chi'))}" aria-pressed="${isFullyPaid ? 'true' : 'false'}">${ICON_BP_CHECK}</button>
                 ` : ''}
-                <div class="bp-card-info">
+                <div class="bp-card-info" data-bp-edit="${escapeHtml(p.id)}" style="cursor:pointer;">
                   <div class="bp-card-name">${escapeHtml(p.title)}</div>
                   <div class="bp-card-meta">
                     ${paidStatusBadge}
@@ -15218,7 +15218,7 @@
               <div class="bp-card-actions">
                 <div class="bp-card-btns">
                   <button type="button" class="bp-mini-btn is-log" data-bp-log="${escapeHtml(p.id)}">+ ${escapeHtml(tr('Ghi vào quỹ'))}</button>
-                  <button type="button" class="bp-mini-btn" data-bp-edit="${escapeHtml(p.id)}">${ICON_PENCIL}</button>
+                  <button type="button" class="bp-mini-btn is-edit" data-bp-edit="${escapeHtml(p.id)}" aria-label="${escapeHtml(tr('Chỉnh sửa'))}">${ICON_PENCIL}<span>${escapeHtml(tr('Sửa'))}</span></button>
                 </div>
                 <div class="bp-card-btns">
                   <button type="button" class="bp-mini-btn" data-bp-toggle="${escapeHtml(p.id)}">${escapeHtml(p.enabled ? (isEn ? 'On' : 'Bật') : (isEn ? 'Paused' : 'Tắt'))}</button>

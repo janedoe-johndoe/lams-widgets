@@ -14167,6 +14167,16 @@ body:not(.theme-todo) #todoProjectBar {
   gap: 4px;
   cursor: pointer;
 }
+.bp-mini-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.bp-mini-btn.is-edit {
+  background: #FFFFFF;
+  border-color: rgba(20, 20, 22, 0.16);
+  color: var(--ink);
+}
 .bp-mini-btn:active { transform: scale(0.93); }
 .bp-mini-btn.is-log {
   background: #141416;
