@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V164';
+  const APP_VERSION = 'V165';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -9396,9 +9396,17 @@
       appendCardGuideMenuItem(activeId);
     }
 
-    if (els.sheetPanel) els.sheetPanel.scrollTop = 0;
     openFixedLayer(els.overlay);
-    requestAnimationFrame(() => autoResizeTextboxesIn(els.sheetBody));
+    const resetSheetScrollTop = () => {
+      if (els.sheetPanel) els.sheetPanel.scrollTop = 0;
+      if (els.sheetBody) els.sheetBody.scrollTop = 0;
+    };
+    resetSheetScrollTop();
+    requestAnimationFrame(() => {
+      autoResizeTextboxesIn(els.sheetBody);
+      resetSheetScrollTop();
+      setTimeout(resetSheetScrollTop, 60);
+    });
   }
 
   function closeSheet() {
