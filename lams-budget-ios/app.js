@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V170';
+  const APP_VERSION = 'V171';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -36021,16 +36021,6 @@
       adj.panY = clampedLX * sin + clampedLY * cos;
     };
 
-    const syncInlineUiControls = () => {
-      const norm = ((Math.round(adj.rotDeg) % 360) + 540) % 360 - 180;
-      const rotValBtn = document.getElementById('btnSlRotVal');
-      const rotSlider = document.getElementById('slInlineRotSlider');
-      const zoomSlider = document.getElementById('slInlineZoomSlider');
-      if (rotValBtn) rotValBtn.textContent = `${norm}°`;
-      if (rotSlider) rotSlider.value = String(Math.max(-45, Math.min(45, Math.round(adj.rotFine))));
-      if (zoomSlider) zoomSlider.value = String(Math.min(4, adj.zoom).toFixed(2));
-    };
-
     const applyInlineTransform = () => {
       const imgEl = document.getElementById('slFrameImg');
       if (!imgEl || !adj.natW || !adj.natH) return;
@@ -36039,7 +36029,6 @@
       imgEl.style.width = `${adj.natW * adj.baseScale}px`;
       imgEl.style.height = `${adj.natH * adj.baseScale}px`;
       imgEl.style.transform = `translate3d(${adj.panX}px, ${adj.panY}px, 0) rotate(${(adj.rotDeg || 0).toFixed(2)}deg) scale(${effZoom.toFixed(4)})`;
-      syncInlineUiControls();
     };
 
     const layoutInlineFrame = () => {
@@ -36133,7 +36122,7 @@
       els.modalBody.innerHTML = `
         <div class="sl-editor-wrap">
           <div class="sl-frame-stage">
-            <div id="slFrameBox" class="sl-frame-box ${draft.photo ? 'has-photo' : ''}" style="aspect-ratio:${aspectCss};">
+            <div id="slFrameBox" class="sl-frame-box ${draft.photo ? 'has-photo' : ''} ${draft.photo && inlineAdjustOpen ? 'is-editing' : ''}" style="aspect-ratio:${aspectCss};">
               ${draft.photo
                 ? `<img id="slFrameImg" class="sl-frame-live-img" src="${escapeHtml(draft.photo)}" alt="" draggable="false" />`
                 : `<div class="sl-frame-empty">${ICON_CAM_UPLOAD}<span>${escapeHtml(tr('Chạm để thêm ảnh mẫu'))}</span></div>`}
@@ -36144,26 +36133,9 @@
           <div class="sl-frame-act-bar">
             <button type="button" id="btnSlCamFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Take photo' : 'Chụp ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
             <button type="button" id="btnSlUploadFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
-            ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-act-btn ${inlineAdjustOpen ? 'is-active' : ''}" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
             ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-act-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
+            ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-act-btn ${inlineAdjustOpen ? 'is-active' : ''}" aria-label="${escapeHtml(state.lang === 'en' ? 'Edit photo' : 'Chỉnh sửa ảnh')}" aria-pressed="${inlineAdjustOpen ? 'true' : 'false'}">${ICON_PENCIL}</button>` : ''}
           </div>
-
-          ${draft.photo && inlineAdjustOpen ? `
-            <div class="sl-inline-adj-panel">
-              <div class="sl-inline-adj-row">
-                <button type="button" id="btnSlRotLeft" class="sl-adj-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate left 90°' : 'Xoay trái 90°')}">−90°</button>
-                <input id="slInlineRotSlider" class="sl-adj-slider" type="range" min="-45" max="45" step="1" value="${Math.max(-45, Math.min(45, Math.round(adj.rotFine)))}" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate photo' : 'Xoay góc ảnh')}" />
-                <button type="button" id="btnSlRotVal" class="sl-adj-val-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Reset rotation' : 'Đặt lại góc xoay')}">${((Math.round(adj.rotDeg) % 360) + 540) % 360 - 180}°</button>
-                <button type="button" id="btnSlRotRight" class="sl-adj-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate right 90°' : 'Xoay phải 90°')}">+90°</button>
-              </div>
-              <div class="sl-inline-adj-row">
-                <span class="sl-adj-mark">−</span>
-                <input id="slInlineZoomSlider" class="sl-adj-slider" type="range" min="1" max="4" step="0.01" value="${Math.min(4, adj.zoom).toFixed(2)}" aria-label="${escapeHtml(state.lang === 'en' ? 'Zoom photo' : 'Thu phóng ảnh')}" />
-                <span class="sl-adj-mark">+</span>
-                <button type="button" id="btnSlAdjReset" class="sl-adj-mini-btn">${escapeHtml(state.lang === 'en' ? 'Reset' : 'Đặt lại')}</button>
-              </div>
-            </div>
-          ` : ''}
 
           <div class="sl-ctrl-bar">
             <div class="sl-ratio-group">
@@ -36227,7 +36199,7 @@
         if (frameImgEl.complete && frameImgEl.naturalWidth) requestAnimationFrame(layoutInlineFrame);
         else frameImgEl.addEventListener('load', layoutInlineFrame, { once: true });
       }
-      if (frameBoxEl && draft.photo) {
+      if (frameBoxEl && draft.photo && inlineAdjustOpen) {
         let dragMode = null;
         let p0x = 0, p0y = 0, pan0x = 0, pan0y = 0;
         let pinchDist0 = 0, pinchAngle0 = 0, zoom0 = 1, rotBase0 = 0, rotFine0 = 0, rotDeg0 = 0, mid0x = 0, mid0y = 0;
@@ -36355,48 +36327,15 @@
         e.stopPropagation();
         if (!draft.photo) return;
         inlineAdjustOpen = !inlineAdjustOpen;
+        try { navigator.vibrate?.(8); } catch {}
         drawEditor(true);
-      });
-      document.getElementById('btnSlRotLeft')?.addEventListener('click', () => {
-        adj.rotBase -= 90;
-        adj.rotDeg = adj.rotBase + adj.rotFine;
-        adj.dirty = true;
-        applyInlineTransform();
-      });
-      document.getElementById('btnSlRotRight')?.addEventListener('click', () => {
-        adj.rotBase += 90;
-        adj.rotDeg = adj.rotBase + adj.rotFine;
-        adj.dirty = true;
-        applyInlineTransform();
-      });
-      document.getElementById('btnSlRotVal')?.addEventListener('click', () => {
-        adj.rotBase = 0;
-        adj.rotFine = 0;
-        adj.rotDeg = 0;
-        adj.dirty = true;
-        applyInlineTransform();
-      });
-      document.getElementById('slInlineRotSlider')?.addEventListener('input', (e) => {
-        adj.rotFine = parseFloat(e.target.value) || 0;
-        adj.rotDeg = adj.rotBase + adj.rotFine;
-        adj.dirty = true;
-        applyInlineTransform();
-      });
-      document.getElementById('slInlineZoomSlider')?.addEventListener('input', (e) => {
-        adj.zoom = Math.max(1, Math.min(4, parseFloat(e.target.value) || 1));
-        adj.dirty = true;
-        applyInlineTransform();
-      });
-      document.getElementById('btnSlAdjReset')?.addEventListener('click', () => {
-        resetInlineAdj(true);
-        applyInlineTransform();
       });
       document.getElementById('btnSlZoomFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();
         openShotlistImageZoom(bakeInlineFrame() || draft.photo, draft.guide, draft.showGuide);
       });
       frameBoxEl?.addEventListener('click', () => {
-        if (Date.now() - lastInlineGestureAt < 320) return;
+        if (inlineAdjustOpen || Date.now() - lastInlineGestureAt < 320) return;
         if (draft.photo) openShotlistImageZoom(bakeInlineFrame() || draft.photo, draft.guide, draft.showGuide);
         else pickPhoto();
       });

@@ -21783,12 +21783,13 @@ html.is-wrap-orient-snap .pencil-guide {
   flex-shrink: 0;
 }
 
-/* ==================== V170: SHOT-LIST DIRECT INLINE PAN / PINCH-ZOOM / ROTATE ==================== */
-.sl-frame-box.has-photo {
+/* ==================== V170–V171: SHOT-LIST PENCIL-GATED PURE-FINGER PAN / PINCH-ZOOM / ROTATE ==================== */
+.sl-frame-box.has-photo.is-editing {
   touch-action: none;
   cursor: grab;
+  box-shadow: 0 0 0 2.5px #1C1F26, 0 10px 26px rgba(20, 22, 28, 0.16);
 }
-.sl-frame-box.has-photo:active {
+.sl-frame-box.has-photo.is-editing:active {
   cursor: grabbing;
 }
 .sl-frame-box img.sl-frame-live-img {
@@ -21812,69 +21813,4 @@ html.is-wrap-orient-snap .pencil-guide {
   background: #1C1F26;
   border-color: #1C1F26;
   color: #FFFFFF;
-}
-.sl-inline-adj-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: #FFFFFF;
-  border: 1px solid rgba(28, 31, 38, 0.11);
-  box-shadow: 0 4px 12px rgba(28, 31, 38, 0.04);
-}
-.sl-inline-adj-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sl-adj-mini-btn {
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(28, 31, 38, 0.14);
-  background: #F6F7F9;
-  color: #1C1F26;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.sl-adj-mini-btn:active {
-  transform: scale(0.93);
-  background: #E8EBF0;
-}
-.sl-adj-val-btn {
-  min-width: 40px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 999px;
-  border: none;
-  background: #1C1F26;
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.sl-adj-mark {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  color: rgba(28, 31, 38, 0.45);
-  width: 14px;
-  text-align: center;
-  flex-shrink: 0;
-}
-.sl-adj-slider {
-  flex: 1;
-  min-width: 0;
-  accent-color: #1C1F26;
-  height: 22px;
-  margin: 0;
-  cursor: pointer;
 }
