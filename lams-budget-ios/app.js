@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V145';
+  const APP_VERSION = 'V146';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -5570,11 +5570,11 @@
       els.cardSplashTint.classList.remove('is-instant');
       requestAnimationFrame(() => {
         if (!isCardSplashActive) return;
-        setIosStatusBarColor(targetCard.themeColor, false);
+        setIosStatusBarColor(targetCard.themeColor, targetCard.id === 'wrap' ? 'hard' : false);
         els.cardSplash.classList.add('is-tinted');
       });
     } else {
-      setIosStatusBarColor(targetCard.themeColor, false);
+      setIosStatusBarColor(targetCard.themeColor, targetCard.id === 'wrap' ? 'hard' : false);
       els.cardSplash.style.backgroundColor = targetCard.themeColor;
     }
 
@@ -5613,7 +5613,7 @@
       els.cardSplash.classList.remove('is-leaving', 'is-title-leaving', 'is-tinted', 'is-wrap-horiz');
       els.cardSplash.setAttribute('aria-hidden', 'true');
       isCardSplashActive = false;
-      resyncActiveCardStatusBar(false);
+      resyncActiveCardStatusBar(targetCard.id === 'wrap' ? 'hard' : false);
       scheduleAutoCardGuideCheck(280);
     }, 2600));
 
@@ -23961,7 +23961,7 @@
     tryLockLandscapeOrientation();
     renderWrapBook();
     openFixedLayer(els.wrapBookOverlay);
-    setIosStatusBarColor('#EAE2D0', false, false);
+    setIosStatusBarColor('#EAE2D0', 'hard', false);
     bindWrapBookInteractiveEngine();
   }
 
@@ -23979,10 +23979,10 @@
       wrapGesturesCleanup = null;
     }
     if (!openHubAfter) {
-      setIosStatusBarColor('#F7F1E3', false, false);
+      setIosStatusBarColor('#F7F1E3', 'hard', false);
     }
     closeFixedLayer(els.wrapBookOverlay, 240, () => {
-      resyncActiveCardStatusBar(false);
+      resyncActiveCardStatusBar(openHubAfter ? false : 'hard');
       if (openHubAfter) {
         armWrapBookAutoOpen();
         openOverview();

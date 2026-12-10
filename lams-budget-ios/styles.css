@@ -19247,8 +19247,14 @@ body.theme-wrap .bottom-bar {
   box-sizing: border-box;
   gap: 8px;
 }
+body.is-wrap-horiz-locked .app {
+  max-width: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .wrap-preopen-topbar {
-  height: 34px;
+  min-height: 40px;
+  height: auto;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -19341,32 +19347,45 @@ body.theme-wrap .bottom-bar {
 }
 
 @media (orientation: portrait) {
+  body.is-wrap-horiz-locked .app {
+    max-width: none;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
   .wrap-preopen-horiz {
     top: 50%;
     left: 50%;
     right: auto;
     bottom: auto;
-    width: 100dvh;
-    height: 100vw;
+    width: calc(100dvh + 4px);
+    height: calc(100vw + 4px);
     transform: translate(-50%, -50%) rotate(90deg);
-    padding: 10px calc(env(safe-area-inset-bottom) + 18px) 10px calc(env(safe-area-inset-top) + 18px);
+    padding:
+      14px
+      max(calc(env(safe-area-inset-bottom) + 18px), 44px)
+      14px
+      max(calc(env(safe-area-inset-top) + 18px), 68px);
   }
+  /* Keep #cardSplash full-bleed (top:-60px..bottom:-60px) so notch/status bar NEVER shows white; rotate ONLY the title! */
   .splash.is-card-splash.is-wrap-horiz {
-    top: 50%;
-    left: 50%;
-    right: auto;
-    bottom: auto;
-    width: 100dvh;
-    height: 100vw;
-    transform: translate(-50%, -50%) rotate(90deg);
+    top: -60px;
+    right: 0;
+    bottom: -60px;
+    left: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+  }
+  .splash.is-card-splash.is-wrap-horiz .splash-brand {
+    rotate: 90deg;
   }
   .card-guide-intro-overlay.is-wrap-horiz {
     top: 50%;
     left: 50%;
     right: auto;
     bottom: auto;
-    width: 100dvh;
-    height: 100vw;
+    width: calc(100dvh + 4px);
+    height: calc(100vw + 4px);
     transform: translate(-50%, -50%) rotate(90deg);
   }
   .pencil-guide.is-wrap-horiz {
@@ -19374,8 +19393,8 @@ body.theme-wrap .bottom-bar {
     left: 50%;
     right: auto;
     bottom: auto;
-    width: 100dvh;
-    height: 100vw;
+    width: calc(100dvh + 4px);
+    height: calc(100vw + 4px);
     transform: translate(-50%, -50%) rotate(90deg);
   }
 }
