@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V150';
+  const APP_VERSION = 'V151';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1245,6 +1245,8 @@
     'Màu thẻ dự án': ['Màu thẻ dự án', 'Project tag color', '项目标签颜色'],
     'Tùy chọn màu': ['Tùy chọn màu', 'Custom', '自定义'],
     'Hoàn thành dự án': ['Hoàn thành dự án', 'Complete project', '完成项目'],
+    'Đánh dấu dự án đã hoàn thành': ['Đánh dấu dự án đã hoàn thành', 'Mark project as completed', '标记项目为已完成'],
+    'Bỏ đánh dấu hoàn thành dự án?': ['Bỏ đánh dấu hoàn thành dự án?', 'Mark project as active again?', '重新开启此项目？'],
     'Đã hoàn thành dự án': ['Đã hoàn thành dự án', 'Project completed', '项目已完成'],
     'Xóa dự án': ['Xóa dự án', 'Delete project', '删除项目'],
     'Đã tạo dự án': ['Đã tạo dự án', 'Project created', '已创建项目'],
@@ -7557,27 +7559,34 @@
 
     if (els.todoProjectBar) {
       if (activeProject) {
+        const ICON_DOC_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8.8 14.8l2.2 2.2 4.4-4.4"/></svg>`;
         els.todoProjectBar.classList.remove('is-hidden');
         els.todoProjectBar.innerHTML = `
-          <button type="button" id="btnCompleteTodoProject" class="todo-project-complete-btn ${activeProject.completed ? 'is-done' : ''}" style="--proj-bg:${activeProject.bg};--proj-ink:${activeProject.ink};--proj-border:${activeProject.border};">
-            ${activeProject.completed ? ICON_CHECK : ICON_HEART_FILL}
-            <span>${escapeHtml(tr(activeProject.completed ? 'Đã hoàn thành dự án' : 'Hoàn thành dự án'))}</span>
+          <button type="button" id="btnCompleteTodoProject" class="todo-project-complete-btn ${activeProject.completed ? 'is-done' : ''}" style="--proj-bg:${activeProject.bg};--proj-ink:${activeProject.ink};--proj-border:${activeProject.border};" aria-label="${escapeHtml(tr(activeProject.completed ? 'Đã hoàn thành dự án' : 'Hoàn thành dự án'))}">
+            ${ICON_DOC_CHECK}
           </button>
           <button type="button" id="btnEditTodoProject" class="todo-project-edit-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
         `;
         document.getElementById('btnCompleteTodoProject')?.addEventListener('click', () => {
           const nextDone = !activeProject.completed;
-          activeProject.completed = nextDone;
-          activeProject.completedAt = nextDone ? new Date().toISOString() : null;
-          saveTodoProjects();
-          renderTodos();
-          if (nextDone) {
-            spawnProjectCompleteHearts();
-            try { navigator.vibrate?.([14, 40, 18]); } catch {}
-            showToast('Chúc mừng hoàn thành dự án!');
-          } else {
-            showToast('Đã bỏ đánh dấu hoàn thành dự án');
-          }
+          openConfirmPopup({
+            titleHtml: escapeHtml(tr(nextDone ? 'Đánh dấu dự án đã hoàn thành' : 'Bỏ đánh dấu hoàn thành dự án?')),
+            subHtml: escapeHtml(activeProject.name || ''),
+            isDanger: false,
+            onConfirm: () => {
+              activeProject.completed = nextDone;
+              activeProject.completedAt = nextDone ? new Date().toISOString() : null;
+              saveTodoProjects();
+              renderTodos();
+              if (nextDone) {
+                spawnProjectCompleteHearts();
+                try { navigator.vibrate?.([14, 40, 18]); } catch {}
+                showToast('Chúc mừng hoàn thành dự án!');
+              } else {
+                showToast('Đã bỏ đánh dấu hoàn thành dự án');
+              }
+            }
+          });
         });
         document.getElementById('btnEditTodoProject')?.addEventListener('click', () => {
           openSheet('todo-project-form', activeProject);
