@@ -20909,35 +20909,55 @@ html.is-wrap-orient-snap .pencil-guide {
 }
 .sl-frame-stage {
   width: 100%;
-  background: #14161B;
-  border-radius: 18px;
-  padding: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 230px;
-  max-height: 56dvh;
+  background: transparent;
+  border-radius: 16px;
+  padding: 0;
+  display: block;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 .sl-frame-box {
   position: relative;
   width: 100%;
   max-width: 100%;
-  max-height: calc(56dvh - 20px);
+  height: auto;
   background: #1F232B;
-  border-radius: 10px;
+  border-radius: 16px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 20px rgba(20, 22, 28, 0.10);
 }
-.sl-frame-box.is-portrait {
-  width: auto;
-  height: calc(52dvh - 20px);
-  min-height: 240px;
+.sl-frame-act-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: -2px;
+}
+.sl-frame-act-btn {
+  width: 36px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 31, 38, 0.14);
+  background: #FFFFFF;
+  color: #1C1F26;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+.sl-frame-act-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.sl-frame-act-btn:active {
+  transform: scale(0.92);
+  background: #F1F2F5;
 }
 .sl-frame-box img {
   width: 100%;
@@ -21004,6 +21024,13 @@ html.is-wrap-orient-snap .pencil-guide {
   align-items: center;
   gap: 5px;
   flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 0;
+}
+.sl-ratio-group::-webkit-scrollbar {
+  display: none;
 }
 .sl-pill-btn {
   height: 32px;

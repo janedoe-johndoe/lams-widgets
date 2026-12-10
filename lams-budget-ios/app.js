@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V168';
+  const APP_VERSION = 'V169';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -14287,6 +14287,7 @@
         const allRatioDefs = [
           { id: '1:1',  label: '1:1',  val: 1 },
           { id: '4:5',  label: '4:5',  val: 4 / 5 },
+          { id: '5:4',  label: '5:4',  val: 5 / 4 },
           { id: '3:4',  label: '3:4',  val: 3 / 4 },
           { id: '2:3',  label: '2:3',  val: 2 / 3 },
           { id: '9:16', label: '9:16', val: 9 / 16 },
@@ -34456,7 +34457,7 @@
     { key: 'lens', label: 'Lens' },
     { key: 'frameRate', label: 'Frame Rate' }
   ];
-  const SHOTLIST_RATIOS = ['16:9', '4:3', '2:3', '1:1'];
+  const SHOTLIST_RATIOS = ['16:9', '4:3', '4:5', '2:3', '1:1'];
   const SHOTLIST_GUIDES = [
     { id: 'thirds', label: 'Rule of Thirds' },
     { id: 'golden', label: 'Golden Ratio' },
@@ -36004,18 +36005,19 @@
       els.modalBody.innerHTML = `
         <div class="sl-editor-wrap">
           <div class="sl-frame-stage">
-            <div id="slFrameBox" class="sl-frame-box ${isPortrait ? 'is-portrait' : ''}" style="aspect-ratio:${aspectCss};">
+            <div id="slFrameBox" class="sl-frame-box" style="aspect-ratio:${aspectCss};">
               ${draft.photo
                 ? `<img src="${escapeHtml(draft.photo)}" alt="" />`
                 : `<div class="sl-frame-empty">${ICON_CAM_UPLOAD}<span>${escapeHtml(tr('Chạm để thêm ảnh mẫu'))}</span></div>`}
               ${draft.showGuide ? buildShotlistGuidelineSvg(draft.guide) : ''}
-              <div class="sl-frame-float-acts">
-                <button type="button" id="btnSlCamFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Take photo' : 'Chụp ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
-                <button type="button" id="btnSlUploadFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
-                ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
-                ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-mini-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
-              </div>
             </div>
+          </div>
+
+          <div class="sl-frame-act-bar">
+            <button type="button" id="btnSlCamFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Take photo' : 'Chụp ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+            <button type="button" id="btnSlUploadFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
+            ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
+            ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-act-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
           </div>
 
           <div class="sl-ctrl-bar">
