@@ -21312,3 +21312,71 @@ html.is-wrap-orient-snap .pencil-guide {
   object-fit: contain;
   display: block;
 }
+
+/* ==================== V162: PLAN YOUR MONEY — PAID (ĐÃ CHI) TRACKING ==================== */
+.bp-sum-sub {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.56);
+  line-height: 1.3;
+}
+.bp-sum-sub.is-all-paid {
+  color: #059669;
+}
+.bp-cal-dot.is-out.is-paid-dot {
+  background: #059669;
+  opacity: 0.65;
+}
+.bp-paid-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.6px solid rgba(20, 20, 22, 0.24);
+  background: #FFFFFF;
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-top: 1px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.bp-paid-check svg {
+  width: 13px;
+  height: 13px;
+}
+.bp-paid-check:active {
+  transform: scale(0.9);
+}
+.bp-paid-check.is-checked {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+}
+.bp-card.is-paid {
+  border-color: rgba(5, 150, 105, 0.24);
+  background: rgba(5, 150, 105, 0.035);
+}
+.bp-card.is-paid .bp-card-name {
+  text-decoration: line-through;
+  opacity: 0.62;
+}
+.bp-pill.is-paid-badge {
+  background: rgba(5, 150, 105, 0.13);
+  color: #047857;
+  font-weight: 700;
+}
+.bp-pill.is-partial-badge {
+  background: rgba(217, 119, 6, 0.13);
+  color: #B45309;
+  font-weight: 700;
+}
+.bp-pill.is-unpaid-badge {
+  background: rgba(220, 38, 38, 0.09);
+  color: #B91C1C;
+  font-weight: 700;
+}

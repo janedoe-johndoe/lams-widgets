@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V161';
+  const APP_VERSION = 'V162';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1373,6 +1373,11 @@
     'Đã lưu kế hoạch cố định': ['Đã lưu kế hoạch cố định', 'Fixed plan saved', '已保存固定计划'],
     'Đã xóa kế hoạch cố định': ['Đã xóa kế hoạch cố định', 'Fixed plan deleted', '已删除固定计划'],
     'Đã ghi vào ngân sách': ['Đã ghi vào ngân sách', 'Logged to Budget', '已记入预算'],
+    'Đã chi': ['Đã chi', 'Paid', '已付'],
+    'Chưa chi': ['Chưa chi', 'Unpaid', '未付'],
+    'Đã chi hết': ['Đã chi hết', 'All paid', '已全部支付'],
+    'Đã đánh dấu đã chi': ['Đã đánh dấu đã chi', 'Marked as paid', '已标记为已付'],
+    'Đã bỏ đánh dấu đã chi': ['Đã bỏ đánh dấu đã chi', 'Marked as unpaid', '已取消已付标记'],
     'note': ['ghi chú', 'note', '备注'],
     'Reset': ['Đặt lại', 'Reset', '重置'],
     'đặt lại budget về 0': ['đặt lại ngân sách về 0', 'reset budget to 0', '将本月预算归零'],
@@ -4469,6 +4474,7 @@
         advanceDays: advClean,
         enabled: p.enabled !== false,
         firedKeys: Array.isArray(p.firedKeys) ? p.firedKeys.slice(-40) : [],
+        paidKeys: Array.isArray(p.paidKeys) ? Array.from(new Set(p.paidKeys.map(String))).slice(-180) : [],
         createdAt: p.createdAt || new Date().toISOString()
       });
     });
@@ -15099,12 +15105,18 @@
     const isEn = state?.lang === 'en';
     const plans = state.budgetPlans || [];
 
-    // Compute monthly occurrences & cashflow summary
+    // Compute monthly occurrences & cashflow summary (including Paid / Đã chi tracking per date!)
     const dayIncomeFlags = new Set();
     const dayExpenseFlags = new Set();
+    const dayExpenseUnpaidFlags = new Set();
     let monthIn = 0;
     let monthOut = 0;
+    let monthPaidOut = 0;
+    let monthExpOccTotal = 0;
+    let monthExpOccPaid = 0;
     const occByPlanId = new Map();
+    const toPlanDateKey = (dayNum) => `${y}-${pad2(m)}-${pad2(dayNum)}`;
+    const isPlanOccPaid = (p, dayNum) => Array.isArray(p.paidKeys) && p.paidKeys.includes(toPlanDateKey(dayNum));
 
     plans.forEach((p) => {
       const occs = getBudgetPlanOccurrencesInMonth(p, y, m);
@@ -15115,7 +15127,16 @@
         occs.forEach((d) => dayIncomeFlags.add(d));
       } else {
         monthOut += p.amount * occs.length;
-        occs.forEach((d) => dayExpenseFlags.add(d));
+        occs.forEach((d) => {
+          dayExpenseFlags.add(d);
+          monthExpOccTotal += 1;
+          if (isPlanOccPaid(p, d)) {
+            monthPaidOut += p.amount;
+            monthExpOccPaid += 1;
+          } else {
+            dayExpenseUnpaidFlags.add(d);
+          }
+        });
       }
     });
 
@@ -15129,12 +15150,13 @@
       const isSel = selDay === d;
       const hasIn = dayIncomeFlags.has(d);
       const hasOut = dayExpenseFlags.has(d);
+      const allOutPaid = hasOut && !dayExpenseUnpaidFlags.has(d);
       calCells.push(`
         <button type="button" class="bp-cal-cell ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-bp-day="${d}">
           <span>${d}</span>
           <span class="bp-cal-dots">
             ${hasIn ? '<span class="bp-cal-dot is-in"></span>' : ''}
-            ${hasOut ? '<span class="bp-cal-dot is-out"></span>' : ''}
+            ${hasOut ? `<span class="bp-cal-dot is-out ${allOutPaid ? 'is-paid-dot' : ''}"></span>` : ''}
           </span>
         </button>
       `);
@@ -15150,18 +15172,35 @@
       ? (isEn ? `${pad2(selDay)}/${pad2(m)}/${y}` : `Ngày ${pad2(selDay)}.${pad2(m)}.${y}`)
       : `${tr('Tất cả trong tháng')} (${displayPlans.length})`;
 
+    const ICON_BP_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
     const cardsHtml = displayPlans.length === 0
       ? `<div class="stats-empty" style="padding:26px 0;">${escapeHtml(tr(selDay ? 'Không có khoản cố định trong ngày này' : 'Chưa có khoản cố định nào'))}</div>`
       : displayPlans.map((p) => {
           const occs = occByPlanId.get(p.id) || [];
           const isIn = p.type === 'income';
           const advBadges = (p.advanceDays || []).map((d) => (d === 0 ? tr('Đến ngày') : (isEn ? `-${d}d` : `-${d}n`))).join(' · ');
+          const targetDays = selDay ? (occs.includes(selDay) ? [selDay] : []) : occs;
+          const paidCnt = !isIn ? targetDays.filter((d) => isPlanOccPaid(p, d)).length : 0;
+          const isFullyPaid = !isIn && targetDays.length > 0 && paidCnt === targetDays.length;
+          const isPartialPaid = !isIn && paidCnt > 0 && paidCnt < targetDays.length;
+          const paidStatusBadge = !isIn && targetDays.length > 0
+            ? (isFullyPaid
+                ? `<span class="bp-pill is-paid-badge">✓ ${escapeHtml(tr('Đã chi'))}</span>`
+                : (isPartialPaid
+                    ? `<span class="bp-pill is-partial-badge">${paidCnt}/${targetDays.length} ${escapeHtml(tr('Đã chi'))}</span>`
+                    : `<span class="bp-pill is-unpaid-badge">${escapeHtml(tr('Chưa chi'))}</span>`))
+            : '';
           return `
-            <div class="bp-card ${isIn ? 'is-income' : ''} ${p.enabled ? '' : 'is-paused'}">
+            <div class="bp-card ${isIn ? 'is-income' : ''} ${isFullyPaid ? 'is-paid' : ''} ${p.enabled ? '' : 'is-paused'}">
               <div class="bp-card-top">
+                ${!isIn && targetDays.length > 0 ? `
+                  <button type="button" class="bp-paid-check ${isFullyPaid ? 'is-checked' : ''}" data-bp-paid="${escapeHtml(p.id)}" aria-label="${escapeHtml(tr(isFullyPaid ? 'Đã chi' : 'Chưa chi'))}" aria-pressed="${isFullyPaid ? 'true' : 'false'}">${ICON_BP_CHECK}</button>
+                ` : ''}
                 <div class="bp-card-info">
                   <div class="bp-card-name">${escapeHtml(p.title)}</div>
                   <div class="bp-card-meta">
+                    ${paidStatusBadge}
                     <span class="bp-pill">${escapeHtml(formatBudgetPlanSchedule(p))}</span>
                     ${!isIn && p.cat ? `<span class="bp-pill">${escapeHtml(getBudgetCatLabel(p.cat))}</span>` : ''}
                     ${advBadges ? `<span class="bp-pill is-remind">🔔 ${escapeHtml(advBadges)} · ${escapeHtml(p.time || '09:00')}</span>` : ''}
@@ -15186,6 +15225,15 @@
           `;
         }).join('');
 
+    const monthRemainOut = Math.max(0, monthOut - monthPaidOut);
+    const outProgressText = monthExpOccTotal > 0
+      ? (monthExpOccPaid === monthExpOccTotal
+          ? `✓ ${tr('Đã chi hết')}`
+          : (isEn
+              ? `Paid ${monthExpOccPaid}/${monthExpOccTotal} · Left -${formatVND(monthRemainOut)}`
+              : `Đã chi ${monthExpOccPaid}/${monthExpOccTotal} · Còn -${formatVND(monthRemainOut)}`))
+      : '';
+
     els.modalBody.innerHTML = `
       <div class="bp-month-bar">
         <button type="button" id="bpPrevMonth" class="bp-nav-btn" aria-label="Tháng trước">‹</button>
@@ -15201,6 +15249,7 @@
         <div class="bp-sum-box">
           <span class="bp-sum-lbl">${escapeHtml(tr('Chi cố định'))}</span>
           <span class="bp-sum-val is-out">-${formatVND(monthOut)}</span>
+          ${outProgressText ? `<span class="bp-sum-sub ${monthExpOccPaid === monthExpOccTotal ? 'is-all-paid' : ''}">${escapeHtml(outProgressText)}</span>` : ''}
         </div>
       </div>
 
@@ -15259,6 +15308,31 @@
       renderBudgetPlanBody();
     });
 
+    els.modalBody.querySelectorAll('[data-bp-paid]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const plan = (state.budgetPlans || []).find((x) => x.id === btn.dataset.bpPaid);
+        if (!plan || plan.type === 'income') return;
+        const occs = occByPlanId.get(plan.id) || [];
+        const targetDays = selDay ? (occs.includes(selDay) ? [selDay] : []) : occs;
+        if (targetDays.length === 0) return;
+        if (!Array.isArray(plan.paidKeys)) plan.paidKeys = [];
+        const targetKeys = targetDays.map((d) => toPlanDateKey(d));
+        const allPaid = targetKeys.every((k) => plan.paidKeys.includes(k));
+        if (allPaid) {
+          plan.paidKeys = plan.paidKeys.filter((k) => !targetKeys.includes(k));
+          showToast('Đã bỏ đánh dấu đã chi');
+        } else {
+          targetKeys.forEach((k) => {
+            if (!plan.paidKeys.includes(k)) plan.paidKeys.push(k);
+          });
+          showToast('Đã đánh dấu đã chi');
+        }
+        try { navigator.vibrate?.(10); } catch {}
+        saveBudgetPlans();
+        renderBudgetPlanBody();
+      });
+    });
+
     els.modalBody.querySelectorAll('[data-bp-log]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const plan = (state.budgetPlans || []).find((x) => x.id === btn.dataset.bpLog);
@@ -15280,7 +15354,22 @@
         state.budgetItems.unshift(entry);
         saveBudgetItems();
         recordBudgetHistorySnapshot(plan.title);
+        if (plan.type !== 'income') {
+          const occs = occByPlanId.get(plan.id) || [];
+          if (!Array.isArray(plan.paidKeys)) plan.paidKeys = [];
+          const pickDay = selDay && occs.includes(selDay)
+            ? selDay
+            : (occs.find((d) => !plan.paidKeys.includes(toPlanDateKey(d))) || occs[0]);
+          if (pickDay) {
+            const pk = toPlanDateKey(pickDay);
+            if (!plan.paidKeys.includes(pk)) {
+              plan.paidKeys.push(pk);
+              saveBudgetPlans();
+            }
+          }
+        }
         renderBudget();
+        renderBudgetPlanBody();
         showToast('Đã ghi vào ngân sách');
       });
     });
