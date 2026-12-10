@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V152';
+  const APP_VERSION = 'V153';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -6751,12 +6751,9 @@
       const dy = y - startY;
       startX = null;
       startY = null;
-      const isWrapRot = CARDS[state.activeCard]?.id === 'wrap' && window.innerHeight > window.innerWidth;
-      const mainD = isWrapRot ? dy : dx;
-      const crossD = isWrapRot ? dx : dy;
-      if (Math.abs(mainD) > 46 && Math.abs(mainD) > Math.abs(crossD) * 1.35) {
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) {
         if (CARDS.length <= 1) return;
-        const dir = mainD < 0 ? 1 : -1;
+        const dir = dx < 0 ? 1 : -1;
         switchCard(state.activeCard + dir, dir);
       }
     };
