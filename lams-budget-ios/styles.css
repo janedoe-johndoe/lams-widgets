@@ -21828,3 +21828,8 @@ body.is-cat-dragging .sl-folder-scroll {
   transform: scale(0.84);
   opacity: 0.9;
 }
+
+/* ==================== V174: PLAN YOUR MONEY MINIMAL CARD ACTIONS ==================== */
+.bp-card-actions.is-right-only {
+  justify-content: flex-end;
+}

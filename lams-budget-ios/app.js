@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V173';
+  const APP_VERSION = 'V174';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -15275,8 +15275,6 @@
                   <div class="bp-card-name">${escapeHtml(p.title)}</div>
                   <div class="bp-card-meta">
                     ${paidStatusBadge}
-                    <span class="bp-pill">${escapeHtml(formatBudgetPlanSchedule(p))}</span>
-                    ${!isIn && p.cat ? `<span class="bp-pill">${escapeHtml(getBudgetCatLabel(p.cat))}</span>` : ''}
                     ${advBadges ? `<span class="bp-pill is-remind">🔔 ${escapeHtml(advBadges)} · ${escapeHtml(p.time || '09:00')}</span>` : ''}
                   </div>
                 </div>
@@ -15285,14 +15283,10 @@
                   ${occs.length > 1 ? `<div class="bp-card-occ">×${occs.length} = ${isIn ? '+' : '-'}${formatVND(p.amount * occs.length)}</div>` : ''}
                 </div>
               </div>
-              <div class="bp-card-actions">
+              <div class="bp-card-actions is-right-only">
                 <div class="bp-card-btns">
-                  <button type="button" class="bp-mini-btn is-log" data-bp-log="${escapeHtml(p.id)}">+ ${escapeHtml(tr('Ghi vào quỹ'))}</button>
                   <button type="button" class="bp-mini-btn is-edit" data-bp-edit="${escapeHtml(p.id)}" aria-label="${escapeHtml(tr('Chỉnh sửa'))}">${ICON_PENCIL}<span>${escapeHtml(tr('Sửa'))}</span></button>
-                </div>
-                <div class="bp-card-btns">
-                  <button type="button" class="bp-mini-btn" data-bp-toggle="${escapeHtml(p.id)}">${escapeHtml(p.enabled ? (isEn ? 'On' : 'Bật') : (isEn ? 'Paused' : 'Tắt'))}</button>
-                  <button type="button" class="bp-mini-btn is-del" data-bp-del="${escapeHtml(p.id)}" aria-label="Xóa">×</button>
+                  <button type="button" class="bp-mini-btn is-del" data-bp-del="${escapeHtml(p.id)}" aria-label="${escapeHtml(isEn ? 'Delete' : 'Xóa')}">×</button>
                 </div>
               </div>
             </div>
