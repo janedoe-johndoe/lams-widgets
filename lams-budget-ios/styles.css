@@ -21866,3 +21866,33 @@ body.is-cat-dragging .sl-folder-scroll {
   clip-path: url(#lamsOvalSquircleClip);
   -webkit-clip-path: url(#lamsOvalSquircleClip);
 }
+
+/* ==================== V177: REMEMBER DISTRACTION-FREE GALLERY DETAIL VIEW ==================== */
+.detail-edit-toggle-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.detail-edit-toggle-btn.is-active {
+  background: #2F1A24 !important;
+  border-color: #2F1A24 !important;
+  color: #FFFFFF !important;
+}
+.detail-wrap.is-remember-gallery {
+  padding-top: 10px;
+  gap: 18px;
+}
+.detail-wrap.is-remember-gallery .detail-photo-hero.is-remember-squircle {
+  max-width: min(326px, 84vw);
+}
+.detail-wrap.is-remember-gallery .detail-info-card.is-remember-detail {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(201, 91, 130, 0.12);
+  padding: 16px 18px;
+}
+.detail-actions.is-remember-actions {
+  animation: rememberActsIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes rememberActsIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

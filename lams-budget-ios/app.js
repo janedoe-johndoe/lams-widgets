@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V176';
+  const APP_VERSION = 'V177';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -4163,6 +4163,7 @@
     btnTrashCollections: document.getElementById('btnTrashCollections'),
     btnDetailFav: document.getElementById('btnDetailFav'),
     btnDetailShare: document.getElementById('btnDetailShare'),
+    btnDetailEditToggle: document.getElementById('btnDetailEditToggle'),
     btnCloseModal: document.getElementById('btnCloseModal'),
     orbitView: document.getElementById('orbitView'),
     orbitSvg: document.getElementById('orbitSvg'),
@@ -12892,6 +12893,13 @@
     if (els.btnDetailShare) {
       els.btnDetailShare.classList.toggle('is-hidden', !showDetTools);
     }
+    if (els.btnDetailEditToggle) {
+      const showRemEdit = Boolean(showDetTools && modalTheme === 'remember');
+      els.btnDetailEditToggle.classList.toggle('is-hidden', !showRemEdit);
+      els.btnDetailEditToggle.classList.remove('is-active');
+      els.btnDetailEditToggle.setAttribute('aria-pressed', 'false');
+      els.btnDetailEditToggle.setAttribute('aria-label', state.lang === 'en' ? 'Edit' : 'Chỉnh sửa');
+    }
     if (modalTheme === 'todo') {
       els.modalView.classList.add('is-todo-modal');
       setIosStatusBarColor('#FBF6E2', true);
@@ -12941,6 +12949,11 @@
     if (els.btnTrashCollections) els.btnTrashCollections.classList.add('is-hidden');
     if (els.btnDetailFav) els.btnDetailFav.classList.add('is-hidden');
     if (els.btnDetailShare) els.btnDetailShare.classList.add('is-hidden');
+    if (els.btnDetailEditToggle) {
+      els.btnDetailEditToggle.classList.add('is-hidden');
+      els.btnDetailEditToggle.classList.remove('is-active');
+      els.btnDetailEditToggle.onclick = null;
+    }
     closeSharePopup();
     closeFixedLayer(els.modalView, 400, () => {
       if (!els.modalView.classList.contains('is-open') && !state.isOverviewOpen && !state.isDeckCardsOpen && !els.orbitView.classList.contains('is-open')) {
@@ -14537,12 +14550,24 @@
     const cfg = PLACE_THEMES[kind];
     const sqClass = cfg.isSquare ? 'is-square' : '';
     let activeIdx = p.thumbIndex || 0;
+    let rememberEditOpen = false;
     state.activeModalType = 'detail';
     state.activeDetailCtx = { kind, id, activeIdx };
 
     if (els.btnDetailFav) {
       els.btnDetailFav.classList.toggle('is-favorited', Boolean(p.favorite));
       els.btnDetailFav.classList.remove('is-popping');
+    }
+    if (els.btnDetailEditToggle) {
+      els.btnDetailEditToggle.classList.remove('is-active');
+      els.btnDetailEditToggle.setAttribute('aria-pressed', 'false');
+      els.btnDetailEditToggle.onclick = (kind === 'remember') ? () => {
+        rememberEditOpen = !rememberEditOpen;
+        els.btnDetailEditToggle.classList.toggle('is-active', rememberEditOpen);
+        els.btnDetailEditToggle.setAttribute('aria-pressed', rememberEditOpen ? 'true' : 'false');
+        try { navigator.vibrate?.(8); } catch {}
+        renderDetail();
+      } : null;
     }
 
     function renderDetail() {
@@ -14623,8 +14648,9 @@
           </div>
       `);
 
+      const showDetailActions = (kind !== 'remember') || rememberEditOpen;
       els.modalBody.innerHTML = `
-        <div class="detail-wrap">
+        <div class="detail-wrap ${kind === 'remember' ? 'is-remember-gallery' : ''}">
           ${photoHeroHtml}
 
           ${photos.length > 1 ? `
@@ -14639,11 +14665,13 @@
 
           ${infoCardHtml}
 
-          <div class="detail-actions">
-            ${curPhoto ? `<button type="button" id="sharePlacePhotoBtn" class="detail-btn" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(tr('Chia sẻ ảnh'))}</button>` : ''}
-            <button type="button" id="editPlaceBtn" class="detail-btn" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(tr('Chỉnh sửa'))}</button>
-            <button type="button" id="delPlaceBtn" class="detail-btn detail-btn-del">${escapeHtml(tr('Xóa'))}</button>
-          </div>
+          ${showDetailActions ? `
+            <div class="detail-actions ${kind === 'remember' ? 'is-remember-actions' : ''}">
+              ${curPhoto ? `<button type="button" id="sharePlacePhotoBtn" class="detail-btn" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(tr('Chia sẻ ảnh'))}</button>` : ''}
+              <button type="button" id="editPlaceBtn" class="detail-btn" style="background:${cfg.chip};color:${cfg.ink};">${escapeHtml(tr('Chỉnh sửa'))}</button>
+              <button type="button" id="delPlaceBtn" class="detail-btn detail-btn-del">${escapeHtml(tr('Xóa'))}</button>
+            </div>
+          ` : ''}
         </div>
       `;
 
@@ -14693,11 +14721,11 @@
         triggerSaveImageFileToDevice(ready, curPhoto, { isAutoCamera: false });
       });
 
-      document.getElementById('editPlaceBtn').addEventListener('click', () => {
+      document.getElementById('editPlaceBtn')?.addEventListener('click', () => {
         openSheet(`place-${kind}`, p);
       });
 
-      document.getElementById('delPlaceBtn').addEventListener('click', () => {
+      document.getElementById('delPlaceBtn')?.addEventListener('click', () => {
         state.places[kind] = state.places[kind].filter((x) => x.id !== p.id);
         state.placeTrash[kind].unshift({ ...p, deletedAt: new Date().toISOString() });
         savePlaces(kind);
