@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V159';
+  const APP_VERSION = 'V160';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -34505,6 +34505,12 @@
       const doneCount = allShots.filter((s) => Boolean(s.done)).length;
       const pendingCount = allShots.length - doneCount;
       const curFilter = (state.shotlistFilter === 'todo' || state.shotlistFilter === 'done') ? state.shotlistFilter : 'all';
+      const filterOpts = [
+        { id: 'all', label: isEn ? `All (${allShots.length})` : `Tất cả (${allShots.length})`, short: isEn ? 'All' : 'Tất cả', count: allShots.length },
+        { id: 'todo', label: `${tr('Chưa xong')} (${pendingCount})`, short: tr('Chưa xong'), count: pendingCount },
+        { id: 'done', label: `${tr('Đã xong')} (${doneCount})`, short: tr('Đã xong'), count: doneCount }
+      ];
+      const activeFilterObj = filterOpts.find((f) => f.id === curFilter) || filterOpts[0];
 
       if (headerBar) {
         headerBar.innerHTML = `
@@ -34513,10 +34519,8 @@
             <h2 class="sl-proj-hero-title">${escapeHtml(activeProj.name)}</h2>
             <button type="button" id="btnSlEditActiveProj" class="sl-nav-icon-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
           </div>
-          <div class="sl-filter-bar" role="tablist">
-            <button type="button" class="sl-filter-btn ${curFilter === 'all' ? 'is-active' : ''}" data-sl-filter="all">${escapeHtml(isEn ? 'All' : 'Tất cả')} (${allShots.length})</button>
-            <button type="button" class="sl-filter-btn ${curFilter === 'todo' ? 'is-active' : ''}" data-sl-filter="todo">${escapeHtml(tr('Chưa xong'))} (${pendingCount})</button>
-            <button type="button" class="sl-filter-btn ${curFilter === 'done' ? 'is-active' : ''}" data-sl-filter="done">${escapeHtml(tr('Đã xong'))} (${doneCount})</button>
+          <div class="sl-scope-wrap">
+            <button type="button" id="btnSlFilterScope" class="sl-scope-btn is-filter-${curFilter}" aria-label="${escapeHtml(activeFilterObj.label)}">${escapeHtml(activeFilterObj.label)}</button>
           </div>
         `;
         document.getElementById('btnSlBackProjects')?.addEventListener('click', () => {
@@ -34528,12 +34532,94 @@
         document.getElementById('btnSlEditActiveProj')?.addEventListener('click', () => {
           openSheet('shotlist-project-form', activeProj);
         });
-        headerBar.querySelectorAll('[data-sl-filter]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.shotlistFilter = btn.dataset.slFilter;
-            renderShotlistCard();
+
+        // Hold & Drag (or Tap) single centered filter pill (mirrors To-do scope switcher!)
+        const scopeBtn = document.getElementById('btnSlFilterScope');
+        if (scopeBtn) {
+          let holdTimer = null;
+          let switcherEl = null;
+          let hoveredId = curFilter;
+          let didHold = false;
+
+          const closeSwitcher = () => {
+            if (switcherEl) { switcherEl.remove(); switcherEl = null; }
+            state.isHoldingTodoScope = false;
+          };
+
+          const openSwitcher = () => {
+            didHold = true;
+            state.isHoldingTodoScope = true;
+            hoveredId = curFilter;
+            const rect = scopeBtn.getBoundingClientRect();
+            const pop = document.createElement('div');
+            pop.className = 'sl-scope-pop';
+            pop.style.top = `${Math.max(60, rect.top - 4)}px`;
+            pop.innerHTML = filterOpts.map((f) => `
+              <div class="sl-scope-pop-item ${f.id === hoveredId ? 'is-hovered' : ''}" data-sl-pop-f="${f.id}">
+                <span>${escapeHtml(f.short)}</span>
+                <strong>${f.count}</strong>
+              </div>
+            `).join('');
+            document.body.appendChild(pop);
+            switcherEl = pop;
+            try { navigator.vibrate?.(12); } catch {}
+          };
+
+          scopeBtn.addEventListener('pointerdown', (e) => {
+            if (e.button && e.button !== 0) return;
+            didHold = false;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            holdTimer = setTimeout(openSwitcher, 170);
+
+            const onMove = (ev) => {
+              if (!didHold && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+                clearTimeout(holdTimer);
+                openSwitcher();
+              }
+              if (!switcherEl) return;
+              ev.preventDefault();
+              const items = Array.from(switcherEl.querySelectorAll('[data-sl-pop-f]'));
+              let best = hoveredId;
+              items.forEach((it) => {
+                const r = it.getBoundingClientRect();
+                if (ev.clientX >= r.left - 10 && ev.clientX <= r.right + 10 && ev.clientY >= r.top - 48 && ev.clientY <= r.bottom + 48) {
+                  best = it.dataset.slPopF;
+                }
+              });
+              if (best !== hoveredId) {
+                hoveredId = best;
+                items.forEach((it) => it.classList.toggle('is-hovered', it.dataset.slPopF === hoveredId));
+                try { navigator.vibrate?.(6); } catch {}
+              }
+            };
+
+            const onUp = () => {
+              clearTimeout(holdTimer);
+              window.removeEventListener('pointermove', onMove, { passive: false });
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              if (didHold) {
+                const picked = hoveredId;
+                closeSwitcher();
+                if (picked && picked !== state.shotlistFilter) {
+                  state.shotlistFilter = picked;
+                  renderShotlistCard();
+                }
+              } else {
+                // Quick tap cycles through All -> Pending -> Done
+                const order = ['all', 'todo', 'done'];
+                const next = order[(order.indexOf(curFilter) + 1) % order.length];
+                state.shotlistFilter = next;
+                renderShotlistCard();
+              }
+            };
+
+            window.addEventListener('pointermove', onMove, { passive: false });
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
           });
-        });
+        }
       }
       if (els.btnAddShotlist) {
         els.btnAddShotlist.setAttribute('aria-label', tr('Thêm cảnh mới'));
@@ -34574,7 +34660,7 @@
       }
 
       stageEl.innerHTML = `
-        <div class="sl-shot-grid">
+        <div id="slShotGrid" class="sl-shot-grid">
           ${visibleShots.map(({ sh, origIdx }) => {
             const num = `#${pad2(origIdx + 1)}`;
             const ratioLbl = getShotlistRatioBadgeLabel(sh.ratio, sh.orientation);
@@ -34583,7 +34669,7 @@
               <div class="sl-shot-card ${sh.done ? 'is-done' : ''}" data-sl-open-shot="${escapeHtml(sh.id)}" role="button" tabindex="0">
                 <div class="sl-shot-thumb-wrap">
                   ${sh.photo
-                    ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" />`
+                    ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" draggable="false" />`
                     : `<div class="sl-shot-thumb-empty">${getCardOutlinePencilSvg('shotlist')}</div>`}
                   <span class="sl-shot-num-badge">${num}</span>
                   <span class="sl-shot-ratio-badge">${escapeHtml(ratioLbl)}</span>
@@ -34599,6 +34685,7 @@
         </div>
       `;
       stageEl.querySelectorAll('[data-sl-toggle-done]').forEach((chk) => {
+        chk.addEventListener('pointerdown', (e) => e.stopPropagation());
         chk.addEventListener('click', (e) => {
           e.stopPropagation();
           const shot = allShots.find((s) => s.id === chk.dataset.slToggleDone);
@@ -34609,10 +34696,131 @@
           renderShotlistCard();
         });
       });
+
+      // Hold & Drag on Shot Cards -> Reorder shots live OR drop into Trash Zone to delete!
+      let lastShotDragAt = 0;
+      const gridEl = document.getElementById('slShotGrid');
       stageEl.querySelectorAll('[data-sl-open-shot]').forEach((cardEl) => {
+        const shotId = cardEl.dataset.slOpenShot;
+
         cardEl.addEventListener('click', () => {
-          const shot = allShots.find((s) => s.id === cardEl.dataset.slOpenShot);
+          if (Date.now() - lastShotDragAt < 350) return;
+          const shot = allShots.find((s) => s.id === shotId);
           if (shot) openShotlistEditorModal(activeProj.id, shot);
+        });
+
+        cardEl.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          if (e.target.closest('[data-sl-toggle-done]')) return;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let dragging = false;
+          let overTrash = false;
+          let ghostEl = null;
+          let trashEl = null;
+          let holdTimer = null;
+
+          const beginDrag = (cx, cy) => {
+            if (dragging) return;
+            dragging = true;
+            state.lastPlaceDragEnd = Date.now();
+            const r = cardEl.getBoundingClientRect();
+            ghostEl = cardEl.cloneNode(true);
+            ghostEl.className = 'sl-shot-card sl-shot-drag-ghost';
+            ghostEl.style.width = `${r.width}px`;
+            ghostEl.style.height = `${r.height}px`;
+            ghostEl.style.left = `${cx - r.width / 2}px`;
+            ghostEl.style.top = `${cy - r.height / 2}px`;
+            document.body.appendChild(ghostEl);
+            cardEl.classList.add('is-drag-origin');
+            document.body.classList.add('is-cat-dragging');
+
+            trashEl = document.createElement('div');
+            trashEl.className = 'sl-shot-trash-zone';
+            trashEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>${escapeHtml(tr('Kéo vào đây để xóa'))}</span>`;
+            document.body.appendChild(trashEl);
+            requestAnimationFrame(() => trashEl?.classList.add('is-visible'));
+            try { navigator.vibrate?.(14); } catch {}
+          };
+
+          holdTimer = setTimeout(() => beginDrag(startX, startY), 220);
+
+          const onMove = (ev) => {
+            if (!dragging) {
+              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+                clearTimeout(holdTimer);
+                window.removeEventListener('pointermove', onMove, { passive: false });
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onUp);
+              }
+              return;
+            }
+            ev.preventDefault();
+            if (ghostEl) {
+              ghostEl.style.left = `${ev.clientX - ghostEl.offsetWidth / 2}px`;
+              ghostEl.style.top = `${ev.clientY - ghostEl.offsetHeight / 2}px`;
+            }
+            if (trashEl) {
+              const tr = trashEl.getBoundingClientRect();
+              const hitTrash = (
+                ev.clientX >= tr.left - 12 &&
+                ev.clientX <= tr.right + 12 &&
+                ev.clientY >= tr.top - 16 &&
+                ev.clientY <= tr.bottom + 20
+              );
+              overTrash = hitTrash;
+              trashEl.classList.toggle('is-over', hitTrash);
+              if (hitTrash) return;
+            }
+            const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetCard = hit?.closest?.('[data-sl-open-shot]');
+            const targetId = targetCard?.dataset?.slOpenShot;
+            if (targetCard && targetId && targetId !== shotId && gridEl) {
+              const fromIdx = activeProj.shots.findIndex((s) => s.id === shotId);
+              const toIdx = activeProj.shots.findIndex((s) => s.id === targetId);
+              if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+                const [moved] = activeProj.shots.splice(fromIdx, 1);
+                activeProj.shots.splice(toIdx, 0, moved);
+                const cards = Array.from(gridEl.querySelectorAll('[data-sl-open-shot]'));
+                const curDomIdx = cards.indexOf(cardEl);
+                const tgtDomIdx = cards.indexOf(targetCard);
+                if (curDomIdx !== -1 && tgtDomIdx !== -1) {
+                  if (curDomIdx < tgtDomIdx) targetCard.insertAdjacentElement('afterend', cardEl);
+                  else targetCard.insertAdjacentElement('beforebegin', cardEl);
+                }
+                try { navigator.vibrate?.(6); } catch {}
+              }
+            }
+          };
+
+          const onUp = () => {
+            clearTimeout(holdTimer);
+            window.removeEventListener('pointermove', onMove, { passive: false });
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (!dragging) return;
+            lastShotDragAt = Date.now();
+            state.lastPlaceDragEnd = Date.now();
+            cardEl.classList.remove('is-drag-origin');
+            document.body.classList.remove('is-cat-dragging');
+            if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+            if (trashEl) { trashEl.remove(); trashEl = null; }
+
+            if (overTrash) {
+              activeProj.shots = activeProj.shots.filter((s) => s.id !== shotId);
+              saveShotlistState();
+              try { navigator.vibrate?.(18); } catch {}
+              showToast('Đã xóa cảnh');
+              renderShotlistCard();
+            } else {
+              saveShotlistState();
+              renderShotlistCard();
+            }
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
         });
       });
       return;
