@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V169';
+  const APP_VERSION = 'V170';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -35768,6 +35768,10 @@
       try {
         const compressed = await compressImageFile(file, maxWidth, quality);
         if (!compressed) return;
+        if (cropOpts && cropOpts.skipCropper) {
+          onPicked(compressed);
+          return;
+        }
         const defaultRatio = (cropOpts && cropOpts.defaultRatio) ? cropOpts.defaultRatio : '16:9';
         const res = await openImageCropper(compressed, defaultRatio, cropOpts || {});
         if (res && res.dataUrl) onPicked(res.dataUrl);
@@ -35951,6 +35955,130 @@
 
     let openFieldKey = null;
     let addingCustomKey = null;
+    let inlineAdjustOpen = false;
+    let lastInlineGestureAt = 0;
+
+    // V170: Direct Inline Pan / Pinch-Zoom / Rotate state right on #slFrameBox!
+    const adj = {
+      img: null,
+      natW: 0,
+      natH: 0,
+      fw: 300,
+      fh: 200,
+      baseScale: 1,
+      zoom: 1,
+      effZoom: 1,
+      rotBase: 0,
+      rotFine: 0,
+      rotDeg: 0,
+      panX: 0,
+      panY: 0,
+      dirty: false
+    };
+
+    const resetInlineAdj = (markDirty = false) => {
+      adj.zoom = 1;
+      adj.effZoom = 1;
+      adj.rotBase = 0;
+      adj.rotFine = 0;
+      adj.rotDeg = 0;
+      adj.panX = 0;
+      adj.panY = 0;
+      adj.dirty = Boolean(markDirty);
+    };
+
+    const getInlineMinCoverZoom = (angleDeg) => {
+      const rad = (angleDeg * Math.PI) / 180;
+      const ca = Math.abs(Math.cos(rad));
+      const sa = Math.abs(Math.sin(rad));
+      const imgW = Math.max(1, adj.natW * adj.baseScale);
+      const imgH = Math.max(1, adj.natH * adj.baseScale);
+      const reqW = adj.fw * ca + adj.fh * sa;
+      const reqH = adj.fw * sa + adj.fh * ca;
+      return Math.max(1, reqW / imgW, reqH / imgH);
+    };
+
+    const clampInlinePan = () => {
+      if (!adj.natW || !adj.natH || !adj.fw || !adj.fh) return;
+      const rad = ((adj.rotDeg || 0) * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const ca = Math.abs(cos);
+      const sa = Math.abs(sin);
+      const effZoom = Math.max(adj.zoom, getInlineMinCoverZoom(adj.rotDeg || 0));
+      adj.effZoom = effZoom;
+      const dispW = adj.natW * adj.baseScale * effZoom;
+      const dispH = adj.natH * adj.baseScale * effZoom;
+      const reqW = adj.fw * ca + adj.fh * sa;
+      const reqH = adj.fw * sa + adj.fh * ca;
+      const maxLX = Math.max(0, (dispW - reqW) / 2);
+      const maxLY = Math.max(0, (dispH - reqH) / 2);
+      const localX = adj.panX * cos + adj.panY * sin;
+      const localY = -adj.panX * sin + adj.panY * cos;
+      const clampedLX = Math.max(-maxLX, Math.min(maxLX, localX));
+      const clampedLY = Math.max(-maxLY, Math.min(maxLY, localY));
+      adj.panX = clampedLX * cos - clampedLY * sin;
+      adj.panY = clampedLX * sin + clampedLY * cos;
+    };
+
+    const syncInlineUiControls = () => {
+      const norm = ((Math.round(adj.rotDeg) % 360) + 540) % 360 - 180;
+      const rotValBtn = document.getElementById('btnSlRotVal');
+      const rotSlider = document.getElementById('slInlineRotSlider');
+      const zoomSlider = document.getElementById('slInlineZoomSlider');
+      if (rotValBtn) rotValBtn.textContent = `${norm}°`;
+      if (rotSlider) rotSlider.value = String(Math.max(-45, Math.min(45, Math.round(adj.rotFine))));
+      if (zoomSlider) zoomSlider.value = String(Math.min(4, adj.zoom).toFixed(2));
+    };
+
+    const applyInlineTransform = () => {
+      const imgEl = document.getElementById('slFrameImg');
+      if (!imgEl || !adj.natW || !adj.natH) return;
+      clampInlinePan();
+      const effZoom = adj.effZoom || adj.zoom;
+      imgEl.style.width = `${adj.natW * adj.baseScale}px`;
+      imgEl.style.height = `${adj.natH * adj.baseScale}px`;
+      imgEl.style.transform = `translate3d(${adj.panX}px, ${adj.panY}px, 0) rotate(${(adj.rotDeg || 0).toFixed(2)}deg) scale(${effZoom.toFixed(4)})`;
+      syncInlineUiControls();
+    };
+
+    const layoutInlineFrame = () => {
+      const box = document.getElementById('slFrameBox');
+      const imgEl = document.getElementById('slFrameImg');
+      if (!box || !imgEl) return;
+      const rect = box.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      adj.fw = rect.width;
+      adj.fh = rect.height;
+      if (imgEl.naturalWidth && imgEl.naturalHeight) {
+        adj.img = imgEl;
+        adj.natW = imgEl.naturalWidth;
+        adj.natH = imgEl.naturalHeight;
+        adj.baseScale = Math.max(adj.fw / adj.natW, adj.fh / adj.natH);
+        applyInlineTransform();
+      }
+    };
+
+    const bakeInlineFrame = () => {
+      if (!draft.photo || !adj.dirty || !adj.img || !adj.natW || !adj.natH || !adj.fw || !adj.fh) return null;
+      clampInlinePan();
+      const maxEdge = 1400;
+      const scaleOut = maxEdge / Math.max(adj.fw, adj.fh);
+      const outW = Math.max(1, Math.round(adj.fw * scaleOut));
+      const outH = Math.max(1, Math.round(adj.fh * scaleOut));
+      const canvas = document.createElement('canvas');
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.translate(outW / 2 + adj.panX * scaleOut, outH / 2 + adj.panY * scaleOut);
+      ctx.rotate(((adj.rotDeg || 0) * Math.PI) / 180);
+      const drawW = adj.natW * adj.baseScale * (adj.effZoom || adj.zoom) * scaleOut;
+      const drawH = adj.natH * adj.baseScale * (adj.effZoom || adj.zoom) * scaleOut;
+      ctx.drawImage(adj.img, -drawW / 2, -drawH / 2, drawW, drawH);
+      return canvas.toDataURL('image/jpeg', 0.86);
+    };
 
     const ICON_FLIP_ORIENT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="11" height="8" rx="1.6"/><rect x="13" y="4" width="8" height="11" rx="1.6" opacity="0.55"/><path d="M7 18.5c2.2 1.8 5.6 1.8 7.8 0"/><path d="M13 18.5h2.2v-2.2"/></svg>`;
     const ICON_EYE_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -36005,9 +36133,9 @@
       els.modalBody.innerHTML = `
         <div class="sl-editor-wrap">
           <div class="sl-frame-stage">
-            <div id="slFrameBox" class="sl-frame-box" style="aspect-ratio:${aspectCss};">
+            <div id="slFrameBox" class="sl-frame-box ${draft.photo ? 'has-photo' : ''}" style="aspect-ratio:${aspectCss};">
               ${draft.photo
-                ? `<img src="${escapeHtml(draft.photo)}" alt="" />`
+                ? `<img id="slFrameImg" class="sl-frame-live-img" src="${escapeHtml(draft.photo)}" alt="" draggable="false" />`
                 : `<div class="sl-frame-empty">${ICON_CAM_UPLOAD}<span>${escapeHtml(tr('Chạm để thêm ảnh mẫu'))}</span></div>`}
               ${draft.showGuide ? buildShotlistGuidelineSvg(draft.guide) : ''}
             </div>
@@ -36016,9 +36144,26 @@
           <div class="sl-frame-act-bar">
             <button type="button" id="btnSlCamFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Take photo' : 'Chụp ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
             <button type="button" id="btnSlUploadFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
-            ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-act-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
+            ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-act-btn ${inlineAdjustOpen ? 'is-active' : ''}" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
             ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-act-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
           </div>
+
+          ${draft.photo && inlineAdjustOpen ? `
+            <div class="sl-inline-adj-panel">
+              <div class="sl-inline-adj-row">
+                <button type="button" id="btnSlRotLeft" class="sl-adj-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate left 90°' : 'Xoay trái 90°')}">−90°</button>
+                <input id="slInlineRotSlider" class="sl-adj-slider" type="range" min="-45" max="45" step="1" value="${Math.max(-45, Math.min(45, Math.round(adj.rotFine)))}" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate photo' : 'Xoay góc ảnh')}" />
+                <button type="button" id="btnSlRotVal" class="sl-adj-val-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Reset rotation' : 'Đặt lại góc xoay')}">${((Math.round(adj.rotDeg) % 360) + 540) % 360 - 180}°</button>
+                <button type="button" id="btnSlRotRight" class="sl-adj-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Rotate right 90°' : 'Xoay phải 90°')}">+90°</button>
+              </div>
+              <div class="sl-inline-adj-row">
+                <span class="sl-adj-mark">−</span>
+                <input id="slInlineZoomSlider" class="sl-adj-slider" type="range" min="1" max="4" step="0.01" value="${Math.min(4, adj.zoom).toFixed(2)}" aria-label="${escapeHtml(state.lang === 'en' ? 'Zoom photo' : 'Thu phóng ảnh')}" />
+                <span class="sl-adj-mark">+</span>
+                <button type="button" id="btnSlAdjReset" class="sl-adj-mini-btn">${escapeHtml(state.lang === 'en' ? 'Reset' : 'Đặt lại')}</button>
+              </div>
+            </div>
+          ` : ''}
 
           <div class="sl-ctrl-bar">
             <div class="sl-ratio-group">
@@ -36054,29 +36199,149 @@
       const getPreferredShotCropRatio = () => getShotlistRatioBadgeLabel(draft.ratio, draft.orientation);
 
       const pickPhoto = () => {
-        pickShotlistPhotoFile(1400, 0.85, (dataUrl) => {
+        // V170: Skip intermediate crop modal for Shot-List -> drop straight into live inline frame!
+        pickShotlistPhotoFile(1400, 0.86, (dataUrl) => {
           draft.photo = dataUrl;
+          resetInlineAdj(true);
           drawEditor(true);
-        }, { defaultRatio: getPreferredShotCropRatio() });
+        }, { skipCropper: true });
       };
 
       const capturePhoto = () => {
         const prefRatio = getPreferredShotCropRatio();
         openBlackFrameCamera({
           defaultRatio: prefRatio,
-          onCapture: async ({ file, dataUrl, ratioId }) => {
+          onCapture: ({ dataUrl }) => {
             if (!dataUrl) return;
-            const res = await openImageCropper(dataUrl, ratioId || prefRatio, {
-              isFromCamera: true,
-              originalCameraFile: file || null
-            });
-            if (res && res.dataUrl) {
-              draft.photo = res.dataUrl;
-              drawEditor(true);
-            }
+            draft.photo = dataUrl;
+            resetInlineAdj(true);
+            drawEditor(true);
           }
         });
       };
+
+      // Bind live image layout + direct 1-finger pan & 2-finger pinch-zoom / twist-rotate on #slFrameBox
+      const frameBoxEl = document.getElementById('slFrameBox');
+      const frameImgEl = document.getElementById('slFrameImg');
+      if (frameImgEl) {
+        if (frameImgEl.complete && frameImgEl.naturalWidth) requestAnimationFrame(layoutInlineFrame);
+        else frameImgEl.addEventListener('load', layoutInlineFrame, { once: true });
+      }
+      if (frameBoxEl && draft.photo) {
+        let dragMode = null;
+        let p0x = 0, p0y = 0, pan0x = 0, pan0y = 0;
+        let pinchDist0 = 0, pinchAngle0 = 0, zoom0 = 1, rotBase0 = 0, rotFine0 = 0, rotDeg0 = 0, mid0x = 0, mid0y = 0;
+        let movedDist = 0;
+
+        frameBoxEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            dragMode = 'pan';
+            p0x = e.touches[0].clientX;
+            p0y = e.touches[0].clientY;
+            pan0x = adj.panX;
+            pan0y = adj.panY;
+            movedDist = 0;
+          } else if (e.touches.length === 2) {
+            e.preventDefault();
+            dragMode = 'pinch';
+            const t1 = e.touches[0], t2 = e.touches[1];
+            pinchDist0 = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+            pinchAngle0 = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+            mid0x = (t1.clientX + t2.clientX) / 2;
+            mid0y = (t1.clientY + t2.clientY) / 2;
+            zoom0 = adj.zoom;
+            rotBase0 = adj.rotBase;
+            rotFine0 = adj.rotFine;
+            rotDeg0 = adj.rotDeg;
+            pan0x = adj.panX;
+            pan0y = adj.panY;
+            movedDist = 99;
+          }
+        }, { passive: false });
+
+        frameBoxEl.addEventListener('touchmove', (e) => {
+          if (dragMode === 'pan' && e.touches.length === 1) {
+            e.preventDefault();
+            const dx = e.touches[0].clientX - p0x;
+            const dy = e.touches[0].clientY - p0y;
+            movedDist = Math.max(movedDist, Math.hypot(dx, dy));
+            if (movedDist > 4) {
+              adj.panX = pan0x + dx;
+              adj.panY = pan0y + dy;
+              adj.dirty = true;
+              applyInlineTransform();
+            }
+          } else if (dragMode === 'pinch' && e.touches.length === 2) {
+            e.preventDefault();
+            const t1 = e.touches[0], t2 = e.touches[1];
+            const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+            const angle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+            let dAngle = angle - pinchAngle0;
+            if (dAngle > 180) dAngle -= 360;
+            if (dAngle < -180) dAngle += 360;
+            const midX = (t1.clientX + t2.clientX) / 2;
+            const midY = (t1.clientY + t2.clientY) / 2;
+            adj.zoom = Math.max(1, Math.min(4, zoom0 * (dist / pinchDist0)));
+            adj.rotDeg = rotDeg0 + dAngle;
+            adj.rotFine = adj.rotDeg - adj.rotBase;
+            adj.panX = pan0x + (midX - mid0x);
+            adj.panY = pan0y + (midY - mid0y);
+            adj.dirty = true;
+            applyInlineTransform();
+          }
+        }, { passive: false });
+
+        frameBoxEl.addEventListener('touchend', (e) => {
+          if (movedDist > 7) lastInlineGestureAt = Date.now();
+          if (e.touches.length === 0) dragMode = null;
+          else if (e.touches.length === 1) {
+            dragMode = 'pan';
+            p0x = e.touches[0].clientX;
+            p0y = e.touches[0].clientY;
+            pan0x = adj.panX;
+            pan0y = adj.panY;
+          }
+        }, { passive: true });
+
+        // Mouse drag & wheel zoom support for desktop preview
+        frameBoxEl.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          dragMode = 'mouse';
+          p0x = e.clientX;
+          p0y = e.clientY;
+          pan0x = adj.panX;
+          pan0y = adj.panY;
+          movedDist = 0;
+          const onM = (ev) => {
+            if (dragMode !== 'mouse') return;
+            const dx = ev.clientX - p0x;
+            const dy = ev.clientY - p0y;
+            movedDist = Math.max(movedDist, Math.hypot(dx, dy));
+            if (movedDist > 4) {
+              adj.panX = pan0x + dx;
+              adj.panY = pan0y + dy;
+              adj.dirty = true;
+              applyInlineTransform();
+            }
+          };
+          const onU = () => {
+            if (movedDist > 7) lastInlineGestureAt = Date.now();
+            dragMode = null;
+            window.removeEventListener('mousemove', onM);
+            window.removeEventListener('mouseup', onU);
+          };
+          window.addEventListener('mousemove', onM);
+          window.addEventListener('mouseup', onU);
+        });
+        frameBoxEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.08 : 0.92;
+          adj.zoom = Math.max(1, Math.min(4, adj.zoom * factor));
+          adj.dirty = true;
+          applyInlineTransform();
+        }, { passive: false });
+      }
 
       document.getElementById('btnSlCamFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -36086,32 +36351,66 @@
         e.stopPropagation();
         pickPhoto();
       });
-      document.getElementById('btnSlCropFrame')?.addEventListener('click', async (e) => {
+      document.getElementById('btnSlCropFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!draft.photo) return;
-        const res = await openImageCropper(draft.photo, getPreferredShotCropRatio());
-        if (res && res.dataUrl) {
-          draft.photo = res.dataUrl;
-          drawEditor(true);
-        }
+        inlineAdjustOpen = !inlineAdjustOpen;
+        drawEditor(true);
+      });
+      document.getElementById('btnSlRotLeft')?.addEventListener('click', () => {
+        adj.rotBase -= 90;
+        adj.rotDeg = adj.rotBase + adj.rotFine;
+        adj.dirty = true;
+        applyInlineTransform();
+      });
+      document.getElementById('btnSlRotRight')?.addEventListener('click', () => {
+        adj.rotBase += 90;
+        adj.rotDeg = adj.rotBase + adj.rotFine;
+        adj.dirty = true;
+        applyInlineTransform();
+      });
+      document.getElementById('btnSlRotVal')?.addEventListener('click', () => {
+        adj.rotBase = 0;
+        adj.rotFine = 0;
+        adj.rotDeg = 0;
+        adj.dirty = true;
+        applyInlineTransform();
+      });
+      document.getElementById('slInlineRotSlider')?.addEventListener('input', (e) => {
+        adj.rotFine = parseFloat(e.target.value) || 0;
+        adj.rotDeg = adj.rotBase + adj.rotFine;
+        adj.dirty = true;
+        applyInlineTransform();
+      });
+      document.getElementById('slInlineZoomSlider')?.addEventListener('input', (e) => {
+        adj.zoom = Math.max(1, Math.min(4, parseFloat(e.target.value) || 1));
+        adj.dirty = true;
+        applyInlineTransform();
+      });
+      document.getElementById('btnSlAdjReset')?.addEventListener('click', () => {
+        resetInlineAdj(true);
+        applyInlineTransform();
       });
       document.getElementById('btnSlZoomFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        openShotlistImageZoom(draft.photo, draft.guide, draft.showGuide);
+        openShotlistImageZoom(bakeInlineFrame() || draft.photo, draft.guide, draft.showGuide);
       });
-      document.getElementById('slFrameBox')?.addEventListener('click', () => {
-        if (draft.photo) openShotlistImageZoom(draft.photo, draft.guide, draft.showGuide);
+      frameBoxEl?.addEventListener('click', () => {
+        if (Date.now() - lastInlineGestureAt < 320) return;
+        if (draft.photo) openShotlistImageZoom(bakeInlineFrame() || draft.photo, draft.guide, draft.showGuide);
         else pickPhoto();
       });
 
       els.modalBody.querySelectorAll('[data-sl-ratio]').forEach((btn) => {
         btn.addEventListener('click', () => {
           draft.ratio = btn.dataset.slRatio;
+          if (draft.photo) adj.dirty = true;
           drawEditor(true);
         });
       });
       document.getElementById('btnSlFlipOrient')?.addEventListener('click', () => {
         draft.orientation = draft.orientation === 'portrait' ? 'landscape' : 'portrait';
+        if (draft.photo) adj.dirty = true;
         drawEditor(true);
       });
       document.getElementById('btnSlToggleGuide')?.addEventListener('click', () => {
@@ -36200,6 +36499,8 @@
 
       document.getElementById('btnSlSaveShot')?.addEventListener('click', () => {
         draft.description = (document.getElementById('slShotDescInput')?.value || '').trim();
+        const baked = bakeInlineFrame();
+        if (baked) draft.photo = baked;
         if (isEdit && existingShot) {
           Object.assign(existingShot, draft);
         } else {
