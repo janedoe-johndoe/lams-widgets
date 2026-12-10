@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V167';
+  const APP_VERSION = 'V168';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -9480,10 +9480,17 @@
       onSkip: () => {
         openSheet('place-remember', { __rememberDraft: true, photo: '' });
       },
-      onCapture: ({ file, dataUrl }) => {
+      onCapture: async ({ file, dataUrl }) => {
+        if (!dataUrl) return;
+        const res = await openImageCropper(dataUrl, '1:1', {
+          lockRatio: '1:1',
+          isFromCamera: true,
+          originalCameraFile: file || null
+        });
+        if (!res || !res.dataUrl) return;
         openSheet('place-remember', {
           __rememberDraft: true,
-          photo: dataUrl || '',
+          photo: res.dataUrl,
           originalCameraFile: file || null,
           isFromCamera: true
         });
@@ -9582,9 +9589,15 @@
           preferWide: true,
           skipLabel: tr('Quay lại'),
           onSkip: () => {},
-          onCapture: ({ file, dataUrl }) => {
+          onCapture: async ({ file, dataUrl }) => {
             if (!dataUrl) return;
-            draftPhoto = dataUrl;
+            const res = await openImageCropper(dataUrl, '1:1', {
+              lockRatio: '1:1',
+              isFromCamera: true,
+              originalCameraFile: file || null
+            });
+            if (!res || !res.dataUrl) return;
+            draftPhoto = res.dataUrl;
             draftCamFile = file || null;
             draftFromCam = true;
             renderFormBody();
@@ -9995,30 +10008,20 @@
     async function handleFiles(fileList, isFromCamera = false) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
-      if (files.length === 1) {
-        const rawCameraFile = isFromCamera ? files[0] : null;
-        const compressed = await compressImageFile(files[0]);
-        if (!compressed) return;
+      for (let idx = 0; idx < files.length; idx++) {
+        const f = files[idx];
+        const rawCameraFile = isFromCamera ? f : null;
+        const compressed = await compressImageFile(f);
+        if (!compressed) continue;
         const res = await openImageCropper(compressed, cfg.isSquare ? '1:1' : '4:5', {
           isFromCamera,
-          originalCameraFile: rawCameraFile
+          originalCameraFile: rawCameraFile,
+          stepLabel: files.length > 1 ? `${idx + 1} / ${files.length}` : ''
         });
         if (res && res.dataUrl) {
           draftPhotos.push(res.dataUrl);
           renderDrafts();
-          if (res.cropped) showToast('Đã cắt ảnh');
-        }
-        return;
-      }
-      for (const f of files) {
-        const compressed = await compressImageFile(f);
-        if (compressed) {
-          draftPhotos.push(compressed);
-          renderDrafts();
-          if (isFromCamera && !isIOSPlatform()) {
-            const camFile = normalizeCameraFileForShare(f, compressed);
-            if (camFile) triggerSaveImageFileToDevice(camFile, compressed, { isAutoCamera: true });
-          }
+          if (res.cropped && files.length === 1) showToast('Đã cắt ảnh');
         }
       }
     }
@@ -14285,7 +14288,10 @@
           { id: '1:1',  label: '1:1',  val: 1 },
           { id: '4:5',  label: '4:5',  val: 4 / 5 },
           { id: '3:4',  label: '3:4',  val: 3 / 4 },
+          { id: '2:3',  label: '2:3',  val: 2 / 3 },
+          { id: '9:16', label: '9:16', val: 9 / 16 },
           { id: '4:3',  label: '4:3',  val: 4 / 3 },
+          { id: '3:2',  label: '3:2',  val: 3 / 2 },
           { id: '16:9', label: '16:9', val: 16 / 9 },
           { id: 'orig', label: 'Gốc',  val: natW / natH }
         ];
@@ -14317,6 +14323,29 @@
         cropSession = session;
 
         els.cropImg.src = src;
+        let stepBadge = document.getElementById('cropStepBadge');
+        const stepTxt = (opts && typeof opts.stepLabel === 'string') ? opts.stepLabel.trim() : '';
+        if (stepTxt) {
+          if (!stepBadge && els.cropStage) {
+            stepBadge = document.createElement('div');
+            stepBadge.id = 'cropStepBadge';
+            stepBadge.className = 'crop-step-badge';
+            els.cropStage.appendChild(stepBadge);
+          }
+          if (stepBadge) {
+            stepBadge.textContent = stepTxt;
+            stepBadge.style.display = '';
+          }
+        } else if (stepBadge) {
+          stepBadge.style.display = 'none';
+        }
+        const isEnCrop = state.lang === 'en';
+        if (els.btnCropRotLeft) els.btnCropRotLeft.setAttribute('aria-label', isEnCrop ? 'Rotate left 90°' : 'Xoay trái 90°');
+        if (els.btnCropRotRight) els.btnCropRotRight.setAttribute('aria-label', isEnCrop ? 'Rotate right 90°' : 'Xoay phải 90°');
+        if (els.cropRotSlider) els.cropRotSlider.setAttribute('aria-label', isEnCrop ? 'Rotate photo' : 'Xoay góc ảnh');
+        if (els.cropZoomSlider) els.cropZoomSlider.setAttribute('aria-label', isEnCrop ? 'Zoom photo' : 'Thu phóng ảnh');
+        if (els.btnCropCancel) els.btnCropCancel.setAttribute('aria-label', isEnCrop ? 'Cancel' : 'Hủy');
+        if (els.btnCropApply) els.btnCropApply.setAttribute('aria-label', isEnCrop ? 'Apply photo edits' : 'Lưu ảnh đã chỉnh sửa');
         if (els.btnCropOriginal) {
           els.btnCropOriginal.textContent = tr('giữ nguyên');
           els.btnCropOriginal.style.display = lockedRatio ? 'none' : '';
@@ -18542,30 +18571,20 @@
     async function handleFiles(fileList, isFromCamera = false) {
       const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
       if (files.length === 0) return;
-      if (files.length === 1) {
-        const rawCameraFile = isFromCamera ? files[0] : null;
-        const compressed = await compressImageFile(files[0]);
-        if (!compressed) return;
+      for (let idx = 0; idx < files.length; idx++) {
+        const f = files[idx];
+        const rawCameraFile = isFromCamera ? f : null;
+        const compressed = await compressImageFile(f);
+        if (!compressed) continue;
         const res = await openImageCropper(compressed, '1:1', {
           isFromCamera,
-          originalCameraFile: rawCameraFile
+          originalCameraFile: rawCameraFile,
+          stepLabel: files.length > 1 ? `${idx + 1} / ${files.length}` : ''
         });
         if (res && res.dataUrl) {
           draftPhotos.push(res.dataUrl);
           renderDrafts();
-          if (res.cropped) showToast('Đã cắt ảnh');
-        }
-        return;
-      }
-      for (const f of files) {
-        const compressed = await compressImageFile(f);
-        if (compressed) {
-          draftPhotos.push(compressed);
-          renderDrafts();
-          if (isFromCamera && !isIOSPlatform()) {
-            const camFile = normalizeCameraFileForShare(f, compressed);
-            if (camFile) triggerSaveImageFileToDevice(camFile, compressed, { isAutoCamera: true });
-          }
+          if (res.cropped && files.length === 1) showToast('Đã cắt ảnh');
         }
       }
     }
@@ -35738,7 +35757,7 @@
     });
   }
 
-  function pickShotlistPhotoFile(maxWidth = 1280, quality = 0.84, onPicked = () => {}) {
+  function pickShotlistPhotoFile(maxWidth = 1280, quality = 0.84, onPicked = () => {}, cropOpts = {}) {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
@@ -35746,8 +35765,11 @@
       const file = inp.files && inp.files[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImageFile(file, maxWidth, quality);
-        if (dataUrl) onPicked(dataUrl);
+        const compressed = await compressImageFile(file, maxWidth, quality);
+        if (!compressed) return;
+        const defaultRatio = (cropOpts && cropOpts.defaultRatio) ? cropOpts.defaultRatio : '16:9';
+        const res = await openImageCropper(compressed, defaultRatio, cropOpts || {});
+        if (res && res.dataUrl) onPicked(res.dataUrl);
       } catch {}
     });
     inp.click();
@@ -35790,7 +35812,15 @@
         pickShotlistPhotoFile(960, 0.82, (dataUrl) => {
           coverData = dataUrl;
           drawForm();
-        });
+        }, { defaultRatio: '1:1' });
+      });
+      els.sheetBody.querySelector('.sl-proj-photo-preview img')?.addEventListener('click', async () => {
+        if (!coverData) return;
+        const res = await openImageCropper(coverData, '1:1');
+        if (res && res.dataUrl) {
+          coverData = res.dataUrl;
+          drawForm();
+        }
       });
       document.getElementById('btnSlRmProjPhoto')?.addEventListener('click', () => {
         coverData = '';
@@ -35980,7 +36010,9 @@
                 : `<div class="sl-frame-empty">${ICON_CAM_UPLOAD}<span>${escapeHtml(tr('Chạm để thêm ảnh mẫu'))}</span></div>`}
               ${draft.showGuide ? buildShotlistGuidelineSvg(draft.guide) : ''}
               <div class="sl-frame-float-acts">
+                <button type="button" id="btnSlCamFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Take photo' : 'Chụp ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
                 <button type="button" id="btnSlUploadFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
+                ${draft.photo ? `<button type="button" id="btnSlCropFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(state.lang === 'en' ? 'Crop, zoom, rotate' : 'Cắt, zoom, xoay ảnh')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></button>` : ''}
                 ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-mini-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
               </div>
             </div>
@@ -36017,16 +36049,49 @@
 
       if (preserveScroll && els.modalBody) els.modalBody.scrollTop = prevScroll;
 
+      const getPreferredShotCropRatio = () => getShotlistRatioBadgeLabel(draft.ratio, draft.orientation);
+
       const pickPhoto = () => {
         pickShotlistPhotoFile(1400, 0.85, (dataUrl) => {
           draft.photo = dataUrl;
           drawEditor(true);
+        }, { defaultRatio: getPreferredShotCropRatio() });
+      };
+
+      const capturePhoto = () => {
+        const prefRatio = getPreferredShotCropRatio();
+        openBlackFrameCamera({
+          defaultRatio: prefRatio,
+          onCapture: async ({ file, dataUrl, ratioId }) => {
+            if (!dataUrl) return;
+            const res = await openImageCropper(dataUrl, ratioId || prefRatio, {
+              isFromCamera: true,
+              originalCameraFile: file || null
+            });
+            if (res && res.dataUrl) {
+              draft.photo = res.dataUrl;
+              drawEditor(true);
+            }
+          }
         });
       };
 
+      document.getElementById('btnSlCamFrame')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        capturePhoto();
+      });
       document.getElementById('btnSlUploadFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();
         pickPhoto();
+      });
+      document.getElementById('btnSlCropFrame')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!draft.photo) return;
+        const res = await openImageCropper(draft.photo, getPreferredShotCropRatio());
+        if (res && res.dataUrl) {
+          draft.photo = res.dataUrl;
+          drawEditor(true);
+        }
       });
       document.getElementById('btnSlZoomFrame')?.addEventListener('click', (e) => {
         e.stopPropagation();

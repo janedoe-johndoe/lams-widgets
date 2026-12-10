@@ -6879,7 +6879,7 @@ body.is-cat-dragging {
 .crop-overlay {
   position: fixed;
   inset: 0;
-  z-index: 215;
+  z-index: 265;
   background: #0B0B0D;
   display: flex;
   flex-direction: column;
@@ -21714,4 +21714,44 @@ html.is-wrap-orient-snap .pencil-guide {
 }
 .sl-folder-close-btn:active {
   transform: scale(0.92);
+}
+
+/* ==================== V168: UNIVERSAL PHOTO CROP / ZOOM / ROTATE ENHANCEMENTS ==================== */
+.black-cam-overlay {
+  z-index: 262;
+}
+.crop-stage {
+  position: relative;
+}
+.crop-step-badge {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  z-index: 6;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.crop-ratios {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: none;
+  padding: 2px 4px;
+}
+.crop-ratios::-webkit-scrollbar {
+  display: none;
+}
+.crop-ratio-pill {
+  flex-shrink: 0;
 }
