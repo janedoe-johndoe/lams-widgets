@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V147';
+  const APP_VERSION = 'V148';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -27865,7 +27865,14 @@
     `;
 
     document.getElementById('btnHubOpenCurrentDeck')?.addEventListener('click', () => {
-      activateDeckAndOpenStage(activeDeck.id);
+      state.trialCardId = null;
+      state.pendingTrialGuideCardId = null;
+      state.activeDeckId = activeDeck.id;
+      saveActiveDeckId();
+      rebuildActiveCards({ preferCardId: CARDS[state.activeCard]?.id || activeDeck.cardIds[0] });
+      closeDeckSubViewAll(true);
+      closeSheet();
+      openDeckCardsOverview({ fromHub: true });
     });
     document.getElementById('btnHubManagePinned')?.addEventListener('click', () => {
       openSheet('hub-pin-cards');
@@ -33804,6 +33811,20 @@
   bindGlobalPinchGesture();
   initDeckCardsDragEngine();
   initTodoScopeSwitcher();
+  /* ==================== GLOBAL iOS HOLD-AND-DRAG SELECTION GUARD (V148) ==================== */
+  document.addEventListener('selectstart', (e) => {
+    const t = e.target;
+    if (t && t.nodeType === 1 && t.closest('input, textarea, [contenteditable="true"], .selectable-text')) return;
+    e.preventDefault();
+  });
+  document.addEventListener('contextmenu', (e) => {
+    const t = e.target;
+    if (t && t.nodeType === 1 && t.closest('input, textarea, [contenteditable="true"], .selectable-text')) return;
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+      e.preventDefault();
+    }
+  });
+
   initTodoDragEngine();
   initGardenDragEngine();
   initPlacesAndOverviewDrag();
