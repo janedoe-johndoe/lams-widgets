@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V166';
+  const APP_VERSION = 'V167';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -34511,6 +34511,20 @@
         const id = String(p.id || `slp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
         const name = String(p.name || '').trim().slice(0, 60);
         if (!name) return;
+        const rawGroups = Array.isArray(p.groups) ? p.groups : [];
+        const groups = [];
+        const seenGroupIds = new Set();
+        rawGroups.forEach((g, gi) => {
+          if (!g || typeof g !== 'object') return;
+          const gid = String(g.id || `slg_${Date.now()}_${gi}_${Math.random().toString(36).slice(2, 5)}`);
+          if (seenGroupIds.has(gid)) return;
+          seenGroupIds.add(gid);
+          groups.push({
+            id: gid,
+            name: String(g.name || '').trim().slice(0, 48) || `Group ${gi + 1}`,
+            createdAt: g.createdAt || new Date().toISOString()
+          });
+        });
         const shots = Array.isArray(p.shots) ? p.shots.filter((s) => s && typeof s === 'object').map((s) => ({
           id: String(s.id || `sls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
           photo: typeof s.photo === 'string' ? s.photo : '',
@@ -34525,13 +34539,17 @@
           frameRate: String(s.frameRate || '').trim(),
           description: String(s.description || ''),
           done: Boolean(s.done),
+          groupId: (typeof s.groupId === 'string' && seenGroupIds.has(s.groupId)) ? s.groupId : '',
           createdAt: s.createdAt || new Date().toISOString()
         })) : [];
+        const activeGroupIds = new Set(shots.map((s) => s.groupId).filter(Boolean));
+        const cleanGroups = groups.filter((g) => activeGroupIds.has(g.id));
         projects.push({
           id,
           name,
           description: String(p.description || '').trim(),
           coverPhoto: typeof p.coverPhoto === 'string' ? p.coverPhoto : '',
+          groups: cleanGroups,
           shots,
           createdAt: p.createdAt || new Date().toISOString()
         });
@@ -34539,6 +34557,93 @@
     }
     const activeProjectId = projects.some((p) => p.id === raw?.activeProjectId) ? raw.activeProjectId : null;
     return { projects, activeProjectId };
+  }
+
+  function pruneEmptyShotlistGroups(proj) {
+    if (!proj) return;
+    if (!Array.isArray(proj.groups)) proj.groups = [];
+    const used = new Set((proj.shots || []).map((s) => s.groupId).filter(Boolean));
+    proj.groups = proj.groups.filter((g) => used.has(g.id));
+    if (state.shotlistOpenGroupId && !used.has(state.shotlistOpenGroupId)) {
+      closeShotlistGroupOverlay();
+    }
+  }
+
+  function closeShotlistGroupOverlay() {
+    state.shotlistOpenGroupId = null;
+    const ov = document.getElementById('slGroupOverlay');
+    if (ov) ov.remove();
+  }
+
+  function createShotlistGroupFromTwoShots(proj, targetShotId, draggedShotId) {
+    if (!proj) return null;
+    if (!Array.isArray(proj.groups)) proj.groups = [];
+    const isEn = state.lang === 'en';
+    const nextNum = proj.groups.length + 1;
+    const newGroup = {
+      id: `slg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: isEn ? `Group ${nextNum}` : `Nhóm ${nextNum}`,
+      createdAt: new Date().toISOString()
+    };
+    proj.groups.push(newGroup);
+    const dragIdx = proj.shots.findIndex((s) => s.id === draggedShotId);
+    if (dragIdx === -1) return null;
+    const [dragShot] = proj.shots.splice(dragIdx, 1);
+    const tgtIdx = proj.shots.findIndex((s) => s.id === targetShotId);
+    if (tgtIdx === -1) {
+      proj.shots.push(dragShot);
+      return null;
+    }
+    proj.shots[tgtIdx].groupId = newGroup.id;
+    dragShot.groupId = newGroup.id;
+    proj.shots.splice(tgtIdx + 1, 0, dragShot);
+    return newGroup;
+  }
+
+  function addShotToShotlistGroup(proj, groupId, draggedShotId) {
+    if (!proj || !groupId) return false;
+    const dragIdx = proj.shots.findIndex((s) => s.id === draggedShotId);
+    if (dragIdx === -1) return false;
+    const [dragShot] = proj.shots.splice(dragIdx, 1);
+    dragShot.groupId = groupId;
+    let lastGroupIdx = -1;
+    proj.shots.forEach((s, idx) => {
+      if (s.groupId === groupId) lastGroupIdx = idx;
+    });
+    if (lastGroupIdx !== -1) proj.shots.splice(lastGroupIdx + 1, 0, dragShot);
+    else proj.shots.push(dragShot);
+    return true;
+  }
+
+  function reorderShotlistGridItem(proj, movedKind, movedId, targetKind, targetId, insertAfter) {
+    if (!proj || !Array.isArray(proj.shots)) return false;
+    if (movedKind === targetKind && movedId === targetId) return false;
+    let movedBlock = [];
+    if (movedKind === 'group') {
+      movedBlock = proj.shots.filter((s) => s.groupId === movedId);
+      if (!movedBlock.length) return false;
+      proj.shots = proj.shots.filter((s) => s.groupId !== movedId);
+    } else {
+      const idx = proj.shots.findIndex((s) => s.id === movedId);
+      if (idx === -1) return false;
+      movedBlock = proj.shots.splice(idx, 1);
+    }
+    let insertIdx = proj.shots.length;
+    if (targetKind === 'group') {
+      if (insertAfter) {
+        let lastIdx = -1;
+        proj.shots.forEach((s, i) => { if (s.groupId === targetId) lastIdx = i; });
+        insertIdx = lastIdx !== -1 ? lastIdx + 1 : proj.shots.length;
+      } else {
+        const firstIdx = proj.shots.findIndex((s) => s.groupId === targetId);
+        insertIdx = firstIdx !== -1 ? firstIdx : 0;
+      }
+    } else {
+      const tIdx = proj.shots.findIndex((s) => s.id === targetId);
+      if (tIdx !== -1) insertIdx = insertAfter ? tIdx + 1 : tIdx;
+    }
+    proj.shots.splice(insertIdx, 0, ...movedBlock);
+    return true;
   }
 
   async function initShotlistStorage() {
@@ -34847,6 +34952,7 @@
           </div>
         `;
         document.getElementById('btnSlBackProjects')?.addEventListener('click', () => {
+          closeShotlistGroupOverlay();
           state.shotlist.activeProjectId = null;
           state.shotlistFilter = 'all';
           saveShotlistState();
@@ -34911,17 +35017,64 @@
 
       if (visibleShots.length === 0) {
         stageEl.innerHTML = `<div class="sl-filter-empty">${escapeHtml(tr('Chưa có cảnh nào trong mục này'))}</div>`;
+        if (state.shotlistOpenGroupId) closeShotlistGroupOverlay();
         return;
       }
 
+      if (!Array.isArray(activeProj.groups)) activeProj.groups = [];
+      const groupMap = new Map(activeProj.groups.map((g) => [g.id, g]));
+      const seenGroups = new Set();
+      const gridItems = [];
+      visibleShots.forEach(({ sh, origIdx }) => {
+        const gid = sh.groupId && groupMap.has(sh.groupId) ? sh.groupId : '';
+        if (gid) {
+          if (seenGroups.has(gid)) return;
+          seenGroups.add(gid);
+          const grp = groupMap.get(gid);
+          const grpVisible = visibleShots.filter((x) => x.sh.groupId === gid);
+          const grpAll = allShots.filter((s) => s.groupId === gid);
+          gridItems.push({ kind: 'group', group: grp, visibleShots: grpVisible, allShots: grpAll });
+        } else {
+          gridItems.push({ kind: 'shot', sh, origIdx });
+        }
+      });
+
       stageEl.innerHTML = `
         <div id="slShotGrid" class="sl-shot-grid">
-          ${visibleShots.map(({ sh, origIdx }) => {
+          ${gridItems.map((item) => {
+            if (item.kind === 'group') {
+              const grp = item.group;
+              const previewShots = item.visibleShots.slice(0, 4).map((x) => x.sh);
+              const totalInGrp = item.allShots.length;
+              const doneInGrp = item.allShots.filter((s) => Boolean(s.done)).length;
+              const allDone = totalInGrp > 0 && doneInGrp === totalInGrp;
+              const slotsHtml = [0, 1, 2, 3].map((slotIdx) => {
+                const ps = previewShots[slotIdx];
+                if (!ps) return `<div class="sl-group-mini-slot is-empty"></div>`;
+                return `<div class="sl-group-mini-slot">${ps.photo ? `<img src="${escapeHtml(ps.photo)}" alt="" loading="lazy" draggable="false" />` : `<span class="sl-group-mini-icon">${getCardOutlinePencilSvg('shotlist')}</span>`}</div>`;
+              }).join('');
+              const metaLbl = isEn
+                ? `${totalInGrp} ${totalInGrp === 1 ? 'shot' : 'shots'}${doneInGrp ? ` · ${doneInGrp}/${totalInGrp} done` : ''}`
+                : `${totalInGrp} cảnh${doneInGrp ? ` · ${doneInGrp}/${totalInGrp} xong` : ''}`;
+              return `
+                <div class="sl-group-card ${allDone ? 'is-all-done' : ''}" data-sl-open-group="${escapeHtml(grp.id)}" data-sl-grid-kind="group" data-sl-grid-id="${escapeHtml(grp.id)}" role="button" tabindex="0" aria-label="${escapeHtml(grp.name)}">
+                  <div class="sl-group-thumb-wrap">
+                    <div class="sl-group-mini-grid">${slotsHtml}</div>
+                    <span class="sl-group-count-badge ${allDone ? 'is-all-done' : ''}">${allDone ? '✓ ' : ''}${totalInGrp}</span>
+                  </div>
+                  <div class="sl-group-card-body">
+                    <div class="sl-group-name">${escapeHtml(grp.name)}</div>
+                    <div class="sl-group-meta">${escapeHtml(metaLbl)}</div>
+                  </div>
+                </div>
+              `;
+            }
+            const { sh, origIdx } = item;
             const num = `#${pad2(origIdx + 1)}`;
             const ratioLbl = getShotlistRatioBadgeLabel(sh.ratio, sh.orientation);
             const tags = [sh.shotSize, sh.cameraAngle, sh.lens, sh.frameRate].filter(Boolean).slice(0, 3);
             return `
-              <div class="sl-shot-card ${sh.done ? 'is-done' : ''}" data-sl-open-shot="${escapeHtml(sh.id)}" role="button" tabindex="0">
+              <div class="sl-shot-card ${sh.done ? 'is-done' : ''}" data-sl-open-shot="${escapeHtml(sh.id)}" data-sl-grid-kind="shot" data-sl-grid-id="${escapeHtml(sh.id)}" role="button" tabindex="0">
                 <div class="sl-shot-thumb-wrap">
                   ${sh.photo
                     ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" draggable="false" />`
@@ -34952,16 +35105,22 @@
         });
       });
 
-      // Hold & Drag on Shot Cards -> Reorder shots live OR drop into Trash Zone to delete!
+      // V167: iOS-Style Hold & Drag on Shot Cards & Group Cards ->
+      // Drop shot onto center of another shot/group to CREATE/JOIN group, drag to edge to REORDER, or drop in bottom zone to DELETE/UNGROUP!
       let lastShotDragAt = 0;
       const gridEl = document.getElementById('slShotGrid');
-      stageEl.querySelectorAll('[data-sl-open-shot]').forEach((cardEl) => {
-        const shotId = cardEl.dataset.slOpenShot;
+      stageEl.querySelectorAll('[data-sl-grid-id]').forEach((cardEl) => {
+        const itemKind = cardEl.dataset.slGridKind;
+        const itemId = cardEl.dataset.slGridId;
 
         cardEl.addEventListener('click', () => {
           if (Date.now() - lastShotDragAt < 350) return;
-          const shot = allShots.find((s) => s.id === shotId);
-          if (shot) openShotlistEditorModal(activeProj.id, shot);
+          if (itemKind === 'group') {
+            openShotlistGroupOverlay(activeProj.id, itemId, { focusName: false });
+          } else {
+            const shot = allShots.find((s) => s.id === itemId);
+            if (shot) openShotlistEditorModal(activeProj.id, shot);
+          }
         });
 
         cardEl.addEventListener('pointerdown', (e) => {
@@ -34971,9 +35130,19 @@
           const startY = e.clientY;
           let dragging = false;
           let overTrash = false;
+          let mergeTarget = null;
+          let lastSwapAt = 0;
           let ghostEl = null;
           let trashEl = null;
           let holdTimer = null;
+
+          const clearMergeTarget = () => {
+            if (mergeTarget?.el) {
+              mergeTarget.el.classList.remove('is-group-target');
+              mergeTarget.el.removeAttribute('data-merge-label');
+            }
+            mergeTarget = null;
+          };
 
           const beginDrag = (cx, cy) => {
             if (dragging) return;
@@ -34981,7 +35150,7 @@
             state.lastPlaceDragEnd = Date.now();
             const r = cardEl.getBoundingClientRect();
             ghostEl = cardEl.cloneNode(true);
-            ghostEl.className = 'sl-shot-card sl-shot-drag-ghost';
+            ghostEl.className = `${itemKind === 'group' ? 'sl-group-card' : 'sl-shot-card'} sl-shot-drag-ghost`;
             ghostEl.style.width = `${r.width}px`;
             ghostEl.style.height = `${r.height}px`;
             ghostEl.style.left = `${cx - r.width / 2}px`;
@@ -34991,8 +35160,13 @@
             document.body.classList.add('is-cat-dragging');
 
             trashEl = document.createElement('div');
-            trashEl.className = 'sl-shot-trash-zone';
-            trashEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>${escapeHtml(tr('Kéo vào đây để xóa'))}</span>`;
+            trashEl.className = `sl-shot-trash-zone ${itemKind === 'group' ? 'is-ungroup-zone' : ''}`;
+            const zoneLabel = itemKind === 'group'
+              ? (isEn ? 'Drop here to ungroup' : 'Kéo vào đây để giải tán nhóm')
+              : tr('Kéo vào đây để xóa');
+            trashEl.innerHTML = itemKind === 'group'
+              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>${escapeHtml(zoneLabel)}</span>`
+              : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>${escapeHtml(zoneLabel)}</span>`;
             document.body.appendChild(trashEl);
             requestAnimationFrame(() => trashEl?.classList.add('is-visible'));
             try { navigator.vibrate?.(14); } catch {}
@@ -35016,33 +35190,61 @@
               ghostEl.style.top = `${ev.clientY - ghostEl.offsetHeight / 2}px`;
             }
             if (trashEl) {
-              const tr = trashEl.getBoundingClientRect();
+              const trRect = trashEl.getBoundingClientRect();
               const hitTrash = (
-                ev.clientX >= tr.left - 12 &&
-                ev.clientX <= tr.right + 12 &&
-                ev.clientY >= tr.top - 16 &&
-                ev.clientY <= tr.bottom + 20
+                ev.clientX >= trRect.left - 12 &&
+                ev.clientX <= trRect.right + 12 &&
+                ev.clientY >= trRect.top - 16 &&
+                ev.clientY <= trRect.bottom + 20
               );
               overTrash = hitTrash;
               trashEl.classList.toggle('is-over', hitTrash);
-              if (hitTrash) return;
+              if (hitTrash) {
+                clearMergeTarget();
+                return;
+              }
             }
             const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-            const targetCard = hit?.closest?.('[data-sl-open-shot]');
-            const targetId = targetCard?.dataset?.slOpenShot;
-            if (targetCard && targetId && targetId !== shotId && gridEl) {
-              const fromIdx = activeProj.shots.findIndex((s) => s.id === shotId);
-              const toIdx = activeProj.shots.findIndex((s) => s.id === targetId);
-              if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-                const [moved] = activeProj.shots.splice(fromIdx, 1);
-                activeProj.shots.splice(toIdx, 0, moved);
-                const cards = Array.from(gridEl.querySelectorAll('[data-sl-open-shot]'));
-                const curDomIdx = cards.indexOf(cardEl);
-                const tgtDomIdx = cards.indexOf(targetCard);
-                if (curDomIdx !== -1 && tgtDomIdx !== -1) {
-                  if (curDomIdx < tgtDomIdx) targetCard.insertAdjacentElement('afterend', cardEl);
-                  else targetCard.insertAdjacentElement('beforebegin', cardEl);
-                }
+            const targetCard = hit?.closest?.('[data-sl-grid-id]');
+            const tKind = targetCard?.dataset?.slGridKind;
+            const tId = targetCard?.dataset?.slGridId;
+            if (!targetCard || !tId || targetCard === cardEl || !gridEl) {
+              clearMergeTarget();
+              return;
+            }
+
+            // iOS Center-Zone Detection: hovering over center of another shot/group merges into a group!
+            const trBox = targetCard.getBoundingClientRect();
+            const nx = Math.abs(ev.clientX - (trBox.left + trBox.width / 2)) / Math.max(1, trBox.width / 2);
+            const ny = Math.abs(ev.clientY - (trBox.top + trBox.height / 2)) / Math.max(1, trBox.height / 2);
+            const isMergeZone = (itemKind === 'shot') && nx < 0.62 && ny < 0.66;
+
+            if (isMergeZone) {
+              if (!mergeTarget || mergeTarget.el !== targetCard) {
+                clearMergeTarget();
+                const lbl = tKind === 'group'
+                  ? (isEn ? 'Add to group' : 'Thêm vào nhóm')
+                  : (isEn ? 'Create group' : 'Tạo nhóm');
+                targetCard.classList.add('is-group-target');
+                targetCard.setAttribute('data-merge-label', lbl);
+                mergeTarget = { kind: tKind, id: tId, el: targetCard };
+                try { navigator.vibrate?.(10); } catch {}
+              }
+              return;
+            }
+
+            // Edge-Zone: live reorder!
+            clearMergeTarget();
+            if (Date.now() - lastSwapAt < 170) return;
+            const cards = Array.from(gridEl.querySelectorAll('[data-sl-grid-id]'));
+            const curDomIdx = cards.indexOf(cardEl);
+            const tgtDomIdx = cards.indexOf(targetCard);
+            if (curDomIdx !== -1 && tgtDomIdx !== -1 && curDomIdx !== tgtDomIdx) {
+              const insertAfter = curDomIdx < tgtDomIdx;
+              if (reorderShotlistGridItem(activeProj, itemKind, itemId, tKind, tId, insertAfter)) {
+                if (insertAfter) targetCard.insertAdjacentElement('afterend', cardEl);
+                else targetCard.insertAdjacentElement('beforebegin', cardEl);
+                lastSwapAt = Date.now();
                 try { navigator.vibrate?.(6); } catch {}
               }
             }
@@ -35056,17 +35258,49 @@
             if (!dragging) return;
             lastShotDragAt = Date.now();
             state.lastPlaceDragEnd = Date.now();
+            const finalMerge = mergeTarget ? { kind: mergeTarget.kind, id: mergeTarget.id } : null;
+            clearMergeTarget();
             cardEl.classList.remove('is-drag-origin');
             document.body.classList.remove('is-cat-dragging');
             if (ghostEl) { ghostEl.remove(); ghostEl = null; }
             if (trashEl) { trashEl.remove(); trashEl = null; }
 
             if (overTrash) {
-              activeProj.shots = activeProj.shots.filter((s) => s.id !== shotId);
-              saveShotlistState();
-              try { navigator.vibrate?.(18); } catch {}
-              showToast('Đã xóa cảnh');
-              renderShotlistCard();
+              if (itemKind === 'group') {
+                activeProj.shots.forEach((s) => { if (s.groupId === itemId) s.groupId = ''; });
+                pruneEmptyShotlistGroups(activeProj);
+                saveShotlistState();
+                try { navigator.vibrate?.(16); } catch {}
+                showToast(isEn ? 'Group ungrouped' : 'Đã giải tán nhóm');
+                renderShotlistCard();
+              } else {
+                activeProj.shots = activeProj.shots.filter((s) => s.id !== itemId);
+                pruneEmptyShotlistGroups(activeProj);
+                saveShotlistState();
+                try { navigator.vibrate?.(18); } catch {}
+                showToast('Đã xóa cảnh');
+                renderShotlistCard();
+              }
+            } else if (finalMerge && itemKind === 'shot') {
+              if (finalMerge.kind === 'shot') {
+                const created = createShotlistGroupFromTwoShots(activeProj, finalMerge.id, itemId);
+                if (created) {
+                  saveShotlistState();
+                  try { navigator.vibrate?.(18); } catch {}
+                  state.shotlistOpenGroupId = created.id;
+                  renderShotlistCard();
+                  openShotlistGroupOverlay(activeProj.id, created.id, { focusName: true });
+                } else {
+                  renderShotlistCard();
+                }
+              } else if (finalMerge.kind === 'group') {
+                addShotToShotlistGroup(activeProj, finalMerge.id, itemId);
+                const tgtGrp = (activeProj.groups || []).find((g) => g.id === finalMerge.id);
+                saveShotlistState();
+                try { navigator.vibrate?.(16); } catch {}
+                showToast(isEn ? `Added to ${tgtGrp?.name || 'group'}` : `Đã thêm vào ${tgtGrp?.name || 'nhóm'}`);
+                renderShotlistCard();
+              }
             } else {
               saveShotlistState();
               renderShotlistCard();
@@ -35078,6 +35312,13 @@
           window.addEventListener('pointercancel', onUp);
         });
       });
+
+      // Keep expanded iOS group folder synced if open
+      if (state.shotlistOpenGroupId) {
+        const stillHasGrp = (activeProj.groups || []).some((g) => g.id === state.shotlistOpenGroupId);
+        if (stillHasGrp) openShotlistGroupOverlay(activeProj.id, state.shotlistOpenGroupId, { focusName: false, preserveScroll: true });
+        else closeShotlistGroupOverlay();
+      }
       return;
     }
 
@@ -35133,9 +35374,341 @@
     `;
     stageEl.querySelectorAll('[data-sl-open-proj]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        closeShotlistGroupOverlay();
         state.shotlist.activeProjectId = btn.dataset.slOpenProj;
         saveShotlistState();
         renderShotlistCard();
+      });
+    });
+  }
+
+  /* ==================== V167: SHOT-LIST iOS-STYLE FOLDER OVERLAY ==================== */
+  function openShotlistGroupOverlay(projectId, groupId, { focusName = false, preserveScroll = false } = {}) {
+    const proj = (state.shotlist?.projects || []).find((p) => p.id === projectId);
+    if (!proj) { closeShotlistGroupOverlay(); return; }
+    const grp = (proj.groups || []).find((g) => g.id === groupId);
+    if (!grp) { closeShotlistGroupOverlay(); return; }
+
+    state.shotlistOpenGroupId = groupId;
+    const isEn = state.lang === 'en';
+    const ICON_SQ_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    const curFilter = (state.shotlistFilter === 'todo' || state.shotlistFilter === 'done') ? state.shotlistFilter : 'all';
+    const allShots = proj.shots || [];
+    const grpShots = allShots
+      .map((sh, origIdx) => ({ sh, origIdx }))
+      .filter(({ sh }) => sh.groupId === groupId)
+      .filter(({ sh }) => {
+        if (curFilter === 'done') return Boolean(sh.done);
+        if (curFilter === 'todo') return !sh.done;
+        return true;
+      });
+
+    let ov = document.getElementById('slGroupOverlay');
+    const prevScroll = preserveScroll ? (ov?.querySelector('.sl-folder-scroll')?.scrollTop || 0) : 0;
+    const isFresh = !ov;
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'slGroupOverlay';
+      ov.className = 'sl-folder-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      document.body.appendChild(ov);
+    }
+
+    const totalInGrp = allShots.filter((s) => s.groupId === groupId).length;
+    const doneInGrp = allShots.filter((s) => s.groupId === groupId && Boolean(s.done)).length;
+
+    ov.innerHTML = `
+      <div class="sl-folder-panel">
+        <div class="sl-folder-title-wrap">
+          <input id="slFolderTitleInp" class="sl-folder-title-inp" type="text" maxlength="48" value="${escapeHtml(grp.name)}" placeholder="${escapeHtml(isEn ? 'Group name...' : 'Tên nhóm...')}" aria-label="${escapeHtml(isEn ? 'Group name' : 'Tên nhóm')}" autocomplete="off" />
+          <span class="sl-folder-title-sub">${escapeHtml(isEn ? `${totalInGrp} ${totalInGrp === 1 ? 'shot' : 'shots'} · ${doneInGrp}/${totalInGrp} done` : `${totalInGrp} cảnh · ${doneInGrp}/${totalInGrp} xong`)}</span>
+        </div>
+
+        <div id="slFolderBox" class="sl-folder-box">
+          <div class="sl-folder-eject-hint">${escapeHtml(isEn ? 'Release outside to remove from group' : 'Thả ra ngoài để tách khỏi nhóm')}</div>
+          <div class="sl-folder-scroll">
+            ${grpShots.length === 0 ? `
+              <div class="sl-filter-empty">${escapeHtml(tr('Chưa có cảnh nào trong mục này'))}</div>
+            ` : `
+              <div id="slFolderGrid" class="sl-folder-grid">
+                ${grpShots.map(({ sh, origIdx }) => {
+                  const num = `#${pad2(origIdx + 1)}`;
+                  const ratioLbl = getShotlistRatioBadgeLabel(sh.ratio, sh.orientation);
+                  const tags = [sh.shotSize, sh.cameraAngle, sh.lens, sh.frameRate].filter(Boolean).slice(0, 3);
+                  return `
+                    <div class="sl-shot-card ${sh.done ? 'is-done' : ''}" data-sl-folder-shot="${escapeHtml(sh.id)}" role="button" tabindex="0">
+                      <div class="sl-shot-thumb-wrap">
+                        ${sh.photo
+                          ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" draggable="false" />`
+                          : `<div class="sl-shot-thumb-empty">${getCardOutlinePencilSvg('shotlist')}</div>`}
+                        <span class="sl-shot-num-badge">${num}</span>
+                        <span class="sl-shot-ratio-badge">${escapeHtml(ratioLbl)}</span>
+                        <button type="button" class="sl-shot-check-btn ${sh.done ? 'is-done' : ''}" data-sl-folder-done="${escapeHtml(sh.id)}" aria-label="${escapeHtml(tr('Đã xong'))}" aria-pressed="${sh.done ? 'true' : 'false'}">${ICON_SQ_CHECK}</button>
+                      </div>
+                      <div class="sl-shot-card-body">
+                        ${tags.length ? `<div class="sl-shot-tags">${tags.map((t) => `<span class="sl-shot-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                        ${sh.description ? `<div class="sl-shot-card-desc">${escapeHtml(sh.description)}</div>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+          <div class="sl-folder-footer">
+            <button type="button" id="btnSlFolderAdd" class="sl-folder-act-btn is-primary" aria-label="${escapeHtml(isEn ? 'Add shot' : 'Thêm cảnh')}">+ ${escapeHtml(isEn ? 'Add shot' : 'Thêm cảnh')}</button>
+            <button type="button" id="btnSlFolderUngroup" class="sl-folder-act-btn" aria-label="${escapeHtml(isEn ? 'Ungroup' : 'Giải tán nhóm')}">${escapeHtml(isEn ? 'Ungroup' : 'Giải tán nhóm')}</button>
+            <button type="button" id="btnSlFolderClose" class="sl-folder-close-btn" aria-label="${escapeHtml(tr('Đóng'))}">${ICON_CLOSE}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (isFresh) {
+      requestAnimationFrame(() => ov.classList.add('is-open'));
+    } else {
+      ov.classList.add('is-open');
+    }
+
+    const scrollEl = ov.querySelector('.sl-folder-scroll');
+    if (preserveScroll && scrollEl) scrollEl.scrollTop = prevScroll;
+
+    const titleInp = document.getElementById('slFolderTitleInp');
+    const commitGroupName = () => {
+      const nextName = (titleInp?.value || '').trim().slice(0, 48);
+      if (nextName && nextName !== grp.name) {
+        grp.name = nextName;
+        saveShotlistState();
+        // Update background group card name silently without re-rendering overlay
+        const bgNameEl = document.querySelector(`[data-sl-open-group="${CSS.escape(groupId)}"] .sl-group-name`);
+        if (bgNameEl) bgNameEl.textContent = nextName;
+      } else if (!nextName && titleInp) {
+        titleInp.value = grp.name;
+      }
+    };
+    titleInp?.addEventListener('input', () => {
+      const val = (titleInp.value || '').trim().slice(0, 48);
+      if (val) {
+        grp.name = val;
+        const bgNameEl = document.querySelector(`[data-sl-open-group="${CSS.escape(groupId)}"] .sl-group-name`);
+        if (bgNameEl) bgNameEl.textContent = val;
+      }
+    });
+    titleInp?.addEventListener('blur', commitGroupName);
+    titleInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitGroupName();
+        titleInp.blur();
+      }
+    });
+
+    if (focusName && titleInp) {
+      setTimeout(() => {
+        titleInp.focus({ preventScroll: true });
+        try { titleInp.select(); } catch {}
+      }, 90);
+    }
+
+    const closeFolder = () => {
+      commitGroupName();
+      closeShotlistGroupOverlay();
+      renderShotlistCard();
+    };
+
+    ov.onclick = (e) => {
+      if (e.target === ov) closeFolder();
+    };
+    document.getElementById('btnSlFolderClose')?.addEventListener('click', closeFolder);
+    document.getElementById('btnSlFolderAdd')?.addEventListener('click', () => {
+      commitGroupName();
+      openShotlistEditorModal(proj.id, null, grp.id);
+    });
+    document.getElementById('btnSlFolderUngroup')?.addEventListener('click', () => {
+      proj.shots.forEach((s) => { if (s.groupId === groupId) s.groupId = ''; });
+      pruneEmptyShotlistGroups(proj);
+      saveShotlistState();
+      closeShotlistGroupOverlay();
+      renderShotlistCard();
+      showToast(isEn ? 'Group ungrouped' : 'Đã giải tán nhóm');
+    });
+
+    ov.querySelectorAll('[data-sl-folder-done]').forEach((chk) => {
+      chk.addEventListener('pointerdown', (e) => e.stopPropagation());
+      chk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const shot = proj.shots.find((s) => s.id === chk.dataset.slFolderDone);
+        if (!shot) return;
+        shot.done = !shot.done;
+        try { navigator.vibrate?.(10); } catch {}
+        saveShotlistState();
+        renderShotlistCard();
+      });
+    });
+
+    // Hold & Drag inside Folder: Reorder inside folder, drag OUTSIDE folder box to ungroup, or drop in trash to delete!
+    let lastFolderDragAt = 0;
+    const folderBoxEl = document.getElementById('slFolderBox');
+    const folderGridEl = document.getElementById('slFolderGrid');
+    ov.querySelectorAll('[data-sl-folder-shot]').forEach((cardEl) => {
+      const shotId = cardEl.dataset.slFolderShot;
+
+      cardEl.addEventListener('click', () => {
+        if (Date.now() - lastFolderDragAt < 350) return;
+        commitGroupName();
+        const shot = proj.shots.find((s) => s.id === shotId);
+        if (shot) openShotlistEditorModal(proj.id, shot);
+      });
+
+      cardEl.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        if (e.target.closest('[data-sl-folder-done]')) return;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let dragging = false;
+        let overTrash = false;
+        let outsideFolder = false;
+        let lastSwapAt = 0;
+        let ghostEl = null;
+        let trashEl = null;
+        let holdTimer = null;
+
+        const beginDrag = (cx, cy) => {
+          if (dragging) return;
+          dragging = true;
+          state.lastPlaceDragEnd = Date.now();
+          const r = cardEl.getBoundingClientRect();
+          ghostEl = cardEl.cloneNode(true);
+          ghostEl.className = 'sl-shot-card sl-shot-drag-ghost';
+          ghostEl.style.zIndex = '270';
+          ghostEl.style.width = `${r.width}px`;
+          ghostEl.style.height = `${r.height}px`;
+          ghostEl.style.left = `${cx - r.width / 2}px`;
+          ghostEl.style.top = `${cy - r.height / 2}px`;
+          document.body.appendChild(ghostEl);
+          cardEl.classList.add('is-drag-origin');
+          document.body.classList.add('is-cat-dragging');
+
+          trashEl = document.createElement('div');
+          trashEl.className = 'sl-shot-trash-zone';
+          trashEl.style.zIndex = '265';
+          trashEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>${escapeHtml(tr('Kéo vào đây để xóa'))}</span>`;
+          document.body.appendChild(trashEl);
+          requestAnimationFrame(() => trashEl?.classList.add('is-visible'));
+          try { navigator.vibrate?.(14); } catch {}
+        };
+
+        holdTimer = setTimeout(() => beginDrag(startX, startY), 220);
+
+        const onMove = (ev) => {
+          if (!dragging) {
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+              clearTimeout(holdTimer);
+              window.removeEventListener('pointermove', onMove, { passive: false });
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+            }
+            return;
+          }
+          ev.preventDefault();
+          if (ghostEl) {
+            ghostEl.style.left = `${ev.clientX - ghostEl.offsetWidth / 2}px`;
+            ghostEl.style.top = `${ev.clientY - ghostEl.offsetHeight / 2}px`;
+          }
+          if (trashEl) {
+            const trRect = trashEl.getBoundingClientRect();
+            const hitTrash = (
+              ev.clientX >= trRect.left - 12 &&
+              ev.clientX <= trRect.right + 12 &&
+              ev.clientY >= trRect.top - 16 &&
+              ev.clientY <= trRect.bottom + 20
+            );
+            overTrash = hitTrash;
+            trashEl.classList.toggle('is-over', hitTrash);
+            if (hitTrash) {
+              outsideFolder = false;
+              folderBoxEl?.classList.remove('is-ejecting');
+              return;
+            }
+          }
+          if (folderBoxEl) {
+            const fb = folderBoxEl.getBoundingClientRect();
+            const isOut = (
+              ev.clientX < fb.left - 8 ||
+              ev.clientX > fb.right + 8 ||
+              ev.clientY < fb.top - 8 ||
+              ev.clientY > fb.bottom + 8
+            );
+            if (isOut !== outsideFolder) {
+              outsideFolder = isOut;
+              folderBoxEl.classList.toggle('is-ejecting', isOut);
+              if (isOut) { try { navigator.vibrate?.(10); } catch {} }
+            }
+            if (isOut) return;
+          }
+          if (Date.now() - lastSwapAt < 140) return;
+          const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetCard = hit?.closest?.('[data-sl-folder-shot]');
+          const targetId = targetCard?.dataset?.slFolderShot;
+          if (targetCard && targetId && targetId !== shotId && folderGridEl) {
+            const fromIdx = proj.shots.findIndex((s) => s.id === shotId);
+            const toIdx = proj.shots.findIndex((s) => s.id === targetId);
+            if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+              const [moved] = proj.shots.splice(fromIdx, 1);
+              proj.shots.splice(toIdx, 0, moved);
+              const cards = Array.from(folderGridEl.querySelectorAll('[data-sl-folder-shot]'));
+              const curDomIdx = cards.indexOf(cardEl);
+              const tgtDomIdx = cards.indexOf(targetCard);
+              if (curDomIdx !== -1 && tgtDomIdx !== -1) {
+                if (curDomIdx < tgtDomIdx) targetCard.insertAdjacentElement('afterend', cardEl);
+                else targetCard.insertAdjacentElement('beforebegin', cardEl);
+              }
+              lastSwapAt = Date.now();
+              try { navigator.vibrate?.(6); } catch {}
+            }
+          }
+        };
+
+        const onUp = () => {
+          clearTimeout(holdTimer);
+          window.removeEventListener('pointermove', onMove, { passive: false });
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          if (!dragging) return;
+          lastFolderDragAt = Date.now();
+          state.lastPlaceDragEnd = Date.now();
+          cardEl.classList.remove('is-drag-origin');
+          folderBoxEl?.classList.remove('is-ejecting');
+          document.body.classList.remove('is-cat-dragging');
+          if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+          if (trashEl) { trashEl.remove(); trashEl = null; }
+
+          if (overTrash) {
+            proj.shots = proj.shots.filter((s) => s.id !== shotId);
+            pruneEmptyShotlistGroups(proj);
+            saveShotlistState();
+            try { navigator.vibrate?.(18); } catch {}
+            showToast('Đã xóa cảnh');
+            renderShotlistCard();
+          } else if (outsideFolder) {
+            const shot = proj.shots.find((s) => s.id === shotId);
+            if (shot) shot.groupId = '';
+            pruneEmptyShotlistGroups(proj);
+            saveShotlistState();
+            try { navigator.vibrate?.(14); } catch {}
+            showToast(isEn ? 'Removed from group' : 'Đã đưa ra ngoài nhóm');
+            renderShotlistCard();
+          } else {
+            saveShotlistState();
+            renderShotlistCard();
+          }
+        };
+
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
     });
   }
@@ -35259,6 +35832,7 @@
             name,
             description: desc,
             coverPhoto: coverData,
+            groups: [],
             shots: [],
             createdAt: new Date().toISOString()
           };
@@ -35319,7 +35893,7 @@
     renderZoom();
   }
 
-  function openShotlistEditorModal(projectId, existingShot = null) {
+  function openShotlistEditorModal(projectId, existingShot = null, defaultGroupId = '') {
     const proj = (state.shotlist?.projects || []).find((p) => p.id === projectId);
     if (!proj) return;
     const isEdit = Boolean(existingShot);
@@ -35340,6 +35914,7 @@
       frameRate: existingShot?.frameRate || '',
       description: existingShot?.description || '',
       done: Boolean(existingShot?.done),
+      groupId: existingShot ? (existingShot.groupId || '') : (defaultGroupId || ''),
       createdAt: existingShot?.createdAt || new Date().toISOString()
     };
 
@@ -35547,6 +36122,7 @@
           isDanger: true,
           onConfirm: () => {
             proj.shots = proj.shots.filter((s) => s.id !== draft.id);
+            pruneEmptyShotlistGroups(proj);
             saveShotlistState();
             closeModal();
             renderShotlistCard();
