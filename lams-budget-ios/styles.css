@@ -3101,19 +3101,27 @@ body.theme-define .page-dot.is-active { background: var(--ink-define); }
 
 .todo-scope-pick-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
 .todo-scope-pick-pill {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
   border: 1px solid rgba(112, 92, 38, 0.14);
   border-radius: 13px;
-  padding: 10px 12px;
+  padding: 0 12px;
   background: #F7F2DF;
   color: rgba(41, 35, 22, 0.62);
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 38px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
@@ -13527,37 +13535,45 @@ body:not(.theme-todo) #todoProjectBar {
 
 /* Add / Edit Todo Scope Picker with Projects + Create Project Button */
 .todo-scope-pick-row {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .todo-scope-pick-pill.is-project-pill {
-  max-width: 150px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 40px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 0 1 auto;
   background: var(--proj-bg, #E4E8F0);
   color: var(--proj-ink, #263244);
   border: 1px solid var(--proj-border, rgba(41, 35, 22, 0.15));
-  opacity: 0.72;
+  opacity: 0.78;
 }
 .todo-scope-pick-pill.is-project-pill.is-selected {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--proj-ink, #292316);
 }
 .todo-scope-add-proj-btn {
-  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
   border: 1.5px dashed rgba(112, 92, 38, 0.30);
-  border-radius: 999px;
+  border-radius: 13px;
   background: transparent;
   color: #5C4B1F;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  padding: 8px 13px;
+  line-height: 37px;
+  text-align: center;
+  padding: 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   transition: transform 0.13s ease, background-color 0.15s ease;
 }
 .todo-scope-add-proj-btn:active {
