@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V156';
+  const APP_VERSION = 'V157';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -80,6 +80,10 @@
 
   function countPayloadDataItems(d) {
     if (!d || typeof d !== 'object') return 0;
+    const placesCount = d.places && typeof d.places === 'object'
+      ? Object.values(d.places).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0)
+      : 0;
+    const soulCount = (d.soul?.currentPlant?.moments?.length || 0) + (d.soul?.gallery?.length || 0);
     return (
       (Array.isArray(d.todoItems) ? d.todoItems.length : 0) +
       (Array.isArray(d.budgetItems) ? d.budgetItems.length : 0) +
@@ -87,7 +91,9 @@
       (Array.isArray(d.gardenItems) ? d.gardenItems.length : 0) +
       (Array.isArray(d.defineItems) ? d.defineItems.length : 0) +
       (Array.isArray(d.wrapPlaced) ? d.wrapPlaced.length : 0) +
-      (Array.isArray(d.wrapStickers) ? d.wrapStickers.length : 0)
+      (Array.isArray(d.wrapStickers) ? d.wrapStickers.length : 0) +
+      placesCount +
+      soulCount
     );
   }
 
@@ -109,15 +115,19 @@
     }
   }
 
+  let isAsyncStorageHydrated = false;
   let lastVaultSig = '';
   async function saveDataVaultSnapshot(reason = 'auto', { force = false } = {}) {
     if (!state || typeof buildBackupPayload !== 'function') return false;
+    if (!isAsyncStorageHydrated && !force) return false;
     try {
       const payload = buildBackupPayload();
       const d = payload?.data || {};
       const totalCount = countPayloadDataItems(d);
       if (totalCount === 0 && !force) return false;
-      const sig = `${d.todoItems?.length || 0}:${d.budgetItems?.length || 0}:${d.thinkItems?.length || 0}:${d.gardenItems?.length || 0}:${d.defineItems?.length || 0}:${d.wrapPlaced?.length || 0}:${(d.todoItems?.[0]?.id || '')}:${(d.budgetItems?.[0]?.id || '')}`;
+      const placesSig = d.places ? Object.values(d.places).map((a) => (Array.isArray(a) ? a.length : 0)).join(',') : '';
+      const soulSig = `${d.soul?.currentPlant?.moments?.length || 0}/${d.soul?.gallery?.length || 0}`;
+      const sig = `${d.todoItems?.length || 0}:${d.budgetItems?.length || 0}:${d.thinkItems?.length || 0}:${d.gardenItems?.length || 0}:${d.defineItems?.length || 0}:${d.wrapPlaced?.length || 0}:${placesSig}:${soulSig}:${(d.todoItems?.[0]?.id || '')}:${(d.budgetItems?.[0]?.id || '')}`;
       if (!force && sig === lastVaultSig) return false;
       lastVaultSig = sig;
 
@@ -1037,7 +1047,7 @@
   }
 
   function saveUserDecks() {
-    try { localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(state.userDecks || [])); } catch {}
+    safeWriteJsonKey(DECKS_STORAGE_KEY, state.userDecks || []);
   }
 
   function loadActiveDeckId(userDecks) {
@@ -1131,7 +1141,7 @@
   }
 
   function savePlaceCats() {
-    try { localStorage.setItem(PLACE_CATS_KEY, JSON.stringify(state.placeCats)); } catch {}
+    safeWriteJsonKey(PLACE_CATS_KEY, state.placeCats || {});
   }
 
   function loadLanguage() {
@@ -2677,19 +2687,12 @@
   }
 
   function loadBudgetCatConfig() {
-    try {
-      const raw = localStorage.getItem(BUDGET_CATS_KEY);
-      if (!raw) return normalizeBudgetCatConfig(null);
-      return normalizeBudgetCatConfig(JSON.parse(raw));
-    } catch {
-      return normalizeBudgetCatConfig(null);
-    }
+    const parsed = safeReadJsonKey(BUDGET_CATS_KEY, null);
+    return normalizeBudgetCatConfig(parsed);
   }
 
   function saveBudgetCatConfig() {
-    try {
-      localStorage.setItem(BUDGET_CATS_KEY, JSON.stringify(state.budgetCatConfig || normalizeBudgetCatConfig(null)));
-    } catch {}
+    safeWriteJsonKey(BUDGET_CATS_KEY, state.budgetCatConfig || normalizeBudgetCatConfig(null));
   }
 
   function isCoreSpendCat(catId) {
@@ -4199,16 +4202,12 @@
 
   /* ==================== STORAGE ==================== */
   function loadTodoTrash() {
-    try {
-      const raw = localStorage.getItem(TODO_TRASH_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === 'object' && x.id) : [];
-    } catch { return []; }
+    const parsed = safeReadJsonKey(TODO_TRASH_KEY, []);
+    return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === 'object' && x.id) : [];
   }
 
   function saveTodoTrash() {
-    try { localStorage.setItem(TODO_TRASH_KEY, JSON.stringify((state.todoTrash || []).slice(0, 80))); } catch {}
+    safeWriteJsonKey(TODO_TRASH_KEY, (state.todoTrash || []).slice(0, 80));
   }
 
   function moveTodoItemToTrash(item) {
@@ -4220,18 +4219,16 @@
   }
 
   function loadBudgetItems() {
-    try {
-      const raw = localStorage.getItem(BUDGET_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      const fallbackMonth = getCurrentMonthInfo().key;
-      return parsed.map((item) => ({
+    const parsed = safeReadJsonKey(BUDGET_STORAGE_KEY, []);
+    if (!Array.isArray(parsed)) return [];
+    const fallbackMonth = getCurrentMonthInfo().key;
+    return parsed
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => ({
         ...item,
         monthKey: item.monthKey || fallbackMonth,
         countsTowardBudget: item.countsTowardBudget !== false
       }));
-    } catch { return []; }
   }
 
   function cloneBudgetItems(items) {
@@ -4429,15 +4426,12 @@
   }
 
   function loadBudgetPlans() {
-    try {
-      const raw = localStorage.getItem(BUDGET_PLANS_KEY);
-      if (!raw) return [];
-      return normalizeBudgetPlans(JSON.parse(raw));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(BUDGET_PLANS_KEY, []);
+    return normalizeBudgetPlans(parsed);
   }
 
   function saveBudgetPlans() {
-    try { localStorage.setItem(BUDGET_PLANS_KEY, JSON.stringify(state.budgetPlans || [])); } catch {}
+    safeWriteJsonKey(BUDGET_PLANS_KEY, state.budgetPlans || []);
   }
 
   function getBudgetPlanOccurrencesInMonth(plan, year, month1to12) {
@@ -4651,11 +4645,8 @@
   }
 
   function loadTodoProjects() {
-    try {
-      const raw = localStorage.getItem(TODO_PROJECTS_KEY);
-      if (!raw) return [];
-      return normalizeTodoProjects(JSON.parse(raw));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(TODO_PROJECTS_KEY, []);
+    return normalizeTodoProjects(parsed);
   }
 
   function saveTodoProjects() {
@@ -4804,17 +4795,12 @@
   }
 
   function loadLoveRankings() {
-    try {
-      const raw = localStorage.getItem(LOVE_RANK_STORAGE_KEY);
-      if (!raw) return normalizeLoveRankings(null);
-      return normalizeLoveRankings(JSON.parse(raw));
-    } catch {
-      return normalizeLoveRankings(null);
-    }
+    const parsed = safeReadJsonKey(LOVE_RANK_STORAGE_KEY, null);
+    return normalizeLoveRankings(parsed);
   }
 
   function saveLoveRankings() {
-    try { localStorage.setItem(LOVE_RANK_STORAGE_KEY, JSON.stringify(state.loveRankings)); } catch {}
+    safeWriteJsonKey(LOVE_RANK_STORAGE_KEY, state.loveRankings || normalizeLoveRankings(null));
   }
 
   function addDaysToDateKey(dateKey, deltaDays) {
@@ -4966,6 +4952,7 @@
 
   function savePlaces(kind) {
     idbSet(kind, state.places[kind]);
+    scheduleAutoVaultSnapshot('places');
   }
 
   function savePlaceTrash(kind) {
@@ -16121,13 +16108,8 @@
   }
 
   function loadSoulState() {
-    try {
-      const raw = localStorage.getItem(SOUL_STORAGE_KEY);
-      if (!raw) return normalizeSoulState(null);
-      return normalizeSoulState(JSON.parse(raw));
-    } catch {
-      return normalizeSoulState(null);
-    }
+    const parsed = safeReadJsonKey(SOUL_STORAGE_KEY, null);
+    return normalizeSoulState(parsed);
   }
 
   async function initSoulStorage() {
@@ -16153,6 +16135,7 @@
 
   function saveSoulState() {
     if (typeof captureTodaySoulWrapSnapshot === 'function') captureTodaySoulWrapSnapshot();
+    scheduleAutoVaultSnapshot('soul');
     return idbSet('soul', state.soul);
   }
 
@@ -20615,16 +20598,12 @@
 
   /* ==================== CARD 10: ALL I CAN THINK (TEXT-ONLY NOTES & ALL MY THOUGHTS GALLERY) ==================== */
   function loadThinkItems() {
-    try {
-      const raw = localStorage.getItem(THINK_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch { return []; }
+    const parsed = safeReadJsonKey(THINK_STORAGE_KEY, []);
+    return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === 'object') : [];
   }
 
   function saveThinkItems() {
-    try { localStorage.setItem(THINK_STORAGE_KEY, JSON.stringify(state.thinkItems)); } catch {}
+    safeWriteJsonKey(THINK_STORAGE_KEY, state.thinkItems || []);
   }
 
   function updateThinkOverflowMask() {
@@ -21116,13 +21095,8 @@
   ];
 
   function loadGardenItems() {
-    let list = [];
-    try {
-      const raw = localStorage.getItem(GARDEN_STORAGE_KEY);
-      if (raw) list = normalizeGardenItems(JSON.parse(raw));
-    } catch {
-      list = [];
-    }
+    const parsed = safeReadJsonKey(GARDEN_STORAGE_KEY, []);
+    let list = normalizeGardenItems(parsed);
     let seeded = false;
     try {
       seeded = localStorage.getItem(GARDEN_SEED_KEY) === '1';
@@ -21154,7 +21128,7 @@
   }
 
   function saveGardenItems() {
-    try { localStorage.setItem(GARDEN_STORAGE_KEY, JSON.stringify(state.gardenItems)); } catch {}
+    safeWriteJsonKey(GARDEN_STORAGE_KEY, state.gardenItems || []);
   }
 
   function getNotifPermissionState() {
@@ -22188,13 +22162,8 @@
   ];
 
   function loadDefineItems() {
-    let list = [];
-    try {
-      const raw = localStorage.getItem(DEFINE_STORAGE_KEY);
-      if (raw) list = normalizeDefineItems(JSON.parse(raw));
-    } catch {
-      list = [];
-    }
+    const parsed = safeReadJsonKey(DEFINE_STORAGE_KEY, []);
+    let list = normalizeDefineItems(parsed);
     let seeded = false;
     try {
       seeded = localStorage.getItem(DEFINE_SEED_KEY) === '1';
@@ -22238,7 +22207,7 @@
   }
 
   function saveDefineItems() {
-    try { localStorage.setItem(DEFINE_STORAGE_KEY, JSON.stringify(state.defineItems)); } catch {}
+    safeWriteJsonKey(DEFINE_STORAGE_KEY, state.defineItems || []);
   }
 
   function loadDefineMeta() {
@@ -23482,15 +23451,12 @@
   }
 
   function loadWrapStickers() {
-    try {
-      const raw = localStorage.getItem(WRAP_STICKERS_KEY);
-      if (!raw) return [];
-      return normalizeWrapStickers(JSON.parse(raw));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(WRAP_STICKERS_KEY, []);
+    return normalizeWrapStickers(parsed);
   }
 
   function saveWrapStickers() {
-    try { localStorage.setItem(WRAP_STICKERS_KEY, JSON.stringify(state.wrapStickers || [])); } catch {}
+    safeWriteJsonKey(WRAP_STICKERS_KEY, state.wrapStickers || []);
   }
 
   function normalizeWrapTrash(raw) {
@@ -23515,15 +23481,12 @@
   }
 
   function loadWrapTrash() {
-    try {
-      const raw = localStorage.getItem(WRAP_TRASH_KEY);
-      if (!raw) return [];
-      return normalizeWrapTrash(JSON.parse(raw));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(WRAP_TRASH_KEY, []);
+    return normalizeWrapTrash(parsed);
   }
 
   function saveWrapTrash() {
-    try { localStorage.setItem(WRAP_TRASH_KEY, JSON.stringify(state.wrapTrash || [])); } catch {}
+    safeWriteJsonKey(WRAP_TRASH_KEY, state.wrapTrash || []);
   }
 
   function getTrashedWrapIdSet() {
@@ -23639,41 +23602,30 @@
   }
 
   function loadWrapPlaced() {
-    try {
-      const raw = localStorage.getItem(WRAP_PLACED_KEY);
-      if (!raw) return [];
-      return normalizeWrapPlaced(JSON.parse(raw));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(WRAP_PLACED_KEY, []);
+    return normalizeWrapPlaced(parsed);
   }
 
   function saveWrapPlaced() {
-    try { localStorage.setItem(WRAP_PLACED_KEY, JSON.stringify(state.wrapPlaced || [])); } catch {}
+    safeWriteJsonKey(WRAP_PLACED_KEY, state.wrapPlaced || []);
   }
 
   function loadWrapExtraPages() {
-    try {
-      const raw = localStorage.getItem(WRAP_EXTRA_PAGES_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    } catch { return {}; }
+    const parsed = safeReadJsonKey(WRAP_EXTRA_PAGES_KEY, {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   }
 
   function saveWrapExtraPages() {
-    try { localStorage.setItem(WRAP_EXTRA_PAGES_KEY, JSON.stringify(state.wrapExtraPages || {})); } catch {}
+    safeWriteJsonKey(WRAP_EXTRA_PAGES_KEY, state.wrapExtraPages || {});
   }
 
   function loadWrapSoulSnaps() {
-    try {
-      const raw = localStorage.getItem(WRAP_SOUL_SNAPS_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    } catch { return {}; }
+    const parsed = safeReadJsonKey(WRAP_SOUL_SNAPS_KEY, {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   }
 
   function saveWrapSoulSnaps() {
-    try { localStorage.setItem(WRAP_SOUL_SNAPS_KEY, JSON.stringify(state.wrapSoulSnaps || {})); } catch {}
+    safeWriteJsonKey(WRAP_SOUL_SNAPS_KEY, state.wrapSoulSnaps || {});
   }
 
   function captureTodaySoulWrapSnapshot() {
@@ -34207,7 +34159,6 @@
 
   initTodoDragEngine();
   try { navigator.storage?.persist?.().catch(() => {}); } catch {}
-  setTimeout(() => { saveDataVaultSnapshot('boot'); }, 1800);
   initGardenDragEngine();
   initPlacesAndOverviewDrag();
   let initialCardIdx = 0;
@@ -34242,8 +34193,10 @@
   state.wrapTrash = loadWrapTrash();
   renderWrapCard();
   startGardenScheduler();
-  initPlacesStorage();
-  initSoulStorage();
+  Promise.all([initPlacesStorage(), initSoulStorage()]).finally(() => {
+    isAsyncStorageHydrated = true;
+    saveDataVaultSnapshot('boot');
+  });
   updateBottomStamp();
   resyncActiveCardStatusBar(true);
   const shouldStartInOverview = !hasExplicitStartCard && (
