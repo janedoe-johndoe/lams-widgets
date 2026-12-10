@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V158';
+  const APP_VERSION = 'V159';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1237,7 +1237,8 @@
     think:    { bi: 'All I Can Think',      vi: 'Suy nghĩ trong tôi', en: 'All I Can Think',      zh: '随手笔记' },
     garden:   { bi: 'little reminder',      vi: 'Nhắc nhẹ xíu thui',  en: 'little reminder',      zh: '小小提醒' },
     define:   { bi: 'know your definition', vi: 'Thư viện định nghĩa', en: 'know your definition', zh: '我的定义本' },
-    wrap:     { bi: 'Sổ Ký Ức',            vi: 'Sổ Ký Ức',           en: 'Life Book',            zh: '记忆手账' }
+    wrap:     { bi: 'Sổ Ký Ức',            vi: 'Sổ Ký Ức',           en: 'Life Book',            zh: '记忆手账' },
+    shotlist: { bi: 'Shot-List',            vi: 'Shot-List',          en: 'Shot-List',            zh: '分镜清单' }
   };
 
   const CARD_TILE_LINES_VI = {
@@ -1253,7 +1254,8 @@
     think:    ['Suy nghĩ', 'trong tôi'],
     garden:   ['Nhắc nhẹ', 'xíu thui'],
     define:   ['Thư viện', 'định nghĩa'],
-    wrap:     ['Sổ tay', 'Wrap']
+    wrap:     ['Sổ', 'Ký Ức'],
+    shotlist: ['Shot-List']
   };
 
   function getCardLabel(cardId) {
@@ -1307,6 +1309,9 @@
     'Đã lưu cảnh': ['Đã lưu cảnh', 'Shot saved', '已保存分镜'],
     'Đã xóa cảnh': ['Đã xóa cảnh', 'Shot deleted', '已删除分镜'],
     'Xóa cảnh này?': ['Xóa cảnh này?', 'Delete this shot?', '删除此分镜？'],
+    'Chưa xong': ['Chưa xong', 'Pending', '未完成'],
+    'Đã xong': ['Đã xong', 'Done', '已完成'],
+    'Chưa có cảnh nào trong mục này': ['Chưa có cảnh nào trong mục này', 'No shots in this filter yet', '此分类暂无分镜'],
     'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé': [
       'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé',
       'Remember to water your Soul Flower',
@@ -3998,6 +4003,7 @@
     wrapTrash: [],
     shotlist: { projects: [], activeProjectId: null },
     shotlistOpts: null,
+    shotlistFilter: 'all',
     wrapSelectedPlacedId: null,
     wrapPeriod: 'day',
     wrapSpreadIdx: 0,
@@ -34381,6 +34387,7 @@
           lens: String(s.lens || '').trim(),
           frameRate: String(s.frameRate || '').trim(),
           description: String(s.description || ''),
+          done: Boolean(s.done),
           createdAt: s.createdAt || new Date().toISOString()
         })) : [];
         projects.push({
@@ -34484,33 +34491,55 @@
   function renderShotlistCard() {
     const stageEl = els.shotlistStage;
     const headerBar = els.shotlistHeaderBar;
+    const heroEl = document.querySelector('#cardShotlist .hero');
     if (!stageEl) return;
     const sl = state.shotlist || { projects: [], activeProjectId: null };
     const activeProj = sl.activeProjectId ? sl.projects.find((p) => p.id === sl.activeProjectId) : null;
     const isEn = state.lang === 'en';
+    const ICON_SQ_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    if (heroEl) heroEl.classList.toggle('is-in-project', Boolean(activeProj));
 
     if (activeProj) {
+      const allShots = activeProj.shots || [];
+      const doneCount = allShots.filter((s) => Boolean(s.done)).length;
+      const pendingCount = allShots.length - doneCount;
+      const curFilter = (state.shotlistFilter === 'todo' || state.shotlistFilter === 'done') ? state.shotlistFilter : 'all';
+
       if (headerBar) {
         headerBar.innerHTML = `
-          <button type="button" id="btnSlBackProjects" class="sl-nav-pill" aria-label="${escapeHtml(tr('Tất cả dự án'))}">‹ ${escapeHtml(tr('Dự án'))}</button>
-          <span class="sl-nav-pill" style="background:#1C1F26;color:#FFFFFF;border-color:#1C1F26;cursor:default;">${escapeHtml(activeProj.name)}</span>
-          <button type="button" id="btnSlEditActiveProj" class="sl-nav-icon-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
+          <div class="sl-proj-topbar">
+            <button type="button" id="btnSlBackProjects" class="sl-back-btn-sm" aria-label="${escapeHtml(tr('Tất cả dự án'))}">‹ ${escapeHtml(tr('Dự án'))}</button>
+            <h2 class="sl-proj-hero-title">${escapeHtml(activeProj.name)}</h2>
+            <button type="button" id="btnSlEditActiveProj" class="sl-nav-icon-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
+          </div>
+          <div class="sl-filter-bar" role="tablist">
+            <button type="button" class="sl-filter-btn ${curFilter === 'all' ? 'is-active' : ''}" data-sl-filter="all">${escapeHtml(isEn ? 'All' : 'Tất cả')} (${allShots.length})</button>
+            <button type="button" class="sl-filter-btn ${curFilter === 'todo' ? 'is-active' : ''}" data-sl-filter="todo">${escapeHtml(tr('Chưa xong'))} (${pendingCount})</button>
+            <button type="button" class="sl-filter-btn ${curFilter === 'done' ? 'is-active' : ''}" data-sl-filter="done">${escapeHtml(tr('Đã xong'))} (${doneCount})</button>
+          </div>
         `;
         document.getElementById('btnSlBackProjects')?.addEventListener('click', () => {
           state.shotlist.activeProjectId = null;
+          state.shotlistFilter = 'all';
           saveShotlistState();
           renderShotlistCard();
         });
         document.getElementById('btnSlEditActiveProj')?.addEventListener('click', () => {
           openSheet('shotlist-project-form', activeProj);
         });
+        headerBar.querySelectorAll('[data-sl-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.shotlistFilter = btn.dataset.slFilter;
+            renderShotlistCard();
+          });
+        });
       }
       if (els.btnAddShotlist) {
         els.btnAddShotlist.setAttribute('aria-label', tr('Thêm cảnh mới'));
       }
 
-      const shots = activeProj.shots || [];
-      if (shots.length === 0) {
+      if (allShots.length === 0) {
         stageEl.innerHTML = `
           <div class="card-empty-mockup-wrap" style="--em-bg:#FFFFFF;--em-tint:#E5E8EE;--em-border:rgba(28,31,38,0.14);--em-ink:#1C1F26;--em-accent:#2C3A4E;">
             <div class="card-empty-mockup-card">
@@ -34531,33 +34560,58 @@
         return;
       }
 
+      const visibleShots = allShots
+        .map((sh, origIdx) => ({ sh, origIdx }))
+        .filter(({ sh }) => {
+          if (curFilter === 'done') return Boolean(sh.done);
+          if (curFilter === 'todo') return !sh.done;
+          return true;
+        });
+
+      if (visibleShots.length === 0) {
+        stageEl.innerHTML = `<div class="sl-filter-empty">${escapeHtml(tr('Chưa có cảnh nào trong mục này'))}</div>`;
+        return;
+      }
+
       stageEl.innerHTML = `
         <div class="sl-shot-grid">
-          ${shots.map((sh, idx) => {
-            const num = `#${pad2(idx + 1)}`;
+          ${visibleShots.map(({ sh, origIdx }) => {
+            const num = `#${pad2(origIdx + 1)}`;
             const ratioLbl = getShotlistRatioBadgeLabel(sh.ratio, sh.orientation);
             const tags = [sh.shotSize, sh.cameraAngle, sh.lens, sh.frameRate].filter(Boolean).slice(0, 3);
             return `
-              <button type="button" class="sl-shot-card" data-sl-open-shot="${escapeHtml(sh.id)}">
+              <div class="sl-shot-card ${sh.done ? 'is-done' : ''}" data-sl-open-shot="${escapeHtml(sh.id)}" role="button" tabindex="0">
                 <div class="sl-shot-thumb-wrap">
                   ${sh.photo
                     ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" />`
                     : `<div class="sl-shot-thumb-empty">${getCardOutlinePencilSvg('shotlist')}</div>`}
                   <span class="sl-shot-num-badge">${num}</span>
                   <span class="sl-shot-ratio-badge">${escapeHtml(ratioLbl)}</span>
+                  <button type="button" class="sl-shot-check-btn ${sh.done ? 'is-done' : ''}" data-sl-toggle-done="${escapeHtml(sh.id)}" aria-label="${escapeHtml(tr('Đã xong'))}" aria-pressed="${sh.done ? 'true' : 'false'}">${ICON_SQ_CHECK}</button>
                 </div>
                 <div class="sl-shot-card-body">
                   ${tags.length ? `<div class="sl-shot-tags">${tags.map((t) => `<span class="sl-shot-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
                   ${sh.description ? `<div class="sl-shot-card-desc">${escapeHtml(sh.description)}</div>` : ''}
                 </div>
-              </button>
+              </div>
             `;
           }).join('')}
         </div>
       `;
-      stageEl.querySelectorAll('[data-sl-open-shot]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const shot = shots.find((s) => s.id === btn.dataset.slOpenShot);
+      stageEl.querySelectorAll('[data-sl-toggle-done]').forEach((chk) => {
+        chk.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const shot = allShots.find((s) => s.id === chk.dataset.slToggleDone);
+          if (!shot) return;
+          shot.done = !shot.done;
+          try { navigator.vibrate?.(10); } catch {}
+          saveShotlistState();
+          renderShotlistCard();
+        });
+      });
+      stageEl.querySelectorAll('[data-sl-open-shot]').forEach((cardEl) => {
+        cardEl.addEventListener('click', () => {
+          const shot = allShots.find((s) => s.id === cardEl.dataset.slOpenShot);
           if (shot) openShotlistEditorModal(activeProj.id, shot);
         });
       });
@@ -34822,6 +34876,7 @@
       lens: existingShot?.lens || '',
       frameRate: existingShot?.frameRate || '',
       description: existingShot?.description || '',
+      done: Boolean(existingShot?.done),
       createdAt: existingShot?.createdAt || new Date().toISOString()
     };
 
