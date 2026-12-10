@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=157" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=157" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=157" />
+  <link rel="manifest" href="./manifest.json?v=158" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=158" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=158" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:wght@700&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Dancing+Script:wght@400;700&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=157" />
+  <link rel="stylesheet" href="./styles.css?v=158" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -346,6 +346,24 @@
         </div>
 
         <div id="wrapStage" class="wrap-stage" aria-label="Sổ Ký Ức"></div>
+      </section>
+
+      <!-- ==================== CARD 14: SHOT-LIST ==================== -->
+      <section id="cardShotlist" class="card-pane is-hidden-right" data-card-index="13" aria-label="Shot-List">
+        <div class="hero is-shotlist-hero">
+          <h1 class="hero-title is-shotlist-title">Shot-List</h1>
+          <div id="shotlistHeaderBar" class="shotlist-header-bar"></div>
+        </div>
+
+        <div id="shotlistStage" class="shotlist-stage" aria-label="Danh sách Shot-List"></div>
+
+        <div class="todo-add-wrap card-bottom-add-wrap">
+          <button id="btnAddShotlist" type="button" class="tactile-circle-btn is-shotlist-circle" aria-label="Tạo dự án Shot-List">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
       </section>
 
     </div>
@@ -704,6 +722,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=157"></script>
+  <script src="./app.js?v=158"></script>
 </body>
 </html>

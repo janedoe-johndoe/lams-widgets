@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V157';
+  const APP_VERSION = 'V158';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -13,6 +13,8 @@
   const WRAP_TRASH_KEY = 'lams_wrap_trash_v1';
   const CAM_RATIO_KEY = 'lams_cam_ratio_v1';
   const WRAP_MIGRATED_KEY = 'lams_wrap_migrated_v1';
+  const SHOTLIST_OPTS_KEY = 'lams_shotlist_opts_v1';
+  const SHOTLIST_MIGRATED_KEY = 'lams_shotlist_migrated_v1';
   const PERMISSIONS_STORAGE_KEY = 'lams_permissions_v1';
   const DECKS_STORAGE_KEY = 'lams_decks_v1';
   const ACTIVE_DECK_KEY = 'lams_active_deck_v1';
@@ -459,6 +461,22 @@
         en: ['Flat horizontal 2-page journal with smooth day-by-day swipe', 'Postage stamp basket with 4 shapes & 12 styles — hold & drag onto pages', 'Two-finger pinch & rotate · export vertical book, horizontal book, or single page']
       },
       keywords: ['sổ ký ức', 'life book', 'sổ tay', 'nhật ký', 'tem', 'ký ức', 'ngày', 'journal', 'scrapbook', 'diary', 'memory', 'stamp']
+    },
+    {
+      id: 'shotlist', label: 'Shot-List', elId: 'cardShotlist', themeClass: 'theme-shotlist', themeColor: '#F3F4F6', nudgeColor: '#F3F4F5', ink: '#1C1F26',
+      engine: 'production',
+      tagline: { bi: 'Lên khung hình, bố cục và thông số máy cho dự án quay chụp', vi: 'Lên khung hình, bố cục và thông số máy cho dự án quay chụp', en: 'Visual shot-list planner with composition guides & camera specs', zh: '影视与摄影分镜拍摄清单' },
+      purpose: {
+        bi: 'Tạo dự án quay/chụp riêng biệt, lên từng cảnh quay với ảnh mẫu, tỉ lệ khung hình, lưới bố cục và đầy đủ thông số Shot Size, góc máy, chuyển động, lens, fps.',
+        vi: 'Tạo dự án quay/chụp riêng biệt, lên từng cảnh quay với ảnh mẫu, tỉ lệ khung hình, lưới bố cục và đầy đủ thông số Shot Size, góc máy, chuyển động, lens, fps.',
+        en: 'Organize film & photo projects into visual shot-lists with aspect ratios, composition guidelines, fullscreen zoom, and customizable camera specs.'
+      },
+      features: {
+        bi: ['Quản lý tách biệt theo từng dự án quay/chụp', 'Khung ảnh 16:9 · 4:3 · 2:3 · 1:1 xoay ngang/dọc + lưới Rule of Thirds, Golden Ratio...', 'Dropdown tùy biến thông số Shot Size, Angle, Movement, Lens, FPS & mô tả cảnh'],
+        vi: ['Quản lý tách biệt theo từng dự án quay/chụp', 'Khung ảnh 16:9 · 4:3 · 2:3 · 1:1 xoay ngang/dọc + lưới Rule of Thirds, Golden Ratio...', 'Dropdown tùy biến thông số Shot Size, Angle, Movement, Lens, FPS & mô tả cảnh'],
+        en: ['Dedicated projects for every film or photo shoot', '16:9 · 4:3 · 2:3 · 1:1 frames with landscape/portrait flip & composition guides', 'Customizable dropdowns for Shot Size, Angle, Movement, Lens, FPS & notes']
+      },
+      keywords: ['shot-list', 'shotlist', 'quay phim', 'chụp ảnh', 'storyboard', 'camera', 'lens', 'fps', 'film', 'video', 'shoot', 'dự án']
     }
   ];
 
@@ -1039,6 +1057,14 @@
           }
           localStorage.setItem(WRAP_MIGRATED_KEY, '1');
         }
+        if (!localStorage.getItem(SHOTLIST_MIGRATED_KEY)) {
+          const orig = norm.find((d) => d.isOriginal || d.id === 'deck_original');
+          if (orig && !orig.cardIds.includes('shotlist')) {
+            orig.cardIds.push('shotlist');
+            localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(norm));
+          }
+          localStorage.setItem(SHOTLIST_MIGRATED_KEY, '1');
+        }
       } catch {}
       return norm;
     } catch {
@@ -1268,6 +1294,19 @@
     'All I Can Think': ['Suy nghĩ trong tôi', 'All I Can Think', '随手笔记'],
     'little reminder': ['Nhắc nhẹ xíu thui', 'little reminder', '小小提醒'],
     'know your definition': ['Thư viện định nghĩa', 'know your definition', '我的定义本'],
+    'Shot-List': ['Shot-List', 'Shot-List', '分镜清单'],
+    'Tạo dự án Shot-List': ['Tạo dự án Shot-List', 'New Shot-List project', '新建分镜项目'],
+    'Chỉnh sửa dự án Shot-List': ['Chỉnh sửa dự án Shot-List', 'Edit Shot-List project', '编辑分镜项目'],
+    'Mô tả dự án...': ['Mô tả dự án...', 'Project description...', '项目描述...'],
+    'Thêm ảnh bìa': ['Thêm ảnh bìa', 'Add cover photo', '添加封面图'],
+    'Tất cả dự án': ['Tất cả dự án', 'All projects', '全部项目'],
+    'Thêm cảnh mới': ['Thêm cảnh mới', 'Add new shot', '添加分镜'],
+    'Mô tả cảnh quay / chụp...': ['Mô tả cảnh quay / chụp...', 'Description of the shot...', '镜头描述...'],
+    'Chạm để thêm ảnh mẫu': ['Chạm để thêm ảnh mẫu', 'Tap to add reference frame', '点击添加参考图'],
+    'Tự điền...': ['Tự điền...', 'Custom option...', '自定义选项...'],
+    'Đã lưu cảnh': ['Đã lưu cảnh', 'Shot saved', '已保存分镜'],
+    'Đã xóa cảnh': ['Đã xóa cảnh', 'Shot deleted', '已删除分镜'],
+    'Xóa cảnh này?': ['Xóa cảnh này?', 'Delete this shot?', '删除此分镜？'],
     'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé': [
       'Hãy nhớ tưới nước cho Cây Hoa Tâm Hồn của bạn nhé',
       'Remember to water your Soul Flower',
@@ -3957,6 +3996,8 @@
     wrapExtraPages: {},
     wrapSoulSnaps: {},
     wrapTrash: [],
+    shotlist: { projects: [], activeProjectId: null },
+    shotlistOpts: null,
     wrapSelectedPlacedId: null,
     wrapPeriod: 'day',
     wrapSpreadIdx: 0,
@@ -4095,6 +4136,9 @@
     wrapBookStage: document.getElementById('wrapBookStage'),
     wrapEditorOverlay: document.getElementById('wrapEditorOverlay'),
     wrapEditorStage: document.getElementById('wrapEditorStage'),
+    shotlistHeaderBar: document.getElementById('shotlistHeaderBar'),
+    shotlistStage: document.getElementById('shotlistStage'),
+    btnAddShotlist: document.getElementById('btnAddShotlist'),
     bottomStamp: document.getElementById('bottomStamp'),
     btnMenu: document.getElementById('btnMenu'),
     pageDots: document.getElementById('pageDots'),
@@ -5152,6 +5196,7 @@
       if (els.modalView.classList.contains('is-think-modal')) return '#F2F4F8';
       if (els.modalView.classList.contains('is-garden-modal')) return '#EAF3F0';
       if (els.modalView.classList.contains('is-define-modal')) return '#FCE9D8';
+      if (els.modalView.classList.contains('is-shotlist-modal')) return '#F3F4F6';
       for (const k of PLACE_KINDS) {
         if (els.modalView.classList.contains(PLACE_THEMES[k].modalClass)) return PLACE_THEMES[k].bg;
       }
@@ -5549,7 +5594,8 @@
       think: { bg: '#F6F8FB', tint: '#DFE6F0', border: 'rgba(46, 58, 78, 0.14)', ink: '#1E2430', accent: '#4A5D7A' },
       garden: { bg: '#F2F9F7', tint: '#D3ECE5', border: 'rgba(32, 102, 88, 0.16)', ink: '#182B27', accent: '#297E6B' },
       define: { bg: '#FFF5EC', tint: '#FAD8BC', border: 'rgba(184, 98, 40, 0.18)', ink: '#382012', accent: '#C86D2E' },
-      wrap: { bg: '#FDF9F0', tint: '#EBDFC6', border: 'rgba(142, 108, 66, 0.18)', ink: '#2D241C', accent: '#9A744B' }
+      wrap: { bg: '#FDF9F0', tint: '#EBDFC6', border: 'rgba(142, 108, 66, 0.18)', ink: '#2D241C', accent: '#9A744B' },
+      shotlist: { bg: '#FFFFFF', tint: '#E5E8EE', border: 'rgba(28, 31, 38, 0.14)', ink: '#1C1F26', accent: '#2C3A4E' }
     };
     const p = palettes[cardId] || palettes.budget;
     return `
@@ -5586,7 +5632,8 @@
     think:    '#60728C', // slate mist -> darker cool slate
     garden:   '#408374', // seafoam -> darker seafoam teal
     define:   '#C86D2E', // pastel orange -> darker warm orange
-    wrap:     '#9A744B'  // warm vintage journal cream -> warm ochre pencil
+    wrap:     '#9A744B', // warm vintage journal cream -> warm ochre pencil
+    shotlist: '#5C6778'  // cinema slate -> graphite pencil
   };
 
   function getCardOutlinePencilSvg(cardId) {
@@ -5680,6 +5727,12 @@
         <path d="M18.6 15.6H25.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.72"/>
         <path d="M19.8 22.8L20.8 25L23.2 25.3L21.4 26.9L21.9 29.2L19.8 28L17.7 29.2L18.2 26.9L16.4 25.3L18.8 25L19.8 22.8Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" opacity="0.78"/>
         <path d="M27.6 10.2L30.8 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+      </svg>`,
+      shotlist: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M8.5 16.5H31.5V30.2C31.5 31.6 30.4 32.6 29 32.6H11C9.6 32.6 8.5 31.6 8.5 30.2V16.5Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+        <path d="M8.2 15.8L30.6 9.8L32 14.8L9.6 20.8L8.2 15.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M14.2 14.2L16.8 18.6M20.6 12.5L23.2 16.9M26.8 10.9L29.1 15.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+        <path d="M13 22.8H27M13 26.8H22" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
       </svg>`
     };
     return svgs[cardId] || svgs.think;
@@ -5707,7 +5760,7 @@
   }
 
   function applyCardThemeClass(card) {
-    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden', 'theme-define', 'theme-wrap'];
+    const allThemes = ['theme-todo', 'theme-eat', 'theme-drink', 'theme-watch', 'theme-listen', 'theme-soul', 'theme-read', 'theme-remember', 'theme-think', 'theme-garden', 'theme-define', 'theme-wrap', 'theme-shotlist'];
     document.documentElement.classList.remove(...allThemes);
     document.body.classList.remove(...allThemes);
     if (card && card.themeClass) {
@@ -9300,6 +9353,8 @@
       renderDefineFormSheet(payload);
     } else if (mode === 'wrap-sticker') {
       renderWrapStickerFormSheet(payload);
+    } else if (mode === 'shotlist-project-form') {
+      renderShotlistProjectFormSheet(payload || null);
     } else if (mode === 'pick-todo-date') {
       renderTodoDatePickerSheet();
     } else if (mode === 'card-preview' && payload) {
@@ -9320,6 +9375,7 @@
       else if (activeId === 'garden') renderGardenMenuSheet();
       else if (activeId === 'define') renderDefineMenuSheet();
       else if (activeId === 'wrap') renderWrapMenuSheet();
+      else if (activeId === 'shotlist') renderShotlistMenuSheet();
       else if (PLACE_THEMES[activeId]) renderPlacesMenuSheet(activeId);
       appendCardGuideMenuItem(activeId);
     }
@@ -10447,6 +10503,8 @@
         wrapExtraPages: state.wrapExtraPages || {},
         wrapSoulSnaps: state.wrapSoulSnaps || {},
         wrapTrash: state.wrapTrash || [],
+        shotlist: state.shotlist || { projects: [], activeProjectId: null },
+        shotlistOpts: state.shotlistOpts || null,
         places: {
           eat: state.places.eat || [],
           drink: state.places.drink || [],
@@ -10708,6 +10766,15 @@
         state.placeTrash[k] = Array.isArray(data.placeTrash[k]) ? data.placeTrash[k] : [];
         return idbSet(`trash_${k}`, state.placeTrash[k]);
       }));
+    }
+
+    if (data.shotlist && typeof data.shotlist === 'object') {
+      state.shotlist = normalizeShotlistState(data.shotlist);
+      saveShotlistState();
+    }
+    if (data.shotlistOpts && typeof data.shotlistOpts === 'object') {
+      state.shotlistOpts = normalizeShotlistOpts(data.shotlistOpts);
+      saveShotlistOpts();
     }
 
     if (data.loveRankings && typeof data.loveRankings === 'object') {
@@ -12765,7 +12832,7 @@
     els.modalTitle.textContent = tr(title);
     els.modalView.classList.remove(
       'is-todo-modal', 'is-eat-modal', 'is-drink-modal', 'is-watch-modal', 'is-listen-modal',
-      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal', 'is-garden-modal', 'is-define-modal'
+      'is-soul-modal', 'is-read-modal', 'is-remember-modal', 'is-think-modal', 'is-garden-modal', 'is-define-modal', 'is-shotlist-modal'
     );
     const showColTools = Boolean(options.showCollectionsTools || options.showManageCats);
     const showThinkTools = Boolean(options.showThinkTools);
@@ -12813,6 +12880,9 @@
     } else if (modalTheme === 'define') {
       els.modalView.classList.add('is-define-modal');
       setIosStatusBarColor('#F6F3EC', true);
+    } else if (modalTheme === 'shotlist') {
+      els.modalView.classList.add('is-shotlist-modal');
+      setIosStatusBarColor('#F3F4F6', true);
     } else if (PLACE_THEMES[modalTheme]) {
       els.modalView.classList.add(PLACE_THEMES[modalTheme].modalClass);
       setIosStatusBarColor(PLACE_THEMES[modalTheme].bg, true);
@@ -19160,6 +19230,22 @@
           { selector: '#btnWrapBasket', shape: 'rect', pad: 8, radius: 14, placement: 'bottom', arrowSpan: 44, text: { vi: 'Mở Rổ tem để giữ kéo dán tem lên trang, kéo thả vào Thùng rác hoặc chuyển sang mục Đã xóa để Hoàn tác / Xóa hẳn.', en: 'Open the Stamp Basket to hold & drag stamps onto pages, drop into Trash, or visit Deleted to Undo or Delete forever.' } },
           { selector: '#btnWrapDeskClock', shape: 'circle', pad: 8, placement: 'top', arrowSpan: 42, offsetX: -72, text: { vi: 'Chạm chiếc đồng hồ bên phải bàn để mở quyển lịch và nhảy tới sổ của bất kỳ ngày nào.', en: 'Tap the desk clock on the right to open the calendar and jump to any day.' } },
           { selector: '#btnWrapBookShare', shape: 'circle', pad: 8, placement: 'bottom', arrowSpan: 44, offsetX: -48, text: { vi: 'Chia sẻ trang sổ thành Sổ dọc, Sổ ngang hoặc 1 trang khớp y nguyên bố cục bạn đã sắp xếp.', en: 'Export your spread as a Vertical book, Horizontal book, or single page matching your exact layout.' } }
+        ]
+      },
+      shotlist: {
+        intro: {
+          vi: [
+            'Lên shot-list trực quan cho từng dự án quay phim hoặc chụp ảnh.',
+            'Sắp xếp ảnh mẫu theo tỉ lệ khung hình, lưới bố cục và ghi đầy đủ thông số Shot Size, góc máy, chuyển động, lens, fps.'
+          ],
+          en: [
+            'Plan visual shot-lists for every film or photography project.',
+            'Frame reference images with aspect ratios, composition guides, and customizable camera specs.'
+          ]
+        },
+        steps: [
+          { selector: '#btnAddShotlist', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 72, text: { vi: 'Ở màn hình tổng bấm + để tạo Dự án mới. Khi đã vào trong Dự án, bấm + để thêm ảnh Shot-List kèm thông số quay/chụp.', en: 'Tap + on the home screen to create a Project. Inside a Project, tap + to add a Shot with reference frame and camera specs.' } },
+          { selector: '#btnMenu', shape: 'circle', pad: 10, placement: 'top', arrowSpan: 72, text: { vi: 'Mở Menu để tạo nhanh dự án mới hoặc quay lại danh sách tất cả dự án.', en: 'Open Menu to create a new project or jump back to all projects.' } }
         ]
       }
     };
@@ -34193,7 +34279,793 @@
   state.wrapTrash = loadWrapTrash();
   renderWrapCard();
   startGardenScheduler();
-  Promise.all([initPlacesStorage(), initSoulStorage()]).finally(() => {
+  /* ==================== CARD 14: SHOT-LIST (PROJECTS, SHOTS, COMPOSITION GUIDES & CAMERA SPECS) ==================== */
+  const SHOTLIST_DEFAULT_OPTS = {
+    shotSize: ['EWS', 'VWS', 'WS', 'FS', 'MWS', 'MS', 'MCU', 'CU', 'ECU', 'Insert', 'Two-Shot', 'OTS'],
+    cameraAngle: ['Eye Level', 'High Angle', 'Low Angle', "Bird's Eye View", "Worm's Eye View", 'Dutch Angle', 'OTS', 'POV', 'Overhead'],
+    movement: ['Static', 'Pan', 'Tilt', 'Zoom', 'Dolly', 'Truck', 'Pedestal', 'Tracking', 'Handheld', 'Steadicam', 'Gimbal', 'Crane / Jib', 'Push In', 'Pull Out'],
+    lens: ['35mm', '50mm', '80mm', 'Wide Angle', 'Tele', 'Fisheye', '24mm', '85mm', 'Macro'],
+    frameRate: ['24 fps', '30 fps', '60 fps', '120 fps', '25 fps', '48 fps', '240 fps']
+  };
+  const SHOTLIST_FIELD_DEFS = [
+    { key: 'shotSize', label: 'Shot Size' },
+    { key: 'cameraAngle', label: 'Camera Angle' },
+    { key: 'movement', label: 'Movement' },
+    { key: 'lens', label: 'Lens' },
+    { key: 'frameRate', label: 'Frame Rate' }
+  ];
+  const SHOTLIST_RATIOS = ['16:9', '4:3', '2:3', '1:1'];
+  const SHOTLIST_GUIDES = [
+    { id: 'thirds', label: 'Rule of Thirds' },
+    { id: 'golden', label: 'Golden Ratio' },
+    { id: 'spiral', label: 'Golden Spiral' },
+    { id: 'center', label: 'Center Cross' },
+    { id: 'diagonals', label: 'Diagonals' },
+    { id: 'safe', label: 'Safe Frame' }
+  ];
+
+  function normalizeShotlistOpts(raw) {
+    const out = { shotSize: [], cameraAngle: [], movement: [], lens: [], frameRate: [] };
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(out).forEach((k) => {
+      if (!Array.isArray(raw[k])) return;
+      const defaultsLower = new Set((SHOTLIST_DEFAULT_OPTS[k] || []).map((v) => v.toLowerCase()));
+      const seen = new Set();
+      raw[k].forEach((item) => {
+        const clean = String(item || '').trim().slice(0, 32);
+        const low = clean.toLowerCase();
+        if (!clean || defaultsLower.has(low) || seen.has(low)) return;
+        seen.add(low);
+        out[k].push(clean);
+      });
+    });
+    return out;
+  }
+
+  function loadShotlistOpts() {
+    return normalizeShotlistOpts(safeReadJsonKey(SHOTLIST_OPTS_KEY, null));
+  }
+
+  function saveShotlistOpts() {
+    safeWriteJsonKey(SHOTLIST_OPTS_KEY, state.shotlistOpts || normalizeShotlistOpts(null));
+  }
+
+  function getShotlistFieldOptions(fieldKey) {
+    const defs = SHOTLIST_DEFAULT_OPTS[fieldKey] || [];
+    const custom = (state.shotlistOpts && Array.isArray(state.shotlistOpts[fieldKey])) ? state.shotlistOpts[fieldKey] : [];
+    return [
+      ...defs.map((v) => ({ value: v, isCustom: false })),
+      ...custom.map((v) => ({ value: v, isCustom: true }))
+    ];
+  }
+
+  function addCustomShotlistOpt(fieldKey, rawVal) {
+    const clean = String(rawVal || '').trim().slice(0, 32);
+    if (!clean) return null;
+    if (!state.shotlistOpts) state.shotlistOpts = loadShotlistOpts();
+    const all = getShotlistFieldOptions(fieldKey);
+    const existing = all.find((o) => o.value.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing.value;
+    state.shotlistOpts[fieldKey].push(clean);
+    saveShotlistOpts();
+    return clean;
+  }
+
+  function deleteCustomShotlistOpt(fieldKey, val) {
+    if (!state.shotlistOpts || !Array.isArray(state.shotlistOpts[fieldKey])) return false;
+    const before = state.shotlistOpts[fieldKey].length;
+    state.shotlistOpts[fieldKey] = state.shotlistOpts[fieldKey].filter((v) => v !== val);
+    if (state.shotlistOpts[fieldKey].length === before) return false;
+    saveShotlistOpts();
+    return true;
+  }
+
+  function normalizeShotlistState(raw) {
+    const projects = [];
+    if (raw && Array.isArray(raw.projects)) {
+      raw.projects.forEach((p) => {
+        if (!p || typeof p !== 'object') return;
+        const id = String(p.id || `slp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+        const name = String(p.name || '').trim().slice(0, 60);
+        if (!name) return;
+        const shots = Array.isArray(p.shots) ? p.shots.filter((s) => s && typeof s === 'object').map((s) => ({
+          id: String(s.id || `sls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+          photo: typeof s.photo === 'string' ? s.photo : '',
+          ratio: SHOTLIST_RATIOS.includes(s.ratio) ? s.ratio : '16:9',
+          orientation: s.orientation === 'portrait' ? 'portrait' : 'landscape',
+          guide: SHOTLIST_GUIDES.some((g) => g.id === s.guide) ? s.guide : 'thirds',
+          showGuide: s.showGuide !== false,
+          shotSize: String(s.shotSize || '').trim(),
+          cameraAngle: String(s.cameraAngle || '').trim(),
+          movement: String(s.movement || '').trim(),
+          lens: String(s.lens || '').trim(),
+          frameRate: String(s.frameRate || '').trim(),
+          description: String(s.description || ''),
+          createdAt: s.createdAt || new Date().toISOString()
+        })) : [];
+        projects.push({
+          id,
+          name,
+          description: String(p.description || '').trim(),
+          coverPhoto: typeof p.coverPhoto === 'string' ? p.coverPhoto : '',
+          shots,
+          createdAt: p.createdAt || new Date().toISOString()
+        });
+      });
+    }
+    const activeProjectId = projects.some((p) => p.id === raw?.activeProjectId) ? raw.activeProjectId : null;
+    return { projects, activeProjectId };
+  }
+
+  async function initShotlistStorage() {
+    state.shotlistOpts = loadShotlistOpts();
+    try {
+      const saved = await idbGet('shotlist');
+      state.shotlist = normalizeShotlistState(saved);
+    } catch {
+      state.shotlist = normalizeShotlistState(null);
+    }
+    renderShotlistCard();
+  }
+
+  function saveShotlistState() {
+    scheduleAutoVaultSnapshot('shotlist');
+    return idbSet('shotlist', state.shotlist);
+  }
+
+  function getShotlistAspectCss(ratio = '16:9', orientation = 'landscape') {
+    const parts = String(ratio || '16:9').split(':').map(Number);
+    let w = parts[0] || 16;
+    let h = parts[1] || 9;
+    if (w === h) return '1 / 1';
+    const big = Math.max(w, h);
+    const small = Math.min(w, h);
+    return orientation === 'portrait' ? `${small} / ${big}` : `${big} / ${small}`;
+  }
+
+  function getShotlistRatioBadgeLabel(ratio = '16:9', orientation = 'landscape') {
+    const parts = String(ratio || '16:9').split(':').map(Number);
+    const w = parts[0] || 16;
+    const h = parts[1] || 9;
+    if (w === h) return '1:1';
+    const big = Math.max(w, h);
+    const small = Math.min(w, h);
+    return orientation === 'portrait' ? `${small}:${big}` : `${big}:${small}`;
+  }
+
+  function buildShotlistGuidelineSvg(guideId) {
+    const stroke = 'rgba(255, 255, 255, 0.72)';
+    const soft = 'rgba(255, 255, 255, 0.42)';
+    if (guideId === 'golden') {
+      return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="38.2" y1="0" x2="38.2" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+        <line x1="61.8" y1="0" x2="61.8" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+        <line x1="0" y1="38.2" x2="100" y2="38.2" stroke="${stroke}" stroke-width="0.45"/>
+        <line x1="0" y1="61.8" x2="100" y2="61.8" stroke="${stroke}" stroke-width="0.45"/>
+      </svg>`;
+    }
+    if (guideId === 'spiral') {
+      return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="61.8" y1="0" x2="61.8" y2="100" stroke="${soft}" stroke-width="0.35"/>
+        <line x1="61.8" y1="61.8" x2="100" y2="61.8" stroke="${soft}" stroke-width="0.35"/>
+        <line x1="76.4" y1="61.8" x2="76.4" y2="100" stroke="${soft}" stroke-width="0.35"/>
+        <path d="M 0 100 A 61.8 61.8 0 0 1 61.8 38.2 A 38.2 38.2 0 0 1 100 76.4 A 23.6 23.6 0 0 1 76.4 100 A 14.6 14.6 0 0 1 61.8 85.4 A 9 9 0 0 1 70.8 76.4" fill="none" stroke="${stroke}" stroke-width="0.65"/>
+      </svg>`;
+    }
+    if (guideId === 'center') {
+      return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="50" y1="0" x2="50" y2="100" stroke="${soft}" stroke-width="0.4" stroke-dasharray="2 2"/>
+        <line x1="0" y1="50" x2="100" y2="50" stroke="${soft}" stroke-width="0.4" stroke-dasharray="2 2"/>
+        <line x1="45" y1="50" x2="55" y2="50" stroke="${stroke}" stroke-width="0.65"/>
+        <line x1="50" y1="45" x2="50" y2="55" stroke="${stroke}" stroke-width="0.65"/>
+      </svg>`;
+    }
+    if (guideId === 'diagonals') {
+      return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="0" x2="100" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+        <line x1="100" y1="0" x2="0" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+      </svg>`;
+    }
+    if (guideId === 'safe') {
+      return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="5" y="5" width="90" height="90" fill="none" stroke="${stroke}" stroke-width="0.45"/>
+        <rect x="10" y="10" width="80" height="80" fill="none" stroke="${soft}" stroke-width="0.4" stroke-dasharray="2 2"/>
+      </svg>`;
+    }
+    // Default: Rule of Thirds
+    return `<svg class="sl-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="33.33" y1="0" x2="33.33" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+      <line x1="66.67" y1="0" x2="66.67" y2="100" stroke="${stroke}" stroke-width="0.45"/>
+      <line x1="0" y1="33.33" x2="100" y2="33.33" stroke="${stroke}" stroke-width="0.45"/>
+      <line x1="0" y1="66.67" x2="100" y2="66.67" stroke="${stroke}" stroke-width="0.45"/>
+    </svg>`;
+  }
+
+  function renderShotlistCard() {
+    const stageEl = els.shotlistStage;
+    const headerBar = els.shotlistHeaderBar;
+    if (!stageEl) return;
+    const sl = state.shotlist || { projects: [], activeProjectId: null };
+    const activeProj = sl.activeProjectId ? sl.projects.find((p) => p.id === sl.activeProjectId) : null;
+    const isEn = state.lang === 'en';
+
+    if (activeProj) {
+      if (headerBar) {
+        headerBar.innerHTML = `
+          <button type="button" id="btnSlBackProjects" class="sl-nav-pill" aria-label="${escapeHtml(tr('Tất cả dự án'))}">‹ ${escapeHtml(tr('Dự án'))}</button>
+          <span class="sl-nav-pill" style="background:#1C1F26;color:#FFFFFF;border-color:#1C1F26;cursor:default;">${escapeHtml(activeProj.name)}</span>
+          <button type="button" id="btnSlEditActiveProj" class="sl-nav-icon-btn" aria-label="${escapeHtml(tr('Chỉnh sửa dự án'))}">${ICON_PENCIL}</button>
+        `;
+        document.getElementById('btnSlBackProjects')?.addEventListener('click', () => {
+          state.shotlist.activeProjectId = null;
+          saveShotlistState();
+          renderShotlistCard();
+        });
+        document.getElementById('btnSlEditActiveProj')?.addEventListener('click', () => {
+          openSheet('shotlist-project-form', activeProj);
+        });
+      }
+      if (els.btnAddShotlist) {
+        els.btnAddShotlist.setAttribute('aria-label', tr('Thêm cảnh mới'));
+      }
+
+      const shots = activeProj.shots || [];
+      if (shots.length === 0) {
+        stageEl.innerHTML = `
+          <div class="card-empty-mockup-wrap" style="--em-bg:#FFFFFF;--em-tint:#E5E8EE;--em-border:rgba(28,31,38,0.14);--em-ink:#1C1F26;--em-accent:#2C3A4E;">
+            <div class="card-empty-mockup-card">
+              <span class="card-empty-sample-tag">${escapeHtml(isEn ? 'Sample' : 'Mẫu gợi ý')}</span>
+              <div class="card-empty-mockup-row">
+                <div class="card-empty-pencil-icon">${getCardOutlinePencilSvg('shotlist')}</div>
+                <div class="card-empty-mockup-copy">
+                  <div class="card-empty-mockup-title">${escapeHtml(isEn ? 'Shot #01 · Opening Wide' : 'Shot #01 · Cảnh mở đầu')}</div>
+                  <div class="card-empty-mockup-meta-row">
+                    <span class="card-empty-mockup-meta">WS · Eye Level · 35mm · 24 fps</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-empty-mockup-hint">${escapeHtml(isEn ? 'Tap + below to add your first shot' : 'Bấm + bên dưới để thêm ảnh shot-list đầu tiên')}</div>
+          </div>
+        `;
+        return;
+      }
+
+      stageEl.innerHTML = `
+        <div class="sl-shot-grid">
+          ${shots.map((sh, idx) => {
+            const num = `#${pad2(idx + 1)}`;
+            const ratioLbl = getShotlistRatioBadgeLabel(sh.ratio, sh.orientation);
+            const tags = [sh.shotSize, sh.cameraAngle, sh.lens, sh.frameRate].filter(Boolean).slice(0, 3);
+            return `
+              <button type="button" class="sl-shot-card" data-sl-open-shot="${escapeHtml(sh.id)}">
+                <div class="sl-shot-thumb-wrap">
+                  ${sh.photo
+                    ? `<img src="${escapeHtml(sh.photo)}" alt="${num}" loading="lazy" />`
+                    : `<div class="sl-shot-thumb-empty">${getCardOutlinePencilSvg('shotlist')}</div>`}
+                  <span class="sl-shot-num-badge">${num}</span>
+                  <span class="sl-shot-ratio-badge">${escapeHtml(ratioLbl)}</span>
+                </div>
+                <div class="sl-shot-card-body">
+                  ${tags.length ? `<div class="sl-shot-tags">${tags.map((t) => `<span class="sl-shot-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                  ${sh.description ? `<div class="sl-shot-card-desc">${escapeHtml(sh.description)}</div>` : ''}
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      stageEl.querySelectorAll('[data-sl-open-shot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const shot = shots.find((s) => s.id === btn.dataset.slOpenShot);
+          if (shot) openShotlistEditorModal(activeProj.id, shot);
+        });
+      });
+      return;
+    }
+
+    // Projects Home View
+    if (headerBar) headerBar.innerHTML = '';
+    if (els.btnAddShotlist) {
+      els.btnAddShotlist.setAttribute('aria-label', tr('Tạo dự án Shot-List'));
+    }
+
+    const projects = sl.projects || [];
+    if (projects.length === 0) {
+      stageEl.innerHTML = `
+        <div class="card-empty-mockup-wrap" style="--em-bg:#FFFFFF;--em-tint:#E5E8EE;--em-border:rgba(28,31,38,0.14);--em-ink:#1C1F26;--em-accent:#2C3A4E;">
+          <div class="card-empty-mockup-card">
+            <span class="card-empty-sample-tag">${escapeHtml(isEn ? 'Sample' : 'Mẫu gợi ý')}</span>
+            <div class="card-empty-mockup-row">
+              <div class="card-empty-pencil-icon">${getCardOutlinePencilSvg('shotlist')}</div>
+              <div class="card-empty-mockup-copy">
+                <div class="card-empty-mockup-title">${escapeHtml(isEn ? 'Autumn Lookbook Film' : 'TVC Lookbook Mùa Thu')}</div>
+                <div class="card-empty-mockup-meta-row">
+                  <span class="card-empty-mockup-meta">${escapeHtml(isEn ? '12 shots · 16:9 · 24 fps' : '12 cảnh quay · 16:9 · 24 fps')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-empty-mockup-hint">${escapeHtml(isEn ? 'Tap + below to create your first project' : 'Bấm + bên dưới để tạo dự án đầu tiên')}</div>
+        </div>
+      `;
+      return;
+    }
+
+    stageEl.innerHTML = `
+      <div class="sl-proj-list">
+        ${projects.map((p) => {
+          const cnt = Array.isArray(p.shots) ? p.shots.length : 0;
+          const cntLabel = isEn ? `${cnt} ${cnt === 1 ? 'shot' : 'shots'}` : `${cnt} cảnh`;
+          return `
+            <button type="button" class="sl-proj-card" data-sl-open-proj="${escapeHtml(p.id)}">
+              <div class="sl-proj-thumb">
+                ${p.coverPhoto
+                  ? `<img src="${escapeHtml(p.coverPhoto)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
+                  : getCardOutlinePencilSvg('shotlist')}
+              </div>
+              <div class="sl-proj-info">
+                <div class="sl-proj-name">${escapeHtml(p.name)}</div>
+                ${p.description ? `<div class="sl-proj-desc">${escapeHtml(p.description)}</div>` : ''}
+                <span class="sl-proj-count">${escapeHtml(cntLabel)}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+    stageEl.querySelectorAll('[data-sl-open-proj]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shotlist.activeProjectId = btn.dataset.slOpenProj;
+        saveShotlistState();
+        renderShotlistCard();
+      });
+    });
+  }
+
+  function renderShotlistMenuSheet() {
+    const sl = state.shotlist || { projects: [], activeProjectId: null };
+    els.sheetBody.innerHTML = `
+      <div class="menu-list">
+        <button type="button" id="slMenuNewProj" class="menu-item">
+          <span class="menu-item-name">${escapeHtml(tr('Tạo dự án mới'))}</span>
+        </button>
+        ${sl.activeProjectId ? `
+          <button type="button" id="slMenuAllProj" class="menu-item">
+            <span class="menu-item-name">${escapeHtml(tr('Tất cả dự án'))}</span>
+          </button>
+        ` : ''}
+      </div>
+    `;
+    document.getElementById('slMenuNewProj')?.addEventListener('click', () => {
+      openSheet('shotlist-project-form', null);
+    });
+    document.getElementById('slMenuAllProj')?.addEventListener('click', () => {
+      state.shotlist.activeProjectId = null;
+      saveShotlistState();
+      closeSheet();
+      renderShotlistCard();
+    });
+  }
+
+  function pickShotlistPhotoFile(maxWidth = 1280, quality = 0.84, onPicked = () => {}) {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.addEventListener('change', async () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, maxWidth, quality);
+        if (dataUrl) onPicked(dataUrl);
+      } catch {}
+    });
+    inp.click();
+  }
+
+  function renderShotlistProjectFormSheet(existingProj = null) {
+    let coverData = existingProj?.coverPhoto || '';
+    const isEdit = Boolean(existingProj);
+    els.sheetPanel?.classList.add('is-shotlist-sheet');
+
+    const drawForm = () => {
+      const curName = document.getElementById('slProjNameInp')?.value ?? (existingProj?.name || '');
+      const curDesc = document.getElementById('slProjDescInp')?.value ?? (existingProj?.description || '');
+      els.sheetBody.innerHTML = `
+        <div class="proj-form-head">
+          <h3 class="proj-form-title" style="color:var(--ink-shotlist);">${escapeHtml(tr(isEdit ? 'Chỉnh sửa dự án Shot-List' : 'Tạo dự án Shot-List'))}</h3>
+          ${isEdit ? `<button type="button" id="btnSlDelProj" class="proj-del-btn" aria-label="${escapeHtml(tr('Xóa dự án'))}">${escapeHtml(tr('Xóa'))}</button>` : ''}
+        </div>
+        <input id="slProjNameInp" class="field-note" type="text" maxlength="60" placeholder="${escapeHtml(tr('Tên dự án...'))}" value="${escapeHtml(curName)}" autocomplete="off" />
+        <textarea id="slProjDescInp" class="field-note is-autogrow" rows="2" placeholder="${escapeHtml(tr('Mô tả dự án...'))}">${escapeHtml(curDesc)}</textarea>
+        <div class="sl-proj-photo-row">
+          <button type="button" id="btnSlPickProjPhoto" class="sl-proj-photo-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>${escapeHtml(tr('Thêm ảnh bìa'))}</span>
+          </button>
+          ${coverData ? `
+            <div class="sl-proj-photo-preview">
+              <img src="${escapeHtml(coverData)}" alt="" />
+              <button type="button" id="btnSlRmProjPhoto" class="sl-proj-photo-rm" aria-label="Xóa ảnh">×</button>
+            </div>
+          ` : ''}
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="btnSlProjCancel" class="btn-icon-cancel" aria-label="${escapeHtml(tr('Hủy'))}">${ICON_CLOSE}</button>
+          <button type="button" id="btnSlProjSave" class="btn-icon-save" style="background:#1C1F26;color:#FFFFFF;" aria-label="${escapeHtml(tr('Lưu'))}">${ICON_CHECK}</button>
+        </div>
+      `;
+
+      document.getElementById('btnSlPickProjPhoto')?.addEventListener('click', () => {
+        pickShotlistPhotoFile(960, 0.82, (dataUrl) => {
+          coverData = dataUrl;
+          drawForm();
+        });
+      });
+      document.getElementById('btnSlRmProjPhoto')?.addEventListener('click', () => {
+        coverData = '';
+        drawForm();
+      });
+      document.getElementById('btnSlProjCancel')?.addEventListener('click', closeSheet);
+      document.getElementById('btnSlDelProj')?.addEventListener('click', () => {
+        if (!existingProj) return;
+        openConfirmPopup({
+          titleHtml: escapeHtml(tr('Xóa dự án')),
+          subHtml: escapeHtml(existingProj.name),
+          isDanger: true,
+          onConfirm: () => {
+            state.shotlist.projects = state.shotlist.projects.filter((p) => p.id !== existingProj.id);
+            if (state.shotlist.activeProjectId === existingProj.id) state.shotlist.activeProjectId = null;
+            saveShotlistState();
+            closeSheet();
+            renderShotlistCard();
+            showToast('Đã xóa dự án');
+          }
+        });
+      });
+
+      const doSave = () => {
+        const name = (document.getElementById('slProjNameInp')?.value || '').trim();
+        const desc = (document.getElementById('slProjDescInp')?.value || '').trim();
+        if (!name) { document.getElementById('slProjNameInp')?.focus(); return; }
+        if (isEdit && existingProj) {
+          existingProj.name = name;
+          existingProj.description = desc;
+          existingProj.coverPhoto = coverData;
+          saveShotlistState();
+          closeSheet();
+          renderShotlistCard();
+          showToast('Đã lưu dự án');
+        } else {
+          const newProj = {
+            id: `slp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            description: desc,
+            coverPhoto: coverData,
+            shots: [],
+            createdAt: new Date().toISOString()
+          };
+          state.shotlist.projects.unshift(newProj);
+          // Automatically enter the newly created project's dedicated view!
+          state.shotlist.activeProjectId = newProj.id;
+          saveShotlistState();
+          closeSheet();
+          renderShotlistCard();
+          showToast('Đã tạo dự án');
+        }
+      };
+      document.getElementById('btnSlProjSave')?.addEventListener('click', doSave);
+      document.getElementById('slProjNameInp')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); doSave(); }
+      });
+    };
+
+    drawForm();
+  }
+
+  function openShotlistImageZoom(photoSrc, guideId, showGuideInit = true) {
+    if (!photoSrc) return;
+    let showGuide = Boolean(showGuideInit);
+    const existing = document.getElementById('shotlistZoomOverlay');
+    if (existing) existing.remove();
+
+    const ov = document.createElement('div');
+    ov.id = 'shotlistZoomOverlay';
+    ov.className = 'sl-zoom-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+
+    const renderZoom = () => {
+      ov.innerHTML = `
+        <div class="sl-zoom-top">
+          <button type="button" id="slZoomGuideBtn" class="sl-zoom-btn" aria-label="Guidelines">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+          </button>
+          <button type="button" id="slZoomCloseBtn" class="sl-zoom-btn" aria-label="Đóng">${ICON_CLOSE}</button>
+        </div>
+        <div class="sl-zoom-stage">
+          <img src="${escapeHtml(photoSrc)}" alt="" />
+          ${showGuide ? buildShotlistGuidelineSvg(guideId) : ''}
+        </div>
+      `;
+      document.getElementById('slZoomGuideBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showGuide = !showGuide;
+        renderZoom();
+      });
+      document.getElementById('slZoomCloseBtn')?.addEventListener('click', () => ov.remove());
+    };
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) ov.remove();
+    });
+    document.body.appendChild(ov);
+    renderZoom();
+  }
+
+  function openShotlistEditorModal(projectId, existingShot = null) {
+    const proj = (state.shotlist?.projects || []).find((p) => p.id === projectId);
+    if (!proj) return;
+    const isEdit = Boolean(existingShot);
+    const shotIndex = isEdit ? proj.shots.findIndex((s) => s.id === existingShot.id) : proj.shots.length;
+    const modalHeading = `${proj.name} · #${pad2(Math.max(1, shotIndex + 1))}`;
+
+    const draft = {
+      id: existingShot?.id || `sls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      photo: existingShot?.photo || '',
+      ratio: existingShot?.ratio || '16:9',
+      orientation: existingShot?.orientation || 'landscape',
+      guide: existingShot?.guide || 'thirds',
+      showGuide: existingShot ? existingShot.showGuide !== false : true,
+      shotSize: existingShot?.shotSize || '',
+      cameraAngle: existingShot?.cameraAngle || '',
+      movement: existingShot?.movement || '',
+      lens: existingShot?.lens || '',
+      frameRate: existingShot?.frameRate || '',
+      description: existingShot?.description || '',
+      createdAt: existingShot?.createdAt || new Date().toISOString()
+    };
+
+    let openFieldKey = null;
+    let addingCustomKey = null;
+
+    const ICON_FLIP_ORIENT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="11" height="8" rx="1.6"/><rect x="13" y="4" width="8" height="11" rx="1.6" opacity="0.55"/><path d="M7 18.5c2.2 1.8 5.6 1.8 7.8 0"/><path d="M13 18.5h2.2v-2.2"/></svg>`;
+    const ICON_EYE_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const ICON_EYE_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.16 4.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+    const ICON_ZOOM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+    const ICON_CAM_UPLOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`;
+    const ICON_CHEV = `<svg class="sl-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+
+    const drawEditor = (preserveScroll = false) => {
+      const prevScroll = preserveScroll && els.modalBody ? els.modalBody.scrollTop : 0;
+      const curDescEl = document.getElementById('slShotDescInput');
+      if (curDescEl) draft.description = curDescEl.value;
+
+      const aspectCss = getShotlistAspectCss(draft.ratio, draft.orientation);
+      const isPortrait = draft.orientation === 'portrait' && draft.ratio !== '1:1';
+
+      const dropdownsHtml = SHOTLIST_FIELD_DEFS.map((f) => {
+        const isOpen = openFieldKey === f.key;
+        const val = draft[f.key] || '';
+        const opts = getShotlistFieldOptions(f.key);
+        const isAdding = addingCustomKey === f.key;
+        return `
+          <div class="sl-dd-card ${isOpen ? 'is-open' : ''}">
+            <button type="button" class="sl-dd-head" data-sl-dd-toggle="${f.key}">
+              <span class="sl-dd-label">${escapeHtml(f.label)}</span>
+              <span class="sl-dd-val-wrap">
+                <span class="sl-dd-val ${val ? '' : 'is-empty'}">${escapeHtml(val || '—')}</span>
+                ${ICON_CHEV}
+              </span>
+            </button>
+            <div class="sl-dd-body">
+              <div class="sl-dd-chips">
+                ${opts.map((o) => `
+                  <span class="sl-opt-chip-wrap ${val === o.value ? 'is-selected' : ''}">
+                    <button type="button" class="sl-opt-chip-btn" data-sl-pick-field="${f.key}" data-sl-pick-val="${escapeHtml(o.value)}">${escapeHtml(o.value)}</button>
+                    ${o.isCustom ? `<button type="button" class="sl-opt-chip-del" data-sl-del-opt-field="${f.key}" data-sl-del-opt-val="${escapeHtml(o.value)}" aria-label="Xóa">×</button>` : ''}
+                  </span>
+                `).join('')}
+                <button type="button" class="sl-opt-pencil-btn" data-sl-custom-toggle="${f.key}" aria-label="${escapeHtml(tr('Tự điền...'))}">${ICON_PENCIL}</button>
+              </div>
+              ${isAdding ? `
+                <div class="sl-opt-add-row">
+                  <input type="text" id="slCustomOptInp_${f.key}" class="sl-opt-add-inp" maxlength="32" placeholder="${escapeHtml(tr('Tự điền...'))}" autocomplete="off" />
+                  <button type="button" class="sl-opt-add-ok" data-sl-custom-save="${f.key}" aria-label="${escapeHtml(tr('Lưu'))}">${ICON_CHECK}</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      els.modalBody.innerHTML = `
+        <div class="sl-editor-wrap">
+          <div class="sl-frame-stage">
+            <div id="slFrameBox" class="sl-frame-box ${isPortrait ? 'is-portrait' : ''}" style="aspect-ratio:${aspectCss};">
+              ${draft.photo
+                ? `<img src="${escapeHtml(draft.photo)}" alt="" />`
+                : `<div class="sl-frame-empty">${ICON_CAM_UPLOAD}<span>${escapeHtml(tr('Chạm để thêm ảnh mẫu'))}</span></div>`}
+              ${draft.showGuide ? buildShotlistGuidelineSvg(draft.guide) : ''}
+              <div class="sl-frame-float-acts">
+                <button type="button" id="btnSlUploadFrame" class="sl-frame-mini-btn" aria-label="${escapeHtml(tr('tải ảnh'))}">${ICON_CAM_UPLOAD}</button>
+                ${draft.photo ? `<button type="button" id="btnSlZoomFrame" class="sl-frame-mini-btn" aria-label="Zoom">${ICON_ZOOM}</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="sl-ctrl-bar">
+            <div class="sl-ratio-group">
+              ${SHOTLIST_RATIOS.map((r) => `
+                <button type="button" class="sl-pill-btn ${draft.ratio === r ? 'is-active' : ''}" data-sl-ratio="${r}">${r}</button>
+              `).join('')}
+            </div>
+            <button type="button" id="btnSlFlipOrient" class="sl-icon-toggle ${draft.orientation === 'portrait' ? 'is-active' : ''}" aria-label="Flip orientation">${ICON_FLIP_ORIENT}</button>
+          </div>
+
+          <div class="sl-guide-bar">
+            <button type="button" id="btnSlToggleGuide" class="sl-icon-toggle ${draft.showGuide ? 'is-active' : ''}" aria-label="Toggle guidelines">${draft.showGuide ? ICON_EYE_ON : ICON_EYE_OFF}</button>
+            <div class="sl-guide-scroll">
+              ${SHOTLIST_GUIDES.map((g) => `
+                <button type="button" class="sl-pill-btn ${draft.showGuide && draft.guide === g.id ? 'is-active' : ''}" data-sl-guide="${g.id}">${escapeHtml(g.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="sl-fields-list">${dropdownsHtml}</div>
+
+          <textarea id="slShotDescInput" class="sl-desc-box is-autogrow" rows="3" placeholder="${escapeHtml(tr('Mô tả cảnh quay / chụp...'))}">${escapeHtml(draft.description)}</textarea>
+
+          <div class="sl-editor-actions">
+            ${isEdit ? `<button type="button" id="btnSlDeleteShot" class="sl-btn-del-shot">${escapeHtml(tr('Xóa'))}</button>` : ''}
+            <button type="button" id="btnSlSaveShot" class="sl-btn-save-shot">${escapeHtml(tr('lưu'))}</button>
+          </div>
+        </div>
+      `;
+
+      if (preserveScroll && els.modalBody) els.modalBody.scrollTop = prevScroll;
+
+      const pickPhoto = () => {
+        pickShotlistPhotoFile(1400, 0.85, (dataUrl) => {
+          draft.photo = dataUrl;
+          drawEditor(true);
+        });
+      };
+
+      document.getElementById('btnSlUploadFrame')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickPhoto();
+      });
+      document.getElementById('btnSlZoomFrame')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openShotlistImageZoom(draft.photo, draft.guide, draft.showGuide);
+      });
+      document.getElementById('slFrameBox')?.addEventListener('click', () => {
+        if (draft.photo) openShotlistImageZoom(draft.photo, draft.guide, draft.showGuide);
+        else pickPhoto();
+      });
+
+      els.modalBody.querySelectorAll('[data-sl-ratio]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.ratio = btn.dataset.slRatio;
+          drawEditor(true);
+        });
+      });
+      document.getElementById('btnSlFlipOrient')?.addEventListener('click', () => {
+        draft.orientation = draft.orientation === 'portrait' ? 'landscape' : 'portrait';
+        drawEditor(true);
+      });
+      document.getElementById('btnSlToggleGuide')?.addEventListener('click', () => {
+        draft.showGuide = !draft.showGuide;
+        drawEditor(true);
+      });
+      els.modalBody.querySelectorAll('[data-sl-guide]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.guide = btn.dataset.slGuide;
+          draft.showGuide = true;
+          drawEditor(true);
+        });
+      });
+
+      els.modalBody.querySelectorAll('[data-sl-dd-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.slDdToggle;
+          openFieldKey = openFieldKey === k ? null : k;
+          addingCustomKey = null;
+          drawEditor(true);
+        });
+      });
+      els.modalBody.querySelectorAll('[data-sl-pick-field]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.slPickField;
+          const v = btn.dataset.slPickVal;
+          draft[k] = draft[k] === v ? '' : v;
+          openFieldKey = null;
+          addingCustomKey = null;
+          drawEditor(true);
+        });
+      });
+      els.modalBody.querySelectorAll('[data-sl-del-opt-field]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const k = btn.dataset.slDelOptField;
+          const v = btn.dataset.slDelOptVal;
+          if (deleteCustomShotlistOpt(k, v)) {
+            if (draft[k] === v) draft[k] = '';
+            drawEditor(true);
+          }
+        });
+      });
+      els.modalBody.querySelectorAll('[data-sl-custom-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.slCustomToggle;
+          addingCustomKey = addingCustomKey === k ? null : k;
+          drawEditor(true);
+          if (addingCustomKey === k) {
+            setTimeout(() => document.getElementById(`slCustomOptInp_${k}`)?.focus({ preventScroll: true }), 40);
+          }
+        });
+      });
+      els.modalBody.querySelectorAll('[data-sl-custom-save]').forEach((btn) => {
+        const k = btn.dataset.slCustomSave;
+        const submitCustom = () => {
+          const inp = document.getElementById(`slCustomOptInp_${k}`);
+          const savedVal = addCustomShotlistOpt(k, inp?.value || '');
+          if (savedVal) {
+            draft[k] = savedVal;
+            addingCustomKey = null;
+            openFieldKey = null;
+            drawEditor(true);
+          }
+        };
+        btn.addEventListener('click', submitCustom);
+        document.getElementById(`slCustomOptInp_${k}`)?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); submitCustom(); }
+        });
+      });
+
+      document.getElementById('btnSlDeleteShot')?.addEventListener('click', () => {
+        openConfirmPopup({
+          titleHtml: escapeHtml(tr('Xóa cảnh này?')),
+          isDanger: true,
+          onConfirm: () => {
+            proj.shots = proj.shots.filter((s) => s.id !== draft.id);
+            saveShotlistState();
+            closeModal();
+            renderShotlistCard();
+            showToast('Đã xóa cảnh');
+          }
+        });
+      });
+
+      document.getElementById('btnSlSaveShot')?.addEventListener('click', () => {
+        draft.description = (document.getElementById('slShotDescInput')?.value || '').trim();
+        if (isEdit && existingShot) {
+          Object.assign(existingShot, draft);
+        } else {
+          proj.shots.push({ ...draft });
+        }
+        saveShotlistState();
+        closeModal();
+        renderShotlistCard();
+        showToast('Đã lưu cảnh');
+      });
+    };
+
+    showModal(modalHeading, 'shotlist');
+    drawEditor(false);
+  }
+
+  els.btnAddShotlist?.addEventListener('click', () => {
+    const sl = state.shotlist || { projects: [], activeProjectId: null };
+    const activeProj = sl.activeProjectId ? sl.projects.find((p) => p.id === sl.activeProjectId) : null;
+    if (activeProj) {
+      openShotlistEditorModal(activeProj.id, null);
+    } else {
+      openSheet('shotlist-project-form', null);
+    }
+  });
+
+  Promise.all([initPlacesStorage(), initSoulStorage(), initShotlistStorage()]).finally(() => {
     isAsyncStorageHydrated = true;
     saveDataVaultSnapshot('boot');
   });
