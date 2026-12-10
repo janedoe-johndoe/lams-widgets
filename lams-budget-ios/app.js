@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V172';
+  const APP_VERSION = 'V173';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -35153,8 +35153,10 @@
         });
       });
 
-      // V167: iOS-Style Hold & Drag on Shot Cards & Group Cards ->
-      // Drop shot onto center of another shot/group to CREATE/JOIN group, drag to edge to REORDER, or drop in bottom zone to DELETE/UNGROUP!
+      // V173: True iOS Home Screen Hold & Drag (Touch + Mouse, immune to iOS pointercancel!)
+      // - Dragging a shot onto the body of another shot/group -> STAYS STILL & highlights to CREATE / JOIN GROUP!
+      // - Pushing a shot all the way past the FAR EDGE of another card -> smoothly REORDERS!
+      // - Dropping into bottom zone -> DELETES shot or UNGROUPS group!
       let lastShotDragAt = 0;
       const gridEl = document.getElementById('slShotGrid');
       stageEl.querySelectorAll('[data-sl-grid-id]').forEach((cardEl) => {
@@ -35162,7 +35164,7 @@
         const itemId = cardEl.dataset.slGridId;
 
         cardEl.addEventListener('click', () => {
-          if (Date.now() - lastShotDragAt < 350) return;
+          if (Date.now() - lastShotDragAt < 380) return;
           if (itemKind === 'group') {
             openShotlistGroupOverlay(activeProj.id, itemId, { focusName: false });
           } else {
@@ -35171,11 +35173,7 @@
           }
         });
 
-        cardEl.addEventListener('pointerdown', (e) => {
-          if (e.button && e.button !== 0) return;
-          if (e.target.closest('[data-sl-toggle-done]')) return;
-          const startX = e.clientX;
-          const startY = e.clientY;
+        const startGridPress = (isTouch, startX, startY) => {
           let dragging = false;
           let overTrash = false;
           let mergeTarget = null;
@@ -35189,6 +35187,7 @@
               mergeTarget.el.classList.remove('is-group-target');
               mergeTarget.el.removeAttribute('data-merge-label');
             }
+            if (ghostEl) ghostEl.classList.remove('is-merging');
             mergeTarget = null;
           };
 
@@ -35220,30 +35219,39 @@
             try { navigator.vibrate?.(14); } catch {}
           };
 
-          holdTimer = setTimeout(() => beginDrag(startX, startY), 220);
+          holdTimer = setTimeout(() => beginDrag(startX, startY), 230);
 
-          const onMove = (ev) => {
+          const detachAll = () => {
+            clearTimeout(holdTimer);
+            if (isTouch) {
+              window.removeEventListener('touchmove', onTouchMove, { passive: false });
+              window.removeEventListener('touchend', onEnd);
+              window.removeEventListener('touchcancel', onEnd);
+            } else {
+              window.removeEventListener('mousemove', onMouseMove);
+              window.removeEventListener('mouseup', onEnd);
+            }
+          };
+
+          const handleMovePoint = (cx, cy, ev) => {
             if (!dragging) {
-              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
-                clearTimeout(holdTimer);
-                window.removeEventListener('pointermove', onMove, { passive: false });
-                window.removeEventListener('pointerup', onUp);
-                window.removeEventListener('pointercancel', onUp);
+              if (Math.hypot(cx - startX, cy - startY) > 10) {
+                detachAll();
               }
               return;
             }
-            ev.preventDefault();
+            if (ev && ev.cancelable) ev.preventDefault();
             if (ghostEl) {
-              ghostEl.style.left = `${ev.clientX - ghostEl.offsetWidth / 2}px`;
-              ghostEl.style.top = `${ev.clientY - ghostEl.offsetHeight / 2}px`;
+              ghostEl.style.left = `${cx - ghostEl.offsetWidth / 2}px`;
+              ghostEl.style.top = `${cy - ghostEl.offsetHeight / 2}px`;
             }
             if (trashEl) {
               const trRect = trashEl.getBoundingClientRect();
               const hitTrash = (
-                ev.clientX >= trRect.left - 12 &&
-                ev.clientX <= trRect.right + 12 &&
-                ev.clientY >= trRect.top - 16 &&
-                ev.clientY <= trRect.bottom + 20
+                cx >= trRect.left - 14 &&
+                cx <= trRect.right + 14 &&
+                cy >= trRect.top - 18 &&
+                cy <= trRect.bottom + 24
               );
               overTrash = hitTrash;
               trashEl.classList.toggle('is-over', hitTrash);
@@ -35252,7 +35260,7 @@
                 return;
               }
             }
-            const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+            const hit = document.elementFromPoint(cx, cy);
             const targetCard = hit?.closest?.('[data-sl-grid-id]');
             const tKind = targetCard?.dataset?.slGridKind;
             const tId = targetCard?.dataset?.slGridId;
@@ -35261,48 +35269,69 @@
               return;
             }
 
-            // iOS Center-Zone Detection: hovering over center of another shot/group merges into a group!
             const trBox = targetCard.getBoundingClientRect();
-            const nx = Math.abs(ev.clientX - (trBox.left + trBox.width / 2)) / Math.max(1, trBox.width / 2);
-            const ny = Math.abs(ev.clientY - (trBox.top + trBox.height / 2)) / Math.max(1, trBox.height / 2);
-            const isMergeZone = (itemKind === 'shot') && nx < 0.62 && ny < 0.66;
+            const curBox = cardEl.getBoundingClientRect();
+            const relX = (cx - trBox.left) / Math.max(1, trBox.width);
+            const relY = (cy - trBox.top) / Math.max(1, trBox.height);
 
-            if (isMergeZone) {
-              if (!mergeTarget || mergeTarget.el !== targetCard) {
-                clearMergeTarget();
-                const lbl = tKind === 'group'
-                  ? (isEn ? 'Add to group' : 'Thêm vào nhóm')
-                  : (isEn ? 'Create group' : 'Tạo nhóm');
-                targetCard.classList.add('is-group-target');
-                targetCard.setAttribute('data-merge-label', lbl);
-                mergeTarget = { kind: tKind, id: tId, el: targetCard };
-                try { navigator.vibrate?.(10); } catch {}
-              }
-              return;
-            }
-
-            // Edge-Zone: live reorder!
-            clearMergeTarget();
-            if (Date.now() - lastSwapAt < 170) return;
             const cards = Array.from(gridEl.querySelectorAll('[data-sl-grid-id]'));
             const curDomIdx = cards.indexOf(cardEl);
             const tgtDomIdx = cards.indexOf(targetCard);
-            if (curDomIdx !== -1 && tgtDomIdx !== -1 && curDomIdx !== tgtDomIdx) {
-              const insertAfter = curDomIdx < tgtDomIdx;
-              if (reorderShotlistGridItem(activeProj, itemKind, itemId, tKind, tId, insertAfter)) {
-                if (insertAfter) targetCard.insertAdjacentElement('afterend', cardEl);
-                else targetCard.insertAdjacentElement('beforebegin', cardEl);
-                lastSwapAt = Date.now();
-                try { navigator.vibrate?.(6); } catch {}
+            if (curDomIdx === -1 || tgtDomIdx === -1 || curDomIdx === tgtDomIdx) return;
+
+            const movingForward = curDomIdx < tgtDomIdx;
+            const sameRow = Math.abs(curBox.top - trBox.top) < trBox.height * 0.45;
+
+            if (itemKind === 'shot') {
+              // True iOS Home Screen physics:
+              // Only reorder when finger pushes ALL THE WAY past the FAR EDGE of the target card!
+              // Crossing the NEAR edge or landing anywhere over the target's body NEVER pushes it away -> merges into Group!
+              let isFarEdge = false;
+              if (sameRow) {
+                isFarEdge = movingForward ? (relX > 0.80) : (relX < 0.20);
+              } else {
+                isFarEdge = movingForward
+                  ? (relY > 0.80 || relX < 0.14 || relX > 0.86)
+                  : (relY < 0.20 || relX < 0.14 || relX > 0.86);
               }
+
+              if (!isFarEdge) {
+                if (!mergeTarget || mergeTarget.el !== targetCard) {
+                  clearMergeTarget();
+                  const lbl = tKind === 'group'
+                    ? (isEn ? 'Add to group' : 'Thêm vào nhóm')
+                    : (isEn ? 'Create group' : 'Tạo nhóm');
+                  targetCard.classList.add('is-group-target');
+                  targetCard.setAttribute('data-merge-label', lbl);
+                  if (ghostEl) ghostEl.classList.add('is-merging');
+                  mergeTarget = { kind: tKind, id: tId, el: targetCard };
+                  try { navigator.vibrate?.(10); } catch {}
+                }
+                return;
+              }
+            }
+
+            // Reorder!
+            clearMergeTarget();
+            if (Date.now() - lastSwapAt < 200) return;
+            if (reorderShotlistGridItem(activeProj, itemKind, itemId, tKind, tId, movingForward)) {
+              if (movingForward) targetCard.insertAdjacentElement('afterend', cardEl);
+              else targetCard.insertAdjacentElement('beforebegin', cardEl);
+              lastSwapAt = Date.now();
+              try { navigator.vibrate?.(6); } catch {}
             }
           };
 
-          const onUp = () => {
-            clearTimeout(holdTimer);
-            window.removeEventListener('pointermove', onMove, { passive: false });
-            window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
+          const onTouchMove = (ev) => {
+            if (!ev.touches || ev.touches.length === 0) return;
+            handleMovePoint(ev.touches[0].clientX, ev.touches[0].clientY, ev);
+          };
+          const onMouseMove = (ev) => {
+            handleMovePoint(ev.clientX, ev.clientY, ev);
+          };
+
+          const onEnd = () => {
+            detachAll();
             if (!dragging) return;
             lastShotDragAt = Date.now();
             state.lastPlaceDragEnd = Date.now();
@@ -35355,9 +35384,26 @@
             }
           };
 
-          window.addEventListener('pointermove', onMove, { passive: false });
-          window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
+          if (isTouch) {
+            window.addEventListener('touchmove', onTouchMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
+            window.addEventListener('touchcancel', onEnd);
+          } else {
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onEnd);
+          }
+        };
+
+        cardEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          if (e.target.closest('[data-sl-toggle-done]')) return;
+          startGridPress(true, e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        cardEl.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (e.target.closest('[data-sl-toggle-done]')) return;
+          startGridPress(false, e.clientX, e.clientY);
         });
       });
 
@@ -35610,11 +35656,7 @@
         if (shot) openShotlistEditorModal(proj.id, shot);
       });
 
-      cardEl.addEventListener('pointerdown', (e) => {
-        if (e.button && e.button !== 0) return;
-        if (e.target.closest('[data-sl-folder-done]')) return;
-        const startX = e.clientX;
-        const startY = e.clientY;
+      const startFolderPress = (isTouch, startX, startY) => {
         let dragging = false;
         let overTrash = false;
         let outsideFolder = false;
@@ -35648,30 +35690,39 @@
           try { navigator.vibrate?.(14); } catch {}
         };
 
-        holdTimer = setTimeout(() => beginDrag(startX, startY), 220);
+        holdTimer = setTimeout(() => beginDrag(startX, startY), 230);
 
-        const onMove = (ev) => {
+        const detachAll = () => {
+          clearTimeout(holdTimer);
+          if (isTouch) {
+            window.removeEventListener('touchmove', onTouchMove, { passive: false });
+            window.removeEventListener('touchend', onEnd);
+            window.removeEventListener('touchcancel', onEnd);
+          } else {
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onEnd);
+          }
+        };
+
+        const handleMovePoint = (cx, cy, ev) => {
           if (!dragging) {
-            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
-              clearTimeout(holdTimer);
-              window.removeEventListener('pointermove', onMove, { passive: false });
-              window.removeEventListener('pointerup', onUp);
-              window.removeEventListener('pointercancel', onUp);
+            if (Math.hypot(cx - startX, cy - startY) > 10) {
+              detachAll();
             }
             return;
           }
-          ev.preventDefault();
+          if (ev && ev.cancelable) ev.preventDefault();
           if (ghostEl) {
-            ghostEl.style.left = `${ev.clientX - ghostEl.offsetWidth / 2}px`;
-            ghostEl.style.top = `${ev.clientY - ghostEl.offsetHeight / 2}px`;
+            ghostEl.style.left = `${cx - ghostEl.offsetWidth / 2}px`;
+            ghostEl.style.top = `${cy - ghostEl.offsetHeight / 2}px`;
           }
           if (trashEl) {
             const trRect = trashEl.getBoundingClientRect();
             const hitTrash = (
-              ev.clientX >= trRect.left - 12 &&
-              ev.clientX <= trRect.right + 12 &&
-              ev.clientY >= trRect.top - 16 &&
-              ev.clientY <= trRect.bottom + 20
+              cx >= trRect.left - 14 &&
+              cx <= trRect.right + 14 &&
+              cy >= trRect.top - 18 &&
+              cy <= trRect.bottom + 24
             );
             overTrash = hitTrash;
             trashEl.classList.toggle('is-over', hitTrash);
@@ -35684,10 +35735,10 @@
           if (folderBoxEl) {
             const fb = folderBoxEl.getBoundingClientRect();
             const isOut = (
-              ev.clientX < fb.left - 8 ||
-              ev.clientX > fb.right + 8 ||
-              ev.clientY < fb.top - 8 ||
-              ev.clientY > fb.bottom + 8
+              cx < fb.left - 8 ||
+              cx > fb.right + 8 ||
+              cy < fb.top - 8 ||
+              cy > fb.bottom + 8
             );
             if (isOut !== outsideFolder) {
               outsideFolder = isOut;
@@ -35696,8 +35747,8 @@
             }
             if (isOut) return;
           }
-          if (Date.now() - lastSwapAt < 140) return;
-          const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+          if (Date.now() - lastSwapAt < 160) return;
+          const hit = document.elementFromPoint(cx, cy);
           const targetCard = hit?.closest?.('[data-sl-folder-shot]');
           const targetId = targetCard?.dataset?.slFolderShot;
           if (targetCard && targetId && targetId !== shotId && folderGridEl) {
@@ -35719,11 +35770,16 @@
           }
         };
 
-        const onUp = () => {
-          clearTimeout(holdTimer);
-          window.removeEventListener('pointermove', onMove, { passive: false });
-          window.removeEventListener('pointerup', onUp);
-          window.removeEventListener('pointercancel', onUp);
+        const onTouchMove = (ev) => {
+          if (!ev.touches || ev.touches.length === 0) return;
+          handleMovePoint(ev.touches[0].clientX, ev.touches[0].clientY, ev);
+        };
+        const onMouseMove = (ev) => {
+          handleMovePoint(ev.clientX, ev.clientY, ev);
+        };
+
+        const onEnd = () => {
+          detachAll();
           if (!dragging) return;
           lastFolderDragAt = Date.now();
           state.lastPlaceDragEnd = Date.now();
@@ -35754,9 +35810,26 @@
           }
         };
 
-        window.addEventListener('pointermove', onMove, { passive: false });
-        window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onUp);
+        if (isTouch) {
+          window.addEventListener('touchmove', onTouchMove, { passive: false });
+          window.addEventListener('touchend', onEnd);
+          window.addEventListener('touchcancel', onEnd);
+        } else {
+          window.addEventListener('mousemove', onMouseMove);
+          window.addEventListener('mouseup', onEnd);
+        }
+      };
+
+      cardEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest('[data-sl-folder-done]')) return;
+        startFolderPress(true, e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      cardEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('[data-sl-folder-done]')) return;
+        startFolderPress(false, e.clientX, e.clientY);
       });
     });
   }

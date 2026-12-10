@@ -21814,3 +21814,17 @@ html.is-wrap-orient-snap .pencil-guide {
   border-color: #1C1F26;
   color: #FFFFFF;
 }
+
+/* ==================== V173: iOS SCROLL LOCK & MERGE GHOST SHRINK FOR SHOT-LIST DRAG ==================== */
+body.is-cat-dragging .shotlist-stage,
+body.is-cat-dragging .sl-folder-scroll {
+  overflow: hidden !important;
+  touch-action: none !important;
+}
+.sl-shot-drag-ghost {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+.sl-shot-drag-ghost.is-merging {
+  transform: scale(0.84);
+  opacity: 0.9;
+}
