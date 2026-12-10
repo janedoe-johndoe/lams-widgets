@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V160';
+  const APP_VERSION = 'V161';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -34488,6 +34488,192 @@
     </svg>`;
   }
 
+  /* ==================== UNIVERSAL "SCOPE POP" ENGINE (HOLD & DRAG TETHER PICKER — V161) ==================== */
+  function attachScopePop(btn, { items = [], getCurrentKey = () => '', onSelect = () => {}, onQuickTap = null } = {}) {
+    const overlay = els.todoScopeOverlay;
+    const stageHost = els.todoScopeStage;
+    const guideSvg = els.todoScopeGuideSvg;
+    if (!btn || !overlay || !stageHost || !Array.isArray(items) || items.length === 0) return;
+
+    let holdTimer = null;
+    let closeTimer = null;
+    let session = null;
+
+    const renderTether = (ax, ay, tx, ty, hasTarget) => {
+      if (!guideSvg) return;
+      if (tx === null || ty === null) {
+        guideSvg.innerHTML = `<circle cx="${ax}" cy="${ay}" r="3.5" fill="rgba(28, 31, 38, 0.24)" />`;
+        return;
+      }
+      const tipFill = hasTarget ? '#1C1F26' : 'rgba(28, 31, 38, 0.34)';
+      guideSvg.innerHTML = `
+        <line x1="${ax}" y1="${ay}" x2="${tx}" y2="${ty}" stroke="rgba(28, 31, 38, 0.24)" stroke-width="1.8" stroke-dasharray="3.5 4.5" stroke-linecap="round" />
+        <circle cx="${ax}" cy="${ay}" r="3.2" fill="rgba(28, 31, 38, 0.26)" />
+        <circle cx="${tx}" cy="${ty}" r="4.8" fill="${tipFill}" />
+      `;
+    };
+
+    const openPop = () => {
+      if (!session || session.mode === 'holding') return;
+      clearTimeout(holdTimer);
+      clearTimeout(closeTimer);
+      session.mode = 'holding';
+      session.targetedKey = null;
+      state.isHoldingTodoScope = true;
+      btn.classList.add('is-hold-active');
+
+      const r = btn.getBoundingClientRect();
+      const anchorX = Math.round(r.left + r.width / 2);
+      const anchorY = Math.round(r.top + r.height / 2);
+      const vw = window.innerWidth || 390;
+      const outerX = Math.max(96, Math.min(116, Math.round(vw * 0.285)));
+      const curKey = getCurrentKey();
+
+      const layoutEntries = [];
+      for (let i = 0; i < items.length; i += 3) {
+        const chunk = items.slice(i, i + 3);
+        const rowIdx = Math.floor(i / 3);
+        const dy = 74 + rowIdx * 62;
+        const xs = chunk.length === 1
+          ? [0]
+          : (chunk.length === 2 ? [-Math.round(outerX * 0.56), Math.round(outerX * 0.56)] : [-outerX, 0, outerX]);
+        chunk.forEach((it, ci) => {
+          layoutEntries.push({ key: it.key, label: it.label, dx: xs[ci], dy });
+        });
+      }
+
+      stageHost.innerHTML = layoutEntries.map((it, idx) => `
+        <div class="todo-scope-box" data-scope-box="${escapeHtml(it.key)}" style="transition-delay:${Math.min(0.12, idx * 0.015).toFixed(3)}s;">
+          <span class="todo-scope-box-text">${escapeHtml(it.label)}</span>
+        </div>
+      `).join('');
+
+      overlay.style.setProperty('--anchor-x', `${anchorX}px`);
+      overlay.style.setProperty('--anchor-y', `${anchorY}px`);
+
+      session.anchorX = anchorX;
+      session.anchorY = anchorY;
+      let maxDist = 140;
+      session.boxesMeta = layoutEntries.map((it) => {
+        const el = stageHost.querySelector(`[data-scope-box="${it.key}"]`);
+        const len = Math.hypot(it.dx, it.dy) || 1;
+        if (len > maxDist) maxDist = len;
+        if (el) {
+          el.style.setProperty('--tx', `${it.dx}px`);
+          el.style.setProperty('--ty', `${it.dy}px`);
+          el.style.setProperty('--mx', '0px');
+          el.style.setProperty('--my', '0px');
+          el.classList.toggle('is-current', it.key === curKey);
+          el.classList.remove('is-targeted', 'is-dimmed');
+        }
+        return { el, key: it.key, cx: anchorX + it.dx, cy: anchorY + it.dy };
+      });
+      session.maxBoxDist = maxDist;
+
+      renderTether(anchorX, anchorY, null, null, false);
+      overlay.classList.remove('is-gone', 'is-closing', 'is-dragging');
+      void overlay.offsetWidth;
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      try { navigator.vibrate?.(14); } catch {}
+    };
+
+    const updateDrag = (cx, cy) => {
+      if (!session || session.mode !== 'holding') return;
+      const vx = cx - session.startX;
+      const vy = cy - session.startY;
+      const dist = Math.hypot(vx, vy);
+      let nextTarget = null;
+      if (dist >= 16 && !(vy < -38 && Math.abs(vx) < 42)) {
+        overlay.classList.add('is-dragging');
+        const nx = vx / dist;
+        const ny = vy / dist;
+        const amp = Math.min(1.55, Math.max(1, 68 / dist));
+        const effX = session.anchorX + vx * amp;
+        const effY = session.anchorY + vy;
+        let bestDist = Infinity;
+        session.boxesMeta.forEach((b) => {
+          const d = Math.hypot((effX - b.cx) * 0.92, (effY - b.cy) * 1.08);
+          if (d < bestDist) { bestDist = d; nextTarget = b.key; }
+        });
+        const clampDist = Math.min(dist, (session.maxBoxDist || 140) + 18);
+        renderTether(session.anchorX, session.anchorY, Math.round(session.anchorX + nx * clampDist), Math.round(session.anchorY + ny * clampDist), Boolean(nextTarget));
+      } else {
+        renderTether(session.anchorX, session.anchorY, null, null, false);
+      }
+
+      if (nextTarget !== session.targetedKey) {
+        session.targetedKey = nextTarget;
+        if (nextTarget) { try { navigator.vibrate?.(8); } catch {} }
+      }
+      session.boxesMeta.forEach((b) => {
+        if (!b.el) return;
+        const isHit = b.key === nextTarget;
+        b.el.classList.toggle('is-targeted', isHit);
+        b.el.classList.toggle('is-dimmed', Boolean(nextTarget) && !isHit);
+        if (isHit) {
+          b.el.style.setProperty('--mx', `${Math.max(-7, Math.min(7, (cx - b.cx) * 0.08)).toFixed(1)}px`);
+          b.el.style.setProperty('--my', `${Math.max(-7, Math.min(7, (cy - b.cy) * 0.08)).toFixed(1)}px`);
+        } else {
+          b.el.style.setProperty('--mx', '0px');
+          b.el.style.setProperty('--my', '0px');
+        }
+      });
+    };
+
+    const finishPop = () => {
+      if (!session) return;
+      clearTimeout(holdTimer);
+      const wasHolding = session.mode === 'holding';
+      const pickedKey = session.targetedKey;
+      session = null;
+      btn.classList.remove('is-hold-active');
+
+      if (wasHolding) {
+        state.isHoldingTodoScope = false;
+        state.lastTodoScopeGestureEnd = Date.now();
+        overlay.classList.remove('is-open', 'is-dragging');
+        overlay.classList.add('is-closing');
+        overlay.setAttribute('aria-hidden', 'true');
+        closeTimer = setTimeout(() => {
+          overlay.classList.remove('is-closing');
+          overlay.classList.add('is-gone');
+          if (guideSvg) guideSvg.innerHTML = '';
+        }, 230);
+        if (pickedKey) onSelect(pickedKey);
+      } else if (typeof onQuickTap === 'function') {
+        onQuickTap();
+      }
+    };
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      session = { mode: 'pending', startX: e.clientX, startY: e.clientY, targetedKey: null };
+      holdTimer = setTimeout(openPop, 165);
+
+      const onMove = (ev) => {
+        if (!session) return;
+        if (session.mode === 'pending' && Math.hypot(ev.clientX - session.startX, ev.clientY - session.startY) > 10) {
+          openPop();
+        }
+        if (session.mode === 'holding') {
+          ev.preventDefault();
+          updateDrag(ev.clientX, ev.clientY);
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove, { passive: false });
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        finishPop();
+      };
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+  }
+
   function renderShotlistCard() {
     const stageEl = els.shotlistStage;
     const headerBar = els.shotlistHeaderBar;
@@ -34533,91 +34719,23 @@
           openSheet('shotlist-project-form', activeProj);
         });
 
-        // Hold & Drag (or Tap) single centered filter pill (mirrors To-do scope switcher!)
+        // Attach universal Scope Pop (exact To-do hold-and-drag tether overlay!)
         const scopeBtn = document.getElementById('btnSlFilterScope');
         if (scopeBtn) {
-          let holdTimer = null;
-          let switcherEl = null;
-          let hoveredId = curFilter;
-          let didHold = false;
-
-          const closeSwitcher = () => {
-            if (switcherEl) { switcherEl.remove(); switcherEl = null; }
-            state.isHoldingTodoScope = false;
-          };
-
-          const openSwitcher = () => {
-            didHold = true;
-            state.isHoldingTodoScope = true;
-            hoveredId = curFilter;
-            const rect = scopeBtn.getBoundingClientRect();
-            const pop = document.createElement('div');
-            pop.className = 'sl-scope-pop';
-            pop.style.top = `${Math.max(60, rect.top - 4)}px`;
-            pop.innerHTML = filterOpts.map((f) => `
-              <div class="sl-scope-pop-item ${f.id === hoveredId ? 'is-hovered' : ''}" data-sl-pop-f="${f.id}">
-                <span>${escapeHtml(f.short)}</span>
-                <strong>${f.count}</strong>
-              </div>
-            `).join('');
-            document.body.appendChild(pop);
-            switcherEl = pop;
-            try { navigator.vibrate?.(12); } catch {}
-          };
-
-          scopeBtn.addEventListener('pointerdown', (e) => {
-            if (e.button && e.button !== 0) return;
-            didHold = false;
-            const startX = e.clientX;
-            const startY = e.clientY;
-            holdTimer = setTimeout(openSwitcher, 170);
-
-            const onMove = (ev) => {
-              if (!didHold && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
-                clearTimeout(holdTimer);
-                openSwitcher();
-              }
-              if (!switcherEl) return;
-              ev.preventDefault();
-              const items = Array.from(switcherEl.querySelectorAll('[data-sl-pop-f]'));
-              let best = hoveredId;
-              items.forEach((it) => {
-                const r = it.getBoundingClientRect();
-                if (ev.clientX >= r.left - 10 && ev.clientX <= r.right + 10 && ev.clientY >= r.top - 48 && ev.clientY <= r.bottom + 48) {
-                  best = it.dataset.slPopF;
-                }
-              });
-              if (best !== hoveredId) {
-                hoveredId = best;
-                items.forEach((it) => it.classList.toggle('is-hovered', it.dataset.slPopF === hoveredId));
-                try { navigator.vibrate?.(6); } catch {}
-              }
-            };
-
-            const onUp = () => {
-              clearTimeout(holdTimer);
-              window.removeEventListener('pointermove', onMove, { passive: false });
-              window.removeEventListener('pointerup', onUp);
-              window.removeEventListener('pointercancel', onUp);
-              if (didHold) {
-                const picked = hoveredId;
-                closeSwitcher();
-                if (picked && picked !== state.shotlistFilter) {
-                  state.shotlistFilter = picked;
-                  renderShotlistCard();
-                }
-              } else {
-                // Quick tap cycles through All -> Pending -> Done
-                const order = ['all', 'todo', 'done'];
-                const next = order[(order.indexOf(curFilter) + 1) % order.length];
-                state.shotlistFilter = next;
+          attachScopePop(scopeBtn, {
+            items: filterOpts.map((f) => ({ key: f.id, label: f.label })),
+            getCurrentKey: () => state.shotlistFilter || 'all',
+            onSelect: (picked) => {
+              if (picked && picked !== state.shotlistFilter) {
+                state.shotlistFilter = picked;
                 renderShotlistCard();
               }
-            };
-
-            window.addEventListener('pointermove', onMove, { passive: false });
-            window.addEventListener('pointerup', onUp);
-            window.addEventListener('pointercancel', onUp);
+            },
+            onQuickTap: () => {
+              const order = ['all', 'todo', 'done'];
+              state.shotlistFilter = order[(order.indexOf(curFilter) + 1) % order.length];
+              renderShotlistCard();
+            }
           });
         }
       }
