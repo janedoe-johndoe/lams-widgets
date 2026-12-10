@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V155';
+  const APP_VERSION = 'V156';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -23,6 +23,149 @@
   const BUDGET_PLANS_KEY = 'lams_budget_plans_v1';
   const BUDGET_CATS_KEY = 'lams_budget_cats_v1';
   const BUDGET_HISTORY_MAX = 60;
+  const DATA_VAULT_DB_NAME = 'lams_data_vault_v1';
+  const DATA_VAULT_STORE = 'snapshots';
+  const DATA_VAULT_MAX = 12;
+
+  /* ==================== V156: 4-LAYER DATA VAULT (SHADOW MIRROR + AUTO-HEAL + INDEXEDDB SNAPSHOTS) ==================== */
+  function safeReadJsonKey(key, fallbackVal = null) {
+    const parseRaw = (raw) => {
+      if (!raw) return { ok: false, val: fallbackVal };
+      try {
+        return { ok: true, val: JSON.parse(raw) };
+      } catch {
+        return { ok: false, val: fallbackVal };
+      }
+    };
+    try {
+      const primary = parseRaw(localStorage.getItem(key));
+      if (primary.ok) return primary.val;
+      const backup = parseRaw(localStorage.getItem(`${key}__bak`));
+      if (backup.ok) {
+        try { localStorage.setItem(key, JSON.stringify(backup.val)); } catch {}
+        return backup.val;
+      }
+    } catch {}
+    return fallbackVal;
+  }
+
+  let autoVaultTimer = null;
+  function safeWriteJsonKey(key, value) {
+    try {
+      const nextStr = JSON.stringify(value);
+      const prevStr = localStorage.getItem(key);
+      // Preserve last known good non-empty snapshot in shadow key before overwriting
+      if (prevStr && prevStr !== nextStr && prevStr !== '[]' && prevStr !== '{}' && prevStr !== 'null') {
+        try { localStorage.setItem(`${key}__bak`, prevStr); } catch {}
+      }
+      localStorage.setItem(key, nextStr);
+      scheduleAutoVaultSnapshot('autosave');
+    } catch {}
+  }
+
+  function openDataVaultDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+      const req = indexedDB.open(DATA_VAULT_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DATA_VAULT_STORE)) {
+          db.createObjectStore(DATA_VAULT_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('vault-open-failed'));
+    });
+  }
+
+  function countPayloadDataItems(d) {
+    if (!d || typeof d !== 'object') return 0;
+    return (
+      (Array.isArray(d.todoItems) ? d.todoItems.length : 0) +
+      (Array.isArray(d.budgetItems) ? d.budgetItems.length : 0) +
+      (Array.isArray(d.thinkItems) ? d.thinkItems.length : 0) +
+      (Array.isArray(d.gardenItems) ? d.gardenItems.length : 0) +
+      (Array.isArray(d.defineItems) ? d.defineItems.length : 0) +
+      (Array.isArray(d.wrapPlaced) ? d.wrapPlaced.length : 0) +
+      (Array.isArray(d.wrapStickers) ? d.wrapStickers.length : 0)
+    );
+  }
+
+  async function listDataVaultSnapshots() {
+    try {
+      const db = await openDataVaultDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DATA_VAULT_STORE, 'readonly');
+        const req = tx.objectStore(DATA_VAULT_STORE).getAll();
+        req.onsuccess = () => {
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          resolve(rows);
+        };
+        req.onerror = () => resolve([]);
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  let lastVaultSig = '';
+  async function saveDataVaultSnapshot(reason = 'auto', { force = false } = {}) {
+    if (!state || typeof buildBackupPayload !== 'function') return false;
+    try {
+      const payload = buildBackupPayload();
+      const d = payload?.data || {};
+      const totalCount = countPayloadDataItems(d);
+      if (totalCount === 0 && !force) return false;
+      const sig = `${d.todoItems?.length || 0}:${d.budgetItems?.length || 0}:${d.thinkItems?.length || 0}:${d.gardenItems?.length || 0}:${d.defineItems?.length || 0}:${d.wrapPlaced?.length || 0}:${(d.todoItems?.[0]?.id || '')}:${(d.budgetItems?.[0]?.id || '')}`;
+      if (!force && sig === lastVaultSig) return false;
+      lastVaultSig = sig;
+
+      const db = await openDataVaultDB();
+      const existing = await listDataVaultSnapshots();
+      // Never push a sudden empty snapshot over existing rich snapshots
+      if (existing.length > 0 && totalCount === 0) return false;
+
+      const snap = {
+        id: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        ts: Date.now(),
+        reason,
+        version: APP_VERSION,
+        summary: {
+          todos: Array.isArray(d.todoItems) ? d.todoItems.length : 0,
+          budget: Array.isArray(d.budgetItems) ? d.budgetItems.length : 0,
+          projects: Array.isArray(d.todoProjects) ? d.todoProjects.length : 0,
+          notes: (Array.isArray(d.thinkItems) ? d.thinkItems.length : 0) + (Array.isArray(d.defineItems) ? d.defineItems.length : 0)
+        },
+        payload
+      };
+
+      await new Promise((resolve) => {
+        const tx = db.transaction(DATA_VAULT_STORE, 'readwrite');
+        const store = tx.objectStore(DATA_VAULT_STORE);
+        store.put(snap);
+        const allAfter = [snap, ...existing];
+        if (allAfter.length > DATA_VAULT_MAX) {
+          allAfter.slice(DATA_VAULT_MAX).forEach((old) => {
+            if (old?.id) store.delete(old.id);
+          });
+        }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function scheduleAutoVaultSnapshot(reason = 'autosave') {
+    if (autoVaultTimer) clearTimeout(autoVaultTimer);
+    autoVaultTimer = setTimeout(() => {
+      autoVaultTimer = null;
+      saveDataVaultSnapshot(reason);
+    }, 15000);
+  }
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_TRASH_KEY = 'lams_todo_trash_v1';
   const TODO_DAILY_KEY = 'lams_todos_daily_v1';
@@ -1137,6 +1280,11 @@
     'Đã xóa hạng mục': ['Đã xóa hạng mục', 'Category deleted', '已删除分类'],
     'Kéo vào đây để xóa': ['Kéo vào đây để xóa', 'Drop here to delete', '拖到此处删除'],
     'Đổi tên hạng mục...': ['Đổi tên hạng mục...', 'Rename category...', '重命名分类...'],
+    'Khôi phục tự động': ['Khôi phục tự động', 'Auto-backup restore', '自动备份恢复'],
+    'Chưa có bản sao lưu tự động nào': ['Chưa có bản sao lưu tự động nào', 'No automatic backups yet', '暂无自动备份'],
+    'Khôi phục bản sao lưu này?': ['Khôi phục bản sao lưu này?', 'Restore this backup?', '恢复此备份？'],
+    'Đã khôi phục dữ liệu': ['Đã khôi phục dữ liệu', 'Data restored', '数据已恢复'],
+    'Đã lưu bản sao lưu': ['Đã lưu bản sao lưu', 'Snapshot saved', '备份已保存'],
     'Plan your Money': ['Plan your Money', 'Plan your Money', '固定收支计划'],
     'what u spend': ['chi tiêu của bạn', 'what u spend', '你的支出'],
     'Thêm': ['Thêm', 'Add', '添加'],
@@ -2549,7 +2697,7 @@
   }
 
   function getOrderedSpendCats() {
-    const cfg = (typeof state !== 'undefined' && state?.budgetCatConfig) ? state.budgetCatConfig : normalizeBudgetCatConfig(null);
+    const cfg = (state && state.budgetCatConfig) ? state.budgetCatConfig : normalizeBudgetCatConfig(null);
     const customMap = new Map((cfg.custom || []).map((c) => [c.id, c]));
     return (cfg.order || CORE_SPEND_CATS).map((id) => {
       if (CORE_SPEND_CATS.includes(id)) {
@@ -2566,21 +2714,21 @@
   function isValidSpendCat(catId) {
     if (!catId) return false;
     if (CORE_SPEND_CATS.includes(catId)) return true;
-    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    const list = (state && state.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
     return list.some((c) => c.id === catId);
   }
 
   function getBudgetCatLabel(catId) {
     if (!catId) return tr(CATEGORIES.other);
     if (CATEGORIES[catId]) return tr(CATEGORIES[catId]);
-    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    const list = (state && state.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
     const found = list.find((c) => c.id === catId);
     return found ? found.label : tr(CATEGORIES.other);
   }
 
   function getBudgetCatColor(catId) {
     if (BUDGET_CAT_COLORS[catId]) return BUDGET_CAT_COLORS[catId];
-    const list = (typeof state !== 'undefined' && state?.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
+    const list = (state && state.budgetCatConfig?.custom) ? state.budgetCatConfig.custom : [];
     const found = list.find((c) => c.id === catId);
     return found ? found.color : '#8C6244';
   }
@@ -4229,7 +4377,7 @@
   }
 
   function saveBudgetItems() {
-    try { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(state.budgetItems)); } catch {}
+    safeWriteJsonKey(BUDGET_STORAGE_KEY, state.budgetItems || []);
   }
 
   function normalizeBudgetPlans(raw) {
@@ -4511,7 +4659,7 @@
   }
 
   function saveTodoProjects() {
-    try { localStorage.setItem(TODO_PROJECTS_KEY, JSON.stringify(state.todoProjects || [])); } catch {}
+    safeWriteJsonKey(TODO_PROJECTS_KEY, state.todoProjects || []);
   }
 
   function getTodoProjectById(scopeId) {
@@ -4593,47 +4741,45 @@
   }
 
   function loadTodoItems() {
-    try {
-      const raw = localStorage.getItem(TODO_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((item) => item && typeof item === 'object')
-        .map((item) => {
-          let safeScope = 'personal';
-          try { safeScope = normalizeTodoScopeVal(item.scope, false); } catch { safeScope = item.scope || 'personal'; }
-          return {
-            ...item,
-            scope: safeScope,
-            prior: Boolean(item.prior),
-            littles: normalizeTodoLittles(item.littles)
-          };
-        });
-    } catch { return []; }
+    const parsed = safeReadJsonKey(TODO_STORAGE_KEY, []);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => {
+        let safeScope = 'personal';
+        try { safeScope = normalizeTodoScopeVal(item.scope, false); } catch { safeScope = item.scope || 'personal'; }
+        return {
+          ...item,
+          scope: safeScope,
+          prior: Boolean(item.prior),
+          littles: normalizeTodoLittles(item.littles)
+        };
+      });
   }
 
   function saveTodoItems() {
-    try { localStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(state.todoItems)); } catch {}
+    safeWriteJsonKey(TODO_STORAGE_KEY, state.todoItems || []);
   }
 
   function loadDailyTemplates() {
-    try {
-      const raw = localStorage.getItem(TODO_DAILY_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map((tpl) => ({
-        ...tpl,
-        scope: normalizeTodoScopeVal(tpl?.scope, false),
-        prior: Boolean(tpl?.prior),
-        littles: normalizeTodoLittles(tpl?.littles)
-      }));
-    } catch { return []; }
+    const parsed = safeReadJsonKey(TODO_DAILY_KEY, []);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((tpl) => tpl && typeof tpl === 'object')
+      .map((tpl) => {
+        let safeScope = 'personal';
+        try { safeScope = normalizeTodoScopeVal(tpl.scope, false); } catch { safeScope = tpl.scope || 'personal'; }
+        return {
+          ...tpl,
+          scope: safeScope,
+          prior: Boolean(tpl.prior),
+          littles: normalizeTodoLittles(tpl.littles)
+        };
+      });
   }
 
   function saveDailyTemplates() {
-    try { localStorage.setItem(TODO_DAILY_KEY, JSON.stringify(state.dailyTemplates)); } catch {}
+    safeWriteJsonKey(TODO_DAILY_KEY, state.dailyTemplates || []);
   }
 
   function normalizeLoveRankings(raw) {
@@ -10774,6 +10920,9 @@
             <button type="button" class="settings-seg-btn ${startMode === 'active-deck' ? 'is-active' : ''}" data-startup-opt="active-deck" aria-pressed="${startMode === 'active-deck' ? 'true' : 'false'}">${escapeHtml(tr('Deck đang dùng'))}</button>
           </div>
         </div>
+        <button type="button" id="btnAutoRestoreVault" class="menu-item">
+          <span class="menu-item-name">${escapeHtml(tr('Khôi phục tự động'))}</span>
+        </button>
         <button type="button" id="btnReplayOnboarding" class="menu-item">
           <span class="menu-item-name">${escapeHtml(tr('Xem lại hướng dẫn'))}</span>
         </button>
@@ -10784,6 +10933,7 @@
     `;
 
     document.getElementById('btnLangConfig')?.addEventListener('click', renderLanguageSheet);
+    document.getElementById('btnAutoRestoreVault')?.addEventListener('click', renderAutoRestoreSheet);
     els.sheetBody.querySelectorAll('[data-startup-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextMode = btn.dataset.startupOpt === 'active-deck' ? 'active-deck' : 'hub';
@@ -10807,6 +10957,7 @@
     document.getElementById('btnForceUpdatePwa')?.addEventListener('click', async () => {
       showToast('Đang tải bản mới nhất...');
       try {
+        await saveDataVaultSnapshot('pre-update', { force: true });
         if ('caches' in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));
@@ -10817,6 +10968,71 @@
         }
       } catch {}
       window.location.reload();
+    });
+  }
+
+  async function renderAutoRestoreSheet() {
+    const snaps = await listDataVaultSnapshots();
+    const isEn = state.lang === 'en';
+    const formatSnapDate = (ts) => {
+      const d = new Date(ts || Date.now());
+      return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    };
+
+    const listHtml = snaps.length === 0
+      ? `<div class="vault-empty">${escapeHtml(tr('Chưa có bản sao lưu tự động nào'))}</div>`
+      : snaps.map((s) => {
+          const sm = s.summary || {};
+          const metaParts = [];
+          if (sm.todos) metaParts.push(`${sm.todos} To-do`);
+          if (sm.budget) metaParts.push(`${sm.budget} ${isEn ? 'Budget' : 'Chi tiêu'}`);
+          if (sm.notes) metaParts.push(`${sm.notes} ${isEn ? 'Notes' : 'Ghi chú'}`);
+          const metaText = metaParts.join(' · ') || (s.version || '');
+          return `
+            <button type="button" class="vault-snap-item" data-vault-snap="${escapeHtml(s.id)}">
+              <div class="vault-snap-main">
+                <span class="vault-snap-time">${escapeHtml(formatSnapDate(s.ts))}</span>
+                <span class="vault-snap-meta">${escapeHtml(metaText)}</span>
+              </div>
+              <span class="vault-snap-ver">${escapeHtml(s.version || '')}</span>
+            </button>
+          `;
+        }).join('');
+
+    els.sheetBody.innerHTML = `
+      <div class="vault-sheet-wrap">
+        <div class="vault-sheet-head">
+          <button type="button" id="vaultBackBtn" class="vault-back-btn" aria-label="Quay lại">‹</button>
+          <span class="vault-sheet-title">${escapeHtml(tr('Khôi phục tự động'))}</span>
+          <button type="button" id="vaultSaveNowBtn" class="vault-save-now-btn">+ ${escapeHtml(tr('Lưu'))}</button>
+        </div>
+        <div class="vault-snap-list">${listHtml}</div>
+      </div>
+    `;
+
+    document.getElementById('vaultBackBtn')?.addEventListener('click', renderBackupSheet);
+    document.getElementById('vaultSaveNowBtn')?.addEventListener('click', async () => {
+      await saveDataVaultSnapshot('manual', { force: true });
+      showToast('Đã lưu bản sao lưu');
+      renderAutoRestoreSheet();
+    });
+    els.sheetBody.querySelectorAll('[data-vault-snap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const snap = snaps.find((x) => x.id === btn.dataset.vaultSnap);
+        if (!snap?.payload?.data) return;
+        openConfirmPopup({
+          titleHtml: escapeHtml(tr('Khôi phục bản sao lưu này?')),
+          subHtml: escapeHtml(formatSnapDate(snap.ts)),
+          isDanger: false,
+          onConfirm: async () => {
+            await applyRestoredBackup(snap.payload.data);
+            renderBudget();
+            renderTodos();
+            closeSheet();
+            showToast('Đã khôi phục dữ liệu');
+          }
+        });
+      });
     });
   }
 
@@ -33990,6 +34206,8 @@
   });
 
   initTodoDragEngine();
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+  setTimeout(() => { saveDataVaultSnapshot('boot'); }, 1800);
   initGardenDragEngine();
   initPlacesAndOverviewDrag();
   let initialCardIdx = 0;

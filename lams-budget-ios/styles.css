@@ -20247,3 +20247,106 @@ html.is-wrap-orient-snap .pencil-guide {
   border-bottom: 1px dashed var(--st-border, #4A3A28);
   padding-bottom: 2px;
 }
+
+/* ==================== V156: AUTO-BACKUP VAULT RESTORE SHEET ==================== */
+.vault-sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vault-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vault-back-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 20, 22, 0.12);
+  background: #F4F4F5;
+  color: #141416;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vault-sheet-title {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #141416;
+}
+.vault-save-now-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #141416;
+  background: #141416;
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vault-snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.vault-snap-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: #F9F9FA;
+  color: #141416;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-snap-item:active {
+  transform: scale(0.98);
+  background: #EFEFF1;
+}
+.vault-snap-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.vault-snap-time {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #141416;
+}
+.vault-snap-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(20, 20, 22, 0.56);
+}
+.vault-snap-ver {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(20, 20, 22, 0.42);
+  flex-shrink: 0;
+}
+.vault-empty {
+  padding: 22px 12px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(20, 20, 22, 0.46);
+}
