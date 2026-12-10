@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V154';
+  const APP_VERSION = 'V155';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -3754,7 +3754,8 @@
   }
 
   /* ==================== STATE ==================== */
-  let state = {
+  let state = null;
+  state = {
     lang: loadLanguage(),
     startupScreen: loadStartupScreen(),
     pinnedHubCards: loadPinnedHubCards(),
@@ -4515,7 +4516,7 @@
 
   function getTodoProjectById(scopeId) {
     if (!scopeId || typeof scopeId !== 'string' || !scopeId.startsWith('proj_')) return null;
-    const list = (typeof state !== 'undefined' && Array.isArray(state?.todoProjects)) ? state.todoProjects : [];
+    const list = (state && Array.isArray(state.todoProjects)) ? state.todoProjects : loadTodoProjects();
     return list.find((p) => p.id === scopeId) || null;
   }
 
@@ -4532,7 +4533,7 @@
     if (allowAll && (val === 'all' || val === 'overview')) return val;
     if (val === 'work' || val === 'personal') return val;
     if (typeof val === 'string' && val.startsWith('proj_')) {
-      if (typeof state === 'undefined' || !state || isTodoProjectScope(val)) return val;
+      if (!state || isTodoProjectScope(val)) return val;
     }
     return 'personal';
   }
@@ -4597,12 +4598,18 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.map((item) => ({
-        ...item,
-        scope: normalizeTodoScopeVal(item?.scope, false),
-        prior: Boolean(item?.prior),
-        littles: normalizeTodoLittles(item?.littles)
-      }));
+      return parsed
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => {
+          let safeScope = 'personal';
+          try { safeScope = normalizeTodoScopeVal(item.scope, false); } catch { safeScope = item.scope || 'personal'; }
+          return {
+            ...item,
+            scope: safeScope,
+            prior: Boolean(item.prior),
+            littles: normalizeTodoLittles(item.littles)
+          };
+        });
     } catch { return []; }
   }
 
