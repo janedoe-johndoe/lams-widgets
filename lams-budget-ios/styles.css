@@ -21833,3 +21833,36 @@ body.is-cat-dragging .sl-folder-scroll {
 .bp-card-actions.is-right-only {
   justify-content: flex-end;
 }
+
+/* ==================== V175: REMEMBER BESPOKE SOFT-PILLOW OVAL SQUIRCLE FRAME ==================== */
+.black-cam-frame.is-oval-squircle {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  clip-path: url(#lamsOvalSquircleClip);
+  -webkit-clip-path: url(#lamsOvalSquircleClip);
+}
+.black-cam-frame.is-oval-squircle .black-cam-zoom-pill {
+  bottom: 18px;
+}
+.detail-photo-squircle-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  filter: drop-shadow(0 12px 24px rgba(47, 26, 36, 0.14));
+}
+.detail-photo-hero.is-remember-squircle {
+  max-width: 268px;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  clip-path: url(#lamsOvalSquircleClip);
+  -webkit-clip-path: url(#lamsOvalSquircleClip);
+}
+.remember-photo-box:not(.is-empty) {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  clip-path: url(#lamsOvalSquircleClip);
+  -webkit-clip-path: url(#lamsOvalSquircleClip);
+}

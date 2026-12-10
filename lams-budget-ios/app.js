@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V174';
+  const APP_VERSION = 'V175';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -14254,6 +14254,7 @@
       onCapture: typeof onCapture === 'function' ? onCapture : null
     };
     if (els.blackCamTitle) els.blackCamTitle.textContent = tr('Chụp ảnh mới');
+    if (els.blackCamFrame) els.blackCamFrame.classList.toggle('is-oval-squircle', lockRatio === '1:1');
     if (els.btnBlackCamFlash) els.btnBlackCamFlash.classList.remove('is-active');
     if (els.blackCamVideo) els.blackCamVideo.style.transform = '';
     if (els.blackCamZoomPill) els.blackCamZoomPill.textContent = preferWide ? '0.5×' : '1×';
@@ -14557,17 +14558,20 @@
       const displayCats = kind === 'read' ? cats : (cats.length > 0 ? cats : [UNKNOW_CAT]);
 
       const isRememberNoPhoto = (kind === 'remember' && !curPhoto);
+      const isRememberSquircle = (kind === 'remember' && Boolean(curPhoto));
       const photoHeroHtml = ((isReadQuote && !curPhoto) || isRememberNoPhoto) ? '' : `
-          <div id="detailPhotoHero" class="detail-photo-hero ${sqClass} ${curPhoto ? 'is-zoomable' : ''}">
-            ${curPhoto
-              ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
-              : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:32px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`
-            }
-            ${photos.length > 1 ? `
-              <button type="button" id="setThumbBtn" class="detail-thumb-btn ${activeIdx === p.thumbIndex ? 'is-current' : ''}">
-                ${activeIdx === p.thumbIndex ? 'ảnh bìa ✓' : 'đặt làm bìa'}
-              </button>
-            ` : ''}
+          <div class="${isRememberSquircle ? 'detail-photo-squircle-wrap' : ''}">
+            <div id="detailPhotoHero" class="detail-photo-hero ${sqClass} ${isRememberSquircle ? 'is-remember-squircle' : ''} ${curPhoto ? 'is-zoomable' : ''}">
+              ${curPhoto
+                ? `<img src="${curPhoto}" alt="${escapeHtml(p.name)}" />`
+                : `<div class="place-thumb-fallback" style="background:${cfg.chip};color:${cfg.muted};font-size:32px;">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>`
+              }
+              ${photos.length > 1 ? `
+                <button type="button" id="setThumbBtn" class="detail-thumb-btn ${activeIdx === p.thumbIndex ? 'is-current' : ''}">
+                  ${activeIdx === p.thumbIndex ? 'ảnh bìa ✓' : 'đặt làm bìa'}
+                </button>
+              ` : ''}
+            </div>
           </div>
       `;
 
