@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V177';
+  const APP_VERSION = 'V178';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -13369,7 +13369,8 @@
     const pillsBlockH = pillRows.length > 0 ? (pillRows.length * pillH + Math.max(0, pillRows.length - 1) * pillGapY) : 0;
 
     mctx.font = `400 29px ${mono}`;
-    const noteLines = p.note ? wrapCanvasText(mctx, p.note, contentW) : [];
+    const rawShareNote = (kind === 'remember' && String(p.note || '').trim() === String(p.name || '').trim()) ? '' : p.note;
+    const noteLines = rawShareNote ? wrapCanvasText(mctx, rawShareNote, contentW) : [];
 
     // Compute exact dynamic height
     let cursorY = cardY + innerPad;
@@ -13426,9 +13427,22 @@
     }
     y += 34 + 26;
 
-    // Hero photo with cover crop & rounded corners
+    // Hero photo with cover crop & rounded corners (V178: synced squircle frame for Remember!)
+    const drawHeroFramePath = () => {
+      if (kind === 'remember') {
+        ctx.beginPath();
+        ctx.moveTo(leftX + photoW * 0.5, y);
+        ctx.bezierCurveTo(leftX + photoW * 0.915, y, leftX + photoW, y + photoH * 0.085, leftX + photoW, y + photoH * 0.5);
+        ctx.bezierCurveTo(leftX + photoW, y + photoH * 0.915, leftX + photoW * 0.915, y + photoH, leftX + photoW * 0.5, y + photoH);
+        ctx.bezierCurveTo(leftX + photoW * 0.085, y + photoH, leftX, y + photoH * 0.915, leftX, y + photoH * 0.5);
+        ctx.bezierCurveTo(leftX, y + photoH * 0.085, leftX + photoW * 0.085, y, leftX + photoW * 0.5, y);
+        ctx.closePath();
+      } else {
+        drawRoundedRectPath(ctx, leftX, y, photoW, photoH, 34);
+      }
+    };
     ctx.save();
-    drawRoundedRectPath(ctx, leftX, y, photoW, photoH, 34);
+    drawHeroFramePath();
     ctx.clip();
     if (img && img.width > 0 && img.height > 0) {
       const imgRatio = img.width / img.height;
@@ -13455,7 +13469,7 @@
     }
     ctx.restore();
 
-    drawRoundedRectPath(ctx, leftX, y, photoW, photoH, 34);
+    drawHeroFramePath();
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
     ctx.lineWidth = 2;
     ctx.stroke();
