@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V171';
+  const APP_VERSION = 'V172';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -32684,8 +32684,12 @@
     let basePanY = 0;
     let pinchDist0 = 0;
     let pinchZoom0 = 1;
-    let pinchAngle0 = 0;
     let pinchRot0 = 0;
+    let prevTouchAngle = 0;
+    let cumRawAngle = 0;
+    let rotUnlocked = false;
+    let rotAccum = 0;
+    let lastSnapDeg = null;
 
     const getTouchAngle = (a, b) => Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * (180 / Math.PI);
     const normAngleDelta = (deg) => {
@@ -32701,8 +32705,12 @@
         dragMode = 'pinch';
         pinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
         pinchZoom0 = cropSession.zoom;
-        pinchAngle0 = getTouchAngle(e.touches[0], e.touches[1]);
+        prevTouchAngle = getTouchAngle(e.touches[0], e.touches[1]);
         pinchRot0 = cropSession.rotDeg || 0;
+        cumRawAngle = 0;
+        rotUnlocked = false;
+        rotAccum = 0;
+        lastSnapDeg = null;
       } else if (e.touches.length === 1) {
         dragMode = 'pan';
         startX = e.touches[0].clientX;
@@ -32719,11 +32727,31 @@
         const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
         cropSession.zoom = Math.max(1, Math.min(3.5, pinchZoom0 * (d / pinchDist0)));
         const curAng = getTouchAngle(e.touches[0], e.touches[1]);
-        const dAng = normAngleDelta(curAng - pinchAngle0);
-        cropSession.rotDeg = pinchRot0 + dAng;
-        const nearest90 = Math.round(cropSession.rotDeg / 90) * 90;
-        cropSession.rotBase = nearest90;
-        cropSession.rotFine = cropSession.rotDeg - nearest90;
+        const step = normAngleDelta(curAng - prevTouchAngle);
+        prevTouchAngle = curAng;
+        if (!rotUnlocked) {
+          cumRawAngle += step;
+          if (Math.abs(cumRawAngle) >= 10) {
+            rotUnlocked = true;
+            rotAccum = 0;
+          }
+        } else {
+          rotAccum += step * 0.72;
+          let nextRot = pinchRot0 + rotAccum;
+          const nearest90 = Math.round(nextRot / 90) * 90;
+          if (Math.abs(nextRot - nearest90) <= 3.5) {
+            nextRot = nearest90;
+            if (lastSnapDeg !== nearest90) {
+              lastSnapDeg = nearest90;
+              try { navigator.vibrate?.(6); } catch {}
+            }
+          } else {
+            lastSnapDeg = null;
+          }
+          cropSession.rotDeg = nextRot;
+          cropSession.rotBase = nearest90;
+          cropSession.rotFine = cropSession.rotDeg - nearest90;
+        }
         cropSession.applyCropTransform();
       } else if (dragMode === 'pan' && e.touches.length === 1) {
         cropSession.panX = basePanX + (e.touches[0].clientX - startX);
@@ -36202,8 +36230,16 @@
       if (frameBoxEl && draft.photo && inlineAdjustOpen) {
         let dragMode = null;
         let p0x = 0, p0y = 0, pan0x = 0, pan0y = 0;
-        let pinchDist0 = 0, pinchAngle0 = 0, zoom0 = 1, rotBase0 = 0, rotFine0 = 0, rotDeg0 = 0, mid0x = 0, mid0y = 0;
+        let pinchDist0 = 0, zoom0 = 1, rotDeg0 = 0, mid0x = 0, mid0y = 0;
+        let prevTouchAngle = 0, cumRawAngle = 0, rotUnlocked = false, rotAccum = 0, lastSnapDeg = null;
         let movedDist = 0;
+
+        const normAng = (deg) => {
+          let d = deg;
+          while (d > 180) d -= 360;
+          while (d < -180) d += 360;
+          return d;
+        };
 
         frameBoxEl.addEventListener('touchstart', (e) => {
           if (e.touches.length === 1) {
@@ -36218,15 +36254,17 @@
             dragMode = 'pinch';
             const t1 = e.touches[0], t2 = e.touches[1];
             pinchDist0 = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
-            pinchAngle0 = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+            prevTouchAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
             mid0x = (t1.clientX + t2.clientX) / 2;
             mid0y = (t1.clientY + t2.clientY) / 2;
             zoom0 = adj.zoom;
-            rotBase0 = adj.rotBase;
-            rotFine0 = adj.rotFine;
             rotDeg0 = adj.rotDeg;
             pan0x = adj.panX;
             pan0y = adj.panY;
+            cumRawAngle = 0;
+            rotUnlocked = false;
+            rotAccum = 0;
+            lastSnapDeg = null;
             movedDist = 99;
           }
         }, { passive: false });
@@ -36247,17 +36285,37 @@
             e.preventDefault();
             const t1 = e.touches[0], t2 = e.touches[1];
             const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
-            const angle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
-            let dAngle = angle - pinchAngle0;
-            if (dAngle > 180) dAngle -= 360;
-            if (dAngle < -180) dAngle += 360;
+            const curAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
+            const step = normAng(curAngle - prevTouchAngle);
+            prevTouchAngle = curAngle;
             const midX = (t1.clientX + t2.clientX) / 2;
             const midY = (t1.clientY + t2.clientY) / 2;
             adj.zoom = Math.max(1, Math.min(4, zoom0 * (dist / pinchDist0)));
-            adj.rotDeg = rotDeg0 + dAngle;
-            adj.rotFine = adj.rotDeg - adj.rotBase;
             adj.panX = pan0x + (midX - mid0x);
             adj.panY = pan0y + (midY - mid0y);
+            if (!rotUnlocked) {
+              cumRawAngle += step;
+              if (Math.abs(cumRawAngle) >= 10) {
+                rotUnlocked = true;
+                rotAccum = 0;
+              }
+            } else {
+              rotAccum += step * 0.72;
+              let nextRot = rotDeg0 + rotAccum;
+              const nearest90 = Math.round(nextRot / 90) * 90;
+              if (Math.abs(nextRot - nearest90) <= 3.5) {
+                nextRot = nearest90;
+                if (lastSnapDeg !== nearest90) {
+                  lastSnapDeg = nearest90;
+                  try { navigator.vibrate?.(6); } catch {}
+                }
+              } else {
+                lastSnapDeg = null;
+              }
+              adj.rotDeg = nextRot;
+              adj.rotBase = nearest90;
+              adj.rotFine = adj.rotDeg - nearest90;
+            }
             adj.dirty = true;
             applyInlineTransform();
           }
