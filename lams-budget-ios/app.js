@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V162';
+  const APP_VERSION = 'V163';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -1357,6 +1357,7 @@
     'lần': ['lần', 'times', '次'],
     'vô cực': ['vô cực', 'forever', '无限'],
     'Hàng ngày': ['Hàng ngày', 'Daily', '每天'],
+    '1 lần': ['1 lần', 'One-time', '单次'],
     'Hàng tuần': ['Hàng tuần', 'Weekly', '每周'],
     'Hàng tháng': ['Hàng tháng', 'Monthly', '每月'],
     'Hàng năm': ['Hàng năm', 'Yearly', '每年'],
@@ -4445,7 +4446,7 @@
       if (!id || !title || amount <= 0 || seen.has(id)) return;
       seen.add(id);
       const rawRep = validRepeats.includes(p.repeat) ? p.repeat : 'monthly';
-      const repeat = rawRep === 'once' ? 'daily' : rawRep;
+      const repeat = rawRep;
       const parsedCount = rawRep === 'once' ? 1 : (parseInt(p.repeatCount, 10) || 0);
       const repeatCount = Math.max(0, Math.min(999, parsedCount));
       const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(p.dateKey || '')) ? String(p.dateKey) : getTodayKey();
@@ -4500,6 +4501,9 @@
       const [sy, sm, sd] = String(plan.dateKey).split('-').map((x) => parseInt(x, 10));
       const startUtc = Date.UTC(sy, sm - 1, sd);
 
+      if (plan.repeat === 'once') {
+        return (year === sy && month1to12 === sm) ? [Math.min(Math.max(1, sd), daysInMonth)] : [];
+      }
       if (plan.repeat === 'daily') {
         const arr = [];
         for (let d = 1; d <= daysInMonth; d++) {
@@ -4574,8 +4578,8 @@
       ? (isEn ? ` · ${plan.repeatCount}×` : ` · ${plan.repeatCount} lần`)
       : '';
 
-    if (plan.repeatCount === 1 && parts.length === 3) {
-      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    if ((plan.repeat === 'once' || plan.repeatCount === 1) && parts.length === 3) {
+      return `${tr('1 lần')} · ${parts[2]}.${parts[1]}.${parts[0]}`;
     }
     if (plan.repeat === 'daily') return `${tr('Hàng ngày')}${countSuffix}`;
     if (plan.repeat === 'weekly') {
@@ -15418,7 +15422,7 @@
       title: existing ? existing.title : '',
       cat: existing ? existing.cat : 'other',
       dateKey: initDateKey,
-      repeat: existing && ['daily', 'weekly', 'monthly', 'yearly'].includes(existing.repeat) ? existing.repeat : 'monthly',
+      repeat: existing && ['once', 'daily', 'weekly', 'monthly', 'yearly'].includes(existing.repeat) ? existing.repeat : 'monthly',
       repeatCount: existing ? Math.max(0, Math.min(999, parseInt(existing.repeatCount, 10) || 0)) : 0,
       time: existing ? (existing.time || '09:00') : '09:00',
       presetAdv: existingAdvList.filter((d) => presetAdvValues.includes(d)),
@@ -15427,6 +15431,7 @@
     };
 
     const repeatOpts = [
+      { id: 'once', label: '1 lần' },
       { id: 'daily', label: 'Hàng ngày' },
       { id: 'weekly', label: 'Hàng tuần' },
       { id: 'monthly', label: 'Hàng tháng' },
@@ -15489,21 +15494,23 @@
         </div>
 
         <div class="bp-form-sec-lbl">${escapeHtml(tr('Lặp lại'))}</div>
-        <div class="bp-repeat-row is-single-row">
+        <div class="bp-repeat-row is-single-row is-five-opts">
           ${repeatOpts.map((r) => `<button type="button" class="bp-chip-btn ${draft.repeat === r.id ? 'is-selected' : ''}" data-bp-rep="${r.id}">${escapeHtml(tr(r.label))}</button>`).join('')}
         </div>
 
-        <div class="bp-stepper-row">
-          <span class="bp-stepper-label">${escapeHtml(tr('Số lần lặp'))}</span>
-          <div class="bp-stepper-box">
-            <input id="bpRepeatCountInput" class="bp-stepper-input" type="text" inputmode="numeric" value="${draft.repeatCount > 0 ? draft.repeatCount : '∞'}" data-no-voice-mic="1" autocomplete="off" aria-label="${escapeHtml(tr('Số lần lặp'))}" />
-            <div class="bp-stepper-arrows">
-              <button type="button" id="bpRepUp" class="bp-step-arrow" aria-label="Tăng">▲</button>
-              <button type="button" id="bpRepDown" class="bp-step-arrow" aria-label="Giảm">▼</button>
+        ${draft.repeat === 'once' ? '' : `
+          <div class="bp-stepper-row">
+            <span class="bp-stepper-label">${escapeHtml(tr('Số lần lặp'))}</span>
+            <div class="bp-stepper-box">
+              <input id="bpRepeatCountInput" class="bp-stepper-input" type="text" inputmode="numeric" value="${draft.repeatCount > 0 ? draft.repeatCount : '∞'}" data-no-voice-mic="1" autocomplete="off" aria-label="${escapeHtml(tr('Số lần lặp'))}" />
+              <div class="bp-stepper-arrows">
+                <button type="button" id="bpRepUp" class="bp-step-arrow" aria-label="Tăng">▲</button>
+                <button type="button" id="bpRepDown" class="bp-step-arrow" aria-label="Giảm">▼</button>
+              </div>
             </div>
+            <span id="bpRepeatCountUnit" class="bp-stepper-unit">${escapeHtml(draft.repeatCount > 0 ? tr('lần') : tr('vô cực'))}</span>
           </div>
-          <span id="bpRepeatCountUnit" class="bp-stepper-unit">${escapeHtml(draft.repeatCount > 0 ? tr('lần') : tr('vô cực'))}</span>
-        </div>
+        `}
 
         <div class="bp-form-sec-lbl">${escapeHtml(tr('Lời nhắc'))}</div>
         <div class="bp-adv-row">
@@ -15658,7 +15665,7 @@
           existing.title = title;
           existing.cat = draft.cat;
           existing.repeat = draft.repeat;
-          existing.repeatCount = draft.repeatCount;
+          existing.repeatCount = draft.repeat === 'once' ? 1 : draft.repeatCount;
           existing.startAnchored = true;
           existing.weekday = derivedWd;
           existing.dayOfMonth = derivedDom;
@@ -15676,7 +15683,7 @@
             title,
             cat: draft.cat,
             repeat: draft.repeat,
-            repeatCount: draft.repeatCount,
+            repeatCount: draft.repeat === 'once' ? 1 : draft.repeatCount,
             startAnchored: true,
             weekday: derivedWd,
             dayOfMonth: derivedDom,
@@ -15686,6 +15693,7 @@
             advanceDays: combinedAdv,
             enabled: true,
             firedKeys: [],
+            paidKeys: [],
             createdAt: new Date().toISOString()
           });
         }

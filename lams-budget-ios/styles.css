@@ -21380,3 +21380,13 @@ html.is-wrap-orient-snap .pencil-guide {
   color: #B91C1C;
   font-weight: 700;
 }
+.bp-repeat-row.is-five-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bp-repeat-row.is-five-opts .bp-chip-btn {
+  flex: 1 1 auto;
+  padding: 8px 9px;
+  font-size: 11px;
+}
