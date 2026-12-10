@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V149';
+  const APP_VERSION = 'V150';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -9070,22 +9070,22 @@
         : ((state.todoScope === 'work' || state.todoScope === 'personal' || isTodoProjectScope(state.todoScope))
             ? state.todoScope
             : normalizeTodoScopeVal(state.lastTodoAddScope, false));
+      const isInsideProjectView = isTodoProjectScope(state.todoScope) && isTodoProjectScope(defaultScope);
       const projectPillsHtml = (state.todoProjects || []).map((p) => `
         <button type="button" class="todo-scope-pick-pill is-project-pill ${defaultScope === p.id ? 'is-selected' : ''}" data-pick-todo-scope="${escapeHtml(p.id)}" style="--proj-bg:${p.bg};--proj-ink:${p.ink};--proj-border:${p.border};">${escapeHtml(p.name)}</button>
       `).join('');
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(targetDateKey)}</div>` : ''}
         <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do"></textarea>
-        <div class="todo-scope-pick-row">
-          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
-          <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
-          ${projectPillsHtml}
-          <button type="button" id="btnOpenTodoProjectCreate" class="todo-scope-add-proj-btn">+ ${escapeHtml(tr('dự án'))}</button>
-        </div>
-        <div class="time-row">
-          <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
-          <input id="todoTimeInput" class="field-time" type="time" />
-        </div>
+        ${isInsideProjectView ? '' : `
+          <div class="todo-scope-pick-row">
+            <button type="button" class="todo-scope-pick-pill ${defaultScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
+            <button type="button" class="todo-scope-pick-pill ${defaultScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
+            ${projectPillsHtml}
+            <button type="button" id="btnOpenTodoProjectCreate" class="todo-scope-add-proj-btn">+ ${escapeHtml(tr('dự án'))}</button>
+          </div>
+        `}
+        <div id="todoStepDraftList" class="todo-step-draft-list"></div>
         <div class="sheet-actions is-triple">
           <button type="button" id="cancelTodoBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Thêm to-do">${ICON_PLUS}</button>
@@ -9101,21 +9101,21 @@
     } else if (mode === 'edit-todo' && payload) {
       const curScope = getTodoItemScope(payload);
       const isCustomDate = payload.dateKey && payload.dateKey !== getTodayKey();
+      const isInsideProjectView = isTodoProjectScope(state.todoScope) && isTodoProjectScope(curScope);
       const projectPillsHtml = (state.todoProjects || []).map((p) => `
         <button type="button" class="todo-scope-pick-pill is-project-pill ${curScope === p.id ? 'is-selected' : ''}" data-pick-todo-scope="${escapeHtml(p.id)}" style="--proj-bg:${p.bg};--proj-ink:${p.ink};--proj-border:${p.border};">${escapeHtml(p.name)}</button>
       `).join('');
       els.sheetBody.innerHTML = `
         ${isCustomDate ? `<div class="plan-sheet-date">${formatDayLabel(payload.dateKey)}</div>` : ''}
         <textarea id="todoInput" class="field-todo is-autogrow" rows="1" placeholder="to-do">${escapeHtml(payload.text || '')}</textarea>
-        <div class="todo-scope-pick-row">
-          <button type="button" class="todo-scope-pick-pill ${curScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
-          <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
-          ${projectPillsHtml}
-        </div>
-        <div class="time-row">
-          <span class="time-label">thời gian bắt đầu (tùy chọn)</span>
-          <input id="todoTimeInput" class="field-time" type="time" value="${escapeHtml(payload.time || '')}" />
-        </div>
+        ${isInsideProjectView ? '' : `
+          <div class="todo-scope-pick-row">
+            <button type="button" class="todo-scope-pick-pill ${curScope === 'work' ? 'is-selected' : ''}" data-pick-todo-scope="work">${escapeHtml(tr('work'))}</button>
+            <button type="button" class="todo-scope-pick-pill ${curScope === 'personal' ? 'is-selected' : ''}" data-pick-todo-scope="personal">${escapeHtml(tr('personal'))}</button>
+            ${projectPillsHtml}
+          </div>
+        `}
+        <div id="todoStepDraftList" class="todo-step-draft-list"></div>
         <div class="sheet-actions">
           <button type="button" id="cancelTodoBtn" class="btn-icon-cancel is-todo-cancel" aria-label="Hủy">${ICON_CLOSE}</button>
           <button type="button" id="saveTodoBtn" class="btn-icon-save is-todo-save" aria-label="Lưu thay đổi">${buildMorphSaveIconHtml(false)}</button>
@@ -11203,11 +11203,156 @@
     renderBudget();
   }
 
+  function mountTodoStepDraftList(containerEl, initialSteps = [], onChange = () => {}) {
+    if (!containerEl) return { getSteps: () => [] };
+    const placeholderText = state?.lang === 'en' ? 'add step' : 'thêm bước';
+    const steps = (Array.isArray(initialSteps) ? initialSteps : [])
+      .filter((s) => s && String(s.text || '').trim())
+      .map((s) => ({
+        id: s.id || `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text: String(s.text || '').trim(),
+        done: Boolean(s.done)
+      }));
+
+    const reindexRows = () => {
+      const filledRows = Array.from(containerEl.querySelectorAll('.todo-step-draft-row.is-filled'));
+      filledRows.forEach((row, i) => {
+        row.dataset.stepIdx = String(i);
+        const num = row.querySelector('.todo-step-draft-num');
+        if (num) num.textContent = `${i + 1}.`;
+      });
+    };
+
+    const makeFilledRowEl = (stepObj, idx) => {
+      const row = document.createElement('div');
+      row.className = 'todo-step-draft-row is-filled';
+      row.dataset.stepIdx = String(idx);
+
+      const num = document.createElement('span');
+      num.className = 'todo-step-draft-num';
+      num.textContent = `${idx + 1}.`;
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'todo-step-draft-inp';
+      inp.value = stepObj.text;
+      inp.placeholder = placeholderText;
+      inp.autocomplete = 'off';
+      inp.addEventListener('input', () => {
+        stepObj.text = inp.value;
+        onChange();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const nextRow = row.nextElementSibling;
+          nextRow?.querySelector('.todo-step-draft-inp')?.focus();
+        }
+      });
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'todo-step-draft-del';
+      del.setAttribute('aria-label', tr('Xóa'));
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        const pos = steps.indexOf(stepObj);
+        if (pos !== -1) steps.splice(pos, 1);
+        row.remove();
+        reindexRows();
+        onChange();
+      });
+
+      row.append(num, inp, del);
+      return row;
+    };
+
+    const appendAdderRow = () => {
+      const row = document.createElement('div');
+      row.className = 'todo-step-draft-row is-adder';
+
+      const plus = document.createElement('span');
+      plus.className = 'todo-step-draft-plus';
+      plus.setAttribute('aria-hidden', 'true');
+      plus.textContent = '+';
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'todo-step-draft-inp';
+      inp.placeholder = placeholderText;
+      inp.autocomplete = 'off';
+
+      let promotedStep = null;
+
+      row.addEventListener('click', (e) => {
+        if (e.target !== inp && !e.target.closest('.todo-step-draft-del')) inp.focus();
+      });
+
+      inp.addEventListener('input', () => {
+        if (!promotedStep && inp.value.trim().length > 0) {
+          // Promote THIS row in-place (preserving exact iOS focus & Vietnamese Telex composition!) and spawn a new "+ add step" row below
+          promotedStep = {
+            id: `tl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            text: inp.value,
+            done: false
+          };
+          steps.push(promotedStep);
+          row.classList.remove('is-adder');
+          row.classList.add('is-filled');
+          plus.className = 'todo-step-draft-num';
+          plus.removeAttribute('aria-hidden');
+          plus.textContent = `${steps.length}.`;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'todo-step-draft-del';
+          del.setAttribute('aria-label', tr('Xóa'));
+          del.textContent = '×';
+          del.addEventListener('click', () => {
+            const pos = steps.indexOf(promotedStep);
+            if (pos !== -1) steps.splice(pos, 1);
+            row.remove();
+            reindexRows();
+            onChange();
+          });
+          row.appendChild(del);
+          reindexRows();
+          appendAdderRow();
+        } else if (promotedStep) {
+          promotedStep.text = inp.value;
+        }
+        onChange();
+      });
+
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const nextRow = row.nextElementSibling;
+          nextRow?.querySelector('.todo-step-draft-inp')?.focus();
+        }
+      });
+
+      row.append(plus, inp);
+      containerEl.appendChild(row);
+      return row;
+    };
+
+    containerEl.innerHTML = '';
+    steps.forEach((st, idx) => containerEl.appendChild(makeFilledRowEl(st, idx)));
+    appendAdderRow();
+
+    return {
+      getSteps: () => steps
+        .map((s) => ({ ...s, text: String(s.text || '').trim() }))
+        .filter((s) => s.text.length > 0)
+    };
+  }
+
   /* --- To-do Add Sheet Events --- */
   function bindAddTodoSheetEvents(targetDateKey = getTodayKey(), initialScope = 'personal') {
     const todoInput = document.getElementById('todoInput');
-    const timeInput = document.getElementById('todoTimeInput');
     let pickedScope = normalizeTodoScopeVal(initialScope, false);
+    const stepDraftCtrl = mountTodoStepDraftList(document.getElementById('todoStepDraftList'), []);
 
     els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -11225,8 +11370,8 @@
       state.lastTodoAddScope = pickedScope;
       const createdItem = {
         id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        text, time: timeInput.value || '', scope: pickedScope,
-        prior: Boolean(asPrior), littles: [],
+        text, time: '', scope: pickedScope,
+        prior: Boolean(asPrior), littles: stepDraftCtrl.getSteps(),
         done: false, doing: false, dailyId: null,
         dateKey: targetDateKey, completedAt: null, order: 0
       };
@@ -11352,26 +11497,33 @@
 
   function bindEditTodoSheetEvents(editingItem, initialScope = 'personal') {
     const todoInput = document.getElementById('todoInput');
-    const timeInput = document.getElementById('todoTimeInput');
     const saveBtnEl = document.getElementById('saveTodoBtn');
     let pickedScope = normalizeTodoScopeVal(initialScope, false);
     const origText = (editingItem.text || '').trim();
-    const origTime = editingItem.time || '';
     const origScope = pickedScope;
+    const origStepsJson = JSON.stringify((editingItem.littles || []).map((s) => ({ id: s.id, text: s.text, done: Boolean(s.done) })));
 
+    let stepDraftCtrl = null;
     const syncTodoDirty = () => {
       if (!saveBtnEl) return;
+      const curStepsJson = stepDraftCtrl
+        ? JSON.stringify(stepDraftCtrl.getSteps().map((s) => ({ id: s.id, text: s.text, done: Boolean(s.done) })))
+        : origStepsJson;
       const isDirty = (
         todoInput.value.trim() !== origText ||
-        (timeInput.value || '') !== origTime ||
-        pickedScope !== origScope
+        pickedScope !== origScope ||
+        curStepsJson !== origStepsJson
       );
       setMorphSaveChecked(saveBtnEl, isDirty);
     };
 
+    stepDraftCtrl = mountTodoStepDraftList(
+      document.getElementById('todoStepDraftList'),
+      editingItem.littles || [],
+      syncTodoDirty
+    );
+
     todoInput.addEventListener('input', syncTodoDirty);
-    timeInput.addEventListener('input', syncTodoDirty);
-    timeInput.addEventListener('change', syncTodoDirty);
 
     els.sheetBody.querySelectorAll('[data-pick-todo-scope]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -11388,14 +11540,13 @@
       if (!text) { todoInput.focus(); return; }
 
       editingItem.text = text;
-      editingItem.time = timeInput.value || '';
       editingItem.scope = pickedScope;
+      editingItem.littles = stepDraftCtrl.getSteps();
 
       if (editingItem.dailyId) {
         const tpl = state.dailyTemplates.find((d) => d.id === editingItem.dailyId);
         if (tpl) {
           tpl.text = text;
-          tpl.time = editingItem.time;
           tpl.scope = pickedScope;
           saveDailyTemplates();
         }

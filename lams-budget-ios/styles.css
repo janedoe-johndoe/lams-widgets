@@ -3530,6 +3530,87 @@ textarea.field-note.is-autogrow {
 .time-label { font-family: var(--font-mono); font-size: 12px; color: rgba(41, 35, 22, 0.5); white-space: nowrap; }
 .field-time { border: none; outline: none; background: transparent; font-family: var(--font-mono); font-size: 16px; color: var(--ink-todo); text-align: right; }
 
+/* V150: Progressive Add-Step Draft List inside Add/Edit To-do Sheet */
+.todo-step-draft-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.todo-step-draft-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 16px;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.todo-step-draft-row.is-filled {
+  background: #F4EED7;
+  border: 1px solid rgba(41, 35, 22, 0.10);
+}
+.todo-step-draft-row.is-adder {
+  background: rgba(244, 238, 215, 0.34);
+  border: 1.4px dashed rgba(41, 35, 22, 0.24);
+  cursor: text;
+}
+.todo-step-draft-row.is-adder:focus-within {
+  border-color: rgba(41, 35, 22, 0.45);
+  background: rgba(244, 238, 215, 0.62);
+}
+.todo-step-draft-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(41, 35, 22, 0.46);
+  flex-shrink: 0;
+}
+.todo-step-draft-plus {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(41, 35, 22, 0.44);
+  flex-shrink: 0;
+}
+.todo-step-draft-inp {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink-todo);
+  padding: 4px 0;
+}
+.todo-step-draft-inp::placeholder {
+  color: rgba(41, 35, 22, 0.38);
+}
+.todo-step-draft-del {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(41, 35, 22, 0.08);
+  color: rgba(41, 35, 22, 0.56);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.todo-step-draft-del:active {
+  transform: scale(0.9);
+  background: rgba(41, 35, 22, 0.16);
+}
+
 .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .budget-cat-section {
   margin-top: 10px;
