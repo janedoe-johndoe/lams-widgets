@@ -13364,12 +13364,23 @@ body.is-pencil-guide-open .stage-top-nav {
   padding: 4px 0 2px;
 }
 
-.todo-project-bar {
-  display: flex;
+.stage-top-right {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 22px 2px;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+body:not(.theme-todo) #todoProjectBar {
+  display: none !important;
+}
+.todo-project-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+  pointer-events: auto;
 }
 .todo-project-bar.is-hidden {
   display: none;
@@ -13379,15 +13390,16 @@ body.is-pencil-guide-open .stage-top-nav {
   background: var(--proj-bg, #FCE3DC);
   color: var(--proj-ink, #6B2418);
   border-radius: 999px;
-  height: 32px;
-  padding: 0 14px;
+  height: 34px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(41, 35, 22, 0.06);
   transition: transform 0.14s ease, filter 0.15s ease, opacity 0.15s ease;
@@ -13401,13 +13413,13 @@ body.is-pencil-guide-open .stage-top-nav {
   color: #FBF6E2;
 }
 .todo-project-complete-btn svg {
-  width: 13px;
-  height: 13px;
+  width: 12.5px;
+  height: 12.5px;
   flex-shrink: 0;
 }
 .todo-project-edit-btn {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 1px solid rgba(112, 92, 38, 0.16);
   background: #FFFDF4;
@@ -13416,7 +13428,9 @@ body.is-pencil-guide-open .stage-top-nav {
   align-items: center;
   justify-content: center;
   padding: 0;
+  flex-shrink: 0;
   cursor: pointer;
+  box-shadow: 0 3px 10px rgba(41, 35, 22, 0.05);
   transition: transform 0.14s ease, background-color 0.15s ease;
 }
 .todo-project-edit-btn:active {
