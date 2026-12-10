@@ -3554,7 +3554,11 @@ textarea.field-note.is-autogrow {
 .todo-step-draft-row.is-adder {
   background: rgba(244, 238, 215, 0.34);
   border: 1.4px dashed rgba(41, 35, 22, 0.24);
+  padding: 6px 0 6px 14px;
   cursor: text;
+}
+.todo-step-draft-row.is-adder .textbox-mic-btn {
+  right: 6px;
 }
 .todo-step-draft-row.is-adder:focus-within {
   border-color: rgba(41, 35, 22, 0.45);
