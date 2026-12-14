@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V180';
+  const APP_VERSION = 'V181';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -52,17 +52,66 @@
   }
 
   let autoVaultTimer = null;
-  function safeWriteJsonKey(key, value) {
+  function reclaimLocalStorageQuota(protectedKey = '') {
     try {
-      const nextStr = JSON.stringify(value);
+      // 1. Remove redundant shadow __bak keys (largest first) — primary keys stay intact
+      const bakKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.endsWith('__bak')) {
+          bakKeys.push({ k, len: (localStorage.getItem(k) || '').length });
+        }
+      }
+      bakKeys.sort((a, b) => b.len - a.len);
+      bakKeys.forEach(({ k }) => { try { localStorage.removeItem(k); } catch {} });
+
+      // 2. Remove legacy places localStorage fallback (places live in IndexedDB)
+      if (protectedKey !== 'lams_places_fallback_v1') {
+        try { localStorage.removeItem('lams_places_fallback_v1'); } catch {}
+      }
+
+      // 3. Trim budget undo history if very large
+      if (protectedKey !== BUDGET_HISTORY_KEY) {
+        try {
+          const histRaw = localStorage.getItem(BUDGET_HISTORY_KEY);
+          if (histRaw && histRaw.length > 60000) {
+            const parsed = JSON.parse(histRaw);
+            if (Array.isArray(parsed) && parsed.length > 10) {
+              localStorage.setItem(BUDGET_HISTORY_KEY, JSON.stringify(parsed.slice(-10)));
+            }
+          }
+        } catch {}
+      }
+    } catch {}
+  }
+
+  function safeWriteJsonKey(key, value) {
+    let nextStr = '';
+    try {
+      nextStr = JSON.stringify(value);
+    } catch {
+      return;
+    }
+    try {
       const prevStr = localStorage.getItem(key);
-      // Preserve last known good non-empty snapshot in shadow key before overwriting
-      if (prevStr && prevStr !== nextStr && prevStr !== '[]' && prevStr !== '{}' && prevStr !== 'null') {
+      // Preserve last known good non-empty snapshot in shadow key ONLY for compact keys (<= 120KB)
+      // Large photo-bearing stores live in IndexedDB + 12-snapshot Data Vault
+      if (prevStr && prevStr.length <= 120000 && prevStr !== nextStr && prevStr !== '[]' && prevStr !== '{}' && prevStr !== 'null') {
         try { localStorage.setItem(`${key}__bak`, prevStr); } catch {}
       }
       localStorage.setItem(key, nextStr);
       scheduleAutoVaultSnapshot('autosave');
-    } catch {}
+    } catch {
+      // QuotaExceededError recovery: reclaim redundant shadow/legacy space and retry immediately!
+      reclaimLocalStorageQuota(key);
+      try {
+        localStorage.setItem(key, nextStr);
+        scheduleAutoVaultSnapshot('autosave');
+      } catch {
+        // Last resort: still snapshot into IndexedDB Data Vault so nothing is lost
+        scheduleAutoVaultSnapshot('autosave');
+      }
+    }
   }
 
   function openDataVaultDB() {
@@ -23754,7 +23803,11 @@
   }
 
   function saveWrapStickers() {
-    safeWriteJsonKey(WRAP_STICKERS_KEY, state.wrapStickers || []);
+    scheduleAutoVaultSnapshot('wrap-stickers');
+    // V181: Store photo-heavy wrapStickers in IndexedDB (not 5MB localStorage!) so To-do/Budget never hit QuotaExceededError
+    idbSet('wrap_stickers', state.wrapStickers || []).catch(() => {
+      safeWriteJsonKey(WRAP_STICKERS_KEY, state.wrapStickers || []);
+    });
   }
 
   function normalizeWrapTrash(raw) {
@@ -23784,7 +23837,61 @@
   }
 
   function saveWrapTrash() {
-    safeWriteJsonKey(WRAP_TRASH_KEY, state.wrapTrash || []);
+    scheduleAutoVaultSnapshot('wrap-trash');
+    idbSet('wrap_trash', state.wrapTrash || []).catch(() => {
+      safeWriteJsonKey(WRAP_TRASH_KEY, state.wrapTrash || []);
+    });
+  }
+
+  async function initWrapMediaStorage() {
+    try {
+      const [idbStickers, idbTrash] = await Promise.all([
+        idbGet('wrap_stickers').catch(() => null),
+        idbGet('wrap_trash').catch(() => null)
+      ]);
+      const lsStickers = loadWrapStickers();
+      const lsTrash = loadWrapTrash();
+
+      if (Array.isArray(idbStickers) && idbStickers.length > 0) {
+        const merged = normalizeWrapStickers(idbStickers);
+        const seenIds = new Set(merged.map((s) => s.id));
+        lsStickers.forEach((s) => { if (!seenIds.has(s.id)) { merged.push(s); seenIds.add(s.id); } });
+        state.wrapStickers = merged;
+        if (lsStickers.length > 0) await idbSet('wrap_stickers', state.wrapStickers);
+      } else if (lsStickers.length > 0) {
+        state.wrapStickers = lsStickers;
+        await idbSet('wrap_stickers', state.wrapStickers);
+      }
+
+      if (Array.isArray(idbTrash) && idbTrash.length > 0) {
+        const mergedT = normalizeWrapTrash(idbTrash);
+        const seenT = new Set(mergedT.map((t) => t.id));
+        lsTrash.forEach((t) => { if (!seenT.has(t.id)) { mergedT.push(t); seenT.add(t.id); } });
+        state.wrapTrash = mergedT;
+        if (lsTrash.length > 0) await idbSet('wrap_trash', state.wrapTrash);
+      } else if (lsTrash.length > 0) {
+        state.wrapTrash = lsTrash;
+        await idbSet('wrap_trash', state.wrapTrash);
+      }
+
+      // Safely free heavy base64 photo keys from 5MB localStorage now that IndexedDB holds them!
+      try { localStorage.removeItem(WRAP_STICKERS_KEY); } catch {}
+      try { localStorage.removeItem(`${WRAP_STICKERS_KEY}__bak`); } catch {}
+      try { localStorage.removeItem(WRAP_TRASH_KEY); } catch {}
+      try { localStorage.removeItem(`${WRAP_TRASH_KEY}__bak`); } catch {}
+      // Also purge any oversized __bak keys (>120KB) so localStorage stays ultra-light
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.endsWith('__bak') && (localStorage.getItem(k) || '').length > 120000) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch {}
+
+      renderWrapCard();
+      if (state.isWrapBookOpen) renderWrapBook();
+    } catch {}
   }
 
   function getTrashedWrapIdSet() {
@@ -36733,7 +36840,7 @@
     }
   });
 
-  Promise.all([initPlacesStorage(), initSoulStorage(), initShotlistStorage()]).finally(() => {
+  Promise.all([initPlacesStorage(), initSoulStorage(), initShotlistStorage(), initWrapMediaStorage()]).finally(() => {
     isAsyncStorageHydrated = true;
     saveDataVaultSnapshot('boot');
   });
