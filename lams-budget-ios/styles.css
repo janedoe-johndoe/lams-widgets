@@ -20112,7 +20112,7 @@ html.is-wrap-orient-snap .pencil-guide {
   transform: translateY(-50%) scale(0.95);
 }
 .wrap-pencil-cue-txt {
-  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-family: 'IBM Plex Mono', 'Courier New', Courier, monospace;
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.25;
@@ -20130,10 +20130,10 @@ html.is-wrap-orient-snap .pencil-guide {
   margin-left: -12px;
 }
 
-/* 3. Style-Based Vietnamese Fonts (Courier Prime Typewriter + Anton Bold Display) */
+/* 3. Style-Based Vietnamese Fonts (IBM Plex Mono Typewriter + Anton Bold Display) */
 .wrap-text-item.is-font-mono,
 .wed-chip.is-font-mono {
-  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-family: 'IBM Plex Mono', 'Courier New', Courier, monospace;
 }
 .wrap-text-item.is-font-bold,
 .wed-chip.is-font-bold {

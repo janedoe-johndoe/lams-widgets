@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V179';
+  const APP_VERSION = 'V180';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -730,7 +730,7 @@
   ];
 
   const DECK_FONTS = [
-    { id: 'mono',    name: { bi: 'Typewriter', vi: 'Typewriter', en: 'Typewriter', zh: '打字机' }, css: '"Courier Prime", "Courier New", ui-monospace, Menlo, monospace', canvas: '"Courier Prime", "Courier New", monospace', weight: '700' },
+    { id: 'mono',    name: { bi: 'Typewriter', vi: 'Typewriter', en: 'Typewriter', zh: '打字机' }, css: '"IBM Plex Mono", "Courier New", ui-monospace, Menlo, monospace', canvas: '"IBM Plex Mono", "Courier New", monospace', weight: '700' },
     { id: 'serif',   name: { bi: 'Editorial', vi: 'Editorial', en: 'Editorial', zh: '杂志衬线' }, css: '"Playfair Display", Georgia, "Times New Roman", serif',       canvas: '"Playfair Display", Georgia, serif',                         weight: '700' },
     { id: 'sans',    name: { bi: 'Modern',    vi: 'Modern',    en: 'Modern',    zh: '现代无衬' }, css: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif', canvas: '-apple-system, "Helvetica Neue", Arial, sans-serif', weight: '700' },
     { id: 'display', name: { bi: 'Poster',    vi: 'Poster',    en: 'Poster',    zh: '海报粗体' }, css: '"Anton", Impact, "Arial Narrow", sans-serif',                 canvas: '"Anton", Impact, sans-serif',                                weight: '400' },
@@ -23655,7 +23655,7 @@
   /* Style-Based Vietnamese-Optimized Fonts (Descriptive Style Labels, Includes Vietnamese Courier Prime!) */
   const WRAP_TEXT_FONTS = [
     { id: 'sans',    label: 'Modern',      css: "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif" },
-    { id: 'mono',    label: 'Typewriter',  css: "'Courier Prime', 'Courier New', Courier, monospace" },
+    { id: 'mono',    label: 'Typewriter',  css: "'IBM Plex Mono', 'Courier New', Courier, monospace" },
     { id: 'serif',   label: 'Editorial',   css: "'Lora', Georgia, serif" },
     { id: 'classic', label: 'Classic',     css: "'Playfair Display', Georgia, serif" },
     { id: 'bold',    label: 'Bold',        css: "'Anton', 'Be Vietnam Pro', sans-serif" },
@@ -26648,7 +26648,7 @@
     const drawShareCornerFooter = (c, W, H, marginX, footY) => {
       c.save();
       c.fillStyle = 'rgba(45, 36, 28, 0.56)';
-      c.font = '700 20px "Courier Prime", ui-monospace, "SF Mono", Menlo, monospace';
+      c.font = '700 20px "IBM Plex Mono", "Courier New", ui-monospace, "SF Mono", Menlo, monospace';
       c.textAlign = 'left';
       c.fillText(tr('Sổ Ký Ức'), marginX, footY);
       c.textAlign = 'right';
