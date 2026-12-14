@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V178';
+  const APP_VERSION = 'V179';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -23686,6 +23686,14 @@
     { id: 'stamp',    label: 'Khung tem' }
   ];
 
+  /* V179: Dedicated Built-in Art Stickers for Sổ Ký Ức (Life Book) */
+  const WRAP_ART_STICKERS = [
+    { id: 'art_eyes',    src: './stickers/1-doi-mat.png',                w: 112, h: 53, labelVi: 'Đôi mắt',          labelEn: 'Googly eyes' },
+    { id: 'art_itis',    src: './stickers/2-nhan-it-is-what-it-is.png',  w: 112, h: 75, labelVi: 'It is what it is', labelEn: 'It is what it is' },
+    { id: 'art_fish',    src: './stickers/3-ca-sao-vang.png',            w: 116, h: 86, labelVi: 'Cá sao vàng',      labelEn: 'Star fish' },
+    { id: 'art_buttons', src: './stickers/4-cuc-ao.png',                 w: 96,  h: 87, labelVi: 'Cúc áo',           labelEn: 'Buttons' }
+  ];
+
   const WRAP_ICON_KEYS = ['star', 'check', 'heart', 'soul', 'eat', 'drink', 'coin', 'watch', 'listen', 'read', 'remember', 'think', 'define', 'spark'];
 
   const WRAP_STAMP_DIMS = {
@@ -23716,7 +23724,8 @@
     return raw.filter((x) => x && typeof x === 'object' && (x.title || x.detail || x.photo || x.plantSnap || x.textBody)).map((x, idx) => ({
       id: String(x.id || `wstk_${Date.now()}_${idx}`),
       dateKey: /^\d{4}-\d{2}-\d{2}$/.test(String(x.dateKey || '')) ? String(x.dateKey) : getTodayKey(),
-      itemKind: (x.itemKind === 'text' || x.itemKind === 'photo') ? x.itemKind : 'stamp',
+      itemKind: (x.itemKind === 'text' || x.itemKind === 'photo' || x.itemKind === 'sticker') ? x.itemKind : 'stamp',
+      stickerAssetId: String(x.stickerAssetId || ''),
       title: String(x.title || '').trim().slice(0, 120),
       detail: String(x.detail || '').trim().slice(0, 180),
       kicker: String(x.kicker || '').trim().slice(0, 40),
@@ -24128,6 +24137,10 @@
 
   /* --- Tight Footprint Dimensions for Safe Area Clamping --- */
   function getWrapStampBaseDim(sticker) {
+    if (sticker.itemKind === 'sticker') {
+      const art = WRAP_ART_STICKERS.find((a) => a.id === sticker.stickerAssetId || a.src === sticker.photo) || WRAP_ART_STICKERS[0];
+      return { w: art.w, h: art.h };
+    }
     if (sticker.itemKind === 'photo') {
       const rDef = WRAP_PHOTO_RATIOS.find((r) => r.id === sticker.photoRatio) || WRAP_PHOTO_RATIOS[0];
       if (sticker.photoFrame === 'polaroid') return { w: rDef.w + 14, h: rDef.h + 30 };
@@ -24528,6 +24541,15 @@
 
   /* --- Unified Visual Item Builder (Fixed Font/Bold/Italic/Color Classes + Tight Box Styles + Perforated Text Stamp + Auto-Resizing Photo Frames!) --- */
   function buildBritishStampInnerHtml(sticker, { extraClass = '', dataAttrs = '', inlineStyle = '', uidPrefix = 'st' } = {}) {
+    if (sticker.itemKind === 'sticker') {
+      const art = WRAP_ART_STICKERS.find((a) => a.id === sticker.stickerAssetId || a.src === sticker.photo) || WRAP_ART_STICKERS[0];
+      const src = sticker.photo || art.src;
+      return `
+        <div class="wrap-art-sticker ${extraClass}" ${dataAttrs} style="width:${art.w}px;height:${art.h}px;${inlineStyle}">
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(sticker.title || art.labelVi)}" draggable="false" />
+        </div>
+      `;
+    }
     if (sticker.itemKind === 'photo') {
       const rDef = WRAP_PHOTO_RATIOS.find((r) => r.id === sticker.photoRatio) || WRAP_PHOTO_RATIOS[0];
       const frame = WRAP_PHOTO_FRAMES.some((f) => f.id === sticker.photoFrame) ? sticker.photoFrame : 'basic';
@@ -25329,6 +25351,60 @@
       wrapJustStampedId = newId;
       saveWrapPlaced();
     };
+
+    /* 0. V179: DEDICATED STICKER PICKER MODAL */
+    if (m.type === 'sticker-picker') {
+      els.wrapEditorStage.innerHTML = `
+        <div class="wed-card is-sticker-picker">
+          <div class="wed-head">
+            <strong>${escapeHtml(isEn ? 'Choose sticker' : 'Chọn sticker')}</strong>
+            <button type="button" id="wedCloseBtn" class="wrap-book-icon-btn" aria-label="${escapeHtml(tr('Đóng'))}">${ICON_CLOSE}</button>
+          </div>
+          <div class="wed-sticker-grid">
+            ${WRAP_ART_STICKERS.map((art) => `
+              <button type="button" class="wed-sticker-tile" data-pick-art-sticker="${escapeHtml(art.id)}" aria-label="${escapeHtml(isEn ? art.labelEn : art.labelVi)}">
+                <div class="wed-sticker-thumb">
+                  <img src="${escapeHtml(art.src)}" alt="${escapeHtml(isEn ? art.labelEn : art.labelVi)}" draggable="false" />
+                </div>
+                <span class="wed-sticker-lbl">${escapeHtml(isEn ? art.labelEn : art.labelVi)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      openWrapEditorOverlay();
+      document.getElementById('wedCloseBtn')?.addEventListener('click', () => { closeWrapEditorOverlay(); renderWrapBook(); });
+      els.wrapEditorStage.querySelectorAll('[data-pick-art-sticker]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const art = WRAP_ART_STICKERS.find((a) => a.id === btn.dataset.pickArtSticker);
+          if (!art) return;
+          const newSticker = {
+            id: `wstk_art_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            dateKey: m.dateKey || activeDate,
+            itemKind: 'sticker',
+            stickerAssetId: art.id,
+            title: isEn ? art.labelEn : art.labelVi,
+            detail: '',
+            kicker: 'Sticker',
+            iconKey: 'star',
+            template: '',
+            stampShape: 'square',
+            paletteId: '',
+            photo: art.src,
+            defaultScale: 1,
+            createdAt: new Date().toISOString()
+          };
+          state.wrapStickers.unshift(newSticker);
+          saveWrapStickers();
+          placeCreatedItemOnSpread(newSticker, 1);
+          closeWrapEditorOverlay();
+          try { navigator.vibrate?.(10); } catch {}
+          renderWrapBook();
+          renderWrapCard();
+        });
+      });
+      return;
+    }
 
     /* 1. BRITISH CLOCK CALENDAR BOOK MODAL */
     if (m.type === 'calendar') {
@@ -26138,6 +26214,23 @@
   }
 
   function drawCanvasWrapItem(ctx, sticker, cx, cy, scale = 1, rotDeg = 0, boardScaleFactor = 2.0, mediaImg = null, domDim = null) {
+    if (sticker.itemKind === 'sticker') {
+      const dim = domDim || getWrapStampBaseDim(sticker);
+      const sw = dim.w * scale * boardScaleFactor;
+      const sh = dim.h * scale * boardScaleFactor;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((rotDeg * Math.PI) / 180);
+      if (mediaImg) {
+        ctx.shadowColor = 'rgba(45, 36, 28, 0.20)';
+        ctx.shadowBlur = Math.max(4, 6 * scale * boardScaleFactor);
+        ctx.shadowOffsetY = Math.max(2, 3 * scale * boardScaleFactor);
+        ctx.drawImage(mediaImg, -sw / 2, -sh / 2, sw, sh);
+      }
+      ctx.restore();
+      return;
+    }
+
     if (sticker.itemKind === 'text') {
       const dim = domDim || getWrapStampBaseDim(sticker);
       const sw = dim.w * scale * boardScaleFactor;
@@ -26684,6 +26777,7 @@
           </div>
         </div>
         <div class="wrap-book-top-right">
+          <button type="button" id="btnWrapAddSticker" class="wrap-book-pill-btn is-soft">+ Sticker</button>
           <button type="button" id="btnWrapAddStamp" class="wrap-book-pill-btn is-soft">+ ${escapeHtml(tr('Thêm tem'))}</button>
           <button type="button" id="btnWrapAddText" class="wrap-book-pill-btn is-soft">+ ${escapeHtml(tr('Thêm chữ'))}</button>
           <button type="button" id="btnWrapAddPhoto" class="wrap-book-pill-btn is-soft">+ ${escapeHtml(tr('Thêm ảnh'))}</button>
@@ -26739,10 +26833,12 @@
       renderWrapBook();
     });
 
+    const openStickerModal = () => { wrapBasketOpen = false; state.wrapSelectedPlacedId = null; wrapBookInModal = { type: 'sticker-picker', dateKey: activeDate }; renderWrapBook(); };
     const openTextModal = () => { wrapBasketOpen = false; state.wrapSelectedPlacedId = null; wrapBookInModal = createWrapTextDraft(activeDate); renderWrapBook(); };
     const openPhotoModal = () => { wrapBasketOpen = false; state.wrapSelectedPlacedId = null; wrapBookInModal = createWrapPhotoDraft(activeDate); renderWrapBook(); };
     const openCreateModal = () => { wrapBasketOpen = false; state.wrapSelectedPlacedId = null; wrapBookInModal = createWrapEditorDraft(activeDate); renderWrapBook(); };
 
+    document.getElementById('btnWrapAddSticker')?.addEventListener('click', openStickerModal);
     document.getElementById('btnWrapAddStamp')?.addEventListener('click', openCreateModal);
     document.getElementById('btnWrapAddText')?.addEventListener('click', openTextModal);
     document.getElementById('btnWrapAddPhoto')?.addEventListener('click', openPhotoModal);
