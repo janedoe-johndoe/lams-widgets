@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V184';
+  const APP_VERSION = 'V185';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -55,13 +55,18 @@
   let cloudAutoSyncTimer = null;
   const DEVICE_ID_KEY = 'lams_device_id_v1';
   const CLOUD_LAST_SYNC_KEY = 'lams_cloud_last_sync_v1';
+  const CLOUD_LAST_SNAP_KEY = 'lams_cloud_last_snap_v1';
   const cloudState = {
     user: null,
     status: 'idle',
     lastSyncAt: (() => { try { return localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch { return ''; } })(),
+    lastAppliedSnapshotId: (() => { try { return localStorage.getItem(CLOUD_LAST_SNAP_KEY) || ''; } catch { return ''; } })(),
     cloudMeta: null,
     armed: false,
     busy: false,
+    isApplyingRemote: false,
+    unsubRealtime: null,
+    pendingRemoteMeta: null,
     lastUidHandled: null
   };
   function reclaimLocalStorageQuota(protectedKey = '') {
@@ -36880,8 +36885,12 @@
     }
   }
 
-  function saveLastCloudSyncAt(isoStr) {
+  function saveLastCloudSyncAt(isoStr, snapId = '') {
     try { if (isoStr) localStorage.setItem(CLOUD_LAST_SYNC_KEY, isoStr); } catch {}
+    if (snapId) {
+      cloudState.lastAppliedSnapshotId = snapId;
+      try { localStorage.setItem(CLOUD_LAST_SNAP_KEY, snapId); } catch {}
+    }
   }
 
   function formatCloudShortTime(isoStr) {
@@ -36938,8 +36947,11 @@
       cloudState.lastSyncAt = meta.updatedAt;
       cloudState.status = 'synced';
       cloudState.armed = true;
-      saveLastCloudSyncAt(meta.updatedAt);
-      if (!silent) showToast(state.lang === 'en' ? 'Backed up to Cloud' : 'Đã đồng bộ lên Cloud');
+      saveLastCloudSyncAt(meta.updatedAt, meta.snapshotId);
+      if (!silent) showToast(state.lang === 'en' ? 'Synced to Cloud' : 'Đã đồng bộ lên Cloud');
+      if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+        renderAccountCloudSheet();
+      }
       return true;
     } catch (err) {
       cloudState.status = 'error';
@@ -36966,13 +36978,21 @@
       }
       const extracted = extractBackupData(res.payload);
       if (!extracted || !extracted.data) throw new Error('invalid-cloud-backup');
-      await applyRestoredBackup(extracted.data);
+      cloudState.isApplyingRemote = true;
+      try {
+        await applyRestoredBackup(extracted.data);
+      } finally {
+        cloudState.isApplyingRemote = false;
+      }
       cloudState.cloudMeta = res.meta;
       cloudState.lastSyncAt = res.meta?.updatedAt || new Date().toISOString();
       cloudState.status = 'synced';
       cloudState.armed = true;
-      saveLastCloudSyncAt(cloudState.lastSyncAt);
-      if (!silent) showToast(state.lang === 'en' ? 'Synced from Cloud' : 'Đã tải dữ liệu từ Cloud');
+      saveLastCloudSyncAt(cloudState.lastSyncAt, res.meta?.snapshotId || '');
+      if (!silent) showToast(state.lang === 'en' ? 'Synced from Cloud' : 'Đã đồng bộ từ Cloud');
+      if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+        renderAccountCloudSheet();
+      }
       return true;
     } catch (err) {
       cloudState.status = 'error';
@@ -36985,14 +37005,76 @@
 
   function scheduleCloudAutoSync() {
     try {
-      if (!cloudState || !cloudState.armed || !cloudState.user || !window.LamsCloud?.isReady()) return;
+      if (!cloudState || !cloudState.armed || cloudState.isApplyingRemote || !cloudState.user || !window.LamsCloud?.isReady()) return;
       if (cloudAutoSyncTimer) clearTimeout(cloudAutoSyncTimer);
       cloudAutoSyncTimer = setTimeout(() => {
         cloudAutoSyncTimer = null;
         pushCurrentDataToCloud({ silent: true });
-      }, 4500);
+      }, 1500);
     } catch {}
   }
+
+  function stopCloudRealtimeListener() {
+    if (typeof cloudState.unsubRealtime === 'function') {
+      try { cloudState.unsubRealtime(); } catch {}
+    }
+    cloudState.unsubRealtime = null;
+    cloudState.pendingRemoteMeta = null;
+  }
+
+  function isUserActivelyTyping() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || Boolean(el.isContentEditable);
+  }
+
+  async function applyPendingRemoteMetaIfReady() {
+    const meta = cloudState.pendingRemoteMeta;
+    if (!meta || !cloudState.armed || cloudState.busy || !cloudState.user) return;
+    if (isUserActivelyTyping()) return;
+    if (!meta.snapshotId || meta.snapshotId === cloudState.lastAppliedSnapshotId) {
+      cloudState.pendingRemoteMeta = null;
+      return;
+    }
+    cloudState.pendingRemoteMeta = null;
+    await pullCloudDataToDevice({ silent: true });
+  }
+
+  function startCloudRealtimeListener(uid) {
+    stopCloudRealtimeListener();
+    if (!uid || !window.LamsCloud?.subscribeCloudMeta) return;
+    cloudState.unsubRealtime = window.LamsCloud.subscribeCloudMeta(uid, (meta) => {
+      if (!meta || !meta.snapshotId) return;
+      cloudState.cloudMeta = meta;
+      if (!cloudState.armed) return;
+      if (meta.snapshotId === cloudState.lastAppliedSnapshotId) return;
+      if (meta.deviceId && meta.deviceId === getLocalDeviceId() && !cloudState.pendingRemoteMeta) {
+        saveLastCloudSyncAt(meta.updatedAt, meta.snapshotId);
+        return;
+      }
+      // Another device pushed a newer snapshot -> apply live!
+      if (cloudAutoSyncTimer) { clearTimeout(cloudAutoSyncTimer); cloudAutoSyncTimer = null; }
+      cloudState.pendingRemoteMeta = meta;
+      if (cloudState.busy || isUserActivelyTyping()) return;
+      applyPendingRemoteMetaIfReady();
+    });
+  }
+
+  document.addEventListener('focusout', () => {
+    if (cloudState.pendingRemoteMeta) {
+      setTimeout(applyPendingRemoteMetaIfReady, 350);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && cloudAutoSyncTimer && cloudState.armed && cloudState.user) {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = null;
+      pushCurrentDataToCloud({ silent: true });
+    } else if (document.visibilityState === 'visible' && cloudState.pendingRemoteMeta) {
+      applyPendingRemoteMetaIfReady();
+    }
+  });
 
   function renderCloudConflictSheet(cloudMeta, localCount) {
     const isEn = state.lang === 'en';
@@ -37040,6 +37122,7 @@
   async function handleCloudAuthChanged(user) {
     cloudState.user = user || null;
     if (!user) {
+      stopCloudRealtimeListener();
       cloudState.armed = false;
       cloudState.cloudMeta = null;
       cloudState.status = 'idle';
@@ -37059,22 +37142,35 @@
       if (!cloudMeta || !cloudMeta.chunkCount || cloudCount === 0) {
         // Cloud is empty -> ALWAYS push phone's existing data up safely!
         await pushCurrentDataToCloud({ silent: false });
+        startCloudRealtimeListener(user.uid);
       } else if (localCount === 0 && cloudCount > 0) {
         // Fresh device with empty local -> auto-pull from Cloud!
         await pullCloudDataToDevice({ silent: false });
-      } else if (cloudMeta.deviceId === getLocalDeviceId()) {
-        // Same device re-authenticating -> arm auto-sync seamlessly!
+        startCloudRealtimeListener(user.uid);
+      } else if (
+        cloudMeta.deviceId === getLocalDeviceId() ||
+        (cloudMeta.snapshotId && cloudMeta.snapshotId === cloudState.lastAppliedSnapshotId)
+      ) {
+        // Already synced device -> arm realtime 2-way sync seamlessly!
         cloudState.armed = true;
         cloudState.status = 'synced';
         cloudState.lastSyncAt = cloudMeta.updatedAt || cloudState.lastSyncAt;
-        saveLastCloudSyncAt(cloudState.lastSyncAt);
+        saveLastCloudSyncAt(cloudState.lastSyncAt, cloudMeta.snapshotId || '');
+        startCloudRealtimeListener(user.uid);
       } else {
-        // Different device AND both sides have data -> NEVER overwrite automatically!
-        cloudState.armed = false;
-        cloudState.status = 'idle';
-        if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
-          renderCloudConflictSheet(cloudMeta, localCount);
-          return;
+        // Cloud was updated by another device after we last synced -> if we have synced before, auto-pull latest!
+        if (cloudState.lastAppliedSnapshotId) {
+          await pullCloudDataToDevice({ silent: true });
+          startCloudRealtimeListener(user.uid);
+        } else {
+          // Brand-new sign-in where BOTH this device AND Cloud have unlinked data -> ask explicitly (never overwrite!)
+          cloudState.armed = false;
+          cloudState.status = 'idle';
+          startCloudRealtimeListener(user.uid);
+          if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+            renderCloudConflictSheet(cloudMeta, localCount);
+            return;
+          }
         }
       }
       if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
@@ -37099,12 +37195,12 @@
       const syncStamp = formatCloudShortTime(cloudState.lastSyncAt || cloudState.cloudMeta?.updatedAt);
       const initial = String(user.displayName || user.email || 'U').trim().slice(0, 1).toUpperCase();
       const statusText = cloudState.status === 'syncing'
-        ? (isEn ? 'Syncing...' : 'Đang đồng bộ...')
+        ? (isEn ? 'Syncing live...' : 'Đang đồng bộ...')
         : (cloudState.status === 'error'
             ? (isEn ? 'Sync paused' : 'Chưa đồng bộ được')
             : (syncStamp
-                ? `${isEn ? 'Synced' : 'Đã đồng bộ'} · ${syncStamp}`
-                : (isEn ? 'Connected' : 'Đã kết nối')));
+                ? `${isEn ? 'Live sync' : 'Đồng bộ tự động'} · ${syncStamp}`
+                : (isEn ? 'Live sync active' : 'Đồng bộ tự động đang bật')));
 
       els.sheetBody.innerHTML = `
         <div id="cloudSheetRoot" class="cloud-sheet-wrap">
@@ -37133,9 +37229,8 @@
           </div>
           ${errMsg ? `<div class="cloud-err-msg">${escapeHtml(errMsg)}</div>` : ''}
           <div class="cloud-action-stack">
-            <button type="button" id="btnCloudPushNow" class="cloud-pri-btn">${escapeHtml(isEn ? 'Push to Cloud now' : 'Đẩy dữ liệu lên Cloud ngay')}</button>
-            <button type="button" id="btnCloudPullNow" class="cloud-sec-btn">${escapeHtml(isEn ? 'Restore from Cloud' : 'Tải dữ liệu từ Cloud về máy')}</button>
-            <button type="button" id="btnCloudSignOut" class="cloud-danger-btn">${escapeHtml(isEn ? 'Sign out (keeps device data)' : 'Đăng xuất (giữ nguyên data trên máy)')}</button>
+            <button type="button" id="btnCloudPushNow" class="cloud-sec-btn">${escapeHtml(isEn ? 'Sync now' : 'Đồng bộ ngay')}</button>
+            <button type="button" id="btnCloudSignOut" class="cloud-danger-btn">${escapeHtml(isEn ? 'Sign out' : 'Đăng xuất')}</button>
           </div>
         </div>
       `;
@@ -37144,19 +37239,7 @@
       document.getElementById('btnCloudPushNow')?.addEventListener('click', async () => {
         const ok = await pushCurrentDataToCloud({ silent: false });
         if (ok) renderAccountCloudSheet();
-        else renderAccountCloudSheet(isEn ? 'Could not sync right now' : 'Chưa đẩy được lên Cloud (kiểm tra mạng hoặc Firestore Rules)');
-      });
-      document.getElementById('btnCloudPullNow')?.addEventListener('click', () => {
-        openConfirmPopup({
-          titleHtml: escapeHtml(isEn ? 'Restore data from Cloud?' : 'Tải dữ liệu từ Cloud về máy?'),
-          subHtml: escapeHtml(isEn
-            ? 'Your current device data will be auto-backed up to local Data Vault first.'
-            : 'Dữ liệu hiện tại trên máy sẽ được sao lưu vào Data Vault cục bộ trước khi tải về.'),
-          onConfirm: async () => {
-            const ok = await pullCloudDataToDevice({ silent: false });
-            if (ok) renderAccountCloudSheet();
-          }
-        });
+        else renderAccountCloudSheet(isEn ? 'Could not sync right now' : 'Chưa đồng bộ được (kiểm tra mạng hoặc Firestore Rules)');
       });
       document.getElementById('btnCloudSignOut')?.addEventListener('click', async () => {
         try {

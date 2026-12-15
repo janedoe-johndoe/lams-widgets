@@ -18,7 +18,8 @@ import {
   setDoc,
   deleteDoc,
   collection,
-  getDocs
+  getDocs,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
@@ -144,6 +145,21 @@ const LamsCloud = {
     const snap = await getDoc(doc(db, "users", uid));
     if (!snap.exists()) return null;
     return snap.data() || null;
+  },
+
+  subscribeCloudMeta(uid, onUpdate) {
+    if (!db || !uid || typeof onUpdate !== "function") return () => {};
+    try {
+      return onSnapshot(
+        doc(db, "users", uid),
+        (snap) => {
+          try { onUpdate(snap.exists() ? (snap.data() || null) : null); } catch {}
+        },
+        () => {}
+      );
+    } catch {
+      return () => {};
+    }
   },
 
   async pushBackupToCloud(uid, payloadObj, { deviceId = "", appVersion = "", itemCount = 0 } = {}) {
