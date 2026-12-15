@@ -25,13 +25,13 @@
   </script>
   <meta name="format-detection" content="telephone=no" />
 
-  <link rel="manifest" href="./manifest.json?v=183" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=183" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=183" />
+  <link rel="manifest" href="./manifest.json?v=184" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=184" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=184" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:wght@700&family=Dancing+Script:wght@400;700&family=IBM+Plex+Mono:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=183" />
+  <link rel="stylesheet" href="./styles.css?v=184" />
 </head>
 <body>
   <!-- Full-bleed paper backdrop + dedicated top safe-area edge bar for instant iOS status bar color sync -->
@@ -69,6 +69,12 @@
         <button id="btnTrialAddToDeck" type="button" class="stage-trial-pill is-hidden" aria-label="Thêm vào Deck">+ Add to Deck</button>
       </div>
     </div>
+    <button id="btnWebPrevCard" type="button" class="web-card-nav-btn is-prev" aria-label="Previous card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button id="btnWebNextCard" type="button" class="web-card-nav-btn is-next" aria-label="Next card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
     <div id="cardDeck" class="card-deck">
 
       <!-- ==================== CARD 1: BUDGET ==================== -->
@@ -644,7 +650,7 @@
     </div>
   </div>
 
-  <!-- V183: Bespoke Soft-Pillow Squircle ClipPath for Remember Camera & Photo Frame -->
+  <!-- V184: Bespoke Soft-Pillow Squircle ClipPath for Remember Camera & Photo Frame -->
   <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
     <defs>
       <clipPath id="lamsOvalSquircleClip" clipPathUnits="objectBoundingBox">
@@ -737,7 +743,7 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./firebase-cloud.js?v=183"></script>
-  <script src="./app.js?v=183"></script>
+  <script type="module" src="./firebase-cloud.js?v=184"></script>
+  <script src="./app.js?v=184"></script>
 </body>
 </html>

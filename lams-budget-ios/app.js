@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V183';
+  const APP_VERSION = 'V184';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -37261,6 +37261,34 @@
   }
   bindCloudSyncBridge();
   window.addEventListener('lams-cloud-ready', bindCloudSyncBridge);
+
+  /* V184: Desktop Web Card Prev/Next Arrows + Keyboard Arrow Navigation (zero impact on mobile) */
+  const stepDesktopCard = (dir) => {
+    if (!Array.isArray(CARDS) || CARDS.length < 2) return;
+    const next = (state.activeCard + dir + CARDS.length) % CARDS.length;
+    switchCard(next, dir);
+  };
+  document.getElementById('btnWebPrevCard')?.addEventListener('click', () => stepDesktopCard(-1));
+  document.getElementById('btnWebNextCard')?.addEventListener('click', () => stepDesktopCard(1));
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tag = String(document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
+    if (
+      state.isOverviewOpen ||
+      state.isDeckCardsOpen ||
+      state.isOnboardingOpen ||
+      state.isWrapBookOpen ||
+      els.overlay?.classList.contains('is-open') ||
+      els.modalView?.classList.contains('is-open') ||
+      els.deckSubView?.classList.contains('is-open') ||
+      els.orbitView?.classList.contains('is-open') ||
+      els.cropOverlay?.classList.contains('is-open') ||
+      els.blackCameraOverlay?.classList.contains('is-open') ||
+      document.getElementById('slGroupOverlay')
+    ) return;
+    stepDesktopCard(e.key === 'ArrowRight' ? 1 : -1);
+  });
 
   Promise.all([initPlacesStorage(), initSoulStorage(), initShotlistStorage(), initWrapMediaStorage()]).finally(() => {
     isAsyncStorageHydrated = true;
