@@ -33,6 +33,16 @@ rules_version = '2';
 //   - data: string (required, 0..700000 chars) - UTF-8 JSON payload slice
 //   - updatedAt: string (required, 1..40 chars, ISO 8601 timestamp string)
 //
+// Subcollection: users/{uid}/media
+// Document ID: {mediaId} (must match ^m_[a-z0-9_]{8,48}$, deterministic content hash ID)
+// Purpose: Deduplicated per-user photo/media storage referenced by synced items.
+//          Note: Media blobs may be uploaded prior to updating users/{uid}
+//          for atomic commit semantics, so parent existence is not required.
+// Fields (all required on create and update; no extra fields allowed):
+//   - data: string (required, 1..700000 chars) - serialized image/media payload (e.g. data URL)
+//   - size: int (required, 1..700000) - media payload size
+//   - updatedAt: string (required, 1..40 chars, ISO 8601 timestamp string)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -156,6 +166,22 @@ service cloud.firestore {
         isValidDateString(data.updatedAt);
     }
 
+    // Validate users/{uid}/media/{mediaId} deduplicated media document
+    function isValidMediaDoc(data, mediaId) {
+      let allowedFields = [
+        'data',
+        'size',
+        'updatedAt'
+      ];
+      return isValidString(mediaId, 10, 50) &&
+        mediaId.matches("^m_[a-z0-9_]{8,48}$") &&
+        hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.data, 1, 700000) &&
+        isValidIntRange(data.size, 1, 700000) &&
+        isValidDateString(data.updatedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -188,6 +214,21 @@ service cloud.firestore {
           isValidSyncChunk(request.resource.data, chunkId);
 
         // Owner may delete stale or excess backup chunks during cleanup
+        allow delete: if isOwner(uid);
+      }
+
+      match /media/{mediaId} {
+        // Owner-only read (supports both getDoc and getDocs cleanup queries)
+        allow read: if isOwner(uid);
+
+        // Owner-only create and update with strict schema and mediaId validation
+        allow create: if isOwner(uid) &&
+          isValidMediaDoc(request.resource.data, mediaId);
+
+        allow update: if isOwner(uid) &&
+          isValidMediaDoc(request.resource.data, mediaId);
+
+        // Owner may delete unreferenced media documents during cleanup
         allow delete: if isOwner(uid);
       }
     }

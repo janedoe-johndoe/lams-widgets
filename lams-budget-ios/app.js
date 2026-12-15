@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V188';
+  const APP_VERSION = 'V189';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -36918,7 +36918,8 @@
     if (code.includes('email-already-in-use')) return isEn ? 'This email is already registered' : 'Email này đã được đăng ký';
     if (code.includes('weak-password')) return isEn ? 'Password must be at least 6 characters' : 'Mật khẩu cần tối thiểu 6 ký tự';
     if (code.includes('invalid-email')) return isEn ? 'Invalid email address' : 'Địa chỉ email không hợp lệ';
-    if (code.includes('permission-denied')) return isEn ? 'Firestore Rules not published yet' : 'Chưa cập nhật Firestore Rules trên Firebase';
+    if (code.includes('permission-denied')) return isEn ? 'Update Firestore Rules in Firebase Console' : 'Chưa cập nhật Firestore Rules mới trên Firebase';
+    if (code.includes('resource-exhausted')) return isEn ? 'Cloud quota reached — device data stays safe locally' : 'Cloud tạm hết hạn mức miễn phí — dữ liệu máy vẫn an toàn';
     if (code.includes('cloud-payload-too-large')) return isEn ? 'Data exceeds 30 MB cloud limit' : 'Dữ liệu vượt quá giới hạn 30 MB';
     if (code.includes('cloud-snapshot-mismatch') || code.includes('cloud-snapshot-incomplete')) {
       return isEn ? 'Cloud is updating from another device — retry in 2s' : 'Cloud đang cập nhật từ máy khác — bấm thử lại sau 2 giây nhé';

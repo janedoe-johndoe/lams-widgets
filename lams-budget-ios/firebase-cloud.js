@@ -35,19 +35,123 @@ const FIREBASE_CONFIG = {
 const CHUNK_CHAR_SIZE = 480000;
 const SLOT_SIZE = 30;
 const MAX_CHUNKS = 60;
-const TARGET_ATOMIC_CHARS = SLOT_SIZE * CHUNK_CHAR_SIZE - 400000; // ~14 MB (fits inside A/B atomic slot)
+const MEDIA_REF_PREFIX = "__lams_media__:";
+const MAX_MEDIA_DOC_CHARS = 680000;
+const MEDIA_COMPRESS_THRESHOLD = 140000; // ~105 KB
+const MEDIA_IDB_NAME = "lams_cloud_media_v1";
+const MEDIA_IDB_STORE = "blobs";
+
 const cloudImgCache = new Map();
+const mediaMemCache = new Map();
+const uploadedMediaByUid = new Map();
 
 function getSlotOffsetFromSnapshotId(snapshotId) {
   return String(snapshotId || "").startsWith("snapB_") ? SLOT_SIZE : 0;
 }
 
-function getImgCacheKey(str, maxDim, quality) {
-  return `${maxDim}_${quality}_${str.length}_${str.slice(0, 48)}_${str.slice(-24)}`;
+function computeMediaId(str) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + (i & 255);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, "0");
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, "0");
+  return `m_${hex1}${hex2}_${str.length}`;
 }
 
-function compressDataUrlForCloud(dataUrl, maxDim = 960, quality = 0.74) {
-  const key = getImgCacheKey(dataUrl, maxDim, quality);
+function getUploadedSet(uid) {
+  if (!uploadedMediaByUid.has(uid)) {
+    const s = new Set();
+    try {
+      const raw = localStorage.getItem(`lams_cloud_media_ids_${uid}`);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) arr.forEach((id) => { if (typeof id === "string") s.add(id); });
+      }
+    } catch {}
+    uploadedMediaByUid.set(uid, s);
+  }
+  return uploadedMediaByUid.get(uid);
+}
+
+function saveUploadedSet(uid) {
+  try {
+    const s = uploadedMediaByUid.get(uid);
+    if (!s) return;
+    localStorage.setItem(`lams_cloud_media_ids_${uid}`, JSON.stringify(Array.from(s)));
+  } catch {}
+}
+
+let mediaDbPromise = null;
+function openMediaCacheDb() {
+  if (mediaDbPromise) return mediaDbPromise;
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  mediaDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(MEDIA_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const idb = req.result;
+        if (!idb.objectStoreNames.contains(MEDIA_IDB_STORE)) {
+          idb.createObjectStore(MEDIA_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return mediaDbPromise;
+}
+
+async function mediaCacheGet(id) {
+  if (mediaMemCache.has(id)) return mediaMemCache.get(id);
+  try {
+    const idb = await openMediaCacheDb();
+    if (!idb) return null;
+    const val = await new Promise((resolve) => {
+      const tx = idb.transaction(MEDIA_IDB_STORE, "readonly");
+      const req = tx.objectStore(MEDIA_IDB_STORE).get(id);
+      req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : null);
+      req.onerror = () => resolve(null);
+    });
+    if (val) {
+      if (mediaMemCache.size > 400) mediaMemCache.clear();
+      mediaMemCache.set(id, val);
+    }
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+async function mediaCacheSet(id, dataUrl) {
+  if (!id || typeof dataUrl !== "string") return;
+  if (mediaMemCache.size > 400) mediaMemCache.clear();
+  mediaMemCache.set(id, dataUrl);
+  try {
+    const idb = await openMediaCacheDb();
+    if (!idb) return;
+    await new Promise((resolve) => {
+      const tx = idb.transaction(MEDIA_IDB_STORE, "readwrite");
+      tx.objectStore(MEDIA_IDB_STORE).put(dataUrl, id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {}
+}
+
+function getImgCacheKey(str, maxDim, quality, forceJpeg) {
+  return `${maxDim}_${quality}_${forceJpeg ? 1 : 0}_${str.length}_${str.slice(0, 48)}_${str.slice(-24)}`;
+}
+
+function compressDataUrlForCloud(dataUrl, maxDim = 960, quality = 0.76, forceJpeg = false) {
+  const key = getImgCacheKey(dataUrl, maxDim, quality, forceJpeg);
   if (cloudImgCache.has(key)) return Promise.resolve(cloudImgCache.get(key));
 
   return new Promise((resolve) => {
@@ -66,7 +170,7 @@ function compressDataUrlForCloud(dataUrl, maxDim = 960, quality = 0.74) {
           const ctx = canvas.getContext("2d");
           if (!ctx) { resolve(dataUrl); return; }
 
-          const isPng = dataUrl.startsWith("data:image/png");
+          const isPng = !forceJpeg && dataUrl.startsWith("data:image/png");
           if (!isPng) {
             ctx.fillStyle = "#FFFFFF";
             ctx.fillRect(0, 0, w, h);
@@ -76,11 +180,7 @@ function compressDataUrlForCloud(dataUrl, maxDim = 960, quality = 0.74) {
           let out = "";
           if (isPng) {
             const webp = canvas.toDataURL("image/webp", quality);
-            if (webp && webp.startsWith("data:image/webp")) {
-              out = webp;
-            } else {
-              out = canvas.toDataURL("image/png");
-            }
+            out = (webp && webp.startsWith("data:image/webp")) ? webp : canvas.toDataURL("image/png");
           } else {
             out = canvas.toDataURL("image/jpeg", quality);
           }
@@ -100,17 +200,37 @@ function compressDataUrlForCloud(dataUrl, maxDim = 960, quality = 0.74) {
   });
 }
 
-async function walkAndCompactImages(node, maxChars, maxDim, quality) {
+async function normalizeMediaDataUrl(dataUrl) {
+  let out = dataUrl;
+  if (out.length > MEDIA_COMPRESS_THRESHOLD) {
+    out = await compressDataUrlForCloud(out, 960, 0.76, false);
+  }
+  if (out.length > MAX_MEDIA_DOC_CHARS) {
+    out = await compressDataUrlForCloud(out, 720, 0.65, false);
+  }
+  if (out.length > MAX_MEDIA_DOC_CHARS) {
+    out = await compressDataUrlForCloud(out, 640, 0.58, true);
+  }
+  return out;
+}
+
+async function extractMediaRefs(node, mediaMap) {
   if (typeof node === "string") {
-    if (node.length > maxChars && node.startsWith("data:image/")) {
-      return await compressDataUrlForCloud(node, maxDim, quality);
+    if (node.startsWith("data:image/") && node.length > 1024) {
+      const normalized = await normalizeMediaDataUrl(node);
+      if (normalized.length <= MAX_MEDIA_DOC_CHARS) {
+        const mediaId = computeMediaId(normalized);
+        if (!mediaMap.has(mediaId)) mediaMap.set(mediaId, normalized);
+        return MEDIA_REF_PREFIX + mediaId;
+      }
+      return normalized;
     }
     return node;
   }
   if (Array.isArray(node)) {
     const out = new Array(node.length);
     for (let i = 0; i < node.length; i++) {
-      out[i] = await walkAndCompactImages(node[i], maxChars, maxDim, quality);
+      out[i] = await extractMediaRefs(node[i], mediaMap);
     }
     return out;
   }
@@ -119,39 +239,56 @@ async function walkAndCompactImages(node, maxChars, maxDim, quality) {
     const keys = Object.keys(node);
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
-      // Skip local trash bins in Cloud sync to save megabytes of deleted photos
+      // Skip local trash bins in Cloud sync to avoid syncing deleted photos
       if (k === "placeTrash" || k === "wrapTrash" || k === "todoTrash") continue;
-      out[k] = await walkAndCompactImages(node[k], maxChars, maxDim, quality);
+      out[k] = await extractMediaRefs(node[k], mediaMap);
     }
     return out;
   }
   return node;
 }
 
-async function prepareCloudJson(payloadObj) {
-  // Fast check: strip trash first
-  const shallowClean = payloadObj && payloadObj.data
-    ? {
-        ...payloadObj,
-        data: { ...payloadObj.data, placeTrash: undefined, wrapTrash: undefined, todoTrash: undefined }
-      }
-    : payloadObj;
-  let jsonStr = JSON.stringify(shallowClean);
-  if (jsonStr.length <= TARGET_ATOMIC_CHARS) return jsonStr;
+function collectMediaRefIds(node, idSet) {
+  if (typeof node === "string") {
+    if (node.startsWith(MEDIA_REF_PREFIX)) {
+      const id = node.slice(MEDIA_REF_PREFIX.length);
+      if (id) idSet.add(id);
+    }
+    return;
+  }
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) collectMediaRefIds(node[i], idSet);
+    return;
+  }
+  if (node && typeof node === "object") {
+    const keys = Object.keys(node);
+    for (let i = 0; i < keys.length; i++) collectMediaRefIds(node[keys[i]], idSet);
+  }
+}
 
-  // Pass 1: crisp Retina mobile/desktop quality (960px, q=0.74) for images > 85 KB
-  let compacted = await walkAndCompactImages(payloadObj, 85000, 960, 0.74);
-  jsonStr = JSON.stringify(compacted);
-  if (jsonStr.length <= TARGET_ATOMIC_CHARS) return jsonStr;
-
-  // Pass 2: compact quality (720px, q=0.64) for images > 45 KB
-  compacted = await walkAndCompactImages(compacted, 45000, 720, 0.64);
-  jsonStr = JSON.stringify(compacted);
-  if (jsonStr.length <= TARGET_ATOMIC_CHARS) return jsonStr;
-
-  // Pass 3: ultra-compact (540px, q=0.55) for huge photo libraries
-  compacted = await walkAndCompactImages(compacted, 28000, 540, 0.55);
-  return JSON.stringify(compacted);
+function hydrateMediaRefs(node, resolvedMap) {
+  if (typeof node === "string") {
+    if (node.startsWith(MEDIA_REF_PREFIX)) {
+      const id = node.slice(MEDIA_REF_PREFIX.length);
+      return resolvedMap.get(id) || "";
+    }
+    return node;
+  }
+  if (Array.isArray(node)) {
+    const out = new Array(node.length);
+    for (let i = 0; i < node.length; i++) out[i] = hydrateMediaRefs(node[i], resolvedMap);
+    return out;
+  }
+  if (node && typeof node === "object") {
+    const out = {};
+    const keys = Object.keys(node);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = hydrateMediaRefs(node[k], resolvedMap);
+    }
+    return out;
+  }
+  return node;
 }
 
 let app = null;
@@ -283,7 +420,51 @@ const LamsCloud = {
 
   async pushBackupToCloud(uid, payloadObj, { deviceId = "", appVersion = "", itemCount = 0 } = {}) {
     if (!db || !uid) throw new Error("cloud-unavailable");
-    const jsonStr = await prepareCloudJson(payloadObj);
+
+    // 1. Check previous metadata for A/B slot & whether Cloud was wiped
+    let prevSnapId = "";
+    try {
+      const prevMeta = await this.getCloudMeta(uid);
+      prevSnapId = String(prevMeta?.snapshotId || "");
+    } catch {}
+    const uploadedSet = getUploadedSet(uid);
+    if (!prevSnapId) uploadedSet.clear();
+
+    // 2. Separate all photos/media into deduplicated users/{uid}/media/{mediaId} docs
+    const mediaMap = new Map();
+    const slimPayload = await extractMediaRefs(payloadObj, mediaMap);
+    const updatedAt = new Date().toISOString();
+
+    const toUpload = [];
+    for (const [mediaId, dataUrl] of mediaMap.entries()) {
+      await mediaCacheSet(mediaId, dataUrl);
+      if (!uploadedSet.has(mediaId)) {
+        toUpload.push([mediaId, dataUrl]);
+      }
+    }
+
+    // Upload only NEW photos in parallel batches of 5 (existing photos are never re-uploaded!)
+    const MEDIA_BATCH = 5;
+    for (let start = 0; start < toUpload.length; start += MEDIA_BATCH) {
+      const batch = [];
+      for (let i = start; i < Math.min(toUpload.length, start + MEDIA_BATCH); i++) {
+        const [mediaId, dataUrl] = toUpload[i];
+        batch.push(
+          setDoc(doc(db, "users", uid, "media", mediaId), {
+            data: dataUrl,
+            size: dataUrl.length,
+            updatedAt
+          }).then(() => {
+            uploadedSet.add(mediaId);
+          })
+        );
+      }
+      await Promise.all(batch);
+    }
+    if (toUpload.length > 0) saveUploadedSet(uid);
+
+    // 3. Serialize the lightweight text-only payload (typically 1 tiny chunk!)
+    const jsonStr = JSON.stringify(slimPayload);
     const totalChunks = Math.max(1, Math.ceil(jsonStr.length / CHUNK_CHAR_SIZE));
     if (totalChunks > MAX_CHUNKS) {
       throw new Error("cloud-payload-too-large");
@@ -291,21 +472,14 @@ const LamsCloud = {
 
     // Atomic A/B double-buffering: write into the INACTIVE slot so an interrupted upload
     // NEVER corrupts the currently committed snapshot in the active slot!
-    let prevSnapId = "";
-    try {
-      const prevMeta = await this.getCloudMeta(uid);
-      prevSnapId = String(prevMeta?.snapshotId || "");
-    } catch {}
     const useDoubleBuffer = totalChunks <= SLOT_SIZE;
     const prevWasB = prevSnapId.startsWith("snapB_");
     const nextSlotB = useDoubleBuffer ? !prevWasB : false;
     const slotOffset = nextSlotB ? SLOT_SIZE : 0;
     const prefix = useDoubleBuffer ? (nextSlotB ? "snapB_" : "snapA_") : "snap_";
-
-    const updatedAt = new Date().toISOString();
     const snapshotId = `${prefix}${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-    // 1. Write all chunks into the inactive slot first in parallel batches of 4
+    // 4. Write text chunks into the inactive slot first
     const BATCH_SIZE = 4;
     for (let start = 0; start < totalChunks; start += BATCH_SIZE) {
       const batch = [];
@@ -324,7 +498,7 @@ const LamsCloud = {
       await Promise.all(batch);
     }
 
-    // 2. Commit metadata pointer atomically ONLY after all chunks succeeded
+    // 5. Commit metadata pointer atomically ONLY after all media + text chunks succeeded
     const userObj = serializeUser(currentUser);
     const meta = {
       email: String(userObj?.email || "").slice(0, 160),
@@ -338,7 +512,7 @@ const LamsCloud = {
     };
     await setDoc(doc(db, "users", uid), meta);
 
-    // 3. Best-effort cleanup of stale chunks outside active [slotOffset .. slotOffset + totalChunks - 1]
+    // 6. Best-effort cleanup of stale chunks outside active [slotOffset .. slotOffset + totalChunks - 1]
     try {
       const allSnap = await getDocs(collection(db, "users", uid, "syncChunks"));
       const deletions = [];
@@ -382,7 +556,45 @@ const LamsCloud = {
         }
         chunks[i] = cData.data;
       }
-      const payload = JSON.parse(chunks.join(""));
+      let payload = JSON.parse(chunks.join(""));
+
+      // Hydrate separated media refs (checking local IndexedDB cache first -> only fetch missing photos!)
+      const refIds = new Set();
+      collectMediaRefIds(payload, refIds);
+      if (refIds.size > 0) {
+        const uploadedSet = getUploadedSet(uid);
+        const resolvedMap = new Map();
+        const missingIds = [];
+        for (const id of refIds) {
+          const cached = await mediaCacheGet(id);
+          if (cached) {
+            resolvedMap.set(id, cached);
+            uploadedSet.add(id);
+          } else {
+            missingIds.push(id);
+          }
+        }
+        const FETCH_BATCH = 8;
+        for (let start = 0; start < missingIds.length; start += FETCH_BATCH) {
+          const slice = missingIds.slice(start, start + FETCH_BATCH);
+          const mSnaps = await Promise.all(
+            slice.map((id) => getDoc(doc(db, "users", uid, "media", id)).catch(() => null))
+          );
+          for (let i = 0; i < slice.length; i++) {
+            const id = slice[i];
+            const ms = mSnaps[i];
+            const dataUrl = ms && ms.exists() ? ms.data()?.data : "";
+            if (typeof dataUrl === "string" && dataUrl.length > 0) {
+              resolvedMap.set(id, dataUrl);
+              uploadedSet.add(id);
+              await mediaCacheSet(id, dataUrl);
+            }
+          }
+        }
+        if (missingIds.length > 0) saveUploadedSet(uid);
+        payload = hydrateMediaRefs(payload, resolvedMap);
+      }
+
       return { meta, payload };
     };
 
