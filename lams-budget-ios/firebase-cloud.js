@@ -172,15 +172,22 @@ const LamsCloud = {
     const updatedAt = new Date().toISOString();
     const snapshotId = `snap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-    // 1. Write all chunks first (atomic: metadata doc still points to previous snapshot if interrupted!)
-    for (let i = 0; i < totalChunks; i++) {
-      const slice = jsonStr.slice(i * CHUNK_CHAR_SIZE, (i + 1) * CHUNK_CHAR_SIZE);
-      await setDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`), {
-        snapshotId,
-        index: i,
-        data: slice,
-        updatedAt
-      });
+    // 1. Write all chunks first in parallel batches of 4 (atomic: metadata doc still points to previous snapshot if interrupted)
+    const BATCH_SIZE = 4;
+    for (let start = 0; start < totalChunks; start += BATCH_SIZE) {
+      const batch = [];
+      for (let i = start; i < Math.min(totalChunks, start + BATCH_SIZE); i++) {
+        const slice = jsonStr.slice(i * CHUNK_CHAR_SIZE, (i + 1) * CHUNK_CHAR_SIZE);
+        batch.push(
+          setDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`), {
+            snapshotId,
+            index: i,
+            data: slice,
+            updatedAt
+          })
+        );
+      }
+      await Promise.all(batch);
     }
 
     // 2. Commit metadata pointer atomically
@@ -215,22 +222,41 @@ const LamsCloud = {
 
   async pullBackupFromCloud(uid) {
     if (!db || !uid) throw new Error("cloud-unavailable");
-    const meta = await this.getCloudMeta(uid);
-    if (!meta || !meta.snapshotId || !Number.isInteger(meta.chunkCount) || meta.chunkCount < 1) {
-      return null;
-    }
-    const chunks = new Array(meta.chunkCount);
-    for (let i = 0; i < meta.chunkCount; i++) {
-      const cSnap = await getDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`));
-      if (!cSnap.exists()) throw new Error("cloud-snapshot-incomplete");
-      const cData = cSnap.data();
-      if (!cData || cData.snapshotId !== meta.snapshotId || typeof cData.data !== "string") {
-        throw new Error("cloud-snapshot-mismatch");
+    const attemptPull = async () => {
+      const meta = await this.getCloudMeta(uid);
+      if (!meta || !meta.snapshotId || !Number.isInteger(meta.chunkCount) || meta.chunkCount < 1) {
+        return null;
       }
-      chunks[i] = cData.data;
+      const reads = [];
+      for (let i = 0; i < meta.chunkCount; i++) {
+        reads.push(getDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`)));
+      }
+      const snaps = await Promise.all(reads);
+      const chunks = new Array(meta.chunkCount);
+      for (let i = 0; i < meta.chunkCount; i++) {
+        const cSnap = snaps[i];
+        if (!cSnap.exists()) throw new Error("cloud-snapshot-incomplete");
+        const cData = cSnap.data();
+        if (!cData || cData.snapshotId !== meta.snapshotId || typeof cData.data !== "string") {
+          throw new Error("cloud-snapshot-mismatch");
+        }
+        chunks[i] = cData.data;
+      }
+      const payload = JSON.parse(chunks.join(""));
+      return { meta, payload };
+    };
+
+    try {
+      return await attemptPull();
+    } catch (err) {
+      const msg = String(err?.message || "");
+      if (msg === "cloud-snapshot-mismatch" || msg === "cloud-snapshot-incomplete") {
+        // Another device may be mid-upload -> wait briefly and retry once
+        await new Promise((r) => setTimeout(r, 1500));
+        return await attemptPull();
+      }
+      throw err;
     }
-    const payload = JSON.parse(chunks.join(""));
-    return { meta, payload };
   }
 };
 

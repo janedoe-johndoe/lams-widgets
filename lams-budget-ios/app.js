@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V185';
+  const APP_VERSION = 'V186';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -10907,14 +10907,17 @@
 
     renderBudget();
     renderTodos();
-    renderSoulCard();
-    renderThinks();
-    renderGarden();
-    renderDefines();
-    PLACE_KINDS.forEach((k) => renderPlaces(k));
-    renderOverviewGrid();
-    renderDots();
-    updateBottomStamp();
+    try { renderSoulCard(); } catch (e) { console.warn('[LamsCloud] renderSoulCard:', e); }
+    try { renderThinks(); } catch (e) { console.warn('[LamsCloud] renderThinks:', e); }
+    try { renderGarden(); } catch (e) { console.warn('[LamsCloud] renderGarden:', e); }
+    try { renderDefines(); } catch (e) { console.warn('[LamsCloud] renderDefines:', e); }
+    PLACE_KINDS.forEach((k) => { try { renderPlaces(k); } catch (e) { console.warn('[LamsCloud] renderPlaces:', k, e); } });
+    try { renderWrapCard(); } catch (e) { console.warn('[LamsCloud] renderWrapCard:', e); }
+    try { renderShotlistCard(); } catch (e) { console.warn('[LamsCloud] renderShotlistCard:', e); }
+    try { renderOverviewGrid(); } catch (e) { console.warn('[LamsCloud] renderOverviewGrid:', e); }
+    try { if (state.isDeckCardsOpen) renderDeckCardsOverlay(); } catch {}
+    try { renderDots(); } catch {}
+    try { updateBottomStamp(); } catch {}
   }
 
   function renderImportConfirmSheet(parsed, filename) {
@@ -36906,7 +36909,7 @@
 
   function formatCloudAuthError(err) {
     const isEn = state.lang === 'en';
-    const code = String(err?.code || err?.message || '');
+    const code = String(err?.code || err?.message || '').trim();
     if (code.includes('popup-closed-by-user')) return isEn ? 'Sign-in cancelled' : 'Đã hủy đăng nhập';
     if (code.includes('unauthorized-domain')) return isEn ? 'Domain not authorized in Firebase Auth' : 'Tên miền chưa được cấp quyền trong Firebase Auth';
     if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
@@ -36917,10 +36920,54 @@
     if (code.includes('invalid-email')) return isEn ? 'Invalid email address' : 'Địa chỉ email không hợp lệ';
     if (code.includes('permission-denied')) return isEn ? 'Firestore Rules not published yet' : 'Chưa cập nhật Firestore Rules trên Firebase';
     if (code.includes('cloud-payload-too-large')) return isEn ? 'Data exceeds 30 MB cloud limit' : 'Dữ liệu vượt quá giới hạn 30 MB';
+    if (code.includes('cloud-snapshot-mismatch') || code.includes('cloud-snapshot-incomplete')) {
+      return isEn ? 'Cloud is updating from another device — retry in 2s' : 'Cloud đang cập nhật từ máy khác — bấm thử lại sau 2 giây nhé';
+    }
+    if (code.includes('invalid-cloud-backup')) {
+      return isEn ? 'Cloud snapshot format invalid' : 'Dữ liệu Cloud chưa hoàn tất — mở app trên điện thoại để đồng bộ lại nhé';
+    }
     if (code.includes('network-request-failed') || code.includes('cloud-unavailable')) {
       return isEn ? 'No internet connection' : 'Không có kết nối mạng';
     }
-    return isEn ? 'Sync error. Please try again.' : 'Có lỗi xảy ra, anh thử lại nhé.';
+    const shortCode = code ? ` (${code.slice(0, 42)})` : '';
+    return (isEn ? 'Sync error. Please try again.' : 'Có lỗi đồng bộ') + shortCode;
+  }
+
+  function mergeArrayById(cloudArr, localArr) {
+    const base = Array.isArray(cloudArr) ? [...cloudArr] : [];
+    if (!Array.isArray(localArr) || localArr.length === 0) return base;
+    const seen = new Set(base.map((x) => x && x.id).filter(Boolean));
+    localArr.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      if (item.id && seen.has(item.id)) return;
+      if (item.id) seen.add(item.id);
+      base.push(item);
+    });
+    return base;
+  }
+
+  function mergeLocalIntoCloudData(cloudData, localData) {
+    if (!cloudData || typeof cloudData !== 'object') return localData;
+    if (!localData || typeof localData !== 'object') return cloudData;
+    const merged = { ...cloudData };
+    ['budgetItems', 'budgetPlans', 'todoProjects', 'todoItems', 'dailyTemplates', 'thinkItems', 'gardenItems', 'defineItems', 'wrapStickers', 'wrapPlaced', 'userDecks'].forEach((k) => {
+      if (Array.isArray(cloudData[k]) || Array.isArray(localData[k])) {
+        merged[k] = mergeArrayById(cloudData[k], localData[k]);
+      }
+    });
+    if (cloudData.places || localData.places) {
+      merged.places = { ...(cloudData.places || {}) };
+      PLACE_KINDS.forEach((k) => {
+        merged.places[k] = mergeArrayById(cloudData.places?.[k], localData.places?.[k]);
+      });
+    }
+    if (cloudData.shotlist?.projects || localData.shotlist?.projects) {
+      merged.shotlist = {
+        ...(cloudData.shotlist || {}),
+        projects: mergeArrayById(cloudData.shotlist?.projects, localData.shotlist?.projects)
+      };
+    }
+    return merged;
   }
 
   async function waitForLocalHydration(timeoutMs = 5000) {
@@ -36954,6 +37001,7 @@
       }
       return true;
     } catch (err) {
+      console.error('[LamsCloud] push error:', err);
       cloudState.status = 'error';
       if (!silent) showToast(formatCloudAuthError(err));
       return false;
@@ -36962,14 +37010,15 @@
     }
   }
 
-  async function pullCloudDataToDevice({ silent = false } = {}) {
+  async function pullCloudDataToDevice({ silent = false, mergeLocal = false } = {}) {
     if (!window.LamsCloud?.isReady() || !cloudState.user || cloudState.busy) return false;
     await waitForLocalHydration();
     cloudState.busy = true;
     cloudState.status = 'syncing';
     try {
-      // Safety Layer: ALWAYS snapshot current device data into local Data Vault before pulling from Cloud!
-      await saveDataVaultSnapshot('pre-cloud-pull', { force: true });
+      const localBefore = mergeLocal ? buildBackupPayload().data : null;
+      // Safety Layer: best-effort local Data Vault snapshot before applying Cloud data
+      try { await saveDataVaultSnapshot('pre-cloud-pull', { force: true }); } catch (e) { console.warn('[LamsCloud] vault snapshot skipped:', e); }
       const res = await window.LamsCloud.pullBackupFromCloud(cloudState.user.uid);
       if (!res || !res.payload) {
         if (!silent) showToast(state.lang === 'en' ? 'No data on Cloud yet' : 'Chưa có dữ liệu trên Cloud');
@@ -36978,9 +37027,12 @@
       }
       const extracted = extractBackupData(res.payload);
       if (!extracted || !extracted.data) throw new Error('invalid-cloud-backup');
+      const finalData = mergeLocal && localBefore
+        ? mergeLocalIntoCloudData(extracted.data, localBefore)
+        : extracted.data;
       cloudState.isApplyingRemote = true;
       try {
-        await applyRestoredBackup(extracted.data);
+        await applyRestoredBackup(finalData);
       } finally {
         cloudState.isApplyingRemote = false;
       }
@@ -36989,17 +37041,42 @@
       cloudState.status = 'synced';
       cloudState.armed = true;
       saveLastCloudSyncAt(cloudState.lastSyncAt, res.meta?.snapshotId || '');
-      if (!silent) showToast(state.lang === 'en' ? 'Synced from Cloud' : 'Đã đồng bộ từ Cloud');
+      if (!silent) showToast(state.lang === 'en' ? 'Synced with Cloud' : 'Đã đồng bộ dữ liệu Cloud');
       if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
         renderAccountCloudSheet();
       }
       return true;
     } catch (err) {
+      console.error('[LamsCloud] pull error:', err);
       cloudState.status = 'error';
       if (!silent) showToast(formatCloudAuthError(err));
       return false;
     } finally {
       cloudState.busy = false;
+    }
+  }
+
+  async function smartSyncNow() {
+    if (!window.LamsCloud?.isReady() || !cloudState.user || cloudState.busy) return false;
+    try {
+      const cloudMeta = await window.LamsCloud.getCloudMeta(cloudState.user.uid);
+      cloudState.cloudMeta = cloudMeta;
+      const cloudCount = Number(cloudMeta?.itemCount) || 0;
+      const hasNewerRemote = Boolean(
+        cloudMeta &&
+        cloudCount > 0 &&
+        cloudMeta.snapshotId &&
+        cloudMeta.snapshotId !== cloudState.lastAppliedSnapshotId &&
+        cloudMeta.deviceId !== getLocalDeviceId()
+      );
+      if (hasNewerRemote) {
+        return await pullCloudDataToDevice({ silent: false });
+      }
+      return await pushCurrentDataToCloud({ silent: false });
+    } catch (err) {
+      console.error('[LamsCloud] smartSync error:', err);
+      showToast(formatCloudAuthError(err));
+      return false;
     }
   }
 
@@ -37076,49 +37153,6 @@
     }
   });
 
-  function renderCloudConflictSheet(cloudMeta, localCount) {
-    const isEn = state.lang === 'en';
-    const cloudCount = Number(cloudMeta?.itemCount) || 0;
-    const cloudTime = formatCloudShortTime(cloudMeta?.updatedAt);
-    els.sheetBody.innerHTML = `
-      <div class="cloud-sheet-wrap">
-        <div class="cloud-sheet-head">
-          <span class="cloud-sheet-title">${escapeHtml(isEn ? 'Choose sync direction' : 'Chọn hướng đồng bộ')}</span>
-        </div>
-        <p class="cloud-safe-note">${escapeHtml(isEn
-          ? 'Both this device and your Cloud account contain data. Nothing will be deleted automatically — choose how to sync:'
-          : 'Cả máy này và Cloud đều đang có dữ liệu. App không tự ghi đè — anh chọn hướng đồng bộ an toàn bên dưới:')}</p>
-        <div class="cloud-compare-grid">
-          <div class="cloud-compare-card">
-            <span class="cloud-compare-lbl">${escapeHtml(isEn ? 'This device' : 'Máy này')}</span>
-            <strong class="cloud-compare-val">${localCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
-          </div>
-          <div class="cloud-compare-card">
-            <span class="cloud-compare-lbl">Cloud</span>
-            <strong class="cloud-compare-val">${cloudCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
-            ${cloudTime ? `<span class="cloud-compare-sub">${escapeHtml(cloudTime)}</span>` : ''}
-          </div>
-        </div>
-        <div class="cloud-action-stack">
-          <button type="button" id="btnCloudKeepLocal" class="cloud-pri-btn">${escapeHtml(isEn ? 'Keep this device → Push to Cloud' : 'Giữ máy này → Đẩy lên Cloud')}</button>
-          <button type="button" id="btnCloudPullDown" class="cloud-sec-btn">${escapeHtml(isEn ? 'Load from Cloud (auto-backups device first)' : 'Tải từ Cloud về máy (tự sao lưu máy trước)')}</button>
-          <button type="button" id="btnCloudDecideLater" class="cloud-ghost-btn">${escapeHtml(isEn ? 'Decide later' : 'Để sau')}</button>
-        </div>
-      </div>
-    `;
-    document.getElementById('btnCloudKeepLocal')?.addEventListener('click', async () => {
-      const ok = await pushCurrentDataToCloud({ silent: false });
-      if (ok) renderAccountCloudSheet();
-    });
-    document.getElementById('btnCloudPullDown')?.addEventListener('click', async () => {
-      const ok = await pullCloudDataToDevice({ silent: false });
-      if (ok) renderAccountCloudSheet();
-    });
-    document.getElementById('btnCloudDecideLater')?.addEventListener('click', () => {
-      renderAccountCloudSheet();
-    });
-  }
-
   async function handleCloudAuthChanged(user) {
     cloudState.user = user || null;
     if (!user) {
@@ -37140,12 +37174,8 @@
       const cloudCount = Number(cloudMeta?.itemCount) || 0;
 
       if (!cloudMeta || !cloudMeta.chunkCount || cloudCount === 0) {
-        // Cloud is empty -> ALWAYS push phone's existing data up safely!
+        // Cloud is empty -> push this device's existing data up safely!
         await pushCurrentDataToCloud({ silent: false });
-        startCloudRealtimeListener(user.uid);
-      } else if (localCount === 0 && cloudCount > 0) {
-        // Fresh device with empty local -> auto-pull from Cloud!
-        await pullCloudDataToDevice({ silent: false });
         startCloudRealtimeListener(user.uid);
       } else if (
         cloudMeta.deviceId === getLocalDeviceId() ||
@@ -37158,25 +37188,20 @@
         saveLastCloudSyncAt(cloudState.lastSyncAt, cloudMeta.snapshotId || '');
         startCloudRealtimeListener(user.uid);
       } else {
-        // Cloud was updated by another device after we last synced -> if we have synced before, auto-pull latest!
-        if (cloudState.lastAppliedSnapshotId) {
-          await pullCloudDataToDevice({ silent: true });
-          startCloudRealtimeListener(user.uid);
-        } else {
-          // Brand-new sign-in where BOTH this device AND Cloud have unlinked data -> ask explicitly (never overwrite!)
-          cloudState.armed = false;
-          cloudState.status = 'idle';
-          startCloudRealtimeListener(user.uid);
-          if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
-            renderCloudConflictSheet(cloudMeta, localCount);
-            return;
-          }
+        // Cloud already has shared account data -> load directly (no confusing push/pull dialog!)
+        // If this brand-new device ALSO has >2 non-default user items, non-destructively merge them so nothing is lost.
+        const shouldMergeLocal = !cloudState.lastAppliedSnapshotId && localCount > 2;
+        const ok = await pullCloudDataToDevice({ silent: false, mergeLocal: shouldMergeLocal });
+        if (ok && shouldMergeLocal) {
+          await pushCurrentDataToCloud({ silent: true });
         }
+        startCloudRealtimeListener(user.uid);
       }
       if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
         renderAccountCloudSheet();
       }
     } catch (err) {
+      console.error('[LamsCloud] auth sync error:', err);
       cloudState.status = 'error';
       if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
         renderAccountCloudSheet(formatCloudAuthError(err));
@@ -37190,8 +37215,10 @@
     const isReady = Boolean(window.LamsCloud?.isReady());
 
     if (user) {
-      const localCount = countPayloadDataItems(buildBackupPayload().data);
-      const cloudCount = Number(cloudState.cloudMeta?.itemCount) || 0;
+      const syncedCount = Math.max(
+        countPayloadDataItems(buildBackupPayload().data),
+        Number(cloudState.cloudMeta?.itemCount) || 0
+      );
       const syncStamp = formatCloudShortTime(cloudState.lastSyncAt || cloudState.cloudMeta?.updatedAt);
       const initial = String(user.displayName || user.email || 'U').trim().slice(0, 1).toUpperCase();
       const statusText = cloudState.status === 'syncing'
@@ -37199,8 +37226,8 @@
         : (cloudState.status === 'error'
             ? (isEn ? 'Sync paused' : 'Chưa đồng bộ được')
             : (syncStamp
-                ? `${isEn ? 'Live sync' : 'Đồng bộ tự động'} · ${syncStamp}`
-                : (isEn ? 'Live sync active' : 'Đồng bộ tự động đang bật')));
+                ? `${isEn ? 'Live cloud sync' : 'Đồng bộ trực tiếp'} · ${syncStamp}`
+                : (isEn ? 'Live cloud sync active' : 'Đồng bộ trực tiếp đang bật')));
 
       els.sheetBody.innerHTML = `
         <div id="cloudSheetRoot" class="cloud-sheet-wrap">
@@ -37217,15 +37244,9 @@
               <div class="cloud-profile-status ${cloudState.status === 'error' ? 'is-err' : ''}">${escapeHtml(statusText)}</div>
             </div>
           </div>
-          <div class="cloud-compare-grid">
-            <div class="cloud-compare-card">
-              <span class="cloud-compare-lbl">${escapeHtml(isEn ? 'This device' : 'Máy này')}</span>
-              <strong class="cloud-compare-val">${localCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
-            </div>
-            <div class="cloud-compare-card">
-              <span class="cloud-compare-lbl">Cloud</span>
-              <strong class="cloud-compare-val">${cloudCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
-            </div>
+          <div class="cloud-compare-card" style="width:100%;">
+            <span class="cloud-compare-lbl">${escapeHtml(isEn ? 'Shared cloud data' : 'Dữ liệu dùng chung trên Cloud')}</span>
+            <strong class="cloud-compare-val">${syncedCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
           </div>
           ${errMsg ? `<div class="cloud-err-msg">${escapeHtml(errMsg)}</div>` : ''}
           <div class="cloud-action-stack">
@@ -37237,9 +37258,8 @@
 
       document.getElementById('cloudBackBtn')?.addEventListener('click', renderBackupSheet);
       document.getElementById('btnCloudPushNow')?.addEventListener('click', async () => {
-        const ok = await pushCurrentDataToCloud({ silent: false });
+        const ok = await smartSyncNow();
         if (ok) renderAccountCloudSheet();
-        else renderAccountCloudSheet(isEn ? 'Could not sync right now' : 'Chưa đồng bộ được (kiểm tra mạng hoặc Firestore Rules)');
       });
       document.getElementById('btnCloudSignOut')?.addEventListener('click', async () => {
         try {
