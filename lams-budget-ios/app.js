@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V182';
+  const APP_VERSION = 'V183';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -52,6 +52,18 @@
   }
 
   let autoVaultTimer = null;
+  let cloudAutoSyncTimer = null;
+  const DEVICE_ID_KEY = 'lams_device_id_v1';
+  const CLOUD_LAST_SYNC_KEY = 'lams_cloud_last_sync_v1';
+  const cloudState = {
+    user: null,
+    status: 'idle',
+    lastSyncAt: (() => { try { return localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch { return ''; } })(),
+    cloudMeta: null,
+    armed: false,
+    busy: false,
+    lastUidHandled: null
+  };
   function reclaimLocalStorageQuota(protectedKey = '') {
     try {
       // 1. Remove redundant shadow __bak keys (largest first) — primary keys stay intact
@@ -36854,10 +36866,7 @@
     }
   });
 
-  /* ==================== V182: FIREBASE AUTH & NON-DESTRUCTIVE CLOUD SYNC ==================== */
-  const DEVICE_ID_KEY = 'lams_device_id_v1';
-  const CLOUD_LAST_SYNC_KEY = 'lams_cloud_last_sync_v1';
-
+  /* ==================== V182–V183: FIREBASE AUTH & NON-DESTRUCTIVE CLOUD SYNC ==================== */
   function getLocalDeviceId() {
     try {
       let id = localStorage.getItem(DEVICE_ID_KEY);
@@ -36871,25 +36880,9 @@
     }
   }
 
-  function loadLastCloudSyncAt() {
-    try { return localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch { return ''; }
-  }
-
   function saveLastCloudSyncAt(isoStr) {
     try { if (isoStr) localStorage.setItem(CLOUD_LAST_SYNC_KEY, isoStr); } catch {}
   }
-
-  const cloudState = {
-    user: null,
-    status: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
-    lastSyncAt: loadLastCloudSyncAt(),
-    cloudMeta: null,
-    armed: false,
-    busy: false,
-    lastUidHandled: null
-  };
-
-  let cloudAutoSyncTimer = null;
 
   function formatCloudShortTime(isoStr) {
     if (!isoStr) return '';
@@ -36991,12 +36984,14 @@
   }
 
   function scheduleCloudAutoSync() {
-    if (!cloudState.armed || !cloudState.user || !window.LamsCloud?.isReady()) return;
-    if (cloudAutoSyncTimer) clearTimeout(cloudAutoSyncTimer);
-    cloudAutoSyncTimer = setTimeout(() => {
-      cloudAutoSyncTimer = null;
-      pushCurrentDataToCloud({ silent: true });
-    }, 4500);
+    try {
+      if (!cloudState || !cloudState.armed || !cloudState.user || !window.LamsCloud?.isReady()) return;
+      if (cloudAutoSyncTimer) clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = setTimeout(() => {
+        cloudAutoSyncTimer = null;
+        pushCurrentDataToCloud({ silent: true });
+      }, 4500);
+    } catch {}
   }
 
   function renderCloudConflictSheet(cloudMeta, localCount) {
