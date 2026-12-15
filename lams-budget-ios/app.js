@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V189';
+  const APP_VERSION = 'V190';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -6128,7 +6128,7 @@
       els.deckCardsSwatch.innerHTML = buildVinylCoverHtml(deck, { size: 'swatch' });
     }
     if (els.deckCardsTitle) {
-      const deckName = deck?.name || "Lam's Widgets";
+      const deckName = deck?.name || "Life Deck";
       els.deckCardsTitle.textContent = `${tr('Trong Deck')} · ${deckName}`;
     }
     if (els.deckCardsMeta) {
@@ -10564,7 +10564,7 @@
 
   function buildBackupPayload() {
     return {
-      app: "Lam's Widgets",
+      app: "Life Deck",
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       data: {
@@ -10624,7 +10624,7 @@
   async function exportAllDataToFile() {
     const now = new Date();
     const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}`;
-    const filename = `lams-widgets-backup-${stamp}.json`;
+    const filename = `life-deck-backup-${stamp}.json`;
     const jsonStr = JSON.stringify(buildBackupPayload());
     const blob = new Blob([jsonStr], { type: 'application/json' });
 
@@ -10635,7 +10635,7 @@
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: "Lam's Widgets Backup"
+            title: "Life Deck Backup"
           });
           closeSheet();
           showToast('Đã xuất tệp sao lưu');
@@ -13628,7 +13628,7 @@
     ctx.font = `400 22px ${mono}`;
     ctx.fillStyle = cfg.muted;
     ctx.textAlign = 'right';
-    ctx.fillText("Lam's Widgets", leftX + contentW, y);
+    ctx.fillText("Life Deck", leftX + contentW, y);
     ctx.textAlign = 'left';
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -22885,7 +22885,7 @@
     ctx.font = `400 22px ${mono}`;
     ctx.fillStyle = sw.muted;
     ctx.textAlign = 'right';
-    ctx.fillText("Lam's Widgets", rightX, footerY);
+    ctx.fillText("Life Deck", rightX, footerY);
     ctx.textAlign = 'left';
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -26793,7 +26793,7 @@
       c.textAlign = 'left';
       c.fillText(tr('Sổ Ký Ức'), marginX, footY);
       c.textAlign = 'right';
-      c.fillText("Lam's Widgets", W - marginX, footY);
+      c.fillText("Life Deck", W - marginX, footY);
       c.restore();
     };
 
@@ -27650,12 +27650,12 @@
     }
     if (deck.isOriginal) {
       if (lang === 'en') {
-        return "The complete original 12-card Lam's Widgets collection — everything for daily planning, budgeting, personal archives, and mindful moments in one place.";
+        return "The complete original 12-card Life Deck collection — everything for daily planning, budgeting, personal archives, and mindful moments in one place.";
       }
       if (lang === 'zh') {
-        return "包含 Lam's Widgets 全部 12 张原版卡片，覆盖日程、收支、美食影音收藏与心灵记录。";
+        return "包含 Life Deck 全部 12 张原版卡片，覆盖日程、收支、美食影音收藏与心灵记录。";
       }
-      return "Trọn bộ 12 thẻ nguyên bản của Lam's Widgets — đầy đủ từ quản lý việc làm, thu chi, bộ sưu tập cá nhân đến chăm sóc tâm hồn trong một không gian duy nhất.";
+      return "Trọn bộ 12 thẻ nguyên bản của Life Deck — đầy đủ từ quản lý việc làm, thu chi, bộ sưu tập cá nhân đến chăm sóc tâm hồn trong một không gian duy nhất.";
     }
     const labels = sanitizeDeckCardIds(deck.cardIds).map((cid) => getCardLabel(cid) || cid);
     if (lang === 'en') {
@@ -28648,7 +28648,7 @@
 
     els.deckHubRoot.innerHTML = `
       <header class="hub-header">
-        <h1 class="hub-title">Lam's Widgets</h1>
+        <h1 class="hub-title">Life Deck</h1>
       </header>
 
       <section class="hub-sec">
@@ -31886,7 +31886,7 @@
     ctx.textAlign = 'left';
     ctx.fillText(`${editionMon} ${editionYr} edition`, leftX, footerY);
     ctx.textAlign = 'right';
-    ctx.fillText("Lam's Widgets", rightX, footerY);
+    ctx.fillText("Life Deck", rightX, footerY);
     ctx.textAlign = 'left';
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -32177,7 +32177,7 @@
         const curLang = state.lang === 'en' ? 'en' : 'vi';
         els.onboardingInner.innerHTML = `
           <div class="onb-top-bar">
-            <span class="onb-kicker">Lam's Widgets</span>
+            <span class="onb-kicker">Life Deck</span>
             <span></span>
           </div>
 
@@ -32404,7 +32404,7 @@
 
   /* ==================== SPLASH & INIT ==================== */
   function runSplashSequence(startInOverview = false) {
-    // Always keep cold-boot loading screen pure white (#FFFFFF) with Lam's Widgets
+    // Always keep cold-boot loading screen pure white (#FFFFFF) with Life Deck
     document.documentElement.style.setProperty('--splash-bg', '#FFFFFF');
     setIosStatusBarColor('#FFFFFF', false);
 
@@ -32415,7 +32415,7 @@
       });
     });
 
-    // Linger calmly on Lam's Widgets, then fade title away cleanly BEFORE revealing Deck Hub / Onboarding
+    // Linger calmly on Life Deck, then fade title away cleanly BEFORE revealing Deck Hub / Onboarding
     setTimeout(() => {
       isSplashActive = false;
       const incomingShared = extractIncomingSharedDeck();
