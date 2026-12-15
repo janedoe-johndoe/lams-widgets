@@ -32,8 +32,13 @@ const FIREBASE_CONFIG = {
   measurementId: "G-7ER69ED2MB"
 };
 
-const CHUNK_CHAR_SIZE = 520000;
+const CHUNK_CHAR_SIZE = 480000;
+const SLOT_SIZE = 30;
 const MAX_CHUNKS = 60;
+
+function getSlotOffsetFromSnapshotId(snapshotId) {
+  return String(snapshotId || "").startsWith("snapB_") ? SLOT_SIZE : 0;
+}
 
 let app = null;
 let auth = null;
@@ -169,19 +174,34 @@ const LamsCloud = {
     if (totalChunks > MAX_CHUNKS) {
       throw new Error("cloud-payload-too-large");
     }
-    const updatedAt = new Date().toISOString();
-    const snapshotId = `snap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-    // 1. Write all chunks first in parallel batches of 4 (atomic: metadata doc still points to previous snapshot if interrupted)
+    // Atomic A/B double-buffering: write into the INACTIVE slot so an interrupted upload
+    // NEVER corrupts the currently committed snapshot in the active slot!
+    let prevSnapId = "";
+    try {
+      const prevMeta = await this.getCloudMeta(uid);
+      prevSnapId = String(prevMeta?.snapshotId || "");
+    } catch {}
+    const useDoubleBuffer = totalChunks <= SLOT_SIZE;
+    const prevWasB = prevSnapId.startsWith("snapB_");
+    const nextSlotB = useDoubleBuffer ? !prevWasB : false;
+    const slotOffset = nextSlotB ? SLOT_SIZE : 0;
+    const prefix = useDoubleBuffer ? (nextSlotB ? "snapB_" : "snapA_") : "snap_";
+
+    const updatedAt = new Date().toISOString();
+    const snapshotId = `${prefix}${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    // 1. Write all chunks into the inactive slot first in parallel batches of 4
     const BATCH_SIZE = 4;
     for (let start = 0; start < totalChunks; start += BATCH_SIZE) {
       const batch = [];
       for (let i = start; i < Math.min(totalChunks, start + BATCH_SIZE); i++) {
+        const chunkIdx = slotOffset + i;
         const slice = jsonStr.slice(i * CHUNK_CHAR_SIZE, (i + 1) * CHUNK_CHAR_SIZE);
         batch.push(
-          setDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`), {
+          setDoc(doc(db, "users", uid, "syncChunks", `chunk_${chunkIdx}`), {
             snapshotId,
-            index: i,
+            index: chunkIdx,
             data: slice,
             updatedAt
           })
@@ -190,7 +210,7 @@ const LamsCloud = {
       await Promise.all(batch);
     }
 
-    // 2. Commit metadata pointer atomically
+    // 2. Commit metadata pointer atomically ONLY after all chunks succeeded
     const userObj = serializeUser(currentUser);
     const meta = {
       email: String(userObj?.email || "").slice(0, 160),
@@ -204,13 +224,14 @@ const LamsCloud = {
     };
     await setDoc(doc(db, "users", uid), meta);
 
-    // 3. Best-effort cleanup of excess older chunks
+    // 3. Best-effort cleanup of stale chunks outside active [slotOffset .. slotOffset + totalChunks - 1]
     try {
       const allSnap = await getDocs(collection(db, "users", uid, "syncChunks"));
       const deletions = [];
       allSnap.forEach((d) => {
-        const idx = Number(d.data()?.index);
-        if (!Number.isInteger(idx) || idx >= totalChunks) {
+        const dData = d.data();
+        const idx = Number(dData?.index);
+        if (!Number.isInteger(idx) || idx < slotOffset || idx >= slotOffset + totalChunks || dData?.snapshotId !== snapshotId) {
           deletions.push(deleteDoc(d.ref).catch(() => {}));
         }
       });
@@ -227,17 +248,22 @@ const LamsCloud = {
       if (!meta || !meta.snapshotId || !Number.isInteger(meta.chunkCount) || meta.chunkCount < 1) {
         return null;
       }
+      const slotOffset = getSlotOffsetFromSnapshotId(meta.snapshotId);
       const reads = [];
       for (let i = 0; i < meta.chunkCount; i++) {
-        reads.push(getDoc(doc(db, "users", uid, "syncChunks", `chunk_${i}`)));
+        reads.push(getDoc(doc(db, "users", uid, "syncChunks", `chunk_${slotOffset + i}`)));
       }
       const snaps = await Promise.all(reads);
       const chunks = new Array(meta.chunkCount);
       for (let i = 0; i < meta.chunkCount; i++) {
         const cSnap = snaps[i];
-        if (!cSnap.exists()) throw new Error("cloud-snapshot-incomplete");
+        if (!cSnap.exists()) {
+          console.warn("[LamsCloud] missing chunk", slotOffset + i, "for", meta.snapshotId);
+          throw new Error("cloud-snapshot-incomplete");
+        }
         const cData = cSnap.data();
         if (!cData || cData.snapshotId !== meta.snapshotId || typeof cData.data !== "string") {
+          console.warn("[LamsCloud] chunk mismatch", slotOffset + i, "expected", meta.snapshotId, "got", cData?.snapshotId);
           throw new Error("cloud-snapshot-mismatch");
         }
         chunks[i] = cData.data;

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V186';
+  const APP_VERSION = 'V187';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -37144,11 +37144,7 @@
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && cloudAutoSyncTimer && cloudState.armed && cloudState.user) {
-      clearTimeout(cloudAutoSyncTimer);
-      cloudAutoSyncTimer = null;
-      pushCurrentDataToCloud({ silent: true });
-    } else if (document.visibilityState === 'visible' && cloudState.pendingRemoteMeta) {
+    if (document.visibilityState === 'visible' && cloudState.pendingRemoteMeta) {
       applyPendingRemoteMetaIfReady();
     }
   });
