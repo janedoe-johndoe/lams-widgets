@@ -1,13 +1,14 @@
-const CACHE_NAME = 'lams-budget-v181';
+const CACHE_NAME = 'lams-budget-v182';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=181',
-  './app.js?v=181',
-  './manifest.json?v=181',
-  './icons/icon-192.png?v=181',
-  './icons/icon-512.png?v=181',
-  './icons/apple-touch-icon.png?v=181',
+  './styles.css?v=182',
+  './firebase-cloud.js?v=182',
+  './app.js?v=182',
+  './manifest.json?v=182',
+  './icons/icon-192.png?v=182',
+  './icons/icon-512.png?v=182',
+  './icons/apple-touch-icon.png?v=182',
   './stickers/1-doi-mat.png',
   './stickers/2-nhan-it-is-what-it-is.png',
   './stickers/3-ca-sao-vang.png',

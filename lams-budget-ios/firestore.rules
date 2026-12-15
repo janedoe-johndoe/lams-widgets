@@ -1,0 +1,196 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Database: Cloud Firestore (Standard edition, default database)
+// Project: life-deck-2d13a (Lam's Widgets / Life Deck PWA)
+// Authentication: Firebase Auth (Email/Password and Google Sign-In)
+//
+// Collection: users
+// Document ID: {uid} (matches Firebase Auth request.auth.uid)
+// Purpose: Per-user profile and atomic cloud backup metadata pointer.
+//          Contains PII (email, displayName) — strictly owner-only.
+// Fields (all required on create and update; no extra fields allowed):
+//   - email: string (required, 0..160 chars; empty string or valid email format)
+//   - displayName: string (required, 0..120 chars; empty string allowed)
+//   - updatedAt: string (required, 1..40 chars, ISO 8601 timestamp string)
+//   - deviceId: string (required, 0..80 chars; empty string allowed)
+//   - appVersion: string (required, 0..24 chars; empty string allowed)
+//   - snapshotId: string (required, 1..80 chars) - atomic backup snapshot identifier
+//   - chunkCount: int (required, 1..60) - number of chunks in the active snapshot
+//   - itemCount: int (required, 0..100000) - count of backed-up items
+//
+// Subcollection: users/{uid}/syncChunks
+// Document ID: {chunkId} (must equal 'chunk_' + string(index), i.e., chunk_0 .. chunk_59)
+// Purpose: Ordered UTF-8 JSON backup chunks written prior to updating users/{uid}.
+//          Note: On initial sync, chunks are created before users/{uid} exists
+//          for atomic commit semantics, so parent existence is not required.
+// Fields (all required on create and update; no extra fields allowed):
+//   - snapshotId: string (required, 1..80 chars) - matches snapshot being written
+//   - index: int (required, 0..59; must match chunkId suffix) - 0-based chunk index
+//   - data: string (required, 0..700000 chars) - UTF-8 JSON payload slice
+//   - updatedAt: string (required, 1..40 chars, ISO 8601 timestamp string)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path scoped to userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field (if present) matches caller on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field (if present) cannot be modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains ONLY the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate a string value's type and length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    // Validate an integer value's type and inclusive range bounds
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int &&
+        val >= minVal &&
+        val <= maxVal;
+    }
+
+    // Validate email format (when non-empty)
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate ISO 8601 date-time string format (YYYY-MM-DDTHH:MM:SS...)
+    // Note: Validates format only, not calendar logic.
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 1 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate users/{uid} profile and atomic sync metadata document
+    function isValidUserMeta(data) {
+      let allowedFields = [
+        'email',
+        'displayName',
+        'updatedAt',
+        'deviceId',
+        'appVersion',
+        'snapshotId',
+        'chunkCount',
+        'itemCount'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.email, 0, 160) &&
+        (data.email == '' || isValidEmail(data.email)) &&
+        isValidString(data.displayName, 0, 120) &&
+        isValidDateString(data.updatedAt) &&
+        isValidString(data.deviceId, 0, 80) &&
+        isValidString(data.appVersion, 0, 24) &&
+        isValidString(data.snapshotId, 1, 80) &&
+        isValidIntRange(data.chunkCount, 1, 60) &&
+        isValidIntRange(data.itemCount, 0, 100000);
+    }
+
+    // Validate users/{uid}/syncChunks/{chunkId} backup chunk document
+    function isValidSyncChunk(data, chunkId) {
+      let allowedFields = [
+        'snapshotId',
+        'index',
+        'data',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.snapshotId, 1, 80) &&
+        isValidIntRange(data.index, 0, 59) &&
+        chunkId == 'chunk_' + string(data.index) &&
+        isValidString(data.data, 0, 700000) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      // Strictly owner-only read to protect PII (email, displayName)
+      allow read: if isOwner(uid);
+
+      // Owner-only create and update with full schema validation
+      allow create: if isOwner(uid) &&
+        uidUnchanged() &&
+        isValidUserMeta(request.resource.data);
+
+      allow update: if isOwner(uid) &&
+        uidNotModified() &&
+        isValidUserMeta(request.resource.data);
+
+      // Owner may delete their own metadata document
+      allow delete: if isOwner(uid);
+
+      match /syncChunks/{chunkId} {
+        // Owner-only read (supports both getDoc and getDocs cleanup queries)
+        allow read: if isOwner(uid);
+
+        // Owner-only create and update with strict schema and chunkId binding
+        allow create: if isOwner(uid) &&
+          isValidSyncChunk(request.resource.data, chunkId);
+
+        allow update: if isOwner(uid) &&
+          isValidSyncChunk(request.resource.data, chunkId);
+
+        // Owner may delete stale or excess backup chunks during cleanup
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

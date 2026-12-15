@@ -21974,3 +21974,260 @@ body.is-cat-dragging .sl-folder-scroll {
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+/* ==================== V182: FIREBASE ACCOUNT & CLOUD SYNC UI ==================== */
+.menu-item.is-cloud-account-row .menu-item-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cloud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(20, 20, 22, 0.22);
+  flex-shrink: 0;
+}
+.cloud-dot.is-on {
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+.cloud-dot.is-err {
+  background: #EF4444;
+}
+.cloud-sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-bottom: 6px;
+}
+.cloud-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cloud-sheet-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #141416;
+  text-align: center;
+  flex: 1;
+}
+.cloud-safe-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(20, 20, 22, 0.62);
+  text-align: center;
+  padding: 0 4px;
+}
+.cloud-google-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  background: #FFFFFF;
+  color: #141416;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+.cloud-google-btn:active { transform: scale(0.98); background: #F6F6F8; }
+.cloud-google-btn:disabled { opacity: 0.45; cursor: default; }
+.cloud-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(20, 20, 22, 0.40);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.cloud-divider::before,
+.cloud-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(20, 20, 22, 0.09);
+}
+.cloud-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(20, 20, 22, 0.055);
+}
+.cloud-mode-tab {
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(20, 20, 22, 0.58);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cloud-mode-tab.is-active {
+  background: #FFFFFF;
+  color: #141416;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.cloud-err-msg {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.18);
+  color: #B91C1C;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+.cloud-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: #F6F6F8;
+  border: 1px solid rgba(20, 20, 22, 0.08);
+}
+.cloud-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #141416;
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cloud-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cloud-profile-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cloud-profile-name {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #141416;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cloud-profile-email {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(20, 20, 22, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cloud-profile-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #059669;
+  margin-top: 2px;
+}
+.cloud-profile-status.is-err { color: #DC2626; }
+.cloud-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cloud-compare-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.cloud-compare-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(20, 20, 22, 0.52);
+}
+.cloud-compare-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #141416;
+}
+.cloud-compare-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: rgba(20, 20, 22, 0.45);
+}
+.cloud-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cloud-pri-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  border: none;
+  background: #141416;
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cloud-pri-btn:active { transform: scale(0.98); opacity: 0.92; }
+.cloud-pri-btn:disabled { opacity: 0.45; cursor: default; }
+.cloud-sec-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  background: #FFFFFF;
+  color: #141416;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cloud-sec-btn:active { transform: scale(0.98); background: #F5F5F7; }
+.cloud-danger-btn {
+  width: 100%;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.05);
+  color: #DC2626;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cloud-danger-btn:active { transform: scale(0.98); }
+.cloud-ghost-btn {
+  border: none;
+  background: transparent;
+  color: rgba(20, 20, 22, 0.56);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px;
+  cursor: pointer;
+}

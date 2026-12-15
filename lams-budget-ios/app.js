@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V181';
+  const APP_VERSION = 'V182';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -226,6 +226,7 @@
       autoVaultTimer = null;
       saveDataVaultSnapshot(reason);
     }, 15000);
+    if (typeof scheduleCloudAutoSync === 'function') scheduleCloudAutoSync();
   }
   const TODO_STORAGE_KEY = 'lams_todos_v1';
   const TODO_TRASH_KEY = 'lams_todo_trash_v1';
@@ -11038,8 +11039,20 @@
 
   function renderBackupSheet() {
     const startMode = state.startupScreen === 'active-deck' ? 'active-deck' : 'hub';
+    const isEn = state.lang === 'en';
+    const cUser = cloudState.user;
+    const cloudSub = cUser
+      ? (cUser.email || (isEn ? 'Signed in' : 'Đã đăng nhập'))
+      : (isEn ? 'Sign in to sync' : 'Đăng nhập để đồng bộ');
     els.sheetBody.innerHTML = `
       <div class="menu-list">
+        <button type="button" id="btnAccountCloud" class="menu-item is-cloud-account-row">
+          <span class="menu-item-name">
+            <span class="cloud-dot ${cUser ? (cloudState.status === 'error' ? 'is-err' : 'is-on') : ''}" aria-hidden="true"></span>
+            <span>${escapeHtml(isEn ? 'Account & Cloud sync' : 'Tài khoản & Đồng bộ Cloud')}</span>
+          </span>
+          <span class="menu-item-desc">${escapeHtml(cloudSub)}</span>
+        </button>
         <button type="button" id="btnLangConfig" class="menu-item">
           <span class="menu-item-name">Language</span>
           <span class="menu-item-desc">${getLanguageDisplayName(state.lang)}</span>
@@ -11063,6 +11076,7 @@
       </div>
     `;
 
+    document.getElementById('btnAccountCloud')?.addEventListener('click', () => renderAccountCloudSheet());
     document.getElementById('btnLangConfig')?.addEventListener('click', renderLanguageSheet);
     document.getElementById('btnAutoRestoreVault')?.addEventListener('click', renderAutoRestoreSheet);
     els.sheetBody.querySelectorAll('[data-startup-opt]').forEach((btn) => {
@@ -36839,6 +36853,419 @@
       openSheet('shotlist-project-form', null);
     }
   });
+
+  /* ==================== V182: FIREBASE AUTH & NON-DESTRUCTIVE CLOUD SYNC ==================== */
+  const DEVICE_ID_KEY = 'lams_device_id_v1';
+  const CLOUD_LAST_SYNC_KEY = 'lams_cloud_last_sync_v1';
+
+  function getLocalDeviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    } catch {
+      return 'dev_ephemeral';
+    }
+  }
+
+  function loadLastCloudSyncAt() {
+    try { return localStorage.getItem(CLOUD_LAST_SYNC_KEY) || ''; } catch { return ''; }
+  }
+
+  function saveLastCloudSyncAt(isoStr) {
+    try { if (isoStr) localStorage.setItem(CLOUD_LAST_SYNC_KEY, isoStr); } catch {}
+  }
+
+  const cloudState = {
+    user: null,
+    status: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
+    lastSyncAt: loadLastCloudSyncAt(),
+    cloudMeta: null,
+    armed: false,
+    busy: false,
+    lastUidHandled: null
+  };
+
+  let cloudAutoSyncTimer = null;
+
+  function formatCloudShortTime(isoStr) {
+    if (!isoStr) return '';
+    try {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return '';
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+    } catch {
+      return '';
+    }
+  }
+
+  function formatCloudAuthError(err) {
+    const isEn = state.lang === 'en';
+    const code = String(err?.code || err?.message || '');
+    if (code.includes('popup-closed-by-user')) return isEn ? 'Sign-in cancelled' : 'Đã hủy đăng nhập';
+    if (code.includes('unauthorized-domain')) return isEn ? 'Domain not authorized in Firebase Auth' : 'Tên miền chưa được cấp quyền trong Firebase Auth';
+    if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
+      return isEn ? 'Incorrect email or password' : 'Email hoặc mật khẩu không đúng';
+    }
+    if (code.includes('email-already-in-use')) return isEn ? 'This email is already registered' : 'Email này đã được đăng ký';
+    if (code.includes('weak-password')) return isEn ? 'Password must be at least 6 characters' : 'Mật khẩu cần tối thiểu 6 ký tự';
+    if (code.includes('invalid-email')) return isEn ? 'Invalid email address' : 'Địa chỉ email không hợp lệ';
+    if (code.includes('permission-denied')) return isEn ? 'Firestore Rules not published yet' : 'Chưa cập nhật Firestore Rules trên Firebase';
+    if (code.includes('cloud-payload-too-large')) return isEn ? 'Data exceeds 30 MB cloud limit' : 'Dữ liệu vượt quá giới hạn 30 MB';
+    if (code.includes('network-request-failed') || code.includes('cloud-unavailable')) {
+      return isEn ? 'No internet connection' : 'Không có kết nối mạng';
+    }
+    return isEn ? 'Sync error. Please try again.' : 'Có lỗi xảy ra, anh thử lại nhé.';
+  }
+
+  async function waitForLocalHydration(timeoutMs = 5000) {
+    const start = Date.now();
+    while (!isAsyncStorageHydrated && Date.now() - start < timeoutMs) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+  }
+
+  async function pushCurrentDataToCloud({ silent = false } = {}) {
+    if (!window.LamsCloud?.isReady() || !cloudState.user || cloudState.busy) return false;
+    await waitForLocalHydration();
+    cloudState.busy = true;
+    cloudState.status = 'syncing';
+    try {
+      const payload = buildBackupPayload();
+      const itemCount = countPayloadDataItems(payload.data);
+      const meta = await window.LamsCloud.pushBackupToCloud(cloudState.user.uid, payload, {
+        deviceId: getLocalDeviceId(),
+        appVersion: APP_VERSION,
+        itemCount
+      });
+      cloudState.cloudMeta = meta;
+      cloudState.lastSyncAt = meta.updatedAt;
+      cloudState.status = 'synced';
+      cloudState.armed = true;
+      saveLastCloudSyncAt(meta.updatedAt);
+      if (!silent) showToast(state.lang === 'en' ? 'Backed up to Cloud' : 'Đã đồng bộ lên Cloud');
+      return true;
+    } catch (err) {
+      cloudState.status = 'error';
+      if (!silent) showToast(formatCloudAuthError(err));
+      return false;
+    } finally {
+      cloudState.busy = false;
+    }
+  }
+
+  async function pullCloudDataToDevice({ silent = false } = {}) {
+    if (!window.LamsCloud?.isReady() || !cloudState.user || cloudState.busy) return false;
+    await waitForLocalHydration();
+    cloudState.busy = true;
+    cloudState.status = 'syncing';
+    try {
+      // Safety Layer: ALWAYS snapshot current device data into local Data Vault before pulling from Cloud!
+      await saveDataVaultSnapshot('pre-cloud-pull', { force: true });
+      const res = await window.LamsCloud.pullBackupFromCloud(cloudState.user.uid);
+      if (!res || !res.payload) {
+        if (!silent) showToast(state.lang === 'en' ? 'No data on Cloud yet' : 'Chưa có dữ liệu trên Cloud');
+        cloudState.status = 'idle';
+        return false;
+      }
+      const extracted = extractBackupData(res.payload);
+      if (!extracted || !extracted.data) throw new Error('invalid-cloud-backup');
+      await applyRestoredBackup(extracted.data);
+      cloudState.cloudMeta = res.meta;
+      cloudState.lastSyncAt = res.meta?.updatedAt || new Date().toISOString();
+      cloudState.status = 'synced';
+      cloudState.armed = true;
+      saveLastCloudSyncAt(cloudState.lastSyncAt);
+      if (!silent) showToast(state.lang === 'en' ? 'Synced from Cloud' : 'Đã tải dữ liệu từ Cloud');
+      return true;
+    } catch (err) {
+      cloudState.status = 'error';
+      if (!silent) showToast(formatCloudAuthError(err));
+      return false;
+    } finally {
+      cloudState.busy = false;
+    }
+  }
+
+  function scheduleCloudAutoSync() {
+    if (!cloudState.armed || !cloudState.user || !window.LamsCloud?.isReady()) return;
+    if (cloudAutoSyncTimer) clearTimeout(cloudAutoSyncTimer);
+    cloudAutoSyncTimer = setTimeout(() => {
+      cloudAutoSyncTimer = null;
+      pushCurrentDataToCloud({ silent: true });
+    }, 4500);
+  }
+
+  function renderCloudConflictSheet(cloudMeta, localCount) {
+    const isEn = state.lang === 'en';
+    const cloudCount = Number(cloudMeta?.itemCount) || 0;
+    const cloudTime = formatCloudShortTime(cloudMeta?.updatedAt);
+    els.sheetBody.innerHTML = `
+      <div class="cloud-sheet-wrap">
+        <div class="cloud-sheet-head">
+          <span class="cloud-sheet-title">${escapeHtml(isEn ? 'Choose sync direction' : 'Chọn hướng đồng bộ')}</span>
+        </div>
+        <p class="cloud-safe-note">${escapeHtml(isEn
+          ? 'Both this device and your Cloud account contain data. Nothing will be deleted automatically — choose how to sync:'
+          : 'Cả máy này và Cloud đều đang có dữ liệu. App không tự ghi đè — anh chọn hướng đồng bộ an toàn bên dưới:')}</p>
+        <div class="cloud-compare-grid">
+          <div class="cloud-compare-card">
+            <span class="cloud-compare-lbl">${escapeHtml(isEn ? 'This device' : 'Máy này')}</span>
+            <strong class="cloud-compare-val">${localCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
+          </div>
+          <div class="cloud-compare-card">
+            <span class="cloud-compare-lbl">Cloud</span>
+            <strong class="cloud-compare-val">${cloudCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
+            ${cloudTime ? `<span class="cloud-compare-sub">${escapeHtml(cloudTime)}</span>` : ''}
+          </div>
+        </div>
+        <div class="cloud-action-stack">
+          <button type="button" id="btnCloudKeepLocal" class="cloud-pri-btn">${escapeHtml(isEn ? 'Keep this device → Push to Cloud' : 'Giữ máy này → Đẩy lên Cloud')}</button>
+          <button type="button" id="btnCloudPullDown" class="cloud-sec-btn">${escapeHtml(isEn ? 'Load from Cloud (auto-backups device first)' : 'Tải từ Cloud về máy (tự sao lưu máy trước)')}</button>
+          <button type="button" id="btnCloudDecideLater" class="cloud-ghost-btn">${escapeHtml(isEn ? 'Decide later' : 'Để sau')}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btnCloudKeepLocal')?.addEventListener('click', async () => {
+      const ok = await pushCurrentDataToCloud({ silent: false });
+      if (ok) renderAccountCloudSheet();
+    });
+    document.getElementById('btnCloudPullDown')?.addEventListener('click', async () => {
+      const ok = await pullCloudDataToDevice({ silent: false });
+      if (ok) renderAccountCloudSheet();
+    });
+    document.getElementById('btnCloudDecideLater')?.addEventListener('click', () => {
+      renderAccountCloudSheet();
+    });
+  }
+
+  async function handleCloudAuthChanged(user) {
+    cloudState.user = user || null;
+    if (!user) {
+      cloudState.armed = false;
+      cloudState.cloudMeta = null;
+      cloudState.status = 'idle';
+      cloudState.lastUidHandled = null;
+      return;
+    }
+    if (cloudState.lastUidHandled === user.uid) return;
+    cloudState.lastUidHandled = user.uid;
+
+    await waitForLocalHydration();
+    try {
+      const cloudMeta = await window.LamsCloud.getCloudMeta(user.uid);
+      cloudState.cloudMeta = cloudMeta;
+      const localCount = countPayloadDataItems(buildBackupPayload().data);
+      const cloudCount = Number(cloudMeta?.itemCount) || 0;
+
+      if (!cloudMeta || !cloudMeta.chunkCount || cloudCount === 0) {
+        // Cloud is empty -> ALWAYS push phone's existing data up safely!
+        await pushCurrentDataToCloud({ silent: false });
+      } else if (localCount === 0 && cloudCount > 0) {
+        // Fresh device with empty local -> auto-pull from Cloud!
+        await pullCloudDataToDevice({ silent: false });
+      } else if (cloudMeta.deviceId === getLocalDeviceId()) {
+        // Same device re-authenticating -> arm auto-sync seamlessly!
+        cloudState.armed = true;
+        cloudState.status = 'synced';
+        cloudState.lastSyncAt = cloudMeta.updatedAt || cloudState.lastSyncAt;
+        saveLastCloudSyncAt(cloudState.lastSyncAt);
+      } else {
+        // Different device AND both sides have data -> NEVER overwrite automatically!
+        cloudState.armed = false;
+        cloudState.status = 'idle';
+        if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+          renderCloudConflictSheet(cloudMeta, localCount);
+          return;
+        }
+      }
+      if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+        renderAccountCloudSheet();
+      }
+    } catch (err) {
+      cloudState.status = 'error';
+      if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+        renderAccountCloudSheet(formatCloudAuthError(err));
+      }
+    }
+  }
+
+  function renderAccountCloudSheet(errMsg = '', authMode = 'signin') {
+    const isEn = state.lang === 'en';
+    const user = cloudState.user;
+    const isReady = Boolean(window.LamsCloud?.isReady());
+
+    if (user) {
+      const localCount = countPayloadDataItems(buildBackupPayload().data);
+      const cloudCount = Number(cloudState.cloudMeta?.itemCount) || 0;
+      const syncStamp = formatCloudShortTime(cloudState.lastSyncAt || cloudState.cloudMeta?.updatedAt);
+      const initial = String(user.displayName || user.email || 'U').trim().slice(0, 1).toUpperCase();
+      const statusText = cloudState.status === 'syncing'
+        ? (isEn ? 'Syncing...' : 'Đang đồng bộ...')
+        : (cloudState.status === 'error'
+            ? (isEn ? 'Sync paused' : 'Chưa đồng bộ được')
+            : (syncStamp
+                ? `${isEn ? 'Synced' : 'Đã đồng bộ'} · ${syncStamp}`
+                : (isEn ? 'Connected' : 'Đã kết nối')));
+
+      els.sheetBody.innerHTML = `
+        <div id="cloudSheetRoot" class="cloud-sheet-wrap">
+          <div class="cloud-sheet-head">
+            <button type="button" id="cloudBackBtn" class="vault-back-btn" aria-label="${escapeHtml(isEn ? 'Back' : 'Quay lại')}">‹</button>
+            <span class="cloud-sheet-title">${escapeHtml(isEn ? 'Account & Cloud sync' : 'Tài khoản & Đồng bộ Cloud')}</span>
+            <span style="width:30px;"></span>
+          </div>
+          <div class="cloud-profile-card">
+            <div class="cloud-avatar">${user.photoURL ? `<img src="${escapeHtml(user.photoURL)}" alt="" />` : escapeHtml(initial)}</div>
+            <div class="cloud-profile-info">
+              <div class="cloud-profile-name">${escapeHtml(user.displayName || user.email || 'Account')}</div>
+              ${user.displayName && user.email ? `<div class="cloud-profile-email">${escapeHtml(user.email)}</div>` : ''}
+              <div class="cloud-profile-status ${cloudState.status === 'error' ? 'is-err' : ''}">${escapeHtml(statusText)}</div>
+            </div>
+          </div>
+          <div class="cloud-compare-grid">
+            <div class="cloud-compare-card">
+              <span class="cloud-compare-lbl">${escapeHtml(isEn ? 'This device' : 'Máy này')}</span>
+              <strong class="cloud-compare-val">${localCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
+            </div>
+            <div class="cloud-compare-card">
+              <span class="cloud-compare-lbl">Cloud</span>
+              <strong class="cloud-compare-val">${cloudCount} ${escapeHtml(isEn ? 'items' : 'mục')}</strong>
+            </div>
+          </div>
+          ${errMsg ? `<div class="cloud-err-msg">${escapeHtml(errMsg)}</div>` : ''}
+          <div class="cloud-action-stack">
+            <button type="button" id="btnCloudPushNow" class="cloud-pri-btn">${escapeHtml(isEn ? 'Push to Cloud now' : 'Đẩy dữ liệu lên Cloud ngay')}</button>
+            <button type="button" id="btnCloudPullNow" class="cloud-sec-btn">${escapeHtml(isEn ? 'Restore from Cloud' : 'Tải dữ liệu từ Cloud về máy')}</button>
+            <button type="button" id="btnCloudSignOut" class="cloud-danger-btn">${escapeHtml(isEn ? 'Sign out (keeps device data)' : 'Đăng xuất (giữ nguyên data trên máy)')}</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('cloudBackBtn')?.addEventListener('click', renderBackupSheet);
+      document.getElementById('btnCloudPushNow')?.addEventListener('click', async () => {
+        const ok = await pushCurrentDataToCloud({ silent: false });
+        if (ok) renderAccountCloudSheet();
+        else renderAccountCloudSheet(isEn ? 'Could not sync right now' : 'Chưa đẩy được lên Cloud (kiểm tra mạng hoặc Firestore Rules)');
+      });
+      document.getElementById('btnCloudPullNow')?.addEventListener('click', () => {
+        openConfirmPopup({
+          titleHtml: escapeHtml(isEn ? 'Restore data from Cloud?' : 'Tải dữ liệu từ Cloud về máy?'),
+          subHtml: escapeHtml(isEn
+            ? 'Your current device data will be auto-backed up to local Data Vault first.'
+            : 'Dữ liệu hiện tại trên máy sẽ được sao lưu vào Data Vault cục bộ trước khi tải về.'),
+          onConfirm: async () => {
+            const ok = await pullCloudDataToDevice({ silent: false });
+            if (ok) renderAccountCloudSheet();
+          }
+        });
+      });
+      document.getElementById('btnCloudSignOut')?.addEventListener('click', async () => {
+        try {
+          await window.LamsCloud.signOutUser();
+          showToast(isEn ? 'Signed out — device data kept safe' : 'Đã đăng xuất — dữ liệu máy vẫn giữ nguyên');
+          renderAccountCloudSheet();
+        } catch (err) {
+          renderAccountCloudSheet(formatCloudAuthError(err));
+        }
+      });
+      return;
+    }
+
+    const isSignUp = authMode === 'signup';
+    const ICON_GOOGLE_G = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`;
+
+    els.sheetBody.innerHTML = `
+      <div id="cloudSheetRoot" class="cloud-sheet-wrap">
+        <div class="cloud-sheet-head">
+          <button type="button" id="cloudBackBtn" class="vault-back-btn" aria-label="${escapeHtml(isEn ? 'Back' : 'Quay lại')}">‹</button>
+          <span class="cloud-sheet-title">${escapeHtml(isEn ? 'Account & Cloud sync' : 'Tài khoản & Đồng bộ Cloud')}</span>
+          <span style="width:30px;"></span>
+        </div>
+        <p class="cloud-safe-note">${escapeHtml(isEn
+          ? 'Your existing phone data stays 100% intact and backs up to your account.'
+          : 'Dữ liệu hiện có trên điện thoại được giữ nguyên 100% và sao lưu an toàn lên tài khoản.')}</p>
+        ${!isReady ? `<div class="cloud-err-msg">${escapeHtml(isEn ? 'Offline — connect to internet to sign in.' : 'Đang ngoại tuyến — cần kết nối mạng để đăng nhập.')}</div>` : ''}
+        <button type="button" id="btnCloudGoogle" class="cloud-google-btn" ${!isReady ? 'disabled' : ''}>
+          ${ICON_GOOGLE_G}
+          <span>${escapeHtml(isEn ? 'Continue with Google' : 'Tiếp tục với Google')}</span>
+        </button>
+        <div class="cloud-divider"><span>${escapeHtml(isEn ? 'or' : 'hoặc')}</span></div>
+        <div class="cloud-mode-tabs">
+          <button type="button" class="cloud-mode-tab ${!isSignUp ? 'is-active' : ''}" data-cloud-mode="signin">${escapeHtml(isEn ? 'Sign in' : 'Đăng nhập')}</button>
+          <button type="button" class="cloud-mode-tab ${isSignUp ? 'is-active' : ''}" data-cloud-mode="signup">${escapeHtml(isEn ? 'Create account' : 'Đăng ký')}</button>
+        </div>
+        <input id="cloudEmailInp" class="field-note" type="email" autocomplete="email" placeholder="Email" />
+        <input id="cloudPassInp" class="field-note" type="password" autocomplete="${isSignUp ? 'new-password' : 'current-password'}" placeholder="${escapeHtml(isEn ? 'Password (min 6 chars)' : 'Mật khẩu (tối thiểu 6 ký tự)')}" />
+        ${errMsg ? `<div class="cloud-err-msg">${escapeHtml(errMsg)}</div>` : ''}
+        <button type="button" id="btnCloudEmailSubmit" class="cloud-pri-btn" ${!isReady ? 'disabled' : ''}>${escapeHtml(isSignUp ? (isEn ? 'Create account' : 'Tạo tài khoản') : (isEn ? 'Sign in' : 'Đăng nhập'))}</button>
+        ${!isSignUp ? `<button type="button" id="btnCloudForgot" class="cloud-ghost-btn">${escapeHtml(isEn ? 'Forgot password?' : 'Quên mật khẩu?')}</button>` : ''}
+      </div>
+    `;
+
+    document.getElementById('cloudBackBtn')?.addEventListener('click', renderBackupSheet);
+    els.sheetBody.querySelectorAll('[data-cloud-mode]').forEach((b) => {
+      b.addEventListener('click', () => renderAccountCloudSheet('', b.dataset.cloudMode));
+    });
+    document.getElementById('btnCloudGoogle')?.addEventListener('click', async () => {
+      try {
+        await window.LamsCloud.signInGoogle();
+      } catch (err) {
+        renderAccountCloudSheet(formatCloudAuthError(err), authMode);
+      }
+    });
+    const submitEmailAuth = async () => {
+      const email = (document.getElementById('cloudEmailInp')?.value || '').trim();
+      const pass = document.getElementById('cloudPassInp')?.value || '';
+      if (!email || !email.includes('@')) {
+        renderAccountCloudSheet(isEn ? 'Please enter a valid email' : 'Vui lòng nhập email hợp lệ', authMode);
+        return;
+      }
+      if (pass.length < 6) {
+        renderAccountCloudSheet(isEn ? 'Password must be at least 6 characters' : 'Mật khẩu cần tối thiểu 6 ký tự', authMode);
+        return;
+      }
+      const btn = document.getElementById('btnCloudEmailSubmit');
+      if (btn) btn.disabled = true;
+      try {
+        if (isSignUp) await window.LamsCloud.signUpEmail(email, pass);
+        else await window.LamsCloud.signInEmail(email, pass);
+      } catch (err) {
+        renderAccountCloudSheet(formatCloudAuthError(err), authMode);
+      }
+    };
+    document.getElementById('btnCloudEmailSubmit')?.addEventListener('click', submitEmailAuth);
+    document.getElementById('cloudPassInp')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitEmailAuth(); }
+    });
+    document.getElementById('btnCloudForgot')?.addEventListener('click', async () => {
+      const email = (document.getElementById('cloudEmailInp')?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        renderAccountCloudSheet(isEn ? 'Enter your email above first' : 'Nhập email của anh vào ô trên trước nhé', authMode);
+        return;
+      }
+      try {
+        await window.LamsCloud.resetPassword(email);
+        showToast(isEn ? 'Password reset email sent' : 'Đã gửi email đặt lại mật khẩu');
+      } catch (err) {
+        renderAccountCloudSheet(formatCloudAuthError(err), authMode);
+      }
+    });
+  }
+
+  let cloudBridgeBound = false;
+  function bindCloudSyncBridge() {
+    if (cloudBridgeBound || !window.LamsCloud) return;
+    cloudBridgeBound = true;
+    window.LamsCloud.onAuthChange((user) => {
+      handleCloudAuthChanged(user);
+    });
+  }
+  bindCloudSyncBridge();
+  window.addEventListener('lams-cloud-ready', bindCloudSyncBridge);
 
   Promise.all([initPlacesStorage(), initSoulStorage(), initShotlistStorage(), initWrapMediaStorage()]).finally(() => {
     isAsyncStorageHydrated = true;
