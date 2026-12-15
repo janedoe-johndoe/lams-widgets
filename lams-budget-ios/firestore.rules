@@ -12,9 +12,9 @@ rules_version = '2';
 // Document ID: {uid} (matches Firebase Auth request.auth.uid)
 // Purpose: Per-user profile and atomic cloud backup metadata pointer.
 //          Contains PII (email, displayName) — strictly owner-only.
-// Fields (all required on create and update; no extra fields allowed):
-//   - email: string (required, 0..160 chars; empty string or valid email format)
-//   - displayName: string (required, 0..120 chars; empty string allowed)
+// Fields (no extra fields allowed):
+//   - email: string (optional, 0..160 chars; omitted, empty string, or valid email format)
+//   - displayName: string (optional, 0..120 chars; omitted or empty string allowed)
 //   - updatedAt: string (required, 1..40 chars, ISO 8601 timestamp string)
 //   - deviceId: string (required, 0..80 chars; empty string allowed)
 //   - appVersion: string (required, 0..24 chars; empty string allowed)
@@ -94,13 +94,13 @@ service cloud.firestore {
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
-    // Validate ISO 8601 date-time string format (YYYY-MM-DDTHH:MM:SS...)
+    // Validate ISO 8601 date-time string format (YYYY-MM-DDTHH:MM:SS[.sss](Z|±HH:MM))
     // Note: Validates format only, not calendar logic.
     function isValidDateString(dateStr) {
       return dateStr is string &&
         dateStr.size() >= 1 &&
         dateStr.size() <= 40 &&
-        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$");
     }
 
     // ===============================================================
@@ -119,11 +119,18 @@ service cloud.firestore {
         'chunkCount',
         'itemCount'
       ];
+      let requiredFields = [
+        'updatedAt',
+        'deviceId',
+        'appVersion',
+        'snapshotId',
+        'chunkCount',
+        'itemCount'
+      ];
       return hasOnlyAllowedFields(allowedFields) &&
-        hasRequiredFields(allowedFields) &&
-        isValidString(data.email, 0, 160) &&
-        (data.email == '' || isValidEmail(data.email)) &&
-        isValidString(data.displayName, 0, 120) &&
+        hasRequiredFields(requiredFields) &&
+        (!('email' in data) || (isValidString(data.email, 0, 160) && (data.email == '' || isValidEmail(data.email)))) &&
+        (!('displayName' in data) || isValidString(data.displayName, 0, 120)) &&
         isValidDateString(data.updatedAt) &&
         isValidString(data.deviceId, 0, 80) &&
         isValidString(data.appVersion, 0, 24) &&
