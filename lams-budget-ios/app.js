@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V187';
+  const APP_VERSION = 'V188';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -37254,8 +37254,16 @@
 
       document.getElementById('cloudBackBtn')?.addEventListener('click', renderBackupSheet);
       document.getElementById('btnCloudPushNow')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btnCloudPushNow');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = isEn ? 'Syncing...' : 'Đang đồng bộ...';
+        }
         const ok = await smartSyncNow();
         if (ok) renderAccountCloudSheet();
+        else if (els.overlay?.classList.contains('is-open') && document.getElementById('cloudSheetRoot')) {
+          renderAccountCloudSheet();
+        }
       });
       document.getElementById('btnCloudSignOut')?.addEventListener('click', async () => {
         try {
