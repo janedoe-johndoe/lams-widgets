@@ -22460,4 +22460,48 @@ body.is-cat-dragging .sl-folder-scroll {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
+
+  /* 10. TO-DO PICTURE-IN-PICTURE TRIGGER BUTTON (Desktop Chromium only) */
+  #cardTodo .todo-pip-btn.is-supported {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 18px;
+    right: 24px;
+    z-index: 30;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(20, 20, 22, 0.10);
+    background: rgba(255, 255, 255, 0.76);
+    color: #141416;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  #cardTodo .todo-pip-btn.is-supported:hover {
+    background: #FFFFFF;
+    border-color: rgba(20, 20, 22, 0.18);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  }
+  #cardTodo .todo-pip-btn.is-supported:active {
+    transform: scale(0.95);
+  }
+  #cardTodo .todo-pip-btn.is-supported.is-active {
+    background: #FEF3C7;
+    border-color: rgba(180, 128, 22, 0.36);
+    color: #92600A;
+  }
+  #cardTodo .todo-pip-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+.todo-pip-btn {
+  display: none;
 }

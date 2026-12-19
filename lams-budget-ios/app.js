@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'V190';
+  const APP_VERSION = 'V191';
   const LANG_STORAGE_KEY = 'lams_lang_v1';
   const STARTUP_SCREEN_KEY = 'lams_startup_screen_v1';
   const PINNED_HUB_CARDS_KEY = 'lams_pinned_hub_cards_v1';
@@ -53,6 +53,9 @@
 
   let autoVaultTimer = null;
   let cloudAutoSyncTimer = null;
+  let todoPipWin = null;
+  let todoPipExpandedId = null;
+  let todoPipShowDone = false;
   const DEVICE_ID_KEY = 'lams_device_id_v1';
   const CLOUD_LAST_SYNC_KEY = 'lams_cloud_last_sync_v1';
   const CLOUD_LAST_SNAP_KEY = 'lams_cloud_last_snap_v1';
@@ -7916,6 +7919,7 @@
       els.todoList.innerHTML = showTodoSample ? buildCardEmptyMockupHtml('todo') : '';
       els.todoList.classList.remove('has-overflow');
       if (CARDS[state.activeCard]?.id === 'todo') updateBottomStamp();
+      try { if (typeof renderTodoPipWindow === 'function') renderTodoPipWindow(); } catch {}
       return;
     }
 
@@ -8299,6 +8303,7 @@
 
     if (CARDS[state.activeCard]?.id === 'todo') updateBottomStamp();
     requestAnimationFrame(updateTodoOverflowMask);
+    try { if (typeof renderTodoPipWindow === 'function') renderTodoPipWindow(); } catch {}
   }
 
   /* ==================== LIQUID HOLD-AND-DRAG TO-DO ENGINE ==================== */
@@ -37369,6 +37374,562 @@
   }
   bindCloudSyncBridge();
   window.addEventListener('lams-cloud-ready', bindCloudSyncBridge);
+
+  /* V191: Desktop To-do Document Picture-in-Picture (Always-on-top Floating Tracker) */
+  const btnTodoPip = document.getElementById('btnTodoPip');
+  if (btnTodoPip && 'documentPictureInPicture' in window) {
+    btnTodoPip.classList.add('is-supported');
+    const syncTodoPipBtnLabel = () => {
+      const isEn = state.lang === 'en';
+      const lbl = isEn ? 'Pin floating To-do window (Picture-in-Picture)' : 'Ghim cửa sổ nổi Việc cần làm (Picture-in-Picture)';
+      btnTodoPip.setAttribute('aria-label', lbl);
+      btnTodoPip.setAttribute('title', lbl);
+    };
+    syncTodoPipBtnLabel();
+
+    btnTodoPip.addEventListener('click', async () => {
+      if (todoPipWin && !todoPipWin.closed) {
+        try { todoPipWin.close(); } catch {}
+        todoPipWin = null;
+        btnTodoPip.classList.remove('is-active');
+        return;
+      }
+      try {
+        const pip = await window.documentPictureInPicture.requestWindow({
+          width: 348,
+          height: 440
+        });
+        todoPipWin = pip;
+        btnTodoPip.classList.add('is-active');
+        setupTodoPipDocument(pip);
+        renderTodoPipWindow();
+        pip.addEventListener('pagehide', () => {
+          todoPipWin = null;
+          btnTodoPip.classList.remove('is-active');
+        });
+      } catch (err) {
+        console.warn('[LifeDeck] To-do PiP open failed:', err);
+        showToast(state.lang === 'en' ? 'Could not open floating window' : 'Không mở được cửa sổ nổi trên trình duyệt này');
+      }
+    });
+  }
+
+  function setupTodoPipDocument(pipWin) {
+    const doc = pipWin.document;
+    doc.title = state.lang === 'en' ? 'To-do · Life Deck' : 'Việc cần làm · Life Deck';
+    doc.head.innerHTML = `
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+      <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+          height: 100%;
+          background: #FBF9F1;
+          color: #1A1917;
+          font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          -webkit-font-smoothing: antialiased;
+          overflow: hidden;
+        }
+        .pip-app {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          width: 100%;
+        }
+        .pip-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 11px 13px 9px;
+          border-bottom: 1px solid rgba(26, 25, 23, 0.08);
+          background: rgba(251, 249, 241, 0.94);
+          flex-shrink: 0;
+        }
+        .pip-head-left {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          min-width: 0;
+        }
+        .pip-title {
+          font-size: 12.5px;
+          font-weight: 600;
+          letter-spacing: -0.01em;
+          white-space: nowrap;
+        }
+        .pip-ratio {
+          font-size: 10.5px;
+          font-weight: 500;
+          color: rgba(26, 25, 23, 0.56);
+          background: rgba(26, 25, 23, 0.06);
+          padding: 2px 7px;
+          border-radius: 999px;
+        }
+        .pip-scope-pill {
+          font-size: 10px;
+          color: rgba(26, 25, 23, 0.65);
+          background: rgba(255, 255, 255, 0.85);
+          border: 1px solid rgba(26, 25, 23, 0.10);
+          padding: 2px 8px;
+          border-radius: 999px;
+          max-width: 110px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pip-list {
+          flex: 1 1 auto;
+          overflow-y: auto;
+          padding: 10px 11px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+        }
+        .pip-list::-webkit-scrollbar { width: 5px; }
+        .pip-list::-webkit-scrollbar-thumb { background: rgba(26, 25, 23, 0.14); border-radius: 999px; }
+        .pip-item {
+          background: #FFFFFF;
+          border: 1px solid rgba(26, 25, 23, 0.09);
+          border-radius: 11px;
+          padding: 8px 10px;
+          transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .pip-item.is-prior {
+          background: #FDF4C4;
+          border-color: rgba(186, 146, 36, 0.30);
+        }
+        .pip-item.is-doing {
+          background: #FFF7D6;
+          border-color: rgba(202, 138, 4, 0.55);
+          box-shadow: 0 3px 10px rgba(202, 138, 4, 0.12);
+        }
+        .pip-item.is-done {
+          opacity: 0.52;
+          background: rgba(255, 255, 255, 0.65);
+        }
+        .pip-row {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+        }
+        .pip-focus-btn {
+          width: 18px;
+          height: 18px;
+          margin-top: 1px;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          padding: 0;
+        }
+        .pip-focus-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          border: 1.5px solid rgba(26, 25, 23, 0.28);
+          transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .pip-focus-btn:hover .pip-focus-dot {
+          border-color: #CA8A04;
+          transform: scale(1.18);
+        }
+        .pip-item.is-doing .pip-focus-dot {
+          background: #D97706;
+          border-color: #D97706;
+          box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22);
+          animation: pipPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes pipPulse {
+          0%, 100% { box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22); }
+          50% { box-shadow: 0 0 0 5px rgba(217, 119, 6, 0.08); }
+        }
+        .pip-body {
+          flex: 1 1 auto;
+          min-width: 0;
+          cursor: pointer;
+        }
+        .pip-text {
+          font-size: 11.8px;
+          line-height: 1.42;
+          word-break: break-word;
+          color: #1A1917;
+        }
+        .pip-item.is-done .pip-text {
+          text-decoration: line-through;
+        }
+        .pip-meta {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 5px;
+          margin-top: 4px;
+        }
+        .pip-tag {
+          font-size: 9.5px;
+          padding: 1.5px 6px;
+          border-radius: 5px;
+          background: rgba(26, 25, 23, 0.06);
+          color: rgba(26, 25, 23, 0.72);
+        }
+        .pip-tag.is-doing-badge {
+          background: rgba(217, 119, 6, 0.14);
+          color: #9A3412;
+          font-weight: 600;
+        }
+        .pip-tag.is-steps {
+          background: rgba(26, 25, 23, 0.05);
+          color: rgba(26, 25, 23, 0.56);
+        }
+        .pip-check {
+          width: 19px;
+          height: 19px;
+          margin-top: 1px;
+          border-radius: 5px;
+          border: 1.4px solid rgba(26, 25, 23, 0.26);
+          background: rgba(255, 255, 255, 0.8);
+          color: #1A1917;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+        .pip-check:hover {
+          border-color: #1A1917;
+          background: #FFFFFF;
+        }
+        .pip-item.is-done .pip-check {
+          background: #1A1917;
+          border-color: #1A1917;
+          color: #FFFFFF;
+        }
+        .pip-check svg { width: 12px; height: 12px; }
+        .pip-steps {
+          margin-top: 7px;
+          padding-top: 6px;
+          border-top: 1px dashed rgba(26, 25, 23, 0.12);
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+        .pip-step-btn {
+          display: flex;
+          align-items: flex-start;
+          gap: 6px;
+          border: none;
+          background: transparent;
+          text-align: left;
+          cursor: pointer;
+          font-family: inherit;
+          font-size: 11px;
+          line-height: 1.35;
+          color: #1A1917;
+          padding: 1px 0;
+        }
+        .pip-step-btn.is-done {
+          opacity: 0.5;
+          text-decoration: line-through;
+        }
+        .pip-step-box {
+          width: 13px;
+          height: 13px;
+          margin-top: 1px;
+          border-radius: 3.5px;
+          border: 1.2px solid rgba(26, 25, 23, 0.30);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          font-size: 9px;
+        }
+        .pip-step-btn.is-done .pip-step-box {
+          background: #1A1917;
+          border-color: #1A1917;
+          color: #FFFFFF;
+        }
+        .pip-empty {
+          text-align: center;
+          padding: 36px 14px;
+          font-size: 11.5px;
+          color: rgba(26, 25, 23, 0.50);
+          line-height: 1.5;
+        }
+        .pip-done-toggle {
+          margin-top: 4px;
+          align-self: center;
+          border: 1px solid rgba(26, 25, 23, 0.10);
+          background: rgba(255, 255, 255, 0.72);
+          color: rgba(26, 25, 23, 0.62);
+          font-family: inherit;
+          font-size: 10.5px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          cursor: pointer;
+        }
+        .pip-done-toggle:hover { background: #FFFFFF; color: #1A1917; }
+        .pip-foot {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 11px 10px;
+          border-top: 1px solid rgba(26, 25, 23, 0.08);
+          background: rgba(251, 249, 241, 0.96);
+          flex-shrink: 0;
+        }
+        .pip-add-inp {
+          flex: 1 1 auto;
+          min-width: 0;
+          height: 31px;
+          border-radius: 9px;
+          border: 1px solid rgba(26, 25, 23, 0.13);
+          background: #FFFFFF;
+          padding: 0 10px;
+          font-family: inherit;
+          font-size: 11.5px;
+          color: #1A1917;
+          outline: none;
+        }
+        .pip-add-inp:focus { border-color: rgba(26, 25, 23, 0.36); }
+        .pip-add-btn {
+          width: 31px;
+          height: 31px;
+          border-radius: 9px;
+          border: none;
+          background: #1A1917;
+          color: #FFFFFF;
+          font-size: 16px;
+          line-height: 1;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .pip-add-btn:hover { opacity: 0.88; }
+      </style>
+    `;
+    doc.body.innerHTML = `<div id="pipRoot" class="pip-app"></div>`;
+  }
+
+  function renderTodoPipWindow() {
+    if (!todoPipWin || todoPipWin.closed) return;
+    const doc = todoPipWin.document;
+    const root = doc.getElementById('pipRoot');
+    if (!root) return;
+
+    const isEn = state.lang === 'en';
+    const prevScroll = root.querySelector('.pip-list')?.scrollTop || 0;
+    const activeInputVal = doc.activeElement?.id === 'pipQuickAdd' ? doc.activeElement.value : '';
+    const hadInputFocus = doc.activeElement?.id === 'pipQuickAdd';
+
+    const scopeVal = state.todoScope === 'overview' ? 'all' : state.todoScope;
+    const allItems = getTodayTodos(scopeVal);
+    const pending = allItems
+      .filter((t) => !t.done)
+      .sort((a, b) => {
+        if (Boolean(a.doing) !== Boolean(b.doing)) return a.doing ? -1 : 1;
+        if (Boolean(a.prior) !== Boolean(b.prior)) return a.prior ? -1 : 1;
+        return (a.order ?? 0) - (b.order ?? 0);
+      });
+    const doneItems = allItems
+      .filter((t) => t.done)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    const activeProj = getTodoProjectById(scopeVal);
+    const scopeName = scopeVal === 'all'
+      ? ''
+      : (activeProj ? activeProj.name : tr(scopeVal));
+
+    const renderItemCard = (item) => {
+      const isDoing = Boolean(item.doing && !item.done);
+      const isPrior = Boolean(item.prior && !item.done);
+      const itemScope = getTodoItemScope(item);
+      const itemProj = getTodoProjectById(itemScope);
+      const littles = Array.isArray(item.littles) ? item.littles : [];
+      const doneSteps = littles.filter((s) => s.done).length;
+      const isExpanded = todoPipExpandedId === item.id;
+      const tagHtml = itemProj
+        ? `<span class="pip-tag" style="background:${itemProj.bg};color:${itemProj.ink};">${escapeHtml(itemProj.name)}</span>`
+        : (scopeVal === 'all' ? `<span class="pip-tag">${escapeHtml(tr(itemScope))}</span>` : '');
+
+      const stepsHtml = (isExpanded && littles.length > 0) ? `
+        <div class="pip-steps">
+          ${littles.map((s) => `
+            <button type="button" class="pip-step-btn ${s.done ? 'is-done' : ''}" data-pip-step="${escapeHtml(s.id)}" data-pip-todo="${escapeHtml(item.id)}">
+              <span class="pip-step-box">${s.done ? '✓' : ''}</span>
+              <span>${escapeHtml(s.text)}</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      return `
+        <div class="pip-item ${isDoing ? 'is-doing' : ''} ${isPrior ? 'is-prior' : ''} ${item.done ? 'is-done' : ''}">
+          <div class="pip-row">
+            ${!item.done ? `
+              <button type="button" class="pip-focus-btn" data-pip-focus="${escapeHtml(item.id)}" title="${escapeHtml(isEn ? 'Mark as currently working on' : 'Đánh dấu đang làm việc này')}" aria-label="${escapeHtml(isEn ? 'Mark as currently working on' : 'Đánh dấu đang làm')}">
+                <span class="pip-focus-dot"></span>
+              </button>
+            ` : ''}
+            <div class="pip-body" data-pip-expand="${escapeHtml(item.id)}">
+              <div class="pip-text">${escapeHtml(item.text)}</div>
+              <div class="pip-meta">
+                ${isDoing ? `<span class="pip-tag is-doing-badge">${escapeHtml(isEn ? 'Focusing' : 'Đang làm')}</span>` : ''}
+                ${tagHtml}
+                ${littles.length > 0 ? `<span class="pip-tag is-steps">${doneSteps}/${littles.length}</span>` : ''}
+              </div>
+              ${stepsHtml}
+            </div>
+            <button type="button" class="pip-check" data-pip-check="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.done ? (isEn ? 'Mark undone' : 'Bỏ hoàn thành') : (isEn ? 'Mark done' : 'Hoàn thành'))}">
+              ${item.done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    const listHtml = pending.length === 0 && doneItems.length === 0
+      ? `<div class="pip-empty">${escapeHtml(isEn ? 'All clear for today.' : 'Hôm nay chưa có việc nào.')}</div>`
+      : `
+        ${pending.length === 0
+          ? `<div class="pip-empty" style="padding:18px 10px;">${escapeHtml(isEn ? 'All tasks completed!' : 'Đã xong hết việc hôm nay!')}</div>`
+          : pending.map(renderItemCard).join('')}
+        ${doneItems.length > 0 ? `
+          <button type="button" id="pipToggleDone" class="pip-done-toggle">
+            ${escapeHtml(todoPipShowDone
+              ? (isEn ? `Hide completed (${doneItems.length})` : `Ẩn đã xong (${doneItems.length})`)
+              : (isEn ? `Completed (${doneItems.length})` : `Đã xong (${doneItems.length})`))}
+          </button>
+          ${todoPipShowDone ? doneItems.map(renderItemCard).join('') : ''}
+        ` : ''}
+      `;
+
+    root.innerHTML = `
+      <div class="pip-head">
+        <div class="pip-head-left">
+          <span class="pip-title">${escapeHtml(isEn ? 'To-do' : 'Việc cần làm')}</span>
+          <span class="pip-ratio">${doneItems.length}/${allItems.length}</span>
+        </div>
+        ${scopeName ? `<span class="pip-scope-pill">${escapeHtml(scopeName)}</span>` : ''}
+      </div>
+      <div class="pip-list">${listHtml}</div>
+      <div class="pip-foot">
+        <input id="pipQuickAdd" class="pip-add-inp" type="text" placeholder="${escapeHtml(isEn ? 'Add a task...' : 'Thêm việc nhanh...')}" value="${escapeHtml(activeInputVal)}" autocomplete="off" />
+        <button id="pipQuickAddBtn" type="button" class="pip-add-btn" aria-label="${escapeHtml(isEn ? 'Add task' : 'Thêm việc')}">+</button>
+      </div>
+    `;
+
+    const listEl = root.querySelector('.pip-list');
+    if (listEl) listEl.scrollTop = prevScroll;
+
+    root.querySelectorAll('[data-pip-focus]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.pipFocus;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (!item) return;
+        const nextDoing = !item.doing;
+        // Keep focus crisp: clear other doing flags on same day when setting a new focus task
+        if (nextDoing) {
+          const dk = item.dateKey || getActiveTodoViewDateKey();
+          state.todoItems.forEach((t) => {
+            if ((t.dateKey || getTodayKey()) === dk && t.id !== item.id && t.doing) t.doing = false;
+          });
+        }
+        item.doing = nextDoing;
+        moveTodoItemToTop(item);
+        saveTodoItems();
+        renderTodos();
+      });
+    });
+
+    root.querySelectorAll('[data-pip-check]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.pipCheck;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (!item) return;
+        item.done = !item.done;
+        if (item.done) item.doing = false;
+        item.completedAt = item.done ? new Date().toISOString() : null;
+        if (item.done) {
+          const maxOrder = getTodayTodos('all').reduce((m, x) => Math.max(m, x.order ?? 0), 0);
+          item.order = maxOrder + 1;
+        }
+        saveTodoItems();
+        renderTodos();
+      });
+    });
+
+    root.querySelectorAll('[data-pip-expand]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.pipExpand;
+        const item = state.todoItems.find((t) => t.id === id);
+        if (!item || !Array.isArray(item.littles) || item.littles.length === 0) return;
+        todoPipExpandedId = todoPipExpandedId === id ? null : id;
+        renderTodoPipWindow();
+      });
+    });
+
+    root.querySelectorAll('[data-pip-step]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = state.todoItems.find((t) => t.id === btn.dataset.pipTodo);
+        if (!item || !Array.isArray(item.littles)) return;
+        const sub = item.littles.find((s) => s.id === btn.dataset.pipStep);
+        if (!sub) return;
+        sub.done = !sub.done;
+        saveTodoItems();
+        renderTodos();
+      });
+    });
+
+    root.querySelector('#pipToggleDone')?.addEventListener('click', () => {
+      todoPipShowDone = !todoPipShowDone;
+      renderTodoPipWindow();
+    });
+
+    const addInp = root.querySelector('#pipQuickAdd');
+    const commitPipAdd = () => {
+      const text = String(addInp?.value || '').trim();
+      if (!text) return;
+      const targetDateKey = getActiveTodoViewDateKey();
+      const targetScope = (scopeVal === 'work' || scopeVal === 'personal' || isTodoProjectScope(scopeVal)) ? scopeVal : 'work';
+      const newItem = {
+        id: `td_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text,
+        time: '',
+        done: false,
+        doing: false,
+        prior: false,
+        scope: targetScope,
+        littles: [],
+        dateKey: targetDateKey,
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      };
+      if (addInp) addInp.value = '';
+      insertNewNormalTodoItem(newItem, targetDateKey);
+      saveTodoItems();
+      renderTodos();
+    };
+    root.querySelector('#pipQuickAddBtn')?.addEventListener('click', commitPipAdd);
+    addInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitPipAdd();
+      }
+    });
+    if (hadInputFocus && addInp) {
+      addInp.focus();
+      try { addInp.setSelectionRange(addInp.value.length, addInp.value.length); } catch {}
+    }
+  }
 
   /* V184: Desktop Web Card Prev/Next Arrows + Keyboard Arrow Navigation (zero impact on mobile) */
   const stepDesktopCard = (dir) => {
